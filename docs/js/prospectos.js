@@ -179,13 +179,13 @@ export async function prospectsView({ id, arg, rerender }) {
   const load = async () => {
     const [file] = await pickFiles('.json,application/json', false);
     if (!file) return;
-    try { toast(`Quedaron ${(await importDirectory(file)).toLocaleString('es-CL')} empresas en tu teléfono.`); rerender(); } catch (err) { toast(err.name === 'QuotaExceededError' ? 'No queda espacio en el teléfono.' : 'Ese archivo no es el directorio de empresas.'); }
+    try { toast(`Quedaron ${(await importDirectory(file)).toLocaleString('es-CL')} empresas en este equipo.`); rerender(); } catch (err) { toast(err.name === 'QuotaExceededError' ? 'No queda espacio en este equipo.' : 'Ese archivo no es el directorio de empresas.'); }
   };
   const top = h('header', { class: 'top' }, back(), h('h1', {}, id === 'pedir' ? 'Pedir cotización' : 'Clientes nuevos'));
   const data = await directory();
   if (!data) {
     return h('div', { class: 'page' }, top, h('div', { class: 'empty' }, h('h2', {}, 'Encuentra empresas cerca de tu ruta'),
-      h('p', {}, 'Descarga el directorio que te dejó Claude y ábrelo aquí, una sola vez. Son empresas con datos públicos, y la búsqueda se hace dentro del teléfono.'),
+      h('p', {}, 'Descarga el directorio que te dejó Claude y ábrelo aquí, una sola vez en cada equipo. Son empresas con datos públicos, y la búsqueda se hace dentro de Nexus.'),
       h('button', { class: 'btn', onclick: load }, 'Abrir archivo')));
   }
   if (id === 'pedir') return requestView(top, rerender);

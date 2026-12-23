@@ -1,4 +1,4 @@
-// Tareas y gastos del día a día. Se guardan solo en este teléfono.
+// Tareas y gastos del día a día.
 import { all, askPersistence, put, remove, uid } from './db.js';
 import { pesos } from './empresa.js';
 import { confirmBox, dayDate, errorText, goBack, h, icon, isoDay, toast } from './ui.js';

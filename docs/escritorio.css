@@ -1,0 +1,65 @@
+/* La versión de computador: menú fijo a la izquierda, tarjetas de trabajo y Nexus respondiendo en una esquina. */
+.cards { display: grid; gap: 16px; margin-top: 16px; }
+.card { min-width: 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.card h2 { margin: 0; }
+.card h2::first-letter { text-transform: uppercase; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.card-head .text { display: flex; align-items: center; }
+.card .rows { border-top: 0; }
+.card .row:last-child { border-bottom: 0; }
+.card select { margin-bottom: 6px; background: var(--bg); }
+.card .add { margin-bottom: 4px; }
+.card .add input { background: var(--bg); }
+.card .hint { margin-bottom: 0; }
+.amount, .total { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.clip-card { display: block; text-align: left; min-width: 0; }
+.clip-card > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 8px; font-weight: 650; line-height: 1.25; }
+.clip-card > span:last-child:not(.pick-img) { color: var(--soft); font-size: 15px; }
+.clip-card .pick-img { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 8px; background: #000; overflow: hidden; color: #fff; }
+.clip-card .pick-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.clip-card.wait { opacity: .4; }
+.qr.code { width: min(100%, 420px); image-rendering: pixelated; }
+
+body.desk { --tabs: 0px; --side: 236px; padding-left: var(--side); padding-bottom: 110px; font-size: 16px; }
+body.desk.full { padding: 0; }
+body.desk .tabs { inset: 0 auto 0 0; width: var(--side); height: auto; padding: 16px 12px; flex-direction: column; justify-content: flex-start; gap: 4px; overflow-y: auto; border-top: 0; border-right: 1px solid var(--line); }
+body.desk .tabs a { flex: none; max-width: none; flex-direction: row; justify-content: flex-start; gap: 12px; min-height: 40px; padding: 6px 12px; border-radius: 8px; font-size: 16px; color: var(--text); }
+body.desk .tabs a .icon { width: 21px; height: 21px; color: var(--soft); }
+body.desk .tabs a:hover { background: var(--bg); }
+body.desk .tabs a[aria-current] { background: var(--green); color: var(--on-green); }
+body.desk .tabs a[aria-current] .icon { color: inherit; }
+body.desk .tabs .brand { font-size: 22px; font-weight: 800; padding: 4px 10px 12px; }
+body.desk .tabs .brand:hover { background: none; }
+.brand img { border-radius: 9px; }
+.nav-group { display: grid; gap: 2px; margin-bottom: 10px; }
+.nav-group p { margin: 6px 12px 2px; color: var(--soft); font-size: 14px; }
+body.desk .tabs .link-state { margin-top: auto; color: var(--soft); font-size: 14.5px; font-weight: 500; }
+.command { display: flex; align-items: center; gap: 6px; max-width: 1180px; margin: 0 auto; padding: 14px 32px 0; }
+body:not(.desk) #command, body.full #command { display: none; }
+.command input { flex: 1; min-height: 48px; padding-left: 16px; }
+body.desk .page { max-width: 824px; padding: 18px 32px 0; }
+body.desk .page.office, body.desk .page:has(.videos) { max-width: 1180px; }
+body.desk .cards { grid-template-columns: 1fr 1fr; align-items: start; }
+body.desk .card.wide { grid-column: 1 / -1; }
+body.desk .office .sign { padding: 14px 20px; }
+body.desk .row-main { min-height: 56px; padding: 9px 0; }
+body.desk .card .btn { min-height: 40px; padding: 4px 14px; }
+body.desk .videos { grid-template-columns: 1fr 1fr; }
+body.desk .videos :is(.song-styles, .pick-news, .song-more) { grid-column: 1 / -1; }
+body.desk .page .song-styles { flex-wrap: wrap; margin: 0; padding: 0; }
+body.desk .page .song-styles button { min-height: 40px; font-size: 16px; }
+body.desk .mini { left: var(--side); bottom: 0; }
+body.desk .cine:not(.docked) { right: 20px; bottom: 84px; width: 480px; height: 270px; }
+body.desk.with-cine { padding-bottom: 380px; }
+body.desk a.row-main:hover strong, body.desk button.row-main:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+/* Nexus responde en una esquina, sin tapar el trabajo. Con un video puesto, al otro lado: nada puede ir encima de YouTube. */
+body.desk .standby { inset: auto 20px 20px auto; width: 400px; min-height: 0; max-height: calc(100dvh - 40px); padding: 14px; border-radius: 18px; box-shadow: 0 10px 40px rgb(0 0 0 / .4); }
+body.desk.with-cine .standby { right: auto; left: calc(var(--side) + 20px); }
+body.desk .standby .talk { margin-top: 0; padding: 16px; }
+body.desk .standby .avatar { width: 150px; }
+body.desk .standby .talk strong { font-size: 21px; }
+body.desk .standby .talk span { font-size: 16px; }
+body.desk .standby .tips button { min-height: 48px; font-size: 17px; }
+body.desk .standby .videos { grid-template-columns: 1fr; }
+@media (min-width: 1000px) and (max-width: 1240px) { body.desk { --side: 208px; } body.desk .cards { grid-template-columns: 1fr; } }

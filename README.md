@@ -71,7 +71,7 @@ App Android para gestionar catálogo de productos, cotizaciones y facturación p
 - [ ] Sistema de facturación
 - [ ] Base de datos
 
-## Nexus (app personal para el celular)
+## Nexus (app personal para el celular y el computador)
 
 Antes se llamó RUTA y Nexo. Los nombres internos (`ruta` en la base del teléfono y en los respaldos) no se cambian, para no perder datos guardados.
 
@@ -86,5 +86,8 @@ En `docs/` hay una app web instalable, publicada con GitHub Pages: música y aud
 - «Nexus» no está en el vocabulario del motor de voz: se reconoce por palabras que suenan igual (`SOUNDS` en `docs/js/voice.js`). Por eso también responde a «oye Nexo».
 - Avisos (`avisos.js`), cuentas (`calculo.js`), búsqueda en lo guardado (`memoria.js`), rutinas (`rutinas.js`) y costumbres (`costumbres.js`) funcionan sin internet ni modelos de lenguaje. Las ideas vienen de OpenJarvis, Dicio, Home Assistant y Leon; el código es propio.
 - Los avisos solo suenan con Nexus abierto. Si estaba cerrado, avisa al volver que llegó tarde.
+- En el computador (ventana de 1000 px o más, con mouse) la misma página muestra otra versión (`oficina.js`, `escritorio.css`): menú a la izquierda, la oficina de RYS y una barra para escribirle a Nexus. Se instala como programa desde Chrome o Edge.
+- «Mis equipos» (`enlace.js`, `enlace-datos.js`, `vincular.js`) comparte los datos entre celular y computador. Cada equipo deja su parte cifrada (AES-GCM) en un gist secreto de la cuenta de GitHub de la persona; la clave viaja solo en el código QR. Gana el cambio más nuevo. Al agregar un dato que deba compartirse, sumarlo en `collect` y `writeRows`. Prueba: `node herramientas/enlace/enlace.test.mjs`.
+- `docs/js/lib/` trae qrcode-generator (MIT) y jsQR (Apache 2.0), sin cambios; se cargan solo al vincular.
 - Al publicar un cambio hay que subir `VERSION` en `docs/sw.js`; si no, los celulares siguen usando la copia anterior.
 - El repositorio y la página son públicos: los enlaces a informes privados se guardan en el teléfono, nunca en el código.

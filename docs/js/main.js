@@ -1,5 +1,5 @@
 import { learningView, loadLearned } from './aprendizaje.js';
-import { syncStandby, watchStandby } from './atento.js';
+import { askNexus, syncStandby, talkNexus, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
 import { songsView } from './canciones.js';
@@ -12,15 +12,19 @@ import { loadProducts } from './productos.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
 import { clientView, companyView } from './empresa.js';
+import { onStatus, startLink } from './enlace.js';
+import { isDesk, linked, onDeskChange } from './equipo.js';
 import { futbolView } from './futbol.js';
 import { guideView } from './guide.js';
 import { installView } from './instalar.js';
+import { commandBar, NAV, officeView } from './oficina.js';
 import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
 import { loadRoutines, routinesView } from './rutinas.js';
 import { loadSites, sitesView } from './sitios.js';
-import { settingsView } from './settings.js';
+import { settings, settingsView } from './settings.js';
+import { deviceView, statusText } from './vincular.js';
 import { videosView } from './videos.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
@@ -30,11 +34,13 @@ import { h, icon, toast } from './ui.js';
 
 const ROUTES = {
   hoy: { view: todayView, tab: 'hoy' },
+  oficina: { view: officeView, tab: 'todo' },
+  equipos: { view: deviceView, tab: 'todo', quiet: true },
   todo: { view: allView, tab: 'todo' },
-  noticias: { view: newsView, tab: 'todo' },
+  noticias: { view: newsView, tab: 'todo', quiet: true },
   viajes: { view: tripsView, tab: 'todo' },
-  aprender: { view: learnView, tab: 'todo' },
-  transcribir: { view: transcribeView, tab: 'todo' },
+  aprender: { view: learnView, tab: 'todo', quiet: true },
+  transcribir: { view: transcribeView, tab: 'todo', quiet: true },
   tareas: { view: tasksView, tab: 'todo' },
   bitacora: { view: logView, tab: 'todo' },
   jornada: { view: dayView, tab: 'hoy' },
@@ -51,14 +57,14 @@ const ROUTES = {
   instalar: { view: installView, tab: 'hoy' },
   ajustes: { view: settingsView, tab: 'todo' },
   escuchar: { view: listenView, tab: 'escuchar' },
-  canciones: { view: songsView, tab: 'escuchar' },
-  videos: { view: videosView, tab: 'escuchar' },
+  canciones: { view: songsView, tab: 'escuchar', quiet: true },
+  videos: { view: videosView, tab: 'escuchar', quiet: true },
   lista: { view: collectionView, tab: 'escuchar' },
   sonando: { view: playerView, tab: 'escuchar', noMini: true },
   vincular: { view: linkView, tab: 'escuchar' },
   conducir: { view: driveView, full: true },
   notas: { view: notesView, tab: 'todo' },
-  nota: { view: noteView, tab: 'todo' },
+  nota: { view: noteView, tab: 'todo', quiet: true },
   calendario: { view: calendarView, tab: 'todo' },
 };
 const TABS = [['hoy', 'Viaje', 'drive'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
@@ -81,12 +87,30 @@ function drawMini() {
     player.isVideo() && h('button', { class: 'round quiet', 'aria-label': 'Cerrar el video', onclick: player.stop }, icon('close')));
 }
 
+// En el computador: menú a la izquierda y la barra para escribirle a Nexus arriba.
+const BACK_TO = { cliente: 'empresa', nota: 'notas', lista: 'escuchar', sonando: 'escuchar' };
+const command = document.getElementById('command');
+const linkText = () => (linked() ? statusText() : 'Vincular el celular');
+function drawDesk(here) {
+  const at = BACK_TO[here] ?? here;
+  const known = NAV.some(([, links]) => links.some(([key]) => key === at)) ? at : 'todo';
+  tabs.replaceChildren(
+    h('a', { class: 'brand', href: '#oficina' }, h('img', { src: 'icons/icon-192.png', alt: '', width: 40, height: 40 }), h('strong', {}, settings().name)),
+    ...NAV.map(([title, links]) => h('div', { class: 'nav-group' }, title && h('p', {}, title), links.map(([key, ic, label]) => h('a', { href: `#${key}`, 'aria-current': known === key ? 'page' : null }, icon(ic), label)))),
+    h('a', { class: 'link-state', href: '#equipos' }, icon('phone'), h('span', {}, linkText())));
+  command.hidden = !!route.full || route === ROUTES.transcribir;
+  if (!command.firstChild) command.append(commandBar({ name: settings().name, talk: talkNexus, ask: askNexus }));
+}
+onStatus(() => { const el = tabs.querySelector('.link-state span'); if (el) el.textContent = linkText(); });
+onDeskChange(() => { if (!route.full) render(true); });
+
 async function render(keepScroll = false) {
   page.abort(); // Suelta los avisos, imágenes y guardados pendientes de la pantalla anterior.
   page = new AbortController();
   const { signal } = page;
   const [name, id, arg] = location.hash.slice(1).split('/').map(decode);
-  route = ROUTES[name] ?? ROUTES.hoy;
+  const here = ROUTES[name] ? name : isDesk() ? 'oficina' : 'hoy';
+  route = ROUTES[here];
   if (route.full) await standby();
   let content;
   try {
@@ -101,7 +125,8 @@ async function render(keepScroll = false) {
   document.body.classList.toggle('full', !!route.full);
   view.replaceChildren(content);
   if (!keepScroll) scrollTo(0, 0);
-  tabs.replaceChildren(...TABS.map(([key, label, ic]) => h('a', { href: `#${key}`, 'aria-current': route.tab === key ? 'page' : null }, icon(ic), label)));
+  document.body.classList.toggle('desk', isDesk());
+  if (isDesk()) drawDesk(here); else tabs.replaceChildren(...TABS.map(([key, label, ic]) => h('a', { href: `#${key}`, 'aria-current': route.tab === key ? 'page' : null }, icon(ic), label)));
   drawMini();
   standby();
 }
@@ -117,6 +142,13 @@ loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que tr
 await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
 startTimers();
 render();
+startLink();
+// Llegó algo de otro equipo: se muestra, salvo que la persona esté escribiendo o conduciendo.
+window.addEventListener('nexusenlace', async () => {
+  await Promise.all([loadRoutines(), loadSites(), loadProducts(), loadLearned()]).catch(() => {});
+  const typing = document.activeElement?.matches('input:not([type=checkbox]), textarea, select') && view.contains(document.activeElement);
+  if (!typing && !route.full && !route.quiet && !document.querySelector('dialog[open]')) render(true);
+});
 
 if ('serviceWorker' in navigator) {
   // Si al abrir llega una versión nueva, se muestra de inmediato, sin cortar lo que la persona ya empezó.

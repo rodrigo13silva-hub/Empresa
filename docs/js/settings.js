@@ -2,6 +2,7 @@ import { choices, loadApps } from './apps.js';
 import { CARE, everyOf } from './cuidados.js';
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { forgetHabits } from './costumbres.js';
+import { isDesk, linked, setView, viewChoice, place as gear } from './equipo.js';
 import { APK, inApp } from './instalar.js';
 import { comunas, locationReady, whereAmI } from './lugares.js';
 import { goBack, h, icon, toast } from './ui.js';
@@ -42,10 +43,10 @@ export async function enableHandsFree() {
     stream.getTracks().forEach((t) => t.stop());
     await downloadEngine();
     setSetting('handsFree', true);
-    toast(`Listo. En Conducir di «oye ${settings().name}».`);
+    toast(`Listo. ${isDesk() ? 'Con Nexus abierto' : 'En Conducir'} di «oye ${settings().name}».`);
     return true;
   } catch (err) {
-    toast(err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus en los ajustes del teléfono.' : 'No se pudo descargar el motor de voz. Revisa tu conexión y vuelve a intentarlo.');
+    toast(err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus en los ajustes de este equipo.' : 'No se pudo descargar el motor de voz. Revisa tu conexión y vuelve a intentarlo.');
     return false;
   }
 }
@@ -85,11 +86,14 @@ export async function settingsView({ signal, rerender }) {
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Ajustes')),
     inApp && window.NexusApp.version < APK.version && h('a', { class: 'sign', href: APK.url }, icon('phone'), h('span', {}, h('strong', {}, 'Hay una versión nueva'), h('span', {}, 'Descárgala e instálala encima: no pierdes nada'))),
+    h('ul', { class: 'rows' }, h('li', { class: 'row' }, h('a', { class: 'row-main with-icon', href: '#equipos' }, icon('desk'), h('span', {}, h('strong', {}, 'Mis equipos'), h('span', {}, linked() ? 'Celular y computador vinculados' : 'Vincula tu celular con tu computador'))))),
+    gear === 'computador' && h('label', { class: 'field' }, h('span', {}, 'Versión en este computador'),
+      h('select', { onchange: (e) => { setView(e.target.value); location.hash = ''; location.reload(); } }, [['', 'De computador, centrada en tu empresa'], ['celular', 'La misma del celular']].map(([v, t]) => h('option', { value: v, selected: viewChoice() === v }, t)))),
     h('section', {}, h('h2', {}, 'Tu asistente'),
       select('name', 'Nombre', NAMES.map((n) => [n, n]), rerender),
       h('label', { class: 'field' }, h('span', {}, 'Cómo te digo'), h('input', { value: s.person, maxLength: 30, placeholder: 'Tu nombre', onchange: (e) => setSetting('person', e.target.value.trim()) })),
       canHandsFree && h('div', { class: 'field' }, h('span', {}, 'Manos libres'),
-        h('p', { class: 'hint' }, `${inApp ? `Con Conducir abierto, responde a «oye ${s.name}» también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Tu nombre y las órdenes se reconocen dentro del celular, sin costo. Los dictados y las frases libres usan el servicio de voz del teléfono.`),
+        h('p', { class: 'hint' }, `${inApp ? `Con Conducir abierto, responde a «oye ${s.name}» también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : isDesk() ? `Con Nexus abierto, responde a «oye ${s.name}» desde cualquier pantalla, también si estás en otra ventana.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Su nombre y las órdenes se reconocen dentro del ${gear}, sin costo. Los dictados y las frases libres usan el servicio de voz ${gear === 'computador' ? 'del navegador' : 'del teléfono'}.`),
         s.handsFree && ready
           ? h('button', { class: 'btn quiet', onclick: () => { setSetting('handsFree', false); rerender(); } }, 'Desactivar')
           : h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; await enableHandsFree(); rerender(); } }, ready ? 'Activar' : 'Activar (descarga 34 MB)'))),
@@ -109,7 +113,7 @@ export async function settingsView({ signal, rerender }) {
         h('button', { class: 'btn', onclick: async (e) => { const b = e.target; b.disabled = true; if (await getOwnVoice((t) => { b.textContent = t; })) sample(); rerender(); } }, 'Descargar')),
       voices.length
         ? select('voice', 'Quién te habla', [['', 'La mejor disponible'], ...voices.map((v) => [v.voiceURI, isOwn(v) ? v.name : `${v.name.replace(/^(Microsoft|Google) /, '')} (${place(v)})`])], sample)
-        : h('p', { class: 'hint' }, 'Este teléfono no tiene voces en español instaladas. Agrégalas en los ajustes de «Texto a voz» del teléfono.'),
+        : h('p', { class: 'hint' }, gear === 'computador' ? 'Este computador no tiene voces en español. En Windows se agregan en Configuración, Hora e idioma, Voz.' : 'Este teléfono no tiene voces en español instaladas. Agrégalas en los ajustes de «Texto a voz» del teléfono.'),
       select('rate', 'Velocidad', [[0.9, 'Pausada'], [1.05, 'Normal'], [1.2, 'Rápida']], sample),
       select('expressive', 'Entonación', [[true, 'Variada: cambia al preguntar, saludar o avisar'], [false, 'Pareja']], sample),
       h('button', { class: 'btn quiet', onclick: sample }, icon('play'), 'Probar voz')),
@@ -121,7 +125,7 @@ export async function settingsView({ signal, rerender }) {
       select('visits', 'Al irme de un cliente', [[true, 'Preguntarme si fue una visita'], [false, 'Solo dejar la parada en la bitácora']]),
       select('around', 'Al pasar cerca de un APR o cliente', [['clientes', 'Decirme solo los clientes'], ['todos', 'Decirme todos'], ['nada', 'Solo sumarlos a mi ruta']]),
       h('div', { class: 'field' }, h('span', {}, 'Ubicación'),
-        h('p', { class: 'hint' }, `${located ? 'Permitida. ' : ''}Sirve para decirte dónde vamos, cuánto falta y el clima de la zona. No se guarda ni sale del teléfono.`),
+        h('p', { class: 'hint' }, `${located ? 'Permitida. ' : ''}Sirve para decirte dónde vamos, cuánto falta y el clima de la zona. Las visitas y los viajes quedan en tu bitácora${linked() ? ', que comparten tus equipos' : ''}.`),
         !located && h('button', { class: 'btn', onclick: async () => { if (await allowLocation()) rerender(); } }, 'Permitir')),
       select('passing', 'Al pasar cerca de mis empresas', [[true, 'Avisarme'], [false, 'No avisar']]),
       select('news', 'Contarme novedades', [[0, 'Solo cuando pregunte'], [30, 'Cada media hora'], [60, 'Cada hora'], [120, 'Cada dos horas']]),

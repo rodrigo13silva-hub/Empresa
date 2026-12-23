@@ -34,6 +34,7 @@ const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><circle cx="15.5" cy="9" r="1.3"/>',
+  search: '<circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/>',
   pin: '<path d="M12 21s7-6.2 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.300"/>',
   phone: '<path d="M5 4h4l1.800 4.600-2.300 1.700a12 12 0 0 0 5.200 5.200l1.700-2.300L20 15v4a1.500 1.500 0 0 1-1.600 1.500C10.500 20 4 13.500 3.500 5.600A1.500 1.500 0 0 1 5 4z"/>',
   bag: '<path d="M3.500 8h17v11.500h-17zM8.500 8V5h7v3M3.500 13h17"/>',
@@ -42,6 +43,7 @@ const PATHS = {
   money: '<rect x="3" y="6" width="18" height="12" rx="1.500"/><circle cx="12" cy="12" r="2.600"/><path d="M6.500 12h.01M17.500 12h.01"/>',
   chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
   video: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.500 9.300v5.400l4.500-2.700z"/>',
+  desk: '<rect x="3" y="4.5" width="18" height="12" rx="1.500"/><path d="M9 20h6M12 16.500V20"/>',
   link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5.5H4.5V6H10"/>',
 };
 
@@ -158,7 +160,7 @@ export function goBack(fallback) {
 }
 
 export const errorText = (err) => (err?.name === 'QuotaExceededError'
-  ? 'No queda espacio en el teléfono para guardar esto. Borra algún audio e inténtalo de nuevo.'
+  ? 'No queda espacio en este equipo para guardar esto. Borra algún audio e inténtalo de nuevo.'
   : 'No se pudo guardar. Inténtalo de nuevo.');
 
 export const clock = (s) => {

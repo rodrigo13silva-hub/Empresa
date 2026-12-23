@@ -1,5 +1,6 @@
-// Empresas y cotizaciones traídas de un archivo privado. Quedan solo en este teléfono y Nexus no cambia el original.
+// Empresas y cotizaciones traídas de un archivo privado. Nexus no cambia el original.
 import { all, askPersistence, get, put, uid } from './db.js';
+import { kept, place } from './equipo.js';
 import { nearest, whereAmI } from './lugares.js';
 import { navUrl } from './settings.js';
 import { errorText, go, goBack, h, icon, longDay, pickFiles, toast } from './ui.js';
@@ -35,8 +36,8 @@ export async function importCompany(file) {
 }
 export const company = () => get('datos', 'empresa');
 
-const phone = (c) => c.telefono.replace(/[^\d+]/g, '');
-const isMobile = (c) => /^\+?569\d{8}$/.test(phone(c));
+export const phone = (c) => c.telefono.replace(/[^\d+]/g, '');
+export const isMobile = (c) => /^\+?569\d{8}$/.test(phone(c));
 export const callUrl = (c) => (phone(c).length >= 8 ? `tel:${phone(c)}` : '');
 
 const comunas = (data) => {
@@ -68,9 +69,9 @@ export async function tellNear(data) {
   const where = close.map((p) => `${p.name}, ${p.km < 3 ? 'aquí mismo' : `a unos ${p.km} kilómetros`}, con ${many(count.get(p.name), 'empresa', 'empresas')}`).join('. ');
   return [`Lo más cerca: ${where}.`, ...tellComuna(data, close[0].name)];
 }
-const open = (data) => data.cotizaciones.filter((q) => !/acept|gana|rechaz|perdid|anulad|pagad|factur/.test(plain(q.estado)));
+export const openQuotes = (data) => data.cotizaciones.filter((q) => !/acept|gana|rechaz|perdid|anulad|pagad|factur/.test(plain(q.estado)));
 export function tellQuotes(data) {
-  const list = open(data);
+  const list = openQuotes(data);
   if (!list.length) return ['No tienes cotizaciones pendientes.'];
   return [`Tienes ${many(list.length, 'cotización pendiente', 'cotizaciones pendientes')}.`, ...list.map((q) => `${q.cliente || `La ${q.numero}, sin cliente`}, ${q.estado}, por ${Math.round(q.total).toLocaleString('es-CL')} pesos.`)];
 }
@@ -92,14 +93,14 @@ export async function companyView({ id: chosen, rerender }) {
     if (!file) return;
     try {
       const saved = await importCompany(file);
-      toast(`Quedaron ${saved.empresas.length} empresas y ${saved.cotizaciones.length} cotizaciones en tu teléfono.`);
+      toast(`Quedaron ${saved.empresas.length} empresas y ${saved.cotizaciones.length} cotizaciones en tu ${place}.`);
       rerender();
     } catch (err) { toast(err.name === 'QuotaExceededError' ? errorText(err) : 'Ese archivo no es el de tu empresa.'); }
   };
   if (!data) {
     return h('div', { class: 'page' }, h('header', { class: 'top' }, back('hoy'), h('h1', {}, 'Mi empresa')),
       h('div', { class: 'empty' }, h('h2', {}, 'Trae tus empresas y cotizaciones'),
-        h('p', {}, 'Descarga el archivo privado que te dejó Claude y ábrelo aquí. Queda guardado solo en este teléfono.'),
+        h('p', {}, `Descarga el archivo privado que te dejó Claude y ábrelo aquí. ${kept()}`),
         h('button', { class: 'btn', onclick: load }, 'Abrir archivo')));
   }
 
@@ -125,7 +126,7 @@ export async function companyView({ id: chosen, rerender }) {
     } catch (err) { toast(err.message); }
     button.disabled = false;
   };
-  const quotes = open(data);
+  const quotes = openQuotes(data);
 
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, back('hoy'), h('h1', {}, data.nombre)),
@@ -159,6 +160,6 @@ export async function clientView({ id }) {
     h('section', {}, h('div', { class: 'day-head' }, h('h2', {}, 'Mis visitas'), h('button', { class: 'btn quiet', onclick: write }, icon('plus'), 'Anotar visita')),
       visits.length ? h('ul', { class: 'rows' }, visits.map((n) => h('li', { class: 'row' }, h('a', { class: 'row-main', href: `#nota/${n.id}` },
         h('strong', {}, new Date(n.updated).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' })), h('span', { class: 'clip' }, n.text || 'Sin texto')))))
-        : h('p', { class: 'hint' }, 'Todavía no anotas visitas. Quedan solo en este teléfono.')));
+        : h('p', { class: 'hint' }, `Todavía no anotas visitas. ${kept()}`)));
 }
 

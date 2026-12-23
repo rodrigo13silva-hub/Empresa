@@ -1,6 +1,7 @@
 // Lo que no supo responder queda en el teléfono, para enseñárselo a mano o con ayuda de Claude.
 import { replies } from './data.js';
 import { askPersistence, get, put } from './db.js';
+import { kept } from './equipo.js';
 import { chat, learn } from './personaje.js';
 import { setShortcuts } from './variants.js';
 import { confirmBox, errorText, formBox, goBack, h, icon, toast } from './ui.js';
@@ -117,7 +118,7 @@ export async function learningView({ rerender }) {
   const line = (title, detail, ...buttons) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, title), h('span', {}, detail)), buttons);
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Enseñarle')),
-    h('p', { class: 'meta' }, 'Lo que no entiende queda aquí, solo en este teléfono. Enséñale tú, o cópialo y pégalo en tu proyecto de Claude. Antes de copiar, borra lo que no quieras compartir.'),
+    h('p', { class: 'meta' }, `Lo que no entiende queda aquí. ${kept()} Enséñale tú, o cópialo y pégalo en tu proyecto de Claude. Antes de copiar, borra lo que no quieras compartir.`),
     h('section', {}, h('h2', {}, 'No supo responder'),
       pending.length ? h('ul', { class: 'rows' }, [...pending].reverse().map((p) => line(p.text, p.count > 1 ? `${p.count} veces` : 'Una vez',
         h('button', { class: 'round quiet', 'aria-label': `Enseñar ${p.text}`, onclick: act(() => answer(p)) }, icon('chat')),

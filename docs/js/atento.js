@@ -3,6 +3,7 @@ import { createAssistant, loadItems } from './assistant.js';
 import { createAvatar } from './avatar.js';
 import { openSong, songPane } from './canciones.js';
 import { isReading, reading, stopReading } from './reader.js';
+import { isDesk } from './equipo.js';
 import { settings } from './settings.js';
 import { h } from './ui.js';
 import { likeTopic, playVideo, videoPane } from './videos.js';
@@ -68,6 +69,7 @@ function start(items, signal) {
       h('button', { class: 'drive-btn', onclick: stopReading }, `Terminar ${reading.title.toLowerCase()}`),
     ]).filter(Boolean));
   } });
+  return assistant;
 }
 
 let current = null; // El que está atento ahora: { page, items }.
@@ -75,18 +77,22 @@ let resting = false; // La persona tocó «Dejar de oír»: descansa hasta que v
 // busy: la pantalla abierta usa el micrófono por su cuenta (Conducir, Transcribir).
 export async function syncStandby(busy) {
   const app = window.NexusApp;
-  if (!app?.siempre) return;
+  const desk = isDesk();
+  if (!app?.siempre && !desk) return;
   const { always, handsFree, name } = settings();
-  const on = always && handsFree && !resting;
-  app.siempre(on);
+  const on = desk || (always && handsFree && !resting); // En el computador siempre está, para escribirle; solo oye con manos libres.
+  app?.siempre?.(on);
   if (!on || busy || (current && current.name !== name)) { current?.page.abort(); current = null; }
   if (!on || busy) return;
   if (current) { const { items } = current; const fresh = await loadItems(); items.splice(0, items.length, ...fresh); return; }
   const mine = { page: new AbortController(), items: [], name };
   current = mine;
   mine.items = await loadItems().catch(() => []);
-  if (current === mine) start(mine.items, mine.page.signal);
+  if (current === mine) mine.assistant = start(mine.items, mine.page.signal);
 }
+// Lo que se le escribe o el botón de hablar, desde la barra del computador.
+export const askNexus = (text) => current?.assistant?.write(text);
+export const talkNexus = () => current?.assistant?.talk();
 export function watchStandby(sync) {
   window.addEventListener('nexusterminar', () => { resting = true; sync(); });
   window.addEventListener('nexusfondo', () => { if (!window.NexusApp.fondo && resting) { resting = false; sync(); } });
