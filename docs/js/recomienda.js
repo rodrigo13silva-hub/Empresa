@@ -5,7 +5,7 @@ import { plain } from './voice.js';
 const STYLES = [
   { name: 'rock', names: ['rock', 'rock en espanol', 'rock latino', 'rock clasico', 'rocanrol'], list: 'rock en español clásicos', songs: [['De música ligera', 'Soda Stereo'], ['Persiana americana', 'Soda Stereo'], ['Tren al sur', 'Los Prisioneros'], ['Lamento boliviano', 'Enanitos Verdes'], ['La flaca', 'Jarabe de Palo'], ['Oye mi amor', 'Maná'], ['Rayando el sol', 'Maná'], ['Matador', 'Los Fabulosos Cadillacs'], ['Hotel California', 'Eagles'], ['Highway to Hell', 'AC/DC'], ['Bohemian Rhapsody', 'Queen']] },
   { name: 'reguetón', names: ['regueton', 'reggaeton', 'reggeton', 'regaeton', 'perreo'], list: 'reggaeton clásico mix', songs: [['Gasolina', 'Daddy Yankee'], ['Lo que pasó, pasó', 'Daddy Yankee'], ['Rompe', 'Daddy Yankee'], ['Limbo', 'Daddy Yankee'], ['Tití me preguntó', 'Bad Bunny'], ['Callaíta', 'Bad Bunny'], ['Pobre diabla', 'Don Omar'], ['Dile', 'Don Omar'], ['Rakata', 'Wisin y Yandel']] },
-  { name: 'urbano chileno', names: ['urbano', 'urbano chileno', 'musica chilena', 'trap', 'trap chileno', 'chilenos', 'chilena'], list: 'urbano chileno mix', songs: [] },
+  { name: 'urbano chileno', names: ['urbano', 'urbano chileno', 'musica chilena', 'trap', 'trap chileno', 'chilenos', 'chilena'], list: 'urbano chileno mix', songs: [], artists: ['Jere Klein', 'Kidd Voodoo', 'Cris MJ', 'Pailita'] },
   { name: 'salsa', names: ['salsa', 'salsa romantica'], list: 'salsa clásicos mix', songs: [['Pedro Navaja', 'Rubén Blades'], ['El cantante', 'Héctor Lavoe'], ['Periódico de ayer', 'Héctor Lavoe'], ['Llorarás', 'Oscar D’León'], ['Vivir mi vida', 'Marc Anthony'], ['Valió la pena', 'Marc Anthony'], ['Rebelión', 'Joe Arroyo'], ['Oiga, mire, vea', 'Orquesta Guayacán'], ['La vida es un carnaval', 'Celia Cruz']] },
   { name: 'bachata', names: ['bachata', 'bachatas'], list: 'bachata mix', songs: [['Obsesión', 'Aventura'], ['Un beso', 'Aventura'], ['Propuesta indecente', 'Romeo Santos'], ['Darte un beso', 'Prince Royce'], ['Bachata rosa', 'Juan Luis Guerra'], ['Burbujas de amor', 'Juan Luis Guerra']] },
   { name: 'cumbia', names: ['cumbia', 'cumbias', 'cumbia villera', 'cumbia chilena'], list: 'cumbias para bailar mix', songs: [['Nunca me faltes', 'Antonio Ríos'], ['La pollera colorá', 'Juan Madera y Wilson Choperena'], ['La piragua', 'José Barros'], ['Un año más', 'Sonora Palacios'], ['Su florcita', 'Agrupación Marilyn'], ['Me enamoré', 'Agrupación Marilyn'], ['Amor entre sábanas', 'La Noche']] },
@@ -89,6 +89,63 @@ export function recommend(said, many = false) {
   }
   const song = fresh(SONGS.filter((s) => TASTES.includes(s.style)));
   return { text: `Te recomiendo ${song.title}, de ${song.artist}.`, query: `${song.artist} ${song.title}` };
+}
+
+// Varias para elegir en pantalla: { about, songs, list }. Cada una: { title, artist, query, say }.
+const SHOWN = 4;
+const LABELS = { romántica: 'Románticas', soul: 'Soul' };
+// Es función porque voice.js también usa este archivo, y al cargar aún no está lista.
+export const choices = () => [{ label: 'Para ti', about: '' }, ...['romántica', 'reguetón', 'salsa', 'bachata', 'cumbia', 'urbano chileno', 'rap', 'rock'].map((n) => STYLES.find((s) => s.name === n)), ...STYLES.filter((s) => !TASTES.includes(s.name) && s.name !== 'urbano chileno')]
+  .map((s) => (s.names ? { label: LABELS[s.name] ?? s.name[0].toUpperCase() + s.name.slice(1), about: plain(s.name) } : s));
+const card = ({ title, artist }) => ({ title, artist, query: `${artist} ${title}`, say: `${title}, de ${artist}` });
+const best = (name) => ({ title: name, artist: 'Lo mejor', query: `${name} mejores canciones`, say: `lo mejor de ${name}` });
+// Las que hace más tiempo no muestra. Con differ, no repite estilo.
+function several(list, differ = false) {
+  const chosen = [];
+  let left = [...list];
+  while (left.length && chosen.length < SHOWN) {
+    const song = fresh(left);
+    chosen.push(song);
+    left = left.filter((s) => s.title !== song.title && !(differ && s.style === song.style));
+  }
+  return chosen;
+}
+export function suggest(said = '') {
+  const about = plain(said).replace(/^(?:musica|cancion|canciones) (?:de )?/, '');
+  const style = styleOf(about) ?? STYLES.find((s) => plain(s.name) === about);
+  if (style) {
+    const songs = style.artists ? style.artists.map(best) : several(SONGS.filter((s) => s.style === style.name)).map(card);
+    return { about: plain(style.name), songs, list: { title: 'Un mix', query: style.list, say: `un mix de ${style.name}` } };
+  }
+  if (about) {
+    const name = artistOf(about) || said.trim();
+    const songs = several(SONGS.filter((s) => plain(s.artist).includes(plain(name)))).map(card);
+    const mix = best(name);
+    return songs.length ? { about, songs, list: { ...mix, title: 'Lo mejor' } } : { about, songs: [mix], list: null };
+  }
+  return { about: '', songs: several(SONGS.filter((s) => TASTES.includes(s.style)), true).map(card), list: null };
+}
+export function suggestText({ songs }) {
+  const [first, ...rest] = songs;
+  const end = (x) => (x.endsWith('.') ? x : `${x}.`);
+  if (!rest.length) return `Te busco ${end(first.say)}`;
+  const names = rest.map((s) => s.title);
+  return `Te recomiendo ${end(first.say)} También ${end(names.length > 1 ? `${names.slice(0, -1).join(', ')} o ${names.at(-1)}` : names[0])} ¿Cuál pongo?`;
+}
+// Qué eligió: { song }, { more: true }, { none: true }, { about } si pidió otro estilo, o null si habló de otra cosa.
+const NUMBER = [['uno', 'una', 'primera', 'primero', '1'], ['dos', 'segunda', 'segundo', '2'], ['tres', 'tercera', 'tercero', '3'], ['cuatro', 'cuarta', 'cuarto', '4']];
+export function pickSong(said, { songs, list }) {
+  const t = plain(said).replace(/^(?:(?:ya|bueno|dale|ok|si|mejor|quiero|pon|ponme|poneme|abre|abreme|elijo|la|el|numero|cancion|opcion)(?: |$))+/, '').replace(/ (?:por favor|nomas|no mas)$/, '');
+  if (/^(?:no|nada|ninguna|cancela|cancelar|dejalo)\b/.test(t)) return { none: true };
+  if (/^(?:otras?|mas|cambia|cambialas|siguientes?)(?: (?:canciones|cancion|opciones))?$/.test(t)) return { more: true };
+  const i = /^ultima$/.test(t) ? songs.length - 1 : NUMBER.findIndex((n) => n.includes(t));
+  if (songs[i]) return { song: songs[i] };
+  if (!t && /^(?:ya|bueno|dale|ok|si|pon)/.test(plain(said))) return { song: songs[0] };
+  if (list && /^(?:mix|lista|todas|playlist)\b/.test(t)) return { song: list };
+  const named = songs.find((s) => { const x = plain(s.title); return x === t || (t.length > 3 && x.startsWith(`${t} `)) || t === `${x} de ${plain(s.artist)}` || plain(s.artist) === t; });
+  if (named) return { song: named };
+  const style = styleOf(t.replace(/^(?:(?:algo|musica|canciones|de)(?: |$))+/, ''));
+  return style ? { about: plain(style.name) } : null;
 }
 
 // Para el motor propio, que no conoce «recomiéndame»: lo oye como «recomienda me». Los demás artistas llegan por el dictado.

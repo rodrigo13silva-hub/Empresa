@@ -95,7 +95,7 @@ export async function listenView() {
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('h1', {}, 'Escuchar'),
       h('button', { class: 'btn', onclick: create }, icon('plus'), 'Agregar')),
-    h('ul', { class: 'rows' }, [['#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'], ['#aprender', 'learn', 'Lecciones', 'Aprende mientras manejas']].map(([href, ic, title, detail]) => h('li', { class: 'row' },
+    h('ul', { class: 'rows' }, [['#canciones', 'play', 'Canciones para ti', 'Elige una y se abre en tu YouTube'], ['#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'], ['#aprender', 'learn', 'Lecciones', 'Aprende mientras manejas']].map(([href, ic, title, detail]) => h('li', { class: 'row' },
       h('a', { class: 'row-main with-icon', href }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail)))))),
     group('Informes', 'informe'),
     group('Lugares', 'lugar'),

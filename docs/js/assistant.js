@@ -25,7 +25,8 @@ import { chat, chatPhrases, LIKES, LOST, options, quip } from './personaje.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
-import { recommend, SONG_PHRASES } from './recomienda.js';
+import { openSong, placeName } from './canciones.js';
+import { pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
 import { allRoutines } from './rutinas.js';
 import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
@@ -131,7 +132,8 @@ function timeText() {
   return `${pick(lead)} ${hour % 12 || 12}${minutes ? ` con ${minutes}` : ''} ${part}.`;
 }
 
-export function createAssistant({ items, signal, onState }) {
+// offered: las canciones que ya están en pantalla, o null.
+export function createAssistant({ items, signal, onState, offered = () => null }) {
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
   let stop = null;
@@ -148,10 +150,11 @@ export function createAssistant({ items, signal, onState }) {
   let shown = ''; // Lo último que mostró en el mapa, para «llévame ahí».
   let caring = { ids: [], at: 0 }; // Lo último que recordó, para entender «aplázalo».
   let lastSong = ''; // De qué fue la última recomendación, para «otra».
+  let songs = null; // Las canciones que está ofreciendo: { batch, where }.
   let queue = []; // Órdenes que esperan a que termine una lectura.
 
-  const show = (status, text = '', action = null) => { state = { status, text, action, tips }; onState(state); };
-  const clear = () => { state = null; onState(null); };
+  const show = (status, text = '', action = null) => { state = { status, text, action, tips, songs }; onState(state); };
+  const clear = () => { state = null; songs = null; onState(null); };
   const say = async (text) => { show('', text); await speak(text, stop.signal); };
 
   const joking = () => Date.now() - serious > QUIET_MS;
@@ -468,6 +471,10 @@ export function createAssistant({ items, signal, onState }) {
   const grasp = (said) => (Date.now() - caring.at < 3 * 60000 && careReply(said, caring.ids)) || understand(said, items);
   // inner: la orden viene de una rutina, no de la persona.
   async function obey(said, inner = false) {
+    // Con las canciones a la vista, «la dos» elige una.
+    const list = !inner && offered();
+    const chosen = list && !/^siguiente/.test(plain(said)) && pickSong(said, list)?.song;
+    if (chosen) { calm(); await offer(`Toca para abrir ${placeName()}`, `Va ${chosen.say}`, () => openSong(chosen)); return; }
     const order = grasp(said);
     if (!inner) {
       if (!KEEPS.includes(order.do)) queue = [];
@@ -538,11 +545,14 @@ export function createAssistant({ items, signal, onState }) {
         if (stop.signal.aborted) return;
         lastSong = about;
         const { person } = settings();
-        const { text, query } = recommend(about, order.many);
-        // Se pide YouTube, salvo que la persona haya elegido Spotify.
-        const found = musicSearch(query, order.where || (settings().music === 'spotify' ? 'spotify' : 'tube'));
-        calm(); // Va a poner otra música: la de Nexus no vuelve encima.
-        await offer(`Toca para abrir ${found.name}`, `${pick(['Sí', 'Claro', 'Dale'])}${person ? `, ${person}` : ''}. ${text}`, () => openUrl(found.url));
+        const hello = `${pick(['Sí', 'Claro', 'Dale'])}${person ? `, ${person}` : ''}. `;
+        const open = async (song, text) => {
+          calm(); // Va a poner otra música: la de Nexus no vuelve encima.
+          await offer(`Toca para abrir ${placeName(order.where)}`, text, () => openSong(song, order.where));
+        };
+        // Con Nexus oculto no se ven las canciones: va directo con una.
+        if (document.hidden || window.NexusApp?.fondo) { const one = recommend(about, order.many); await open(one, hello + one.text); return; }
+        await chooseSong(about, order, hello, open);
         return;
       }
       case 'copec': {
@@ -885,6 +895,23 @@ export function createAssistant({ items, signal, onState }) {
     }
   }
 
+  // Muestra varias canciones y espera que elija. Si no contesta, pone la primera: puede ir manejando.
+  async function chooseSong(about, order, hello, open) {
+    let batch = suggestSongs(about);
+    for (let turn = 0; ; turn++) {
+      songs = { batch, where: order.where };
+      const text = suggestText(batch);
+      if (batch.songs.length === 1) { await open(batch.songs[0], hello + text); return; }
+      const said = await ask(turn ? text : hello + text);
+      if (stop.signal.aborted) return;
+      const got = said ? pickSong(said, batch) : { song: order.many && batch.list || batch.songs[0] };
+      if (got?.none) { songs = null; await say('Ya, ninguna entonces.'); return; }
+      if (got?.song) { await open(got.song, `${pick(['Va', 'Ahí va', 'Sale'])} ${got.song.say}`); return; }
+      if (got?.about) { about = got.about; lastSong = about; } else if (!got?.more) { songs = null; await obey(said); return; }
+      batch = suggestSongs(about);
+    }
+  }
+
   // Propone qué decir después de una respuesta. Devuelve si quedan a la vista.
   async function suggest({ kind, tips: list, asked = false }) {
     const quiet = asked || !settings().tips || Date.now() - (told.get(kind) ?? -Infinity) < REPEAT_MS;
@@ -1139,6 +1166,7 @@ export function createAssistant({ items, signal, onState }) {
       next = tipsAfter('go');
       await say(`${pick(['¡Partimos!', '¡En marcha!', '¡Vamos!'])} Aquí voy contigo.`);
     }),
+    leave: () => { calm(); stop?.abort(); }, // Corta la conversación sin retomar la música: va a sonar otra.
     cancel: () => { if (stop) { const s = stop; s.abort(); } else disarm(); },
     choose: (tip) => { stop?.abort(); run(() => obey(tip.say)); },
     act: () => state?.action?.(),

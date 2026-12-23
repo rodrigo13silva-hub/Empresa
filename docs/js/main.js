@@ -1,6 +1,7 @@
 import { learningView, loadLearned } from './aprendizaje.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
+import { songsView } from './canciones.js';
 import { calendarView } from './calendar.js';
 import { copecView } from './copec.js';
 import { dayView } from './jornada.js';
@@ -45,6 +46,7 @@ const ROUTES = {
   instalar: { view: installView, tab: 'hoy' },
   ajustes: { view: settingsView, tab: 'todo' },
   escuchar: { view: listenView, tab: 'escuchar' },
+  canciones: { view: songsView, tab: 'escuchar' },
   lista: { view: collectionView, tab: 'escuchar' },
   sonando: { view: playerView, tab: 'escuchar', noMini: true },
   vincular: { view: linkView, tab: 'escuchar' },
