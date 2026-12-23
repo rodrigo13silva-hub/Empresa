@@ -7,6 +7,7 @@ import { startCine } from './cine.js';
 import { calendarView } from './calendar.js';
 import { copecView } from './copec.js';
 import { dayView } from './jornada.js';
+import { prospectsView } from './prospectos.js';
 import { loadProducts } from './productos.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
@@ -43,6 +44,7 @@ const ROUTES = {
   tareas: { view: tasksView, tab: 'todo' },
   bitacora: { view: logView, tab: 'todo' },
   jornada: { view: dayView, tab: 'hoy' },
+  prospectos: { view: prospectsView, tab: 'todo' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
   gastos: { view: expensesView, tab: 'todo' },

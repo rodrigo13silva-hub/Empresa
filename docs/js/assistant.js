@@ -27,6 +27,7 @@ import { isReading, onReader, pauseReading, read, reading, resumeReading, stepRe
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
 import { openSong, placeName } from './canciones.js';
 import { numberIn, pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
+import { choose as chooseFirm, findProspect, findProspects, sendRequest, tellProspects } from './prospectos.js';
 import { SCREENS } from './pantallas.js';
 import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VIDEO_PHRASES, videosText } from './videos.js';
 import { allRoutines } from './rutinas.js';
@@ -53,12 +54,12 @@ function pick(list) {
 // Lo que se recuerda como costumbre: solo órdenes generales, nunca lo dictado.
 const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones' };
 const OUTSIDE = ['go', 'plan', 'nextStop', 'search', 'near', 'map', 'app', 'call', 'recommend', 'copec', 'claude']; // Terminan en otra app.
-const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana'];
+const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana', 'clientes nuevos', 'busca clientes en mi ruta'];
 // Los números van pegados al nombre: sueltos, el motor propio dejaba de oír «en diez minutos».
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
-const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites'];
+const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote'];
 const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const NAME_MS = 1500;
@@ -689,6 +690,36 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         await say(close.length ? `Lo más cercano: ${close.map(({ s, km }) => `${s.nombre}, a ${kmText(km)}${s.aprox ? ' aproximados' : ''}`).join('; ')}.` : 'No tengo lugares guardados a menos de cuarenta kilómetros.');
         return;
       }
+      case 'prospects': {
+        const at = order.here && !order.comuna ? await preciseSpot() : null;
+        if (stop.signal.aborted) return;
+        if (order.here && !order.comuna && !at) { await say('No pude ver dónde estamos. Revisa el permiso de ubicación en Ajustes.'); return; }
+        const date = new Date();
+        if (order.day === 'ayer') date.setDate(date.getDate() - 1);
+        const found = await findProspects({ key: isoDay(date), here: at, comuna: order.comuna });
+        if (stop.signal.aborted) return;
+        const text = tellProspects(found, isoDay(date), order.comuna || (at ? 'aquí' : ''));
+        await say(text);
+        // No cambia de pantalla sola: puede ir manejando.
+        if (!stop.signal.aborted) show('Toca para verlas', text, () => { clear(); location.hash = `prospectos/${order.comuna ? `comuna/${encodeURIComponent(order.comuna)}` : at ? 'aqui' : order.day}`; });
+        return;
+      }
+      case 'askQuote': {
+        const name = order.name || await ask('¿Para qué empresa?');
+        if (!name || stop.signal.aborted) return;
+        const firm = await findProspect(name);
+        if (stop.signal.aborted) return;
+        if (!firm) { await say(`No encontré ${name} entre las empresas cercanas. Elígela en Todo, en Clientes nuevos.`); return; }
+        if (!yes(await ask(`¿Es ${firm.nombre}${firm.comuna ? `, de ${firm.comuna}` : ''}?`)) || stop.signal.aborted) return;
+        const what = await ask('¿Qué le cotizo?');
+        if (stop.signal.aborted) return;
+        const wants = /^(?:nada|no se|despues|)$/.test(plain(what)) ? '' : what[0].toUpperCase() + what.slice(1);
+        chooseFirm(firm, wants);
+        const text = `Dejé lista la solicitud para ${firm.nombre}${wants ? `: ${wants}` : ''}. Tócala para copiarla, y pégala en agentes. Nada sale al cliente hasta que tú lo apruebes.`;
+        await say(text);
+        if (!stop.signal.aborted) show('Toca para copiar', text, async () => { clear(); if (!await sendRequest([firm], wants)) location.hash = 'prospectos/pedir'; });
+        return;
+      }
       case 'addToVisit': {
         const last = (await entries()).filter((e) => e.visit && isoDay(new Date(e.from)) === todayKey()).at(-1);
         if (!last) { await saveNote(order.text); await say('Hoy no tienes visitas anotadas, así que lo guardé como nota.'); return; }
@@ -1127,7 +1158,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site', 'videos', 'whatSaid', 'screen', 'pick'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site', 'askQuote', 'videos', 'whatSaid', 'screen', 'pick'].includes(what)) deafen();
     run(() => obey(command));
   }
 

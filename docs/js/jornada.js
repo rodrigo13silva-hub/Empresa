@@ -83,7 +83,7 @@ export async function clearMark(key, row) {
 }
 
 // Distancia de un punto al tramo recorrido entre dos posiciones, en kilómetros.
-function kmToPath(p, a, b) {
+export function kmToPath(p, a, b) {
   const flat = ([lat, lon]) => [(lat - a[0]) * 111.2, (lon - a[1]) * 111.2 * Math.cos((a[0] * Math.PI) / 180)];
   const [px, py] = flat(p);
   const [bx, by] = flat(b);
@@ -92,10 +92,23 @@ function kmToPath(p, a, b) {
   return Math.hypot(px - t * bx, py - t * by);
 }
 let last = null;
+// Por dónde se anduvo, para buscar empresas cerca del camino. Solo la última semana: [latitud, longitud, minuto].
+const TRACK_DAYS = 7;
+export const trackOf = async (key = todayKey()) => (await get('datos', 'recorridos'))?.days?.[key] ?? [];
+async function keepTrack(here, now) {
+  const days = (await get('datos', 'recorridos'))?.days ?? {};
+  const key = isoDay(new Date(now));
+  const day = days[key] ??= [];
+  if (day.length && kmBetween(day.at(-1), here) < 0.3) return;
+  day.push([Number(here[0].toFixed(4)), Number(here[1].toFixed(4)), Math.round(now / MIN)]);
+  for (const old of Object.keys(days).sort().slice(0, -TRACK_DAYS)) delete days[old];
+  await put('datos', { id: 'recorridos', days });
+}
 // Con cada posición nueva: los APR y clientes que quedaron cerca del camino. Devuelve solo los que hoy no estaban.
 export async function passBy(here, now = Date.now()) {
   const from = last && now - last.now < JUMP ? last.here : here;
   last = { here, now };
+  await keepTrack(here, now);
   // Las empresas de RYS están en las ciudades, a decenas por cuadra: esas solo cuentan si uno se detiene.
   const close = allSites().filter((s) => s.de !== 'RYS' && !s.aprox && Number.isFinite(s.lat)).map((s) => ({ s, km: kmToPath([s.lat, s.lon], from, here) })).filter((x) => x.km <= NEAR).sort((a, b) => a.km - b.km);
   if (!close.length) return [];
@@ -281,7 +294,8 @@ export async function dayView({ id, arg, rerender }) {
     group('Visitadas', visited),
     group('No fui', rows.filter((r) => r.state === 'no')),
     !rows.length && h('p', { class: 'hint' }, today ? 'Todavía no hay paradas. Al conducir di «hoy me toca» y los lugares, uno tras otro.' : 'Ese día no quedó nada.'),
-    rows.length > 0 && h('div', { class: 'actions end' }, h('a', { class: 'btn', href: `#jornada/${key}/terminar` }, icon('tick'), closed ? 'Revisar el cierre' : 'Terminar'), h('a', { class: 'btn quiet', href: '#bitacora' }, 'Ver la bitácora')));
+    rows.length > 0 && h('div', { class: 'actions end' }, h('a', { class: 'btn', href: `#jornada/${key}/terminar` }, icon('tick'), closed ? 'Revisar el cierre' : 'Terminar'), h('a', { class: 'btn quiet', href: '#bitacora' }, 'Ver la bitácora')),
+    h('a', { class: 'btn quiet', href: `#prospectos/${key}` }, icon('bag'), 'Clientes nuevos cerca'));
 }
 
 // El cierre: qué se hizo en cada lugar visitado. Lo que se escribe se lee al tiro, para corregirlo ahí mismo.

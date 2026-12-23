@@ -56,6 +56,8 @@ export function collect(rows, datos) {
     for (const s of d.stops) all.set(`parada/${day}/${s.id}`, s);
   }
   for (const [id, n] of Object.entries(skips)) all.set(`salto/${id}`, n);
+  // De los clientes nuevos viaja lo decidido; el directorio, que es grande y público, se abre en cada equipo.
+  for (const [id, m] of Object.entries(datos.get('prospectos')?.marks ?? {})) all.set(`prospecto/${id}`, m);
   for (const [id, gist] of Object.entries(datos.get('fotos')?.map ?? {})) all.set(`foto/${id}`, gist);
   for (const [kind, { key, only }] of Object.entries(LOCAL)) for (const [k, v] of Object.entries(readLocal(key))) if (!only || (k in only && v !== only[k])) all.set(`${kind}/${k}`, v);
   return all;
@@ -69,7 +71,7 @@ export function stamp(stamps, all, me, first, now = Date.now()) {
     const h = hashOf(value);
     const was = stamps[key];
     if (was && !was.gone && was.h === h) continue;
-    const own = first ? Number(value?.updated) || Number(value?.done) || Number(value?.created) || Date.parse(value?.fecha) || 1 : now;
+    const own = first ? Number(value?.updated) || Number(value?.done) || Number(value?.created) || Number(value?.at) || Date.parse(value?.fecha) || 1 : now;
     stamps[key] = { at: was ? Math.max(own, was.at + 1) : Math.min(own, now), h, by: me };
   }
   for (const key of Object.keys(stamps)) if (!stamps[key].gone && !all.has(key)) stamps[key] = { at: Math.max(now, stamps[key].at + 1), h: '', by: me, gone: true };
@@ -118,6 +120,9 @@ function writeRows(t, changes, datos, before) {
     else if (kind === 'datos') { if (v !== undefined && WHOLE.includes(id)) rows.set(id, { ...v, id }); } else if (kind === 'foto') {
       const f = row('fotos', { map: {} });
       if (v === undefined) delete f.map[id]; else f.map[id] = v;
+    } else if (kind === 'prospecto') {
+      const { marks } = row('prospectos', { marks: {} });
+      if (v === undefined) delete marks[id]; else marks[id] = v;
     } else if (['dia', 'parada', 'salto'].includes(kind)) {
       const j = row('jornadas', { days: {}, skips: {} });
       if (kind === 'salto') { if (v === undefined) delete j.skips[id]; else j.skips[id] = v; continue; }

@@ -343,6 +343,21 @@ function visitTold(raw) {
   return findProducts(raw).length ? { do: 'addToVisit', text: raw } : null; // Sin lugar, es de la última visita.
 }
 
+// Empresas nuevas cerca de lo recorrido, y la cotización para una de ellas. «Clientes cerca» a secas son los que ya tiene.
+const SEEK = '(?:(?:busca(?:r|me)?|encuentra(?:me)?|muestra(?:me)?|dame|dime|quiero|necesito|realiza|haz(?:me)?)(?: (?:una )?busqueda(?: de)?)? )?(?:(?:los|las|unos|unas|que|mas) )?';
+const FIRMS = new RegExp(`^${SEEK}((?:(?:posibles|potenciales|nuev[oa]s) )?(?:clientes|empresas|prospectos)(?: (?:posibles|potenciales|nuev[oa]s))?)(?: (?:hay|para (?:rys|ris|erre i ese|mi empresa)))*(?: (.+))?$`);
+const WALKED = /\b(?:(?:mi|la) (?:ruta|zona|camino|recorrido)|el (?:camino|recorrido)|(?:donde|que|los lugares que) (?:fui|visite|estuve|pase|anduve|recorri|ande)|(?:visite|recorri|pase|anduve) (?:hoy|ayer))\b/;
+function askFirms(t) {
+  const quote = t.match(/^(?:envia(?:le|r|rle)?|manda(?:le|r|rle)?|haz(?:le)?|prepara(?:le)?|pide(?:le)?|cotiza(?:le)?|quiero (?:enviar|mandar)(?:le)?)(?: (?:una |la )?cotizacion)?(?: (?:a|al|para) (.+))?$/);
+  if (quote && (/\bcotizacion\b/.test(t) || /^cotizale? (?:a|al)\b/.test(t))) return { do: 'askQuote', name: quote[1] ?? '' };
+  const m = t.match(FIRMS);
+  if (!m) return null;
+  const tail = m[2] ?? '';
+  if (!/nuev|posible|potencial|prospecto/.test(m[1]) && !WALKED.test(tail)) return null;
+  const comuna = comunas().filter((c) => ` ${tail} `.includes(` ${plain(c)} `)).sort((a, b) => b.length - a.length)[0] ?? (/\bsan vicente\b/.test(tail) ? 'San Vicente de Tagua Tagua' : '');
+  return { do: 'prospects', day: /\bayer\b/.test(tail) ? 'ayer' : 'hoy', here: /\b(?:aqui|aca|cerca de mi)\b/.test(tail), comuna };
+}
+
 // «Preséntate», «preséntate con mi hermano», «te presento a Juan». El motor propio a veces oye «presentarte».
 const INTRO = /^(?:(?:ya|a ver|por favor|dale) )?(?:presentate|presentarte|presenta te|quien es nexus|(?:di|dile|diles|cuentale|cuentales|muestrale|muestrales|explicale|explicales) quien eres|te (?:quiero presentar|presento) a)(?: |$)(?:(?:con|a|ante) )?(.*)$/;
 function clearIntro(text) {
@@ -390,6 +405,8 @@ export function understand(text, items) {
   if (told) return told;
   const more = clean.trim().match(/^(?:(?:an[oó]ta|agr[eé]ga|ponle|s[uú]ma)le?|agrega) (?:tambi[eé]n )?que\s+(.+)$/is);
   if (more) return { do: 'addToVisit', text: more[1] };
+  const wanted = askFirms(t);
+  if (wanted) return wanted;
   const today = dayOrder(t, said.trim());
   if (today) return today;
   // La canción o el video que suena: «pon el siguiente video», «cambia a la siguiente reproducción», «vuelve a la anterior».
