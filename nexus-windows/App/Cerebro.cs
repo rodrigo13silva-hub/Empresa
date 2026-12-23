@@ -48,7 +48,8 @@ sealed class Cerebro : Form
             // En esta ventana solo vive Nexus. Lo demás se abre en el navegador de la persona.
             c.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith(Pagina)) { e.Cancel = true; AbrirAfuera(e.Uri); } };
             c.NewWindowRequested += (_, e) => { e.Handled = true; AbrirAfuera(e.Uri); };
-            c.PermissionRequested += (_, e) => e.State = e.PermissionKind is CoreWebView2PermissionKind.Geolocation or CoreWebView2PermissionKind.Camera && Pagina.StartsWith(e.Uri) ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
+            // Default: Windows le pregunta a la persona. El portapapeles, además, solo si acaba de tocar algo.
+            c.PermissionRequested += (_, e) => e.State = Pagina.StartsWith(e.Uri) && (e.PermissionKind is CoreWebView2PermissionKind.Geolocation or CoreWebView2PermissionKind.Camera || e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && e.IsUserInitiated) ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
             c.NavigationCompleted += (_, e) => { listo = e.IsSuccess; if (!e.IsSuccess) { Datos.Registro($"Página: {e.WebErrorStatus}"); _ = Reintentar(); } };
             c.Navigate(Pagina);
         }
@@ -76,7 +77,7 @@ sealed class Cerebro : Form
                 case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
                 case "duda": Duda = m.GetProperty("texto").GetString()!; break;
-                case "respondida" or "celular": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
+                case "respondida" or "celular" or "conoce": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
             }
         }
         catch (Exception x) { Datos.Registro($"Mensaje de la página: {x.Message}"); }
@@ -101,6 +102,8 @@ sealed class Cerebro : Form
         if (r.GetProperty("ver").GetBoolean()) Ver();
         return true;
     }
+    /// <summary>Qué haría la página con esta frase, sin hacerlo. Vacío si no la conoce o si no está.</summary>
+    public async Task<string> Conoce(string texto) => await Pedir("conocer", texto, 3) is { } r && r.GetProperty("que").GetString() is { } q && q is not ("unknown" or "nothing") ? q : "";
     public async Task<string> AlCelular(string texto) => await Pedir("celular", texto, 75) is { } r ? r.GetProperty("r").GetString()! : listo ? "sin-respuesta" : "sin-pagina";
     public void Ver() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Win.AlFrente(Handle); }
 }

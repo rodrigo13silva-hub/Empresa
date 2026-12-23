@@ -60,7 +60,7 @@ const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', '
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
 const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote'];
-const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
+const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const NAME_MS = 1500;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
@@ -449,6 +449,15 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
 
   // Nada de lo nombrado está guardado: puede ser una comuna, o una tarea y no un lugar.
   async function planMissing(text, said) {
+    // Varias comunas o direcciones que no son clientes guardados: igual se puede trazar el recorrido y dejarlo anotado.
+    const stops = text.split(/\s*(?:[,;.]+|\by\b|\bdespu[eé]s\b|\bluego\b|\bprimero\b|\ben la (?:mañana|tarde|noche)\b|\bfinalmente\b)\s*/iu).map((x) => x.replace(/^(?:(?:ir|pasar|visitar|voy|vamos|a|al|en|por|hasta)\s+)+/i, '').trim()).filter(Boolean);
+    const towns = stops.map((x) => comunas().find((c) => plain(c) === plain(x)));
+    if (stops.length > 1 && towns.every(Boolean)) {
+      const path = towns.map((name) => ({ name, comuna: '' }));
+      await put('notes', { id: uid(), title: 'Ruta de hoy', text: towns.join(', '), date: todayKey(), time: '', images: [], updated: Date.now() });
+      await offer('Toca para partir la ruta', `Tu ruta de hoy: ${towns.slice(0, -1).join(', ')} y ${towns.at(-1)}. La dejé anotada para hoy.`, () => openUrl(routeUrl(path)));
+      return;
+    }
     const place = plain(text).replace(/^(?:ir |pasar |visitar )?(?:a |al |en |por )?/, '');
     const comuna = comunas().find((c) => plain(c) === place);
     if (comuna) {
@@ -1130,6 +1139,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     e.preventDefault();
     e.detail.done = write(e.detail.text);
   }, { signal });
+  // Qué haría con una frase, sin hacerlo: el computador decide si la responde esta página o su propio modelo.
+  window.addEventListener('nexusconoce', (e) => { e.detail.que = reply(e.detail.text) !== e.detail.text ? 'reply' : understand(e.detail.text, items).do; }, { signal });
   function listenFreely(prompt) {
     deafen();
     run(async () => {

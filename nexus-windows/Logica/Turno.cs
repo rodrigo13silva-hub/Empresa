@@ -1,0 +1,50 @@
+using System.Text.RegularExpressions;
+
+namespace Nexus;
+
+/// <summary>Cuánto silencio esperar antes de dar por terminada una frase. Quien dicta su día piensa y respira entremedio.</summary>
+public static class Turno
+{
+    // Órdenes que pueden traer algo más detrás, dicho libremente.
+    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google"];
+
+    /// <summary>Milisegundos de silencio, contados desde que se oyó el último trozo. Cero: está completa.</summary>
+    public static int Espera(string dicho)
+    {
+        var t = Texto.Plano(dicho);
+        if (t.Length == 0) return 0;
+        // «…y», «…a», «…hasta», una coma o unos puntos suspensivos: quedó a medias.
+        var limpio = dicho.TrimEnd();
+        if (limpio.EndsWith(',') || limpio.EndsWith("...") || limpio.EndsWith('…') || Regex.IsMatch(t, @"\b(?:y|e|o|u|ni|a|al|de|del|en|con|sin|para|pa|por|que|la|el|los|las|un|una|mi|mis|su|hasta|desde|hacia|donde|cuando|despues|luego|tambien|entonces|ademas|porque|pero|eh|em|este|mmm|o sea)$")) return 3500;
+        var o = Ordenes.Entender(dicho);
+        if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 1500 : 0;
+        // Listas, notas y rutas: se dictan de a pedazos.
+        if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 2600;
+        return t.Split(' ').Length switch { <= 4 => 700, <= 8 => 1100, _ => 1900 };
+    }
+
+    /// <summary>Al responder una pregunta: un sí, un número o una opción corta se toman de inmediato.</summary>
+    public static int EsperaRespuesta(string dicho) =>
+        Ordenes.EsSi(dicho) && Texto.Plano(dicho).Split(' ').Length <= 3 || Texto.SoloNumero(dicho) != null || Regex.IsMatch(Texto.Plano(dicho), "^(?:no|nopo|nada|ninguno|ninguna|cancela)$") ? 0 : Math.Max(900, Espera(dicho));
+
+    /// <summary>Une los trozos como una sola frase: sin el punto que el motor pone en cada pausa ni la mayúscula que le sigue.</summary>
+    public static string Unir(IEnumerable<string> trozos)
+    {
+        var todo = "";
+        foreach (var x in trozos.Select(x => x.Trim()).Where(x => x.Length > 0))
+        {
+            if (todo.Length == 0) { todo = x; continue; }
+            var sigue = x.Length > 1 && char.IsUpper(x[0]) && !char.IsUpper(x[1]) && Regex.IsMatch(x, @"^(?:Y|E|O|A|Al|De|Del|En|Con|Para|Por|Que|La|El|Los|Las|Un|Una|Después|Luego|También|Pero|Hasta|Donde)\b") ? char.ToLower(x[0]) + x[1..] : x;
+            var base_ = todo.TrimEnd('.', ' ', '…');
+            todo = Regex.IsMatch(sigue, @"^(?:y|e|o|a|al|de|del|en|con|para|por|que|hasta|donde)\b") || Regex.IsMatch(base_, @"\b(?:y|e|o|a|al|de|del|en|con|para|por|que|la|el|los|las|un|una|mi|hasta)$|,$") ? $"{base_} {sigue}" : $"{base_}, {sigue}";
+        }
+        return todo;
+    }
+
+    /// <summary>«…y pon música», dicho justo después de una orden que ya se cumplió. Null si no la continúa.</summary>
+    public static string? Continua(string dicho)
+    {
+        var m = Regex.Match(dicho.Trim(), @"^(?:y|luego|despu[eé]s|tambi[eé]n|ah,? y)[\s,]+(?:luego |despu[eé]s |tambi[eé]n )?(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        return m.Success ? m.Groups[1].Value : null;
+    }
+}

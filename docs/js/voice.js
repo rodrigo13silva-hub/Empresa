@@ -13,6 +13,7 @@ import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { canonical, direct, VARIANTS } from './variants.js';
+import { chilean, edges } from './modismos.js';
 import { isoDay, pad } from './ui.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -284,8 +285,14 @@ function several(text, items) {
 const RANGE = [[/\bayer\b/, 'ayer'], [/\bsemana\b/, 'semana'], [/\bmes\b/, 'mes'], [/\bano\b/, 'ano']];
 function dayOrder(t, raw) {
   if (/^(?:(?:ya |quiero |vamos a |hay que )?(?:terminar|termina|termine|terminemos|cierra|cerrar|cerremos|finaliza|finalizar) (?:el |mi |la )?(?:dia|liga|jornada|ruta|recorrido|visitas)(?: de hoy)?|terminar)$/.test(t)) return { do: 'closeDay' };
-  if (/^(?:(?:cual es |dime |como va |ordena(?:me)? |revisa(?:r)? |muestra(?:me)? )?(?:la |mi )ruta(?: de hoy)?|ruta de hoy|que (?:paradas|visitas|lugares|clientes) (?:me |nos )?(?:quedan|faltan|tengo)(?: hoy)?|(?:que|quien|a quien) me (?:queda|falta) por visitar|(?:que|a quien|quien) me (?:falta|queda|toca) (?:por )?visitar|a quien me falta visitar)(?: hoy| todavia)?$/.test(t)) return { do: 'route' };
+  if (/^(?:(?:cual es |dime |como va |ordena(?:me)? |revisa(?:r)? |muestra(?:me)? )?(?:la |mi )ruta(?: de hoy(?: dia)?)?|ruta de hoy(?: dia)?|que (?:paradas|visitas|lugares|clientes) (?:me |nos )?(?:quedan|faltan|tengo)(?: hoy)?|(?:que|quien|a quien) me (?:queda|falta) por visitar|(?:que|a quien|quien) me (?:falta|queda|toca) (?:por )?visitar|a quien me falta visitar)(?: hoy| todavia)?$/.test(t)) return { do: 'route' };
   if (/^(?:(?:cual es |llevame al? |vamos al? |ir al? |quien es )?(?:la |el |mi )?(?:siguiente|proxim[ao]) (?:parada|visita|cliente|lugar|apr)|quien sigue|a quien (?:le |me )?toca (?:ahora|visitar ahora|ver ahora)|a donde (?:sigo|voy ahora|vamos ahora))$/.test(t)) return { do: 'nextStop' };
+  // Cómo se dicta el día de verdad: «la ruta de hoy día es…», «te voy a decir mi ruta», «primero…, después…».
+  const DAY_ROUTE = '(?:la |mi |el |una )?(?:ruta|recorrido)(?:\\s+(?:de |para |del )?(?:hoy(?: d[ií]a)?|el d[ií]a(?: de hoy)?|d[ií]a(?: de hoy)?))?';
+  const told = raw.match(new RegExp(`^(?:${DAY_ROUTE}[\\s,:]+(?:es|ser[ií]a|ser[aá]|va(?: a ser)?(?: por)?|parte (?:por|en)|incluye|tiene|con|por)|(?:anota|apunta|arma|[aá]rmame|haz|hazme|prepara|prep[aá]rame|planifica|planif[ií]came|crea|guarda|organiza|agenda) ${DAY_ROUTE}[\\s,:]*(?:que es|es|con|por|para)?|(?:hoy|hoy d[ií]a|en la mañana|temprano)[\\s,]+(?:voy|vamos|parto|partimos|visito|visitamos|paso)(?! a (?!ir\\b|pasar\\b|visitar\\b|ver\\b)\\p{L}+[aeií]r(?:me|nos|lo|la)?\\b)(?: a)?(?: (?:ir|pasar|visitar|ver))?|(?:primero|parto)(?: (?:voy|vamos|paso))?(?=.+\\b(?:despu[eé]s|luego)\\b))[\\s,:]+(.+)$`, 'isu'));
+  if (told) return { do: 'plan', text: told[1] };
+  if (new RegExp(`^(?:(?:quiero|necesito|voy a|te voy a|te quiero|vamos a|quisiera|quiero que)?\\s*)(?:decir(?:te)?|contar(?:te)?|dar(?:te)?|dictar(?:te)?|armar|anotar|anotes|planificar|hacer|organizar|armes) ${DAY_ROUTE}$`, 'i').test(raw.replace(/[.,!?\s]+$/, ''))
+    || new RegExp(`^(?:anota|apunta|arma|[aá]rmame|hazme|prep[aá]rame|planifica|organiza) ${DAY_ROUTE}$`, 'i').test(raw.replace(/[.,!?\s]+$/, ''))) return { do: 'plan', text: '' };
   const plan = raw.match(/^(?:hoy[\s,]+(?:d[ií]a[\s,]+)?(?:me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir|pasar|visitar|ver))?|(?:tengo que|voy a|vamos a|debo|hay que) (?:ir|pasar|visitar|ver))|me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir|pasar|visitar|ver))?|(?:tengo que|hay que|debo|voy a|vamos a) (?:pasar por|visitar)|mi ruta (?:de hoy )?(?:es|va por|parte por))\s+(.+)$/is)
     ?? raw.match(/^(?:agrega|agr[eé]game|suma|s[uú]mame|anota|pon) (.+?) (?:a|en) (?:la|mi) ruta(?: de hoy)?[.\s]*$/is);
   if (plan) return { do: 'plan', text: plan[1] };
@@ -371,6 +378,17 @@ export const INTRO_PHRASES = ['preséntate', 'preséntate por favor', 'te presen
 
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(text, items) {
+  const order = grasp(text, items);
+  if (order.do !== 'unknown') return order;
+  // Dicho a la chilena. Lo que se dicta (una nota, una tarea) se guarda con sus palabras: ahí solo cambia el comienzo.
+  const near = edges(text);
+  const first = near && near !== text ? grasp(near, items) : order;
+  if (first.do !== 'unknown' && first.do !== 'nothing') return first;
+  const all = chilean(text);
+  const second = all && all !== near ? grasp(all, items) : order;
+  return second.do === 'unknown' || second.do === 'nothing' || FREE.has(second.do) ? order : second;
+}
+function grasp(text, items) {
   const asked = plain(text);
   if (!asked) return { do: 'nothing' };
   const own = items.find((i) => plain(i.name) === asked);
@@ -472,7 +490,7 @@ export function understand(text, items) {
   if (/^como voy\b/.test(t)) return { do: 'progress' };
   if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };
   if (/\b(aprender|leccion|clase)\b/.test(t)) return { do: 'learn' };
-  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/^abre(?:me)? /, '').replace(/\b(?:las )?(noticias|novedades|buenos dias|que ha pasado)\b/g, '').trim() };
+  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/^(?:abre|suelta|tira|canta|sopla)(?:me)? /, '').replace(/\b(?:las )?(noticias|novedades|buenos dias|que ha pasado)\b/g, '').replace(/\b(?:po|compadre|hermano|socio)$/, '').trim() };
   const jump = t.match(/^(adelanta|avanza|adelantar|avanzar|retrocede|retroceder|atrasa|devuelve)\w*(?: (\w+) (segundo|minuto)s?)?/);
   if (jump) {
     const seconds = (number(jump[2] ?? '') ?? 30) * (jump[3] === 'minuto' ? 60 : 1);
@@ -482,7 +500,7 @@ export function understand(text, items) {
   if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
   if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
   if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
-  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para))?\b\s*(.*)$/);
+  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para|pal?))?\b\s*(.*)$/);
   if (go) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };

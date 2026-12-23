@@ -13,6 +13,8 @@ class Preferencias
     public float Ritmo { get; set; } = 1.05f;
     public bool InicioPreguntado { get; set; }
     public bool Panel { get; set; } = true;
+    /// <summary>«auto» elige según la memoria. También «grande», «chica» o «no».</summary>
+    public string Mente { get; set; } = "auto";
 }
 
 /// <summary>Lo que Nexus guarda en el computador, junto al programa. Nada de esto sale de aquí por su cuenta.</summary>
@@ -69,6 +71,21 @@ static class Datos
     {
         lock (Llave) File.AppendAllText(En("no-pudo.jsonl"), JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, motivo, programa = Win.Programa(Win.GetForegroundWindow()) }, Linea) + "\n");
     }
+    /// <summary>Lo último que se le dijo a Nexus, tal como lo oyó, para saber si falló el oído o la comprensión. Solo en este computador, y solo las últimas 300.</summary>
+    public static void Oido(string frase, string que, float fuerza, int trozos = 1)
+    {
+        try
+        {
+            lock (Llave)
+            {
+                var ruta = En("oido.jsonl");
+                File.AppendAllText(ruta, JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, que, fuerza = Math.Round(fuerza, 4), trozos }, Linea) + "\n");
+                if (++oidas % 50 == 1 && File.ReadAllLines(ruta) is { Length: > 300 } l) File.WriteAllLines(ruta, l[^300..]);
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+    static int oidas;
     public static List<(string frase, string motivo)> NoPudoSemana()
     {
         var desde = DateTime.Now.AddDays(-7);

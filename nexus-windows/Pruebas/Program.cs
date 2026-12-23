@@ -1,6 +1,8 @@
 // Frases de ejemplo y lo que Nexus tiene que entender. Se corre con: dotnet run --project Pruebas
 using Nexus;
 
+if (args is ["--mente", var url]) return await PruebaMente.Correr(url);
+
 var malas = 0;
 var total = 0;
 void Es(string dicho, params string[] espera)
@@ -83,6 +85,28 @@ Es("me duele la rodilla");
 Es("cómo está el clima mañana");
 Es("cuánto me debe el cliente");
 
+// Dicho a la chilena.
+Es("préndeme Steam altiro", "abrir:steam::");
+Es("Ya po, abre Steam.", "abrir:steam::");
+Es("hazme la paleteada de abrir Excel", "abrir:excel::");
+Es("oye compadre abre el Excel cachái", "abrir:excel::");
+Es("échale una mirada a la carpeta de facturas", "abrir:facturas:carpeta:");
+Es("mata Chrome al toque", "cerrar:chrome::");
+Es("bájale a la bulla", "volumen:baja::");
+Es("súbele", "volumen:sube::");
+Es("cámbiate pa la pantalla dos", "ir-a-pantalla:::2");
+Es("echemos una partida de Civilization", "abrir:civilization:juego:");
+Es("mándate un temazo de Bruno Mars en YouTube", "youtube:un temazo de bruno mars::");
+Es("escribe pucha la cuestión, cachái po", "escribir:pucha la cuestión, cachái po::");
+Es("apaga el compu", "equipo:apaga::");
+Es("¿Puedes ver lo que estoy haciendo en Civilization, en el juego?", "que-veo:::");
+Es("Puedes ver lo que estoy haciendo en Civilization.", "que-veo:::");
+Es("qué juego tengo abierto", "que-veo:::");
+Es("cómo estái po");
+Es("ando pato");
+Es("qué sabís hacer en la mañana tú");
+Si(Ordenes.EsSi("Sipo") && Ordenes.EsSi("Yapo") && !Ordenes.EsSi("Nopo"), "sí a la chilena");
+
 Si(Ordenes.TrasNombre("Oye, Nexus, abre Steam.") == "abre Steam.", "nombre con comas");
 Es("abres Team y en Biblioteca reproduce el juego civilización.", "abrir:steam::", "abrir:civilizacion:juego:");
 Es("abre Cloud y escribe lo siguiente, necesito una planilla de gastos.", "abrir:claude::", "escribir:necesito una planilla de gastos.:claude:");
@@ -100,6 +124,12 @@ Es("qué día es la reunión");
 Es("cuál es el volumen de ventas");
 Si(Ordenes.TrasNombre("Oenexus subel volumen.") == "subel volumen." && Ordenes.TrasNombre("Oyenexus, abre Steam") == "abre Steam", "oye pegado al nombre");
 Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
+Si(Mente.Honesta("córtale a la música", new(["cierra Chrome"], "Ya la corté.")) == null && Mente.Honesta("ciérrame el juego", new(["cierra Civilization"], "Listo.")) is { Decir: "", Pasos.Count: 1 }, "no cierra lo que no le pidieron");
+Si(Mente.Honesta("transfiérele plata a Juan", new([], "Listo, ya te mandé esos cincuenta mil pesos a Juan."))!.Decir.StartsWith("Eso todavía no") && Mente.Honesta("x", new([], "La capital de Australia es Canberra."))!.Decir.StartsWith("La capital") && Mente.Honesta("x", new([], "Ya que preguntas, me encanta el fútbol."))!.Decir.StartsWith("Ya que"), "no dice que hizo lo que no hizo");
+Si(Mente.Leer("""{"pasos":["pon ALGO en YouTube"],"decir":""}""") == null && Mente.Leer("""{"pasos":["pon salsa en YouTube"],"decir":""}""") != null && Mente.Leer("cualquier cosa") == null, "respuesta sin llenar");
+Si(Ordenes.Entender("Abre Claudia escribe lo siguiente, necesito una planilla de gastos.") is [{ Hacer: "abrir", Que: "claude" }, { Hacer: "escribir", En: "claude" }], "Claudia escribe");
+Si(Ordenes.TrasNombre("O enexus sube el volumen.") == "sube el volumen." && Ordenes.TrasNombre("Hoy en Ex abre la calculadora.") == "abre la calculadora.", "nombre cortado");
+Si(Ordenes.TrasNombre("Hoy en excel hice la planilla") == null && Ordenes.TrasNombre("Hoy en ex Yugoslavia") == null, "ex de paso");
 Si(Ordenes.TrasNombre("Nexus abre Steam") == "abre Steam", "nombre solo");
 Si(Ordenes.TrasNombre("Oye Nexo.") == "", "solo llamada");
 Si(Ordenes.TrasNombre("El nexus de la película") == null, "mención de paso");
@@ -108,6 +138,14 @@ Si(Ordenes.TrasNombre("no sé, oye Nexus qué hora es") == "qué hora es", "llam
 Si(Ordenes.EsAlto("para") && Ordenes.EsAlto("Cancela.") && !Ordenes.EsAlto("para mañana"), "alto");
 Si(Ordenes.EnDictado("Nueva línea.")?.Que == "shift+enter" && Ordenes.EnDictado("Envía saludos a todos") == null, "dictado");
 Si(Ordenes.Delicado("Pagar ahora") && Ordenes.Delicado("Eliminar") && !Ordenes.Delicado("Guardar"), "delicado");
+
+// Cuánto esperar antes de dar por terminada una frase.
+Si(Turno.Espera("abre Steam.") == 0 && Turno.Espera("sube el volumen") == 0 && Turno.Espera("qué hora es") == 0, "lo corto se cumple de inmediato");
+Si(Turno.Espera("hoy me toca ir a Rancagua.") >= 2500 && Turno.Espera("hoy me toca ir a Rancagua y a") >= 3000 && Turno.Espera("la ruta de hoy es,") >= 3000, "la ruta espera");
+Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and < 1500, "a medias");
+Si(Turno.EsperaRespuesta("Sí.") == 0 && Turno.EsperaRespuesta("La dos") == 0 && Turno.EsperaRespuesta("No") == 0 && Turno.EsperaRespuesta("Viña San Pedro y") >= 3000, "respuestas");
+Si(Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]) is "hoy me toca ir a Rancagua, después a San Fernando y a Santa Cruz.", "unir: " + Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]));
+Si(Turno.Continua("y pon música") == "pon música" && Turno.Continua("ya veremos") == null, "continúa");
 
 string[] cosas = ["Steam", "Steam Support Center", "Google Chrome", "Sid Meier's Civilization VI", "Sid Meier's Civilization V", "WhatsApp", "Visual Studio Code", "Excel", "Bloc de notas", "Cotización RYS mayo 2026.pdf", "Claude", "Calculadora", "Calendario", "Discord", "PowerPoint"];
 void Halla(string dicho, params string[] espera)
