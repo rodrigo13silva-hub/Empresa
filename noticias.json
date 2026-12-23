@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-23T02:45:33+00:00",
+ "actualizado": "2026-12-23T02:45:49+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -114,6 +114,65 @@
    ]
   },
   {
+   "id": "region",
+   "titulo": "Región de O'Higgins",
+   "claves": [
+    "región",
+    "rancagua",
+    "ohiggins"
+   ],
+   "items": [
+    {
+     "id": "e05030f52bb9932f",
+     "titulo": "Incendio destruyó una vivienda en el sector Cruce Llavería de Las Cabras",
+     "texto": "Una emergencia estructural se registró durante la mañana de este martes en la comuna de Las Cabras, específicamente en el sector Cruce Llavería, donde un incendio afectó a dos viviendas.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/22/incendio-destruyo-una-vivienda-en-el-sector-cruce-llaveria-de-las-cabras/",
+     "fecha": "2026-12-23T01:47:00+00:00"
+    },
+    {
+     "id": "46a383f2a01ec805",
+     "titulo": "CEAF: 17 años generando ciencia, innovación y conocimiento al servicio de O’Higgins y de Chile",
+     "texto": "Desde su creación en 2009, el Centro de Estudios Avanzados en Fruticultura ha contribuido al desarrollo de una agricultura más competitiva, sustentable y preparada para enfrentar los desafíos del cambio climático…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/22/ceaf-17-anos-generando-ciencia-innovacion-y-conocimiento-al-servicio-de-ohiggins-y-de-chile/",
+     "fecha": "2026-12-22T23:14:35+00:00"
+    },
+    {
+     "id": "70ca8da84009a0c7",
+     "titulo": "IdeaPaís O’Higgins reconoce a 20 jóvenes líderes de la región",
+     "texto": "Los Premios Jóvenes Líderes \"Jóvenes que dejan Huella\" distinguieron a escolares y universitarios de diez comunas que impulsan iniciativas en beneficio de sus comunidades.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/22/ideapais-ohiggins-reconoce-a-20-jovenes-lideres-de-la-region-2/",
+     "fecha": "2026-12-22T23:11:31+00:00"
+    },
+    {
+     "id": "01a9369c9bb91494",
+     "titulo": "Impulso Lector supera el 98% de rendición: Chile da un paso clave para que todos los niños aprendan a leer a tiempo",
+     "texto": "La inédita evaluación censal de habilidades lectoras, aplicada a más de 278.000 estudiantes de 2° básico, incorpora por primera vez en el país una medición individual de fluidez lectora con el apoyo tecnológico de la…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/22/impulso-lector-supera-el-98-de-rendicion-chile-da-un-paso-clave-para-que-todos-los-ninos-aprendan-a-leer-a-tiempo/",
+     "fecha": "2026-12-22T23:09:54+00:00"
+    },
+    {
+     "id": "f88a53831b900873",
+     "titulo": "Joven deportista de 14 años destaca en el tiro al aire comprimido a nivel nacional e internacional",
+     "texto": "Con esfuerzo, constancia y pasión por el deporte, Máximo Farías Guzmán ha conseguido importantes resultados en competencias, llevando su talento más allá de las fronteras de Chile.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/22/joven-deportista-de-14-anos-destaca-en-el-tiro-al-aire-comprimido-a-nivel-nacional-e-internacional/",
+     "fecha": "2026-12-22T23:07:55+00:00"
+    },
+    {
+     "id": "27f3598fead2deab",
+     "titulo": "SERNAC llama a evitar compras inseguras y el sobreendeudamiento en Navidad",
+     "texto": "El director regional del organismo, Ignacio Tello Cardone, abordó en entrevista con El Rancagüino TV las fiscalizaciones realizadas en diciembre, las irregularidades detectadas en la venta de juguetes y las…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/22/sernac-llama-a-evitar-compras-inseguras-y-el-sobreendeudamiento-en-navidad/",
+     "fecha": "2026-12-22T23:02:45+00:00"
+    }
+   ]
+  },
+  {
    "id": "mundo",
    "titulo": "Mundo",
    "claves": [
@@ -138,6 +197,14 @@
      "fecha": "2026-12-23T02:07:00+00:00"
     },
     {
+     "id": "633f65cfa87563cf",
+     "titulo": "Catherine Pollard: una carrera entre bastidores en las Naciones Unidas",
+     "texto": "La veterana funcionaria con décadas de experiencia en la Organización, ha sido recomendada por el Consejo de Seguridad para ejercer como Secretaria General interina.",
+     "fuente": "Noticias ONU",
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542328",
+     "fecha": "2026-12-22T12:00:00+00:00"
+    },
+    {
      "id": "d100bff1aa0ee1ce",
      "titulo": "4 claves para entender la creciente tensión entre EE.UU. y Cuba mientras Washington realiza ejercicios militares cerca de la isla",
      "texto": "Las reiteradas amenazas de Trump hacia el gobierno de Díaz-Canel en la isla vuelven a captar la atención mundial.",
@@ -154,20 +221,12 @@
      "fecha": "2026-12-23T01:35:00+00:00"
     },
     {
-     "id": "4f0f1958f2c77ba2",
-     "titulo": "Al menos 48 muertos en Perú por dos deslizamientos de tierra en 5 días tras fuertes lluvias vinculadas con El Niño",
-     "texto": "Solo hubo cinco días de diferencia entre los dos desplazamientos y el país se encuentra en estado de emergencia.",
-     "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c9e88vzlk72go?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-22T21:29:49+00:00"
-    },
-    {
-     "id": "a8ed86501126c7f0",
-     "titulo": "Rusia ataca Kiev con misiles balísticos y bombardea Zaporiyia",
-     "texto": "El presidente Volodímir Zelenski denunció que el Kremlin quiere destruir todos los puentes y \"dividir Zaporiyia en dos\".",
-     "fuente": "DW Español",
-     "url": "https://www.dw.com/es/rusia-ataca-kiev-con-misiles-balísticos-y-bombardea-zaporiyia/a-80282699?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T01:14:00+00:00"
+     "id": "26c4966914ea7fe5",
+     "titulo": "Ucrania: cientos de miles de niños se ven obligados a vivir su infancia bajo tierra",
+     "texto": "Los ataques incesantes obligan a cientos de miles de niños de todo el país a pasar cada vez más tiempo de su infancia bajo tierra, alerta UNICEF.",
+     "fuente": "Noticias ONU",
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542327",
+     "fecha": "2026-12-22T12:00:00+00:00"
     }
    ]
   },
@@ -249,7 +308,7 @@
      "texto": "Hoy en Rancagua, entre catorce y veinticuatro grados. Hay veintidós por ciento de probabilidad de lluvia.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T02:45:33+00:00"
+     "fecha": "2026-12-23T02:45:49+00:00"
     },
     {
      "id": "clima-santiago-20261222",
@@ -257,7 +316,7 @@
      "texto": "Hoy en Santiago, entre dieciséis y veintinueve grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T02:45:33+00:00"
+     "fecha": "2026-12-23T02:45:49+00:00"
     }
    ]
   }
