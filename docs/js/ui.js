@@ -85,7 +85,7 @@ export const confirmBox = (title, detail, action) => dialog((close) => h('div', 
     h('button', { class: 'btn quiet', onclick: () => close(false) }, 'Cancelar'),
     h('button', { class: 'btn danger', onclick: () => close(true) }, action))));
 
-export const formBox = (title, fields, action) => dialog((close) => {
+export const formBox = (title, fields, action, extra = null) => dialog((close) => {
   const inputs = fields.map((f) => h('input', { name: f.name, type: f.type ?? 'text', value: f.value ?? '', placeholder: f.placeholder ?? '', required: true, maxLength: f.type === 'url' ? 2000 : 80 }));
   return h('form', {
     onsubmit: (e) => {
@@ -95,6 +95,7 @@ export const formBox = (title, fields, action) => dialog((close) => {
   },
   h('h2', {}, title),
   fields.map((f, i) => h('label', { class: 'field' }, h('span', {}, f.label), inputs[i])),
+  extra,
   h('div', { class: 'dialog-actions' },
     h('button', { class: 'btn quiet', type: 'button', onclick: () => close(null) }, 'Cancelar'),
     h('button', { class: 'btn' }, action)));

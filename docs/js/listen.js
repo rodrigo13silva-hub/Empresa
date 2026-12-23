@@ -1,17 +1,19 @@
 import { addTrack, all, askPersistence, get, patchCollection, put, removeCollection, removeTrack, tracksOf, uid } from './db.js';
 import * as player from './player.js';
 import { navUrl } from './settings.js';
+import { parseLink } from './youtube.js';
 import { clock, confirmBox, errorText, formBox, go, goBack, h, icon, menuBox, pickFiles, toast } from './ui.js';
 
 const AUDIO = 'audio/*,.mp3,.m4a,.m4b,.aac,.ogg,.opus,.wav,.flac';
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', m4b: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
-export const KIND = { playlist: 'Playlist', audiolibro: 'Audiolibro', enlace: 'Acceso directo', informe: 'Informe', lugar: 'Lugar' };
+export const KIND = { playlist: 'Playlist', youtube: 'Lista de YouTube', audiolibro: 'Audiolibro', enlace: 'Acceso directo', informe: 'Informe', lugar: 'Lugar' };
 export const isLink = (c) => c.kind === 'enlace' || c.kind === 'informe' || c.kind === 'lugar';
 export const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
 
 const countText = (c) => {
   if (c.kind === 'lugar') return c.place;
   if (isLink(c)) return new URL(c.url).hostname.replace(/^www\./, '');
+  if (c.kind === 'youtube') return c.youtube.list ? 'Lista de YouTube' : 'Video de YouTube';
   const n = c.trackIds.length;
   if (c.kind === 'playlist') return n === 1 ? '1 canción' : `${n} canciones`;
   return n === 1 ? '1 archivo' : `${n} archivos`;
@@ -45,24 +47,33 @@ async function chooseAndAdd(collection, done) {
   done();
 }
 
+// YouTube exige mostrar sus condiciones a quien usa su reproductor.
+const outside = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
+const youtubeTerms = () => h('p', { class: 'hint terms' }, 'En YouTube, deja la lista como «Pública» o «No listada», toca Compartir y copia el enlace. Suena solo con el video a la vista, en Conducir, y con sus anuncios. Al agregarla aceptas las ',
+  outside('https://www.youtube.com/t/terms', 'Condiciones de YouTube'), ' y la ', outside('https://policies.google.com/privacy', 'Política de Privacidad de Google'), ': YouTube sabrá qué videos reproduces.');
+
 async function create() {
   const kind = await menuBox('Agregar', [
     { value: 'playlist', label: 'Playlist', detail: 'Canciones que tienes como archivos' },
     { value: 'audiolibro', label: 'Audiolibro', detail: 'Recuerda en qué minuto quedaste' },
-    { value: 'enlace', label: 'Acceso directo', detail: 'Una lista de Spotify, YouTube Music u otra app' },
+    { value: 'youtube', label: 'Lista de YouTube', detail: 'Suena dentro de Nexus y la manejas con la voz' },
+    { value: 'enlace', label: 'Acceso directo', detail: 'Abre Spotify u otra app' },
     { value: 'lugar', label: 'Lugar', detail: 'Un destino para decir «llévame a…»' },
     { value: 'informe', label: 'Informe', detail: 'Tu resumen diario u otra página que revisas seguido' },
   ]);
   if (!kind) return;
   const fields = [{ name: 'name', label: 'Nombre' }];
   if (kind === 'lugar') fields.push({ name: 'place', label: 'Dirección', placeholder: 'Calle, número y comuna' });
+  else if (kind === 'youtube') fields.push({ name: 'url', label: 'Enlace de la lista', type: 'url', placeholder: 'https://youtube.com/playlist?list=…' });
   else if (isLink({ kind })) fields.push({ name: 'url', label: 'Enlace', type: 'url', placeholder: 'https://' });
-  const data = await formBox(`Agregar ${KIND[kind].toLowerCase()}`, fields, 'Crear');
+  const data = await formBox(kind === 'youtube' ? 'Agregar lista de YouTube' : `Agregar ${KIND[kind].toLowerCase()}`, fields, 'Crear', kind === 'youtube' && youtubeTerms());
   if (!data?.name || data.place === '') return;
   if (data.url !== undefined && !/^https?:\/\//i.test(data.url)) { toast('El enlace debe comenzar con https://'); return; }
-  const row = { id: uid(), kind, name: data.name, trackIds: [], pos: null, created: Date.now(), ...(data.url && { url: data.url }), ...(data.place && { place: data.place }) };
+  const youtube = kind === 'youtube' ? parseLink(data.url) : null;
+  if (youtube?.error) { toast(youtube.error); return; }
+  const row = { id: uid(), kind, name: data.name, trackIds: [], pos: null, created: Date.now(), ...(youtube && { youtube }), ...(data.url && !youtube && { url: data.url }), ...(data.place && { place: data.place }) };
   try { await put('collections', row); } catch (err) { toast(errorText(err)); return; }
-  if (isLink({ kind })) window.dispatchEvent(new Event('hashchange'));
+  if (isLink({ kind }) || youtube) window.dispatchEvent(new Event('hashchange'));
   else go(`lista/${row.id}`);
 }
 
@@ -72,7 +83,7 @@ const row = (c) => h('li', { class: 'row' },
     h('span', {}, countText(c))),
   isLink(c)
     ? h('button', { class: 'round', 'aria-label': `Abrir ${c.name}`, onclick: () => openLink(c) }, icon('link'))
-    : h('button', { class: 'round', 'aria-label': `Reproducir ${c.name}`, disabled: !c.trackIds.length, onclick: () => player.load(c.id) }, icon('play')));
+    : h('button', { class: 'round', 'aria-label': `Reproducir ${c.name}`, disabled: !c.trackIds.length && !c.youtube, onclick: () => player.load(c.id) }, icon('play')));
 
 export async function listenView() {
   const items = (await all('collections')).sort(byName);
@@ -88,6 +99,7 @@ export async function listenView() {
       h('span', {}, h('strong', {}, 'Conducir'), h('span', {}, 'Botones grandes, voz y pantalla encendida'))),
     group('Informes', 'informe'),
     group('Lugares', 'lugar'),
+    group('YouTube', 'youtube'),
     group('Playlists', 'playlist'),
     group('Audiolibros', 'audiolibro'),
     group('Accesos directos', 'enlace'),
@@ -100,7 +112,7 @@ export async function listenView() {
 export async function collectionView({ id, signal, rerender }) {
   const c = await get('collections', id);
   if (!c) { go('escuchar', true); return h('div'); }
-  const tracks = isLink(c) ? [] : await tracksOf(c);
+  const tracks = isLink(c) || c.youtube ? [] : await tracksOf(c);
 
   const rename = async () => {
     const data = await formBox('Cambiar nombre', [{ name: 'name', label: 'Nombre', value: c.name }], 'Guardar');
@@ -110,7 +122,7 @@ export async function collectionView({ id, signal, rerender }) {
     rerender();
   };
   const remove = async () => {
-    const detail = isLink(c) ? 'Se quita solo de Nexus.' : 'Se borra la copia guardada en Nexus. Los archivos originales no cambian.';
+    const detail = isLink(c) || c.youtube ? 'Se quita solo de Nexus.' : 'Se borra la copia guardada en Nexus. Los archivos originales no cambian.';
     if (!await confirmBox(`¿Borrar «${c.name}»?`, detail, 'Borrar')) return;
     if (player.state.collection?.id === id) player.stop();
     await removeCollection(c);
@@ -141,9 +153,11 @@ export async function collectionView({ id, signal, rerender }) {
     h('div', { class: 'actions' },
       isLink(c)
         ? h('button', { class: 'btn', onclick: () => openLink(c) }, icon('link'), 'Abrir')
+        : c.youtube ? h('button', { class: 'btn', onclick: () => player.load(id) }, icon('play'), c.pos ? 'Continuar' : 'Reproducir')
         : [tracks.length > 0 && h('button', { class: 'btn', onclick: () => player.load(id) }, icon('play'), c.pos ? 'Continuar' : 'Reproducir'),
           h('button', { class: tracks.length ? 'btn quiet' : 'btn', onclick: () => chooseAndAdd(c, rerender) }, icon('plus'), 'Agregar audios')]),
-    tracks.length ? list : !isLink(c) && h('p', { class: 'hint' }, 'Puedes elegir varios archivos a la vez. Se ordenan por nombre: 01, 02, 03…'),
+    tracks.length ? list : !isLink(c) && !c.youtube && h('p', { class: 'hint' }, 'Puedes elegir varios archivos a la vez. Se ordenan por nombre: 01, 02, 03…'),
+    c.youtube && youtubeTerms(),
     h('div', { class: 'actions end' },
       h('button', { class: 'text', onclick: rename }, 'Cambiar nombre'),
       h('button', { class: 'text danger', onclick: remove }, 'Borrar')));

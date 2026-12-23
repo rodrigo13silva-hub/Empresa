@@ -444,4 +444,4 @@ export function createAssistant({ items, signal, onState }) {
     get state() { return state; },
   };
 }
-export const loadItems = async () => (await all('collections')).filter((c) => c.kind === 'lugar' || c.url || c.trackIds.length);
+export const loadItems = async () => (await all('collections')).filter((c) => c.kind === 'lugar' || c.url || c.youtube || c.trackIds.length);
