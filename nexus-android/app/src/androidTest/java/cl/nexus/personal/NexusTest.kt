@@ -287,6 +287,17 @@ class NexusTest {
         SystemClock.sleep(3000)
     }
 
+    /** Partir y terminar de inmediato: Android cierra la app si el servicio no alcanza a mostrarse. */
+    @Test fun terminarAntesDePartirNoCierraLaApp() {
+        repeat(5) {
+            ins.runOnMainSync { CompaniaService.mostrar(app, Compania(suena = true)); CompaniaService.terminar(app) }
+            SystemClock.sleep(300)
+        }
+        esperar("termina") { CompaniaService.activo == null }
+        SystemClock.sleep(1000)
+        assertEquals("true", js("!!document.querySelector('#view h1')"))
+    }
+
     /** Lo principal: con la app cerrada y la pantalla apagada, alguien dice «Nexus, preséntate». */
     @Test fun sePresentaConLaAppCerrada() {
         val grabacion = Grabacion()

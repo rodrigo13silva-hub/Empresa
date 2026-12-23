@@ -61,6 +61,11 @@ class CompaniaService : Service() {
     private fun mandar(accion: String, segundo: Double? = null) { Nexus.actual?.accion(accion, segundo) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (pedido) { // Android cierra la app si se pide partir en primer plano y el servicio termina sin haberlo hecho.
+            pedido = false
+            mostrar()
+            if (sobra) { sobra = false; stopSelf(); return START_NOT_STICKY }
+        }
         if (Nexus.actual == null) { // Android cerró a Nexus y revivió solo este servicio: hace falta un toque para volver a oír.
             if (Siempre.activo(this)) pedirToque(this)
             stopSelf()
@@ -88,7 +93,12 @@ class CompaniaService : Service() {
                 tipos = quiere
             } catch (err: Exception) {
                 Log.w("NexusCompania", "Android no permitió seguir en segundo plano", err)
-                if (tipos == 0) { stopSelf(); return }
+                if (tipos == 0) {
+                    // Sin micrófono sí se puede, y cumple con lo pedido antes de terminar.
+                    runCatching { ServiceCompat.startForeground(this, AVISO, aviso(e), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK) }
+                    stopSelf()
+                    return
+                }
             }
         } else getSystemService(NotificationManager::class.java).notify(AVISO, aviso(e))
 
@@ -155,15 +165,19 @@ class CompaniaService : Service() {
         private const val ACCION = "cl.nexus.personal.ACCION"
         private const val TOPE_MS = 10 * 60 * 60_000L
         private var estado = Compania()
+        private var pedido = false // Se pidió partir y Android todavía no lo hace.
+        private var sobra = false // Se pidió terminar antes de que alcanzara a partir.
         var activo: CompaniaService? = null
             private set
 
         /** Devuelve si quedó acompañando. Con la app fuera de la vista solo puede cambiar lo que ya está en marcha. */
         fun mostrar(context: Context, nuevo: Compania): Boolean {
             estado = nuevo
+            sobra = false
             activo?.let { it.mostrar(); return true }
             return try {
                 ContextCompat.startForegroundService(context, Intent(context, CompaniaService::class.java))
+                pedido = true
                 true
             } catch (e: IllegalStateException) {
                 Log.w("NexusCompania", "No se puede partir en segundo plano", e)
@@ -180,6 +194,8 @@ class CompaniaService : Service() {
                 .setContentText("Toca aquí para que vuelva a estar atento").setContentIntent(abrir).setAutoCancel(true).build())
         }
 
-        fun terminar(context: Context) { context.stopService(Intent(context, CompaniaService::class.java)) }
+        fun terminar(context: Context) {
+            if (pedido) sobra = true else context.stopService(Intent(context, CompaniaService::class.java))
+        }
     }
 }
