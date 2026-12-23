@@ -1,0 +1,57 @@
+// Se inyecta antes de que cargue la página de Nexus. La voz y el oído los pone el programa de Windows.
+(() => {
+  if (window !== window.top || window.NexusPC) return;
+  const enviar = (t, datos = {}) => window.chrome.webview.postMessage(JSON.stringify({ t, ...datos }));
+  const definir = (dueno, nombre, value) => Object.defineProperty(dueno, nombre, { value, configurable: true, writable: true });
+  let serie = 0;
+  const dichas = new Map();
+  const synth = new EventTarget();
+  Object.assign(synth, {
+    getVoices: () => [{ voiceURI: 'nexus:9', name: 'Nexus', lang: 'es', localService: true, default: true }],
+    speak(u) { const id = ++serie; dichas.set(id, u); enviar('hablar', { id, texto: u.text, ritmo: u.rate }); },
+    cancel() { const antes = [...dichas.values()]; dichas.clear(); if (antes.length) enviar('callar'); antes.forEach((u) => u.onerror?.(new Event('error'))); },
+  });
+  definir(window, 'speechSynthesis', synth);
+  definir(window, 'SpeechSynthesisUtterance', class { constructor(text) { Object.assign(this, { text, lang: 'es', voice: null, rate: 1, pitch: 1, onend: null, onerror: null }); } });
+
+  let dictando = null;
+  const Dictado = class {
+    start() { dictando?.abort(); this.id = ++serie; dictando = this; enviar('dictar', { id: this.id }); }
+    abort() { if (dictando !== this) return; dictando = null; enviar('dictar-fin', { id: this.id }); this.onend?.(); }
+    stop() { this.abort(); }
+  };
+  definir(window, 'SpeechRecognition', Dictado);
+  definir(window, 'webkitSpeechRecognition', Dictado);
+
+  const recibir = {
+    hablado({ id }) { const u = dichas.get(id); dichas.delete(id); u?.onend?.(new Event('end')); },
+    dictado({ id, texto }) {
+      if (dictando?.id !== id) return;
+      const rec = dictando;
+      dictando = null;
+      if (texto) rec.onresult?.({ results: [[{ transcript: texto }]] });
+      rec.onend?.();
+    },
+    // Lo que no es del computador lo responde Nexus con lo que sabe. terminada: la página lo tomó y ya respondió.
+    async preguntar({ id, texto }) {
+      const antes = location.hash;
+      const detail = { text: texto };
+      const e = new CustomEvent('nexusorden', { detail, cancelable: true });
+      window.dispatchEvent(e);
+      if (!e.defaultPrevented) { enviar('respondida', { id, tomada: false }); return; }
+      try { await detail.done; } catch { /* la página ya lo dijo */ }
+      enviar('respondida', { id, tomada: true, ver: location.hash !== antes });
+    },
+    async celular({ id, texto }) {
+      const detail = { text: texto };
+      const e = new CustomEvent('nexuscelular', { detail, cancelable: true });
+      window.dispatchEvent(e);
+      let r = 'sin-pagina';
+      if (e.defaultPrevented) { try { r = await detail.done; } catch { r = 'error'; } }
+      enviar('celular', { id, r });
+    },
+  };
+  window.chrome.webview.addEventListener('message', ({ data }) => { recibir[data.t]?.(data); });
+  window.addEventListener('nexusduda', (e) => enviar('duda', { texto: String(e.detail) }));
+  window.NexusPC = { version: 1 };
+})();

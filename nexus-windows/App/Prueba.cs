@@ -1,0 +1,146 @@
+using System.Diagnostics;
+
+namespace Nexus;
+
+/// <summary>Prueba en un Windows real, sin micrófono ni parlante: se corre con --probar y deja el resultado en datos/prueba.txt.</summary>
+static class Prueba
+{
+    static int malas;
+    static readonly string Salida = Path.Combine(Datos.Carpeta, "prueba.txt");
+    static void Anota(string t) => File.AppendAllText(Salida, t + "\n");
+    static void Es(bool bien, string que) { if (!bien) malas++; Anota($"{(bien ? "BIEN" : "MAL ")} {que}"); }
+
+    public static int Correr()
+    {
+        File.WriteAllText(Salida, "");
+        SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+        var ventana = new Form { Text = "Prueba de Nexus", Size = new(500, 300), StartPosition = FormStartPosition.Manual, Location = new(40, 40) };
+        ventana.Load += async (_, _) =>
+        {
+            try { await Todo(ventana); } catch (Exception e) { malas++; Anota($"MAL  {e}"); }
+            Anota($"FIN {malas} malas");
+            Environment.Exit(malas == 0 ? 0 : 1);
+        };
+        Application.Run(ventana);
+        return 1;
+    }
+
+    static async Task Todo(Form v)
+    {
+        // Oído y voz
+        var ultimo = "";
+        await Modelos.Preparar(t => { if (t != ultimo && t.EndsWith("00 MB")) Anota(t); ultimo = t; });
+        var r = Stopwatch.StartNew();
+        using var oido = new Oido();
+        var boca = new Boca();
+        Anota($"Cargar motores: {r.ElapsedMilliseconds} ms, memoria {Environment.WorkingSet / 1_000_000} MB");
+        foreach (var (dicho, espera) in new (string, string)[]
+        {
+            ("Oye Nexus, abre Steam y en biblioteca reproduce el juego Civilization.", "abrir:steam|abrir:civilization"), ("Nexus, qué hora es.", "hora:"), ("Oye Nexus, cambia a la pantalla número dos.", "ir-a-pantalla:"),
+            ("Oye Nexus, abre Claude y escribe lo siguiente: necesito una planilla de gastos.", "abrir:claude|escribir:"), ("Oye Nexus, reproduce en el celular una canción de YouTube.", "celular:"), ("Nexus, muestra los números.", "numeros:"), ("Oye Nexus, abre la carpeta de descargas.", "abrir:descargas"),
+            ("Nexus, haz clic en catorce.", "clic-numero:"), ("Oye Nexus, sube el volumen.", "volumen:sube"),
+        })
+        {
+            var (x, hz) = boca.Calcular(dicho);
+            r.Restart();
+            var oyo = oido.Transcribir(x, hz);
+            var ms = r.ElapsedMilliseconds;
+            var o = Ordenes.TrasNombre(oyo) is { } t ? string.Join("|", Ordenes.Entender(t).Select(z => $"{z.Hacer}:{z.Que}")) : "(no oyó su nombre)";
+            var partes = espera.Split('|');
+            var son = o.Split('|');
+            Es(son.Length == partes.Length && partes.Zip(son).All(p => p.Second.StartsWith(p.First, StringComparison.OrdinalIgnoreCase)), $"«{dicho}» -> «{oyo}» -> {o} ({ms} ms para {x.Length / hz} s)");
+        }
+        // La cadena completa: audio corrido, con silencios, como llega del micrófono.
+        var frases = new List<string>();
+        oido.Frase += (t, _) => { lock (frases) frases.Add(t); };
+        var (a, ha) = boca.Calcular("Oye Nexus, abre la calculadora.");
+        var pcm = new List<byte>(new byte[32000]);
+        for (var i = 0.0; i < a.Length; i += ha / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(Math.Clamp(a[(int)i], -1, 1) * 30000)));
+        pcm.AddRange(new byte[64000]);
+        for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(5); }
+        for (var i = 0; i < 100 && frases.Count == 0; i++) await Task.Delay(100);
+        Es(frases.Any(f => Ordenes.TrasNombre(f) != null), $"Audio corrido: {string.Join(" / ", frases)}");
+
+        // Programas, juegos y archivos
+        var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+        var carpeta = Directory.CreateDirectory(Path.Combine(docs, "Cotizaciones de prueba")).FullName;
+        File.WriteAllText(Path.Combine(carpeta, "Lista de precios 2026.txt"), "hola");
+        File.WriteAllText(Path.Combine(carpeta, "Lista peligrosa.bat"), "echo no");
+        r.Restart();
+        await Indice.Leer();
+        Anota($"Índice: {Indice.Programas} programas, {Indice.Archivos} archivos, {r.ElapsedMilliseconds} ms");
+        Es(Indice.Programas > 10, "Lee el menú Inicio");
+        Es(Indice.Buscar("cotizaciones de prueba", "carpeta") is [{ Tipo: Clase.Carpeta }], "Encuentra una carpeta");
+        Es(Indice.Buscar("lista de precios dos mil veintiséis", "archivo").Count + Indice.Buscar("lista de precios 2026", "archivo").Count >= 1, "Encuentra un archivo");
+        Es(Indice.Buscar("lista peligrosa", "archivo").Count == 0, "No ofrece scripts");
+        var steam = Directory.CreateTempSubdirectory().FullName;
+        Directory.CreateDirectory(Path.Combine(steam, "steamapps"));
+        File.WriteAllText(Path.Combine(steam, "steamapps", "appmanifest_289070.acf"), "\"AppState\"\n{\n\t\"appid\"\t\t\"289070\"\n\t\"name\"\t\t\"Sid Meier's Civilization VI\"\n}");
+        Es(Indice.JuegosDeSteam(steam).Single() is { Destino: "steam://rungameid/289070" }, "Lee los juegos de Steam");
+
+        // Teclado, ventanas y botones
+        var caja = new TextBox { Multiline = true, Dock = DockStyle.Top, Height = 100 };
+        var toco = 0;
+        var boton = new Button { Text = "Guardar cambios", Dock = DockStyle.Bottom, Height = 50 };
+        boton.Click += (_, _) => toco++;
+        v.Controls.AddRange([caja, boton]);
+        await Task.Delay(300);
+        Es(Win.AlFrente(v.Handle), "Trae una ventana al frente");
+        caja.Focus();
+        const string texto = "Señor Muñoz: ¿cuánto es el 19 % de $1.500? 😀";
+        Win.Escribir(texto);
+        await Task.Delay(500);
+        Es(caja.Text == texto, $"Escribe con tildes y signos: {caja.Text}");
+        Win.Teclas(Win.Vks("control+a"));
+        Win.Teclas(Win.Vks("borrar"));
+        await Task.Delay(300);
+        Es(caja.Text == "", "Combinación de teclas");
+        boton.Focus();
+        await Numeros.IrAlTexto(v.Handle);
+        await Task.Delay(300);
+        Es(caja.Focused, "Encuentra el cuadro para escribir");
+        var marcas = await Numeros.Leer(v.Handle);
+        var m = Texto.Elegir("guardar cambios", marcas, x => x.Nombre);
+        Es(m.Count == 1, $"Encuentra el botón entre {marcas.Count}");
+        if (m.Count == 1)
+        {
+            Cursor.Position = new(m[0].Donde.X + m[0].Donde.Width / 2, m[0].Donde.Y + m[0].Donde.Height / 2);
+            Win.Clic();
+            await Task.Delay(300);
+            Es(toco == 1, "Hace clic en el botón");
+            Es(await Numeros.NombreEn(Cursor.Position) == "Guardar cambios", "Sabe qué botón va a tocar");
+        }
+        Indice.Abrir(Path.Combine(carpeta, "Lista de precios 2026.txt"));
+        nint nota = 0;
+        for (var i = 0; i < 40 && nota == 0; i++) { await Task.Delay(500); nota = Win.Ventanas().FirstOrDefault(h => Win.Titulo(h).Contains("Lista de precios")); }
+        Es(nota != 0, $"Abre un archivo: {(nota == 0 ? string.Join(" / ", Win.Ventanas().Select(Win.Titulo)) : Win.Titulo(nota))}");
+        if (nota != 0) { Es(Win.AlFrente(nota), "Cambia a otro programa"); Win.PostMessage(nota, 0x10, 0, 0); }
+
+        // Lo que se ve encima
+        var g = new Cuadricula(Screen.PrimaryScreen!.Bounds);
+        g.Show();
+        g.Acercar(5);
+        var c = Screen.PrimaryScreen.Bounds;
+        Es(Math.Abs(g.Centro.X - (c.X + c.Width / 2)) < 4 && Math.Abs(g.Centro.Y - (c.Y + c.Height / 2)) < 4, "La cuadrícula apunta al centro");
+        var panel = new Panel();
+        panel.Mostrar("Te escucho", "Encontré dos. ¿Cuál abro?", Color.Gold, ["Civilization V", "Civilization VI"]);
+        panel.Show();
+        var n = new Numeros(SystemInformation.VirtualScreen, await Numeros.Leer(v.Handle));
+        n.Show();
+        await Task.Delay(700);
+        using (var foto = new Bitmap(c.Width, c.Height)) { using (var gr = Graphics.FromImage(foto)) gr.CopyFromScreen(c.Location, Point.Empty, c.Size); foto.Save(Path.Combine(Datos.Carpeta, "prueba.png")); }
+        foreach (var f in new Form[] { g, panel, n }) f.Dispose();
+        var decia = Nexus.Hora(new(2026, 1, 1, 17, 30, 0));
+        Es(decia == "Son las cinco y media de la tarde.", decia);
+
+        // La página, con el puente puesto
+        var cerebro = new Cerebro();
+        var hablo = "";
+        cerebro.Hablar = (t, _) => { hablo += t + " "; return Task.CompletedTask; };
+        await cerebro.Partir();
+        var tomada = false;
+        for (var i = 0; i < 12 && !tomada; i++) { await Task.Delay(2500); tomada = await cerebro.Preguntar("hola"); }
+        Anota($"{(tomada ? "BIEN" : "AVISO")} La página responde: {hablo}"); // Depende de que esté publicada la parte de la página.
+        if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
+    }
+}

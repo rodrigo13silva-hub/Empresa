@@ -1,0 +1,102 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+
+namespace Nexus;
+
+record Atajo(List<string> Di, string Haz);
+record Respuesta(List<string> Di, List<string> Responde);
+class Aprendido { public List<Atajo> Atajos { get; set; } = []; public List<Respuesta> Respuestas { get; set; } = []; }
+class Preferencias
+{
+    public string Nombre { get; set; } = "";
+    public int Voz { get; set; } = 9;
+    public float Ritmo { get; set; } = 1.05f;
+    public bool InicioPreguntado { get; set; }
+    public bool Panel { get; set; } = true;
+}
+
+/// <summary>Lo que Nexus guarda en el computador, junto al programa. Nada de esto sale de aquí por su cuenta.</summary>
+static class Datos
+{
+    public static readonly string Raiz = AppContext.BaseDirectory;
+    public static readonly string Carpeta = Directory.CreateDirectory(Path.Combine(Raiz, "..", "datos")).FullName;
+    static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, PropertyNameCaseInsensitive = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    static readonly JsonSerializerOptions Linea = new(Json) { WriteIndented = false };
+    static readonly Lock Llave = new();
+    static string En(string n) => Path.Combine(Carpeta, n);
+
+    static T Leer<T>(string archivo) where T : new()
+    {
+        try { return JsonSerializer.Deserialize<T>(File.ReadAllText(En(archivo)), Json) ?? new(); }
+        catch (FileNotFoundException) { return new(); }
+        catch (Exception e) when (e is JsonException or IOException) { Registro($"No se pudo leer {archivo}: {e.Message}"); return new(); }
+    }
+    static void Guardar(string archivo, object v)
+    {
+        var t = En(archivo + ".nuevo");
+        File.WriteAllText(t, JsonSerializer.Serialize(v, Json));
+        File.Move(t, En(archivo), true);
+    }
+
+    public static readonly Preferencias Ajustes = Leer<Preferencias>("ajustes.json");
+    public static void GuardarAjustes() { lock (Llave) Guardar("ajustes.json", Ajustes); }
+
+    // Lo aprendido se vuelve a leer si cambia el archivo: así una mejora llega sin reinstalar ni reiniciar.
+    static Aprendido aprendido = new();
+    static DateTime leido;
+    public static Aprendido Sabe()
+    {
+        lock (Llave)
+        {
+            var f = File.GetLastWriteTimeUtc(En("aprendido.json"));
+            if (f != leido) { aprendido = Leer<Aprendido>("aprendido.json"); leido = f; }
+            return aprendido;
+        }
+    }
+    public static void Ensenar(string di, string haz)
+    {
+        var s = Sabe();
+        lock (Llave)
+        {
+            s.Atajos.RemoveAll(a => a.Di.Any(d => Texto.Plano(d) == Texto.Plano(di)));
+            s.Atajos.Add(new([di], haz));
+            Guardar("aprendido.json", s);
+        }
+    }
+
+    /// <summary>Lo que se le pidió a Nexus y no pudo hacer. Es la base del informe semanal.</summary>
+    public static void NoPudo(string frase, string motivo)
+    {
+        lock (Llave) File.AppendAllText(En("no-pudo.jsonl"), JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, motivo, programa = Win.Programa(Win.GetForegroundWindow()) }, Linea) + "\n");
+    }
+    public static List<(string frase, string motivo)> NoPudoSemana()
+    {
+        var desde = DateTime.Now.AddDays(-7);
+        lock (Llave)
+        {
+            if (!File.Exists(En("no-pudo.jsonl"))) return [];
+            var salida = new List<(string, string)>();
+            foreach (var l in File.ReadLines(En("no-pudo.jsonl")))
+            {
+                try
+                {
+                    var j = JsonDocument.Parse(l).RootElement;
+                    if (DateTime.Parse(j.GetProperty("cuando").GetString()!) >= desde) salida.Add((j.GetProperty("frase").GetString()!, j.GetProperty("motivo").GetString()!));
+                }
+                catch (Exception e) when (e is JsonException or FormatException or KeyNotFoundException) { }
+            }
+            return salida;
+        }
+    }
+
+    public static void Registro(string que)
+    {
+        try
+        {
+            var f = En("registro.txt");
+            if (File.Exists(f) && new FileInfo(f).Length > 500_000) File.Move(f, En("registro-anterior.txt"), true);
+            File.AppendAllText(f, $"{DateTime.Now:s} {que}\n");
+        }
+        catch (IOException) { }
+    }
+}

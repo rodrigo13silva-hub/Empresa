@@ -1,0 +1,603 @@
+using System.Diagnostics;
+using System.Globalization;
+using NAudio.CoreAudioApi;
+
+namespace Nexus;
+
+/// <summary>Une todo: recibe cada frase, decide si es para Nexus, la cumple y responde.</summary>
+sealed class Nexus : ApplicationContext
+{
+    static readonly Color Verde = Color.FromArgb(60, 200, 110), Rojo = Color.FromArgb(230, 60, 50), Azul = Color.FromArgb(70, 150, 255), Gris = Color.Gray, Amarillo = Color.Gold;
+    readonly SynchronizationContext hilo;
+    readonly Panel panel = new();
+    readonly NotifyIcon icono;
+    readonly Cerebro cerebro = new();
+    Oido? oido;
+    Boca? boca;
+
+    bool descansa;
+    bool dicta;
+    string ultimoEscrito = "";
+    DateTime ultimaVez = DateTime.UtcNow; // Último dictado, o última vez que se usaron los números.
+    TaskCompletionSource<string>? espera; // Nexus preguntó algo y espera la respuesta, sin que haya que nombrarlo.
+    DateTime llamado = DateTime.MinValue; // Dijeron solo «Nexus»: lo que sigue es la orden.
+    Numeros? numeros;
+    List<Marca> marcas = [];
+    Cuadricula? cuadros;
+    readonly HashSet<ushort> apretadas = [];
+    string pedido = ""; // La frase que se está cumpliendo, para el informe.
+
+    public static Icon Icono() => new(typeof(Nexus).Assembly.GetManifestResourceStream("nexus.ico")!);
+
+    public Nexus()
+    {
+        hilo = SynchronizationContext.Current!;
+        var menu = new ContextMenuStrip();
+        menu.Items.Add("Ver Nexus", null, (_, _) => cerebro.Ver());
+        menu.Items.Add("Descansar o despertar", null, (_, _) => Descansar(!descansa));
+        menu.Items.Add("Mostrar o esconder el recuadro", null, (_, _) => { Datos.Ajustes.Panel = panel.Visible = !panel.Visible; Datos.GuardarAjustes(); });
+        var inicio = new ToolStripMenuItem("Partir junto con Windows") { Checked = ParteSolo };
+        inicio.Click += (_, _) => inicio.Checked = ParteSolo = !ParteSolo;
+        menu.Items.Add(inicio);
+        menu.Items.Add("Abrir la carpeta de datos", null, (_, _) => Indice.Abrir(Datos.Carpeta));
+        menu.Items.Add("Cerrar Nexus", null, (_, _) => Salir());
+        icono = new() { Icon = Icono(), Text = "Nexus", Visible = true, ContextMenuStrip = menu };
+        icono.MouseDoubleClick += (_, _) => cerebro.Ver();
+        if (Datos.Ajustes.Panel) panel.Show();
+        cerebro.Hablar = async (t, r) => { if (boca != null) { Muestra("Nexus", t, Azul); await boca.Decir(t, Math.Clamp(r, 0.7f, 1.6f)); } };
+        cerebro.Callar = () => boca?.Callar();
+        cerebro.Dictar = () => Oir(10);
+        cerebro.DejarDeDictar = () => espera?.TrySetResult("");
+        _ = Partir();
+    }
+
+    // --- Partida ---
+    const string Clave = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    static bool ParteSolo
+    {
+        get { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(Clave); return k?.GetValue("Nexus") != null; }
+        set
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(Clave);
+            if (value) k.SetValue("Nexus", $"\"{Environment.ProcessPath}\""); else k.DeleteValue("Nexus", false);
+        }
+    }
+
+    async Task Partir()
+    {
+        try
+        {
+            var primera = !Modelos.Listos;
+            if (primera) await Modelos.Preparar(t => hilo.Post(_ => Muestra("Preparando Nexus, solo esta vez", t, Amarillo), null));
+            Muestra("Partiendo", "Cargando el oído y la voz", Amarillo);
+            _ = cerebro.Partir();
+            _ = Indice.Leer();
+            (oido, boca) = await Task.Run(() => (new Oido(), new Boca()));
+            oido.Frase += (t, cuando) => hilo.Post(_ => Oyo(t, cuando), null);
+            oido.Hablando += si => hilo.Post(_ => { habla = si; if (si && espera == null && !dicta && !descansa && !boca.Sonando) Muestra("Oigo una voz", "Di «Nexus» y lo que necesitas", Verde); }, null);
+            oido.Problema += t => hilo.Post(_ => { if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);
+            var reloj = new System.Windows.Forms.Timer { Interval = 5000, Enabled = true };
+            var vueltas = 0;
+            reloj.Tick += (_, _) => { CadaRato(); if (++vueltas % 720 == 0) _ = Indice.Leer(); }; // Los nombres se vuelven a leer cada hora.
+            if (!Datos.Ajustes.InicioPreguntado) { ParteSolo = true; Datos.Ajustes.InicioPreguntado = true; Datos.GuardarAjustes(); }
+            oido.AbrirMicrofono();
+            Reposo();
+            var h = DateTime.Now.Hour;
+            await Di(primera
+                ? "Hola, soy Nexus. Ya vivo en tu computador, y voy a partir solo cada vez que lo enciendas. Di mi nombre y lo que necesitas. Por ejemplo, abre Steam. O pregúntame qué puedes hacer."
+                : $"{(h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches")}{(Datos.Ajustes.Nombre is { Length: > 0 } n ? $", {n}" : "")}. Te escucho.");
+            if (HayNueva()) await Di("Hay una versión nueva de mí. Pídeme que me actualice cuando quieras.");
+        }
+        catch (Exception e)
+        {
+            Datos.Registro($"Partida: {e}");
+            Muestra("Nexus no pudo partir", e.Message, Rojo);
+        }
+    }
+
+    void CadaRato()
+    {
+        if (dicta && !boca!.Sonando && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) { dicta = false; Boca.Tono(false); Reposo(); }
+        if ((numeros != null || cuadros != null) && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) QuitarMarcas();
+    }
+
+    void Salir()
+    {
+        Soltar();
+        icono.Visible = false;
+        oido?.Dispose();
+        cerebro.Terminar();
+        ExitThread();
+        Environment.Exit(0);
+    }
+
+    // --- Lo que se ve y se dice ---
+    void Muestra(string estado, string texto, Color luz, List<string>? opciones = null) { panel.Mostrar(estado, texto, luz, opciones); }
+    void Reposo()
+    {
+        if (descansa) Muestra("Descansando", "Di «Nexus, despierta»", Gris);
+        else if (dicta) Muestra("Dictado", "Escribo lo que digas. Di «termina el dictado»", Azul);
+        else Muestra("Nexus", "Di «Nexus» y lo que necesitas", Verde);
+    }
+    async Task Di(string t) { if (boca == null) return; Muestra("Nexus", t, Azul); await boca.Decir(t); Reposo(); }
+
+    /// <summary>Espera una frase sin que la persona tenga que decir «Nexus». Vacío si no dijo nada.</summary>
+    async Task<string> Oir(int segundos, string? estado = null, List<string>? opciones = null)
+    {
+        espera?.TrySetResult("");
+        var mia = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        espera = mia;
+        Muestra("Te escucho", estado ?? "", Amarillo, opciones);
+        Boca.Tono(true);
+        await Task.WhenAny(mia.Task, Task.Delay(segundos * 1000));
+        // Si justo está hablando, se le deja terminar.
+        for (var i = 0; i < 15 && !mia.Task.IsCompleted && habla; i++) await Task.Delay(1000);
+        if (espera == mia) espera = null;
+        mia.TrySetResult("");
+        Reposo();
+        return await mia.Task;
+    }
+    bool habla; // Alguien está hablando en este momento.
+    async Task<string> Pregunta(string que, List<string>? opciones = null) => await boca!.Decir(que) || opciones != null ? await Oir(9, que, opciones) : "";
+    async Task<bool> Confirma(string que)
+    {
+        Muestra("Confirma", que, Amarillo);
+        if (Ordenes.EsSi(await Pregunta(que + " Dime sí o no."))) return true;
+        await Di("Entonces no lo hago.");
+        return false;
+    }
+
+    // --- Decidir si una frase es para Nexus ---
+    bool EsMiPropiaVoz(string t, DateTime cuando)
+    {
+        if (!boca!.Sonando && cuando > boca.Termino.AddMilliseconds(300)) return false;
+        var dije = Texto.Plano(boca.Ultimo).Split(' ').ToHashSet();
+        var oi = Texto.Plano(t).Split(' ');
+        return oi.Count(dije.Contains) >= oi.Length * 0.7;
+    }
+
+    public async void Oyo(string t, DateTime cuando)
+    {
+        try
+        {
+            var orden = Ordenes.TrasNombre(t);
+            var alto = Ordenes.EsAlto(orden ?? t);
+            if (EsMiPropiaVoz(t, cuando) && !(alto && orden != null)) return;
+            var encimaDeMi = boca!.Sonando || cuando < boca.Termino;
+            if (orden == null && encimaDeMi) return;
+
+            if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
+            if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Boca.Tono(false); Reposo(); return; }
+            if (espera is { } e && orden == null) { e.TrySetResult(t); return; }
+            if (orden == null && DateTime.UtcNow - llamado < TimeSpan.FromSeconds(8)) orden = t;
+            if (orden == "") { boca.Callar(); llamado = DateTime.UtcNow; Boca.Tono(true); Muestra("Te escucho", "Dime", Amarillo); return; }
+            if (orden == null)
+            {
+                if (dicta) { Dictado(t); return; }
+                // Con los números o la cuadrícula a la vista, basta con decir el número.
+                if ((numeros != null || cuadros != null) && Ordenes.Entender(t) is [{ Hacer: "clic" or "clic-numero" or "quitar-marcas" or "numeros" or "cuadricula" } o]) { ultimaVez = DateTime.UtcNow; await Hacer(o); }
+                else if ((numeros != null || cuadros != null) && Texto.SoloNumero(t) is { } n) { ultimaVez = DateTime.UtcNow; await Numero(n, "", cuadros == null); }
+                return;
+            }
+            llamado = DateTime.MinValue;
+            boca.Callar();
+            espera?.TrySetResult("");
+            Datos.Registro("Orden recibida");
+            await Cumplir(orden);
+        }
+        catch (Exception x)
+        {
+            Datos.Registro($"Orden: {x}");
+            Datos.NoPudo(pedido, x.Message);
+            await Di(x is InvalidOperationException ? x.Message : "No pude hacerlo. Lo dejé anotado para revisarlo.");
+        }
+    }
+
+    public async Task Cumplir(string frase, int fondo = 0)
+    {
+        if (fondo == 0) pedido = frase;
+        Muestra("Voy", frase, Azul);
+        var plana = Texto.Plano(frase);
+        var sabe = Datos.Sabe();
+        if (fondo < 3 && sabe.Atajos.FirstOrDefault(a => a.Di.Any(d => Texto.Plano(d) == plana)) is { } atajo) { await Cumplir(atajo.Haz, fondo + 1); return; }
+        if (sabe.Respuestas.FirstOrDefault(r => r.Di.Any(d => Texto.Plano(d) == plana)) is { Responde.Count: > 0 } resp) { await Di(resp.Responde[Random.Shared.Next(resp.Responde.Count)]); return; }
+        var ordenes = Ordenes.Entender(frase);
+        if (ordenes.Count == 0) { await Conversar(frase); return; }
+        foreach (var o in ordenes) if (!await Hacer(o)) break;
+        if (boca is { Sonando: false } && espera == null) Reposo();
+    }
+
+    // Lo que no es del computador lo responde la página de Nexus con lo que sabe.
+    async Task Conversar(string frase)
+    {
+        if (await cerebro.Preguntar(frase))
+        {
+            if (cerebro.Duda.Length > 0) Datos.NoPudo(frase, "No supo qué responder");
+            Reposo();
+            return;
+        }
+        await Falla("Eso todavía no lo sé hacer. Lo dejé anotado para aprenderlo.", "No entendió la orden");
+    }
+    async Task<bool> Falla(string dice, string motivo) { Datos.NoPudo(pedido, motivo); Boca.Tono(false); await Di(dice); return false; }
+
+    void Descansar(bool si)
+    {
+        descansa = si;
+        dicta = false;
+        QuitarMarcas();
+        Soltar();
+        Boca.Tono(!si);
+        Reposo();
+        if (!si) _ = Di("Aquí estoy.");
+    }
+
+    // --- Dictado ---
+    void Dictado(string t)
+    {
+        ultimaVez = DateTime.UtcNow;
+        if (Ordenes.EnDictado(t) is { } o) { _ = Hacer(o); return; }
+        Escribe(t);
+    }
+    void Escribe(string t)
+    {
+        var junto = ultimoEscrito.Length > 0 && dicta ? " " + t : t;
+        Win.Escribir(junto);
+        ultimoEscrito = junto;
+        Muestra("Dictado", t, Azul);
+    }
+
+    // --- Cumplir cada orden. Devuelve false para no seguir con las que venían después. ---
+    async Task<bool> Hacer(Orden o)
+    {
+        switch (o.Hacer)
+        {
+            case "descansar": Descansar(true); return true;
+            case "despertar": await Di("Aquí estoy, dime."); return true;
+            case "presentarse": await Di("Soy Nexus. Manejo este computador con la voz. Abro programas, juegos y archivos, escribo lo que me dictan, y hago de mouse y de teclado para quien no puede o no quiere usar las manos."); return true;
+            case "ayuda":
+                Indice.Abrir(Path.Combine(Datos.Raiz, "ayuda.html"));
+                await Di("Puedes decirme: abre, y el nombre de un programa, juego, carpeta o archivo. Dicta, para escribir. Números o cuadrícula, para usar el mouse. Cambia a la pantalla dos. Y en el celular, para mandarle una orden. Te dejé la lista completa a la vista.");
+                return true;
+            case "ver-nexus": cerebro.Ver(); return true;
+            case "ocultar-nexus": cerebro.Hide(); return true;
+            case "informe": await Informe(); return true;
+            case "reindexar": await Di("Vuelvo a revisar tus programas y archivos."); await Indice.Leer(); return true;
+            case "reiniciarse": Process.Start(Environment.ProcessPath!, "--espera"); Salir(); return true;
+            case "actualizarse": return await Actualizar();
+            case "ensenar":
+                if (Ordenes.Entender(o.En).Count == 0) return await Falla("Entendí la frase, pero no lo que tengo que hacer. Prueba con una orden que ya conozca.", "No entendió lo que se le enseñaba");
+                Datos.Ensenar(o.Que, o.En);
+                await Di($"Aprendido. Cuando digas {o.Que}, haré esto: {o.En}.");
+                return true;
+
+            case "hora": await Di(Hora(DateTime.Now)); return true;
+            case "fecha": await Di($"Hoy es {DateTime.Now.ToString("dddd", Chile)} {Cifra(DateTime.Now.Day)} de {DateTime.Now.ToString("MMMM", Chile)}."); return true;
+            case "bateria":
+                var b = SystemInformation.PowerStatus;
+                await Di(b.BatteryChargeStatus.HasFlag(BatteryChargeStatus.NoSystemBattery) ? "Este computador no tiene batería." : $"Queda {Cifra((int)Math.Round(b.BatteryLifePercent * 100))} por ciento de batería{(b.PowerLineStatus == PowerLineStatus.Online ? ", y está enchufado" : "")}.");
+                return true;
+            case "equipo": return await Equipo(o.Que);
+
+            case "abrir": return await Abrir(o);
+            case "cerrar":
+                if (Ventana(o.Que) is not { } cierra) return await Falla($"No veo abierto {o.Que}.", "No encontró la ventana que había que cerrar");
+                Win.PostMessage(cierra, 0x10, 0, 0); // Igual que la equis: si falta guardar, el programa pregunta.
+                return true;
+            case "ir-a-ventana":
+                if (Ventana(o.Que) is { } va) { Win.AlFrente(va); return true; }
+                return await Abrir(new("abrir", o.Que));
+            case "ventana": Arreglar(o.Que); return true;
+            case "ver-pantallas":
+                var todas = Pantallas();
+                var avisos = todas.Select((s, i) => new NumeroPantalla(s.Bounds, i + 1)).ToList();
+                avisos.ForEach(a => a.Show());
+                await Di(todas.Count == 1 ? "Tienes una sola pantalla." : $"Tienes {Cifra(todas.Count)} pantallas. Te muestro el número de cada una.");
+                await Task.Delay(2500);
+                avisos.ForEach(a => a.Dispose());
+                return true;
+            case "ir-a-pantalla" or "ventana-a-pantalla": return await APantalla(o);
+
+            case "escribir": return await Escribir(o);
+            case "fin-dictado": dicta = false; Boca.Tono(false); Reposo(); return true;
+            case "borrar-ultimo":
+                if (ultimoEscrito.Length == 0) { Boca.Tono(false); return true; }
+                for (var i = 0; i < ultimoEscrito.Length; i++) Win.Teclas([0x08]);
+                ultimoEscrito = "";
+                return true;
+            case "teclas":
+                if (o.Que == "suprimir" && Win.Clase(Win.GetForegroundWindow()) is ("CabinetWClass" or "Progman" or "WorkerW")) return await BorrarArchivo();
+                for (var i = 0; i < (o.N ?? 1); i++) { Win.Teclas(Win.Vks(o.Que)); if (o.N > 1) await Task.Delay(40); }
+                if (o.Que == "enter") ultimoEscrito = "";
+                return true;
+            case "mantener": foreach (var k in Win.Vks(o.Que)) { Win.Teclas([k], sube: false); apretadas.Add(k); } return true;
+            case "soltar": foreach (var k in Win.Vks(o.Que)) { Win.Teclas([k], baja: false); apretadas.Remove(k); } return true;
+            case "borrar-archivo": return await BorrarArchivo();
+
+            case "numeros": return await MostrarNumeros();
+            case "cuadricula": QuitarMarcas(); ultimaVez = DateTime.UtcNow; cuadros = new(Screen.FromPoint(Cursor.Position).Bounds); cuadros.Show(); return true;
+            case "quitar-marcas": QuitarMarcas(); return true;
+            case "clic":
+                if (cuadros != null) Cursor.Position = cuadros.Centro;
+                QuitarMarcas();
+                return await Clic(Cursor.Position, o.Que);
+            case "clic-numero": return await Numero(o.N!.Value, o.Que, true);
+            case "clic-en": return await ClicEn(o.Que, o.En);
+            case "mover":
+                var p = Cursor.Position;
+                var aqui = Screen.FromPoint(p).Bounds;
+                Cursor.Position = o.Que switch { "arriba" => new(p.X, p.Y - o.N!.Value), "abajo" => new(p.X, p.Y + o.N!.Value), "izquierda" => new(p.X - o.N!.Value, p.Y), "derecha" => new(p.X + o.N!.Value, p.Y), _ => new(aqui.X + aqui.Width / 2, aqui.Y + aqui.Height / 2) };
+                return true;
+            case "arrastrar":
+                if (o.Que == "tomar") { if (cuadros != null) { Cursor.Position = cuadros.Centro; QuitarMarcas(); } Win.Clic(sube: false); arrastra = true; }
+                else { if (cuadros != null) { Cursor.Position = cuadros.Centro; QuitarMarcas(); await Task.Delay(80); } Soltar(); }
+                return true;
+            case "rueda": Win.Rueda(o.Que == "baja" ? -o.N!.Value : o.N!.Value); return true;
+
+            case "volumen": Volumen(o); return true;
+            case "medio": Win.Teclas([Win.Codigos["medio-" + o.Que]]); return true;
+            case "youtube": Web("https://www.youtube.com/results?search_query=" + Uri.EscapeDataString(o.Que)); return true;
+            case "google": Web("https://www.google.com/search?q=" + Uri.EscapeDataString(o.Que)); return true;
+            case "pagina": Web("https://" + o.Que); return true;
+            case "acceso-por-voz": Process.Start(new ProcessStartInfo("voiceaccess.exe") { UseShellExecute = true })?.Dispose(); return true;
+            case "celular": return await AlCelular(o.Que);
+        }
+        return await Falla("Eso todavía no lo sé hacer. Lo dejé anotado.", $"Orden sin programar: {o.Hacer}");
+    }
+
+    // --- Abrir y ventanas ---
+    static void Web(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+
+    async Task<bool> Abrir(Orden o)
+    {
+        var hay = await Task.Run(() => Indice.Buscar(o.Que, o.En));
+        if (hay.Count == 0 && o.Que.Contains(" y "))
+        {
+            foreach (var x in o.Que.Split(" y ")) if (!await Abrir(o with { Que = x })) return false;
+            return true;
+        }
+        if (hay.Count == 0 && o.En == "" && Ventana(o.Que) is { } abierta) { Win.AlFrente(abierta); return true; }
+        if (hay.Count == 0) return await Falla($"No encontré {(o.En == "" ? "" : $"{(o.En == "carpeta" ? "la carpeta" : o.En == "juego" ? "el juego" : "el archivo")} ")}{o.Que} en tu computador. Lo dejé anotado.", "No encontró lo que había que abrir");
+        if (hay.Count > 1 && hay.All(x => x.Tipo == Clase.Archivo) && hay.Select(x => x.Nombre).Distinct().Count() == 1)
+            hay = [hay.MaxBy(x => File.Exists(x.Destino) ? File.GetLastWriteTime(x.Destino) : DateTime.MinValue)!]; // Copias del mismo archivo: la más reciente.
+        var cual = hay[0];
+        if (hay.Count > 1)
+        {
+            var nombres = hay.Select(x => x.Tipo is Clase.Programa or Clase.Juego ? x.Nombre : $"{x.Nombre}, en {Path.GetFileName(Path.GetDirectoryName(x.Destino)) ?? ""}").ToList();
+            var dicho = await Pregunta($"Encontré {(hay.Count > 4 ? "varios" : Cifra(hay.Count))}. {string.Concat(nombres.Take(4).Select((n, i) => $"{char.ToUpper(Cifra(i + 1)[0]) + Cifra(i + 1)[1..]}, {Path.GetFileNameWithoutExtension(n)}. "))}¿Cuál abro?", nombres);
+            if (dicho.Length == 0 || Ordenes.EsAlto(dicho)) return false;
+            if (Texto.SoloNumero(dicho) is { } n && n >= 1 && n <= hay.Count) cual = hay[n - 1];
+            else if (Texto.Elegir(dicho, Enumerable.Range(0, hay.Count), i => nombres[i]) is [var i, ..]) cual = hay[i];
+            else { await Di("No supe cuál. Pídemelo de nuevo."); return false; }
+        }
+        if (cual.Tipo == Clase.Archivo && !File.Exists(cual.Destino)) { _ = Indice.Leer(); return await Falla("Ese archivo ya no está donde lo tenía. Vuelvo a revisar tus carpetas.", "El archivo se movió"); }
+        Muestra("Abriendo", cual.Nombre, Azul);
+        Indice.Abrir(cual.Destino);
+        Boca.Tono(true);
+        return true;
+    }
+
+    static List<Screen> Pantallas() => [.. Screen.AllScreens.OrderByDescending(s => s.Primary).ThenBy(s => s.Bounds.X).ThenBy(s => s.Bounds.Y)];
+    nint? Ventana(string que)
+    {
+        if (que.Length == 0) return Win.GetForegroundWindow();
+        var hay = Texto.Elegir(que, Win.Ventanas(), h => $"{Win.Programa(h)}", minimo: 0.8);
+        if (hay.Count == 0) hay = Texto.Elegir(que, Win.Ventanas(), Win.Titulo);
+        // En títulos largos el nombre del programa va al final: «Informe - Bloc de notas».
+        if (hay.Count == 0) hay = Texto.Elegir(que, Win.Ventanas(), h => Win.Titulo(h).Split([" - ", ": "], StringSplitOptions.None)[^1]);
+        return hay.Count > 0 ? hay[0] : null;
+    }
+    static void Arreglar(string que)
+    {
+        var h = Win.GetForegroundWindow();
+        if (que == "siguiente") { var v = Win.Ventanas(); var otra = v.FirstOrDefault(x => x != h && !Win.IsIconic(x)); if (otra != 0) Win.AlFrente(otra); return; }
+        Win.ShowWindow(h, que switch { "maximizar" => 3, "minimizar" => 6, _ => 9 });
+    }
+
+    async Task<bool> APantalla(Orden o)
+    {
+        var p = Pantallas();
+        if (p.Count == 1) { await Di("Solo veo una pantalla conectada."); return false; }
+        nint? mueve = o.Hacer == "ventana-a-pantalla" ? Ventana(o.Que) : null;
+        if (o.Hacer == "ventana-a-pantalla" && mueve is null) return await Falla($"No veo abierto {o.Que}.", "No encontró la ventana que había que mover");
+        var ahora = p.FindIndex(s => s.Equals(mueve is { } m ? Screen.FromHandle(m) : Screen.FromPoint(Cursor.Position)));
+        var n = o.N is { } x ? x - 1 : (ahora + 1) % p.Count;
+        if (n < 0 || n >= p.Count) { await Di($"Tienes {Cifra(p.Count)} pantallas. Dime un número entre uno y {Cifra(p.Count)}."); return false; }
+        var a = p[n].WorkingArea;
+        if (mueve is { } h)
+        {
+            var entera = Win.IsZoomed(h);
+            if (entera || Win.IsIconic(h)) Win.ShowWindow(h, 9);
+            Win.GetWindowRect(h, out var r);
+            var de = p[Math.Max(ahora, 0)].WorkingArea;
+            var (w, alto) = (Math.Min(r.Der - r.Izq, a.Width), Math.Min(r.Abajo - r.Arriba, a.Height));
+            Win.SetWindowPos(h, 0, Math.Clamp(a.X + r.Izq - de.X, a.X, a.Right - w), Math.Clamp(a.Y + r.Arriba - de.Y, a.Y, a.Bottom - alto), w, alto, 4);
+            if (entera) Win.ShowWindow(h, 3);
+            Win.AlFrente(h);
+        }
+        Cursor.Position = new(a.X + a.Width / 2, a.Y + a.Height / 2);
+        if (mueve == null && Win.Ventanas().FirstOrDefault(v => !Win.IsIconic(v) && Screen.FromHandle(v).Equals(p[n])) is var arriba && arriba != 0) Win.AlFrente(arriba);
+        Boca.Tono(true);
+        return true;
+    }
+
+    async Task<bool> Escribir(Orden o)
+    {
+        if (o.En.Length > 0)
+        {
+            var h = Ventana(o.En);
+            if (h == null) { if (!await Abrir(new("abrir", o.En))) return false; }
+            for (var i = 0; i < 50 && h == null; i++) { await Task.Delay(500); h = Ventana(o.En); }
+            if (h is not { } v) return await Falla($"Abrí {o.En}, pero no veo su ventana para escribir.", "El programa no mostró su ventana");
+            if (!Win.AlFrente(v)) return await Falla($"No pude poner {o.En} adelante para escribir.", "Windows no cedió el foco");
+            await Task.Delay(700);
+            await Numeros.IrAlTexto(v);
+            await Task.Delay(150);
+            if (Win.GetForegroundWindow() != v) return await Falla($"No quedó {o.En} adelante, así que no escribí nada.", "Se perdió el foco");
+        }
+        ultimoEscrito = "";
+        if (o.Que.Length > 0) { Escribe(o.Que); Boca.Tono(true); return true; }
+        dicta = true;
+        ultimaVez = DateTime.UtcNow;
+        await Di("Dime, yo escribo.");
+        ultimaVez = DateTime.UtcNow;
+        return true;
+    }
+
+    // --- Mouse ---
+    bool arrastra;
+    void Soltar()
+    {
+        if (arrastra) { Win.Clic(baja: false); arrastra = false; }
+        foreach (var k in apretadas) Win.Teclas([k], baja: false);
+        apretadas.Clear();
+    }
+    void QuitarMarcas()
+    {
+        numeros?.Dispose();
+        cuadros?.Dispose();
+        (numeros, cuadros, marcas) = (null, null, []);
+    }
+    void Marcar(List<Marca> lista)
+    {
+        QuitarMarcas();
+        marcas = lista;
+        ultimaVez = DateTime.UtcNow;
+        numeros = new(SystemInformation.VirtualScreen, lista);
+        numeros.Show();
+    }
+    async Task<bool> MostrarNumeros()
+    {
+        QuitarMarcas();
+        Muestra("Buscando botones", "", Azul);
+        var hay = await Numeros.Leer(Win.GetForegroundWindow());
+        if (hay.Count == 0)
+        {
+            // Los juegos no dicen dónde están sus botones: ahí sirve la cuadrícula.
+            await Hacer(new("cuadricula"));
+            await Di("Aquí no puedo ver los botones, así que te dejé la cuadrícula. Dime un número para acercarte, y clic para tocar.");
+            return true;
+        }
+        Marcar(hay);
+        Muestra("Números", "Di el número que quieres tocar", Amarillo);
+        return true;
+    }
+    async Task<bool> Numero(int n, string tipo, bool toca)
+    {
+        if (cuadros != null)
+        {
+            cuadros.Acercar(n);
+            Cursor.Position = cuadros.Centro;
+            if (!toca) return true;
+            QuitarMarcas();
+            return await Clic(Cursor.Position, tipo);
+        }
+        if (numeros == null) return await MostrarNumeros();
+        if (marcas.FirstOrDefault(m => m.N == n) is not { } marca) { Boca.Tono(false); return false; }
+        QuitarMarcas();
+        var d = marca.Donde;
+        return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, marca.Nombre);
+    }
+    async Task<bool> ClicEn(string que, string tipo)
+    {
+        var hay = Texto.Elegir(que, await Numeros.Leer(Win.GetForegroundWindow()), m => m.Nombre, minimo: 0.8);
+        if (hay.Count == 0) return await Falla($"No veo {que} en esta ventana. Prueba con números o cuadrícula.", "No encontró el botón");
+        if (hay.Count > 1) { Marcar([.. hay.Select((m, i) => m with { N = i + 1 })]); await Di("Hay varios. Dime el número."); return true; }
+        var d = hay[0].Donde;
+        return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, hay[0].Nombre);
+    }
+    async Task<bool> Clic(Point p, string tipo, string? nombre = null)
+    {
+        await Task.Delay(60);
+        nombre ??= tipo == "derecho" ? "" : await Numeros.NombreEn(p);
+        if (Ordenes.Delicado(nombre) && nombre.Length < 80 && !await Confirma($"Ese botón dice «{nombre}». ¿Lo aprieto?")) return false;
+        Cursor.Position = p;
+        await Task.Delay(40);
+        Win.Clic(tipo);
+        return true;
+    }
+    async Task<bool> BorrarArchivo()
+    {
+        if (Win.Clase(Win.GetForegroundWindow()) is not ("CabinetWClass" or "Progman" or "WorkerW")) { await Di("Primero abre la carpeta y elige el archivo."); return false; }
+        var v = Win.GetForegroundWindow();
+        if (!await Confirma("¿Mando a la papelera lo que está seleccionado?") || Win.GetForegroundWindow() != v) return false;
+        Win.Teclas([0x2E]);
+        return true;
+    }
+
+    // --- Equipo ---
+    async Task<bool> Equipo(string que)
+    {
+        if (que == "bloquea")
+        {
+            if (!await Confirma("Si lo bloqueo, no puedo desbloquearlo por voz: habrá que poner la clave a mano. ¿Lo bloqueo igual?")) return false;
+            return Win.LockWorkStation();
+        }
+        if (!await Confirma($"¿Seguro que quieres {que switch { "apaga" => "apagar", "reinicia" => "reiniciar", _ => "suspender" }} el computador?")) return false;
+        if (que is "suspende" or "hiberna") { Application.SetSuspendState(PowerState.Suspend, false, false); return true; }
+        // Sin forzar: si algo falta por guardar, Windows avisa.
+        Process.Start("shutdown.exe", que == "apaga" ? "/s /t 5" : "/r /t 5")?.Dispose();
+        await Di("Listo. Nos vemos.");
+        return true;
+    }
+    static void Volumen(Orden o)
+    {
+        using var lista = new MMDeviceEnumerator();
+        using var parlante = lista.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+        var v = parlante.AudioEndpointVolume;
+        if (o.Que is "silenciar" or "activar") { v.Mute = o.Que == "silenciar"; return; }
+        var paso = (o.N ?? (o.Que == "poner" ? 50 : 10)) / 100f;
+        v.MasterVolumeLevelScalar = Math.Clamp(o.Que switch { "sube" => v.MasterVolumeLevelScalar + paso, "baja" => v.MasterVolumeLevelScalar - paso, _ => paso }, 0, 1);
+        if (o.Que != "baja") v.Mute = false;
+    }
+
+    async Task<bool> AlCelular(string que)
+    {
+        Muestra("Al celular", que, Azul);
+        Boca.Tono(true);
+        var r = await cerebro.AlCelular(que);
+        if (r == "hecho") { await Di("Listo, el celular lo está haciendo."); return true; }
+        if (r == "aviso") { await Di("El celular recibió la orden, pero Nexus no estaba a la vista. Le dejó un aviso para tocar."); return true; }
+        if (r == "sin-vinculo") { cerebro.Ver(); await Di("Primero hay que vincular tu celular. Te dejé la pantalla de Nexus abierta."); return false; }
+        return r == "sin-pagina" ? await Falla("Para hablarle al celular necesito la página de Nexus, y ahora no responde.", "La página no estaba disponible")
+            : await Falla("El celular no respondió. Revisa que tenga Nexus abierto y señal.", "El celular no respondió");
+    }
+
+    // --- Informe y versiones ---
+    async Task Informe()
+    {
+        var hay = Datos.NoPudoSemana();
+        if (hay.Count == 0) { await Di("Esta semana pude con todo lo que me pediste."); return; }
+        var temas = hay.GroupBy(x => Texto.Plano(x.frase)).OrderByDescending(g => g.Count()).ToList();
+        await Di($"En los últimos siete días hubo {(temas.Count == 1 ? "una cosa que no pude hacer" : $"{Cifra(temas.Count)} cosas que no pude hacer")}. {string.Join(". ", temas.Take(3).Select(g => g.First().frase.TrimEnd('.')))}. Quedaron en el informe para que Claude busque la solución.");
+    }
+    static string Instalador => Path.Combine(Datos.Raiz, "..", "instalador");
+    static bool HayNueva()
+    {
+        try { return Version.TryParse(File.ReadAllText(Path.Combine(Instalador, "version.txt")).Trim(), out var n) && n > Mia; }
+        catch (IOException) { return false; }
+    }
+    static Version Mia => typeof(Nexus).Assembly.GetName().Version is { } v ? new(v.Major, v.Minor, v.Build) : new();
+    async Task<bool> Actualizar()
+    {
+        if (!HayNueva()) { await Di("Ya tengo la última versión."); return true; }
+        await Di("Me actualizo y vuelvo en un momento.");
+        Process.Start(new ProcessStartInfo(Path.Combine(Datos.Raiz, "..", "Instalar Nexus.cmd")) { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Minimized })?.Dispose();
+        Salir();
+        return true;
+    }
+
+    // --- Decir números en palabras ---
+    static readonly CultureInfo Chile = CultureInfo.GetCultureInfo("es-CL");
+    public static string Cifra(int n)
+    {
+        string[] u = ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve", "veinte", "veintiuno", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+        string[] d = ["treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+        return n < 30 ? u[Math.Max(n, 0)] : n < 100 ? d[n / 10 - 3] + (n % 10 > 0 ? " y " + u[n % 10] : "") : n == 100 ? "cien" : $"{n}";
+    }
+    public static string Hora(DateTime a)
+    {
+        var h = a.Hour % 12 == 0 ? 12 : a.Hour % 12;
+        var parte = a.Hour < 12 ? "de la mañana" : a.Hour < 20 ? "de la tarde" : "de la noche";
+        return $"{(h == 1 ? "Es la una" : $"Son las {Cifra(h)}")}{a.Minute switch { 0 => "", 15 => " y cuarto", 30 => " y media", _ => " y " + Cifra(a.Minute) }} {parte}.";
+    }
+}

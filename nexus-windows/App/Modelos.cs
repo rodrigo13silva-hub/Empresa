@@ -1,0 +1,102 @@
+using System.Net.Http;
+using System.Security.Cryptography;
+using SharpCompress.Readers;
+
+namespace Nexus;
+
+/// <summary>Los motores de oído y voz: gratis, se bajan una sola vez y después funcionan sin internet.</summary>
+static class Modelos
+{
+    const string Base = "https://github.com/k2-fsa/sherpa-onnx/releases/download/";
+    public static readonly string Carpeta = Directory.CreateDirectory(Path.Combine(Datos.Raiz, "..", "motores")).FullName;
+    record Pieza(string Nombre, string Url, string Huella, long Tamano);
+    static readonly Pieza[] Piezas =
+    [
+        new("oido", Base + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "@OIDO@", 0),
+        new("voz", Base + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "@VOZ@", 0),
+        new("silencio.onnx", Base + "asr-models/silero_vad.onnx", "@VAD@", 0),
+    ];
+    public static string Ruta(string pieza) => Path.Combine(Carpeta, pieza);
+    static bool Esta(Pieza p) => p.Nombre.EndsWith(".onnx") ? File.Exists(Ruta(p.Nombre)) : Directory.Exists(Ruta(p.Nombre));
+    public static bool Listos => Piezas.All(Esta);
+
+    public static async Task Preparar(Action<string> avisa)
+    {
+        using var web = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        web.DefaultRequestHeaders.UserAgent.ParseAdd("Nexus/1.0");
+        foreach (var p in Piezas.Where(p => !Esta(p)))
+        {
+            var archivo = Ruta(p.Nombre + ".bajando");
+            var que = p.Nombre switch { "oido" => "el oído", "voz" => "la voz", _ => "el detector de voz" };
+            for (var intento = 1; ; intento++)
+            {
+                try { await Bajar(web, p, archivo, n => avisa($"Bajando {que}: {n}")); break; }
+                catch (Exception e) when (e is HttpRequestException or IOException && intento < 6)
+                {
+                    Datos.Registro($"Descarga de {p.Nombre}, intento {intento}: {e.Message}");
+                    avisa("Se cortó la descarga. Sigo en unos segundos.");
+                    await Task.Delay(5000 * intento);
+                }
+            }
+            avisa($"Revisando {que}");
+            string huella;
+            await using (var f = File.OpenRead(archivo)) huella = Convert.ToHexStringLower(await SHA256.HashDataAsync(f));
+            Datos.Registro($"HUELLA {p.Nombre} {huella}");
+            if (p.Huella[0] != '@' && huella != p.Huella) { File.Delete(archivo); throw new InvalidDataException($"La descarga de {que} llegó dañada."); }
+            if (p.Nombre.EndsWith(".onnx")) { File.Move(archivo, Ruta(p.Nombre), true); continue; }
+            avisa($"Instalando {que}");
+            await Task.Run(() => Abrir(archivo, Ruta(p.Nombre)));
+            File.Delete(archivo);
+        }
+    }
+
+    // Retoma donde quedó si se corta.
+    static async Task Bajar(HttpClient web, Pieza p, string archivo, Action<string> avisa)
+    {
+        var desde = File.Exists(archivo) ? new FileInfo(archivo).Length : 0;
+        using var pide = new HttpRequestMessage(HttpMethod.Get, p.Url);
+        if (desde > 0) pide.Headers.Range = new(desde, null);
+        using var r = await web.SendAsync(pide, HttpCompletionOption.ResponseHeadersRead);
+        if (desde > 0 && r.StatusCode == System.Net.HttpStatusCode.RequestedRangeNotSatisfiable) return; // Ya estaba completo.
+        r.EnsureSuccessStatusCode();
+        if (r.StatusCode != System.Net.HttpStatusCode.PartialContent) desde = 0;
+        var total = desde + (r.Content.Headers.ContentLength ?? 0);
+        await using var de = await r.Content.ReadAsStreamAsync();
+        await using var a = new FileStream(archivo, desde > 0 ? FileMode.Append : FileMode.Create);
+        var buf = new byte[1 << 17];
+        var dicho = -1L;
+        while (true)
+        {
+            using var limite = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+            int n;
+            try { n = await de.ReadAsync(buf, limite.Token); } catch (OperationCanceledException) { throw new IOException("Sin respuesta"); }
+            if (n == 0) break;
+            await a.WriteAsync(buf.AsMemory(0, n));
+            desde += n;
+            var pct = total > 0 ? desde * 100 / total : 0;
+            if (pct != dicho) { dicho = pct; avisa($"{pct} % de {total / 1_000_000} MB"); }
+        }
+        if (total > 0 && desde < total) throw new IOException("Se cortó");
+    }
+
+    static void Abrir(string archivo, string destino)
+    {
+        var temporal = destino + ".abriendo";
+        if (Directory.Exists(temporal)) Directory.Delete(temporal, true);
+        Directory.CreateDirectory(temporal);
+        using (var f = File.OpenRead(archivo))
+        using (var r = ReaderFactory.OpenReader(f))
+        {
+            while (r.MoveToNextEntry())
+            {
+                if (r.Entry.IsDirectory || r.Entry.Key is not { } clave) continue;
+                // Solo los archivos del motor, sin carpetas: así ninguna ruta rara puede salir de aquí.
+                var nombre = Path.GetFileName(clave.Replace('\\', '/'));
+                if (nombre.Length == 0 || clave.Contains("test_wavs")) continue;
+                using var salida = File.Create(Path.Combine(temporal, nombre));
+                r.WriteEntryTo(salida);
+            }
+        }
+        Directory.Move(temporal, destino);
+    }
+}

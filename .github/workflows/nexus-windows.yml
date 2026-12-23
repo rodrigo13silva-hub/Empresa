@@ -1,0 +1,37 @@
+name: Nexus Windows
+
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['nexus-windows/**', '.github/workflows/nexus-windows.yml']
+  pull_request:
+    paths: ['nexus-windows/**', '.github/workflows/nexus-windows.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: nexus-windows, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: '10.0.x' }
+      - name: Frases que tiene que entender
+        run: dotnet run --project Pruebas
+      - name: Compilar
+        run: dotnet publish App -c Release -o salida/programa
+      - uses: actions/cache@v5
+        with: { path: nexus-windows/salida/motores, key: motores-1 }
+      - name: Probar en Windows, con voz, teclado, mouse y ventanas
+        run: |
+          $p = Start-Process salida/programa/Nexus.exe -ArgumentList '--probar' -PassThru
+          if (-not $p.WaitForExit(900000)) { $p.Kill(); 'Se quedó pegado' }
+          Get-Content -Encoding utf8 salida/datos/prueba.txt
+          Get-Content -Encoding utf8 salida/datos/registro.txt
+          if ($p.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with: { name: prueba, path: nexus-windows/salida/datos/prueba.png, if-no-files-found: ignore }
