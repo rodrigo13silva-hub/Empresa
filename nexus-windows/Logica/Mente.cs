@@ -23,7 +23,7 @@ public sealed class Mente(HttpClient web, string url)
         - sube el volumen | baja el volumen | volumen al N | pausa | siguiente canción
         - pon ALGO en YouTube | busca ALGO en Google
         - en el celular, ORDEN
-        - hoy me toca ir a LUGAR, LUGAR y LUGAR | mi ruta | llévame a LUGAR
+        - hoy me toca ir a LUGAR, LUGAR y LUGAR (cuando nombra los lugares adonde irá) | llévame a LUGAR | mi ruta (solo si pregunta por la que ya tiene)
         - qué tengo hoy | qué tengo mañana | mis tareas | agrega la tarea TEXTO | anota TEXTO
         - recuérdame en N minutos TEXTO | cómo está el clima | va a llover mañana | noticias de TEMA
         - cuándo juega EQUIPO | clientes cerca | cotizaciones | gasté MONTO en COSA | cuánto he gastado
@@ -47,6 +47,7 @@ public sealed class Mente(HttpClient web, string url)
     [
         ("oye mira necesito que me abras el el steam y que pongas el civilization porfa", """{"pasos":["abre Steam","juega Civilization"],"decir":""}"""),
         ("eh la ruta de hoy día sería primero Rancagua después voy a pasar por Rengo y al final San Vicente", """{"pasos":["hoy me toca ir a Rancagua, Rengo y San Vicente"],"decir":""}"""),
+        ("oye sabes que hoy parto por Talca y de ahí me voy a visitar gente a Linares", """{"pasos":["hoy me toca ir a Talca y Linares"],"decir":""}"""),
         ("está muy fuerte esto", """{"pasos":["baja el volumen"],"decir":""}"""),
         ("(son las 10:05; ventana al frente: Word)\nllévate esto a la pantalla tres", """{"pasos":["pasa esta ventana a la pantalla 3"],"decir":""}"""),
         ("(son las 18:40; ventana al frente: Chrome)\npara un poco la canción y en el teléfono ponme un tango", """{"pasos":["pausa","en el celular, pon un tango en YouTube"],"decir":""}"""),

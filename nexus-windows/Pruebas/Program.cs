@@ -124,6 +124,7 @@ Es("qué día es la reunión");
 Es("cuál es el volumen de ventas");
 Si(Ordenes.TrasNombre("Oenexus subel volumen.") == "subel volumen." && Ordenes.TrasNombre("Oyenexus, abre Steam") == "abre Steam", "oye pegado al nombre");
 Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
+Si(Ordenes.Entender("Abre Claudia escribe lo siguiente, necesito una planilla de gastos.") is [{ Hacer: "abrir", Que: "claude" }, { Hacer: "escribir", En: "claude" }], "Claudia escribe");
 Si(Ordenes.TrasNombre("O enexus sube el volumen.") == "sube el volumen." && Ordenes.TrasNombre("Hoy en Ex abre la calculadora.") == "abre la calculadora.", "nombre cortado");
 Si(Ordenes.TrasNombre("Hoy en excel hice la planilla") == null && Ordenes.TrasNombre("Hoy en ex Yugoslavia") == null, "ex de paso");
 Si(Ordenes.TrasNombre("Nexus abre Steam") == "abre Steam", "nombre solo");

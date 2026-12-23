@@ -43,6 +43,8 @@ public static partial class Ordenes
         // «Abre Steam» suena igual que «abres team».
         limpio = Regex.Replace(limpio, @"^abres\s+s?team\b", "abre Steam", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra|inicia)s\b", "$1", RegexOptions.IgnoreCase);
+        // Y «abre Claude y escribe», que «abre Claudia escribe».
+        limpio = Regex.Replace(limpio, @"^(abre|anda a|ve a)\s+(?:claudia?|cloudy?|clody?)\s+(?=(?:escrib|dict))", "$1 Claude y ", RegexOptions.IgnoreCase);
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
