@@ -10,6 +10,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.Presentation
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.ClipData
@@ -21,6 +22,8 @@ import android.content.IntentFilter
 import android.content.MutableContextWrapper
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -59,6 +62,34 @@ class Pagina(context: Context) : WebView(context) {
     }
 }
 
+/**
+ * Una ventana en una pantalla virtual que nadie ve ni se dibuja. Al cerrar la app, la página se muda aquí:
+ * sin ninguna ventana, el navegador interno se da por oculto, deja de atender y puede congelarse.
+ */
+private class Escondite(app: Context, private val pantalla: VirtualDisplay) : Presentation(app, pantalla.display) {
+    fun cerrar() {
+        runCatching { dismiss() }
+        pantalla.release()
+    }
+
+    companion object {
+        fun para(app: Context, pagina: View): Escondite? {
+            val medidas = app.resources.displayMetrics
+            val ancho = pagina.width.takeIf { it > 0 } ?: medidas.widthPixels
+            val alto = pagina.height.takeIf { it > 0 } ?: medidas.heightPixels
+            val pantalla = app.getSystemService(DisplayManager::class.java).createVirtualDisplay("nexus", ancho, alto, medidas.densityDpi, null, 0) ?: return null
+            return try {
+                Escondite(app, pantalla).apply { setContentView(pagina); show() }
+            } catch (e: Exception) { // Sigue oyendo sin ventana, mientras el navegador se lo permita.
+                Log.w("Nexus", "No se pudo esconder la página", e)
+                (pagina.parent as? ViewGroup)?.removeView(pagina)
+                pantalla.release()
+                null
+            }
+        }
+    }
+}
+
 /** Si la persona pidió que Nexus quede atento con la app cerrada. Se recuerda al reiniciar el teléfono. */
 object Siempre {
     private fun datos(context: Context) = context.getSharedPreferences("nexus", Context.MODE_PRIVATE)
@@ -76,6 +107,7 @@ class Nexus private constructor(private val app: Context) {
     // La página necesita una pantalla para sus menús, y la suelta cuando se cierra.
     private val base = MutableContextWrapper(app)
     private var pantalla: NexusActivity? = null
+    private var escondite: Escondite? = null // Donde vive la página mientras la app está cerrada.
     private val hilo = Handler(Looper.getMainLooper())
     private val inicio = Uri.parse(BuildConfig.PAGINA)
     private val origen = "${inicio.scheme}://${inicio.encodedAuthority}"
@@ -116,6 +148,7 @@ class Nexus private constructor(private val app: Context) {
         base.baseContext = nueva
         (pagina.parent as? ViewGroup)?.removeView(pagina)
         nueva.poner(pagina)
+        salir()
         color?.let(nueva::pintar)
         nueva.encender(encendida)
     }
@@ -135,10 +168,13 @@ class Nexus private constructor(private val app: Context) {
         (pagina.parent as? ViewGroup)?.removeView(pagina)
         base.baseContext = app
         if (compania.siempre && compania.oye && CompaniaService.activo != null) {
+            escondite = Escondite.para(app, pagina)
             avisar(JSONObject().put("t", "fondo").put("si", true))
             avisar(JSONObject().put("t", "cerrada"))
         } else cerrar()
     }
+
+    private fun salir() { escondite?.cerrar(); escondite = null }
 
     private fun seCayo() {
         val visible = pantalla
@@ -156,6 +192,8 @@ class Nexus private constructor(private val app: Context) {
         oido.cerrar()
         voz.cerrar()
         respuesta = null
+        (pagina.parent as? ViewGroup)?.removeView(pagina)
+        salir()
         pagina.destroy()
     }
 

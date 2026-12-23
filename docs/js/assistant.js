@@ -56,6 +56,7 @@ const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'car
 const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites'];
 const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
 const WAIT_MS = 8000;
+const NAME_MS = 1500;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
 const HUSH_MIN = 20; // Lo que dura «silencio un rato».
 const REPEAT_MS = 10 * 60000; // Las mismas sugerencias no se dicen en voz alta más de una vez en este rato.
@@ -970,14 +971,14 @@ export function createAssistant({ items, signal, onState, idle = false }) {
     restore();
   }
   // Queda atento a la orden. Si el motor propio no la capta, sigue con el dictado del teléfono, que entiende frases libres.
-  function arm(loud = true) {
+  function arm(loud = true, own = false) { // own: primero espera la orden con el motor propio.
     clearTimeout(armed);
     tips = [];
     if (loud) {
       hush();
       beep(true);
       // Con señal, lo que sigue va de inmediato al dictado: entiende frases libres, sin tener que repetir.
-      if (canListen && navigator.onLine) { armed = null; listenFreely(''); return; }
+      if (!own && canListen && navigator.onLine) { armed = null; listenFreely(''); return; }
       show('Te escucho', 'Dime');
     }
     armed = setTimeout(() => {
@@ -1000,8 +1001,15 @@ export function createAssistant({ items, signal, onState, idle = false }) {
   }
 
   let called = false; // El nombre se oyó en esta frase, aunque el resultado final lo haya perdido.
+  let naming = null; // Se oyó solo el nombre: un momento para ver si la orden viene pegada.
   let echo = false; // La frase empezó mientras el asistente hablaba: puede ser su propia voz.
-  function heardPart(text) { if (stop) echo = true; if (afterName(text, settings().name) !== null) called = true; }
+  // El motor a veces corta la frase en el nombre, y el dictado se perdería el comienzo de lo que sigue.
+  // Si nadie sigue hablando, pasa al dictado.
+  function callByName() {
+    arm(true, true);
+    naming = setTimeout(() => { naming = null; if (armed && !stop && !signal.aborted && canListen && navigator.onLine) { clearTimeout(armed); armed = null; listenFreely(''); } }, NAME_MS);
+  }
+  function heardPart(text) { clearTimeout(naming); if (stop) echo = true; if (afterName(text, settings().name) !== null) called = true; }
   function heardText(text) {
     const command = afterName(text, settings().name) ?? (called ? text : null);
     called = false;
@@ -1010,7 +1018,7 @@ export function createAssistant({ items, signal, onState, idle = false }) {
     if (command) obeyByEar(command);
     else if (command === '') { stop?.abort(); arm(); } else if (!stop && !own) {
       // «Nexus», sin nada más, también lo llama. Mientras él habla no, porque puede ser su propia voz.
-      if (onlyName(text, settings().name)) arm();
+      if (onlyName(text, settings().name)) callByName();
       else if (armed) obeyByEar(text, tips.length > 0);
     }
   }
@@ -1029,7 +1037,7 @@ export function createAssistant({ items, signal, onState, idle = false }) {
   function deafen() { ears?.abort(); ears = null; }
   function again() { setTimeout(() => { if (signal.aborted || ears || stop) return; if (window.NexusApp?.dictando?.()) again(); else listen(); }, 2000); }
   async function listen() {
-    if (ears || signal.aborted || document.hidden || !settings().handsFree || !await engineReady()) return;
+    if (ears || signal.aborted || (document.hidden && !idle) || !settings().handsFree || !await engineReady()) return;
     const mine = new AbortController();
     ears = mine;
     try {
@@ -1043,7 +1051,8 @@ export function createAssistant({ items, signal, onState, idle = false }) {
       if (!mine.signal.aborted && !signal.aborted) show('Manos libres no disponible', err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus' : 'No se pudo usar el micrófono', clear);
     }
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) deafen(); else listen(); }, { signal });
+  // Atento con la app cerrada, el micrófono lo cuida la app de Android y no depende de que la página se vea.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); else if (!idle) deafen(); }, { signal });
 
   // La parada terminó: si fue donde un cliente, pregunta. Si no, queda igual en la bitácora, sin interrumpir.
   async function leftPlace(stay) {

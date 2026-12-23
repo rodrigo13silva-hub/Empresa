@@ -296,6 +296,7 @@ class NexusTest {
         equipo.sleep()
         SystemClock.sleep(3000)
         assertTrue("Dejó de escuchar al cerrarse", CompaniaService.activo != null && Nexus.actual != null)
+        assertEquals("El navegador se dio por oculto", "false", js("document.hidden"))
         js("__dicho = []; __oido = []")
         grabacion.hablar("presentate.wav")
         esperar("se presenta", 30) { js("__dicho.join(' ')").contains(Regex("(Soy|Me llamo|Aquí) Nexus")) }
