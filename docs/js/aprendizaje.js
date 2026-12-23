@@ -2,10 +2,11 @@
 import { replies } from './data.js';
 import { askPersistence, get, put } from './db.js';
 import { chat, learn } from './personaje.js';
+import { setShortcuts } from './variants.js';
 import { confirmBox, errorText, formBox, goBack, h, icon, toast } from './ui.js';
 
 const MAX = 200;
-const read = async () => ({ id: 'aprendizaje', pending: [], learned: [], ...(await get('datos', 'aprendizaje')) });
+const read = async () => ({ id: 'aprendizaje', pending: [], learned: [], shortcuts: [], ...(await get('datos', 'aprendizaje')) });
 const save = async (data) => { await put('datos', data); askPersistence(); };
 const clean = (v, max = 300) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
 
@@ -17,7 +18,8 @@ export const valid = (list) => (Array.isArray(list) ? list : []).slice(0, 500).m
 
 // Carga las respuestas publicadas y las privadas. Las privadas mandan.
 export async function loadLearned() {
-  const [published, { learned }] = await Promise.all([replies(), read()]);
+  const [published, { learned, shortcuts }] = await Promise.all([replies(), read()]);
+  setShortcuts(shortcuts);
   learn([...valid(published), ...valid(learned)]);
 }
 
@@ -29,6 +31,13 @@ export async function remember(said) {
   if (same) { same.count++; same.at = Date.now(); } else data.pending.push({ text, count: 1, at: Date.now() });
   data.pending = data.pending.slice(-MAX);
   await save(data);
+}
+// Guarda que una frase mal oída quería decir esta orden.
+export async function addShortcut(said, order) {
+  const data = await read();
+  data.shortcuts = [...data.shortcuts.filter((s) => s.said !== said), { said, order }].slice(-MAX);
+  await save(data);
+  setShortcuts(data.shortcuts);
 }
 const forget = async (text) => { const data = await read(); data.pending = data.pending.filter((p) => p.text !== text); await save(data); };
 
@@ -74,7 +83,7 @@ Frases:
 ${pending.map((p) => `- ${p.text}${p.count > 1 ? ` (${p.count} veces)` : ''}`).join('\n')}`;
 
 export async function learningView({ rerender }) {
-  const { pending, learned } = await read();
+  const { pending, learned, shortcuts } = await read();
   const act = (fn) => async () => { try { await fn(); } catch (err) { toast(errorText(err)); } };
   const answer = async (p) => {
     const data = await formBox(p.text, [{ name: 'answer', label: 'Qué debería responder', max: 500 }], 'Enseñar');
@@ -98,6 +107,13 @@ export async function learningView({ rerender }) {
     await loadLearned();
     rerender();
   };
+  const cut = async (s) => {
+    const data = await read();
+    data.shortcuts = data.shortcuts.filter((x) => x.said !== s.said);
+    await save(data);
+    setShortcuts(data.shortcuts);
+    rerender();
+  };
   const line = (title, detail, ...buttons) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, title), h('span', {}, detail)), buttons);
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Enseñarle')),
@@ -110,5 +126,7 @@ export async function learningView({ rerender }) {
       pending.length > 0 && h('button', { class: 'btn', onclick: async () => { try { await navigator.clipboard.writeText(forClaude(pending)); toast('Copiado. Pégalo en tu proyecto de Claude.'); } catch { toast('No se pudo copiar.'); } } }, 'Copiar para Claude')),
     h('section', {}, h('h2', {}, 'Traer respuestas'), h('div', { class: 'field' }, paste), h('button', { class: 'btn', onclick: act(load) }, 'Aprender')),
     learned.length > 0 && h('section', {}, h('h2', {}, 'Aprendido'), h('ul', { class: 'rows' }, learned.map((r) => line(r.formas[0], r.respuestas[0],
-      h('button', { class: 'round quiet', 'aria-label': `Olvidar ${r.formas[0]}`, onclick: act(() => drop(r)) }, icon('trash')))))));
+      h('button', { class: 'round quiet', 'aria-label': `Olvidar ${r.formas[0]}`, onclick: act(() => drop(r)) }, icon('trash')))))),
+    shortcuts.length > 0 && h('section', {}, h('h2', {}, 'Lo que oye distinto'), h('ul', { class: 'rows' }, shortcuts.map((s) => line(s.said, `Quiere decir «${s.order}»`,
+      h('button', { class: 'round quiet', 'aria-label': `Olvidar ${s.said}`, onclick: act(() => cut(s)) }, icon('trash')))))));
 }

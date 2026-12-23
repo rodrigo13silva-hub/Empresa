@@ -29,6 +29,7 @@ export async function allView() {
     ]),
     group(name, [
       ['#ayuda', 'chat', 'Qué decirle', 'Frases que entiende'],
+      ['#rutinas', 'play', 'Rutinas', 'Varias cosas en una frase'],
       ['#ensenar', 'learn', 'Enseñarle', 'Lo que no supo'],
       ['#ajustes', 'gear', 'Ajustes', 'Voz, mapa y avisos'],
       canInstall && ['#instalar', 'phone', 'Instalar', 'En tu Android'],

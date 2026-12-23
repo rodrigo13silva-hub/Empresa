@@ -1,7 +1,10 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
 import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
-import { remember, teach } from './aprendizaje.js';
+import { addShortcut, remember, teach } from './aprendizaje.js';
+import { addTimer, askTimer, chime, clearTimers, onTimer, spokenTime, tellTimers, timerText } from './avisos.js';
+import { calculate } from './calculo.js';
 import { weatherHere, weatherText } from './clima.js';
+import { offered, record, usual } from './costumbres.js';
 import { all, askPersistence, put, uid } from './db.js';
 import { addExpense, addTask, finishTask, tellSpent, tellTasks } from './diario.js';
 import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tellComuna, tellNear, tellQuotes } from './empresa.js';
@@ -10,13 +13,15 @@ import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
 import { comunas } from './lugares.js';
+import { recall } from './memoria.js';
 import { chat, chatPhrases, LIKES, LOST, options, quip } from './personaje.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
+import { allRoutines } from './rutinas.js';
 import { musicUrl, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { errorText, longDay } from './ui.js';
-import { FOOTBALL_ASKS } from './variants.js';
+import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
 import { afterName, canListen, findAmount, findByName, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
 
@@ -32,6 +37,11 @@ function pick(list) {
   lastSaid.set(key, chosen);
   return chosen;
 }
+// Lo que se recuerda como costumbre: solo órdenes generales, nunca lo dictado.
+const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones' };
+const OUTSIDE = ['go', 'search', 'near', 'call']; // Terminan en otra app.
+const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer']; // No cancelan lo que venía después.
+const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
 export const REST_MIN = 120;
@@ -124,6 +134,7 @@ export function createAssistant({ items, signal, onState }) {
   let serious = 0; // Cuándo se habló de algo delicado.
   let quietUntil = 0; // Hasta cuándo no toma la palabra por su cuenta.
   let lost = ''; // Lo último que no entendió.
+  let queue = []; // Órdenes que esperan a que termine una lectura.
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips }; onState(state); };
   const clear = () => { state = null; onState(null); };
@@ -196,6 +207,7 @@ export function createAssistant({ items, signal, onState }) {
     player.pause();
     read({ ...options, onDone: async () => { await options.onDone?.(); 
       if (signal.aborted || isReading()) return;
+      if (queue.length && !stop) { const rest = queue; resume = { music, lecture: false }; run(() => doSteps(rest)); return; }
       if (kind && !stop && !state && !armed) {
         resume = { music, lecture: false };
         run(() => { next = tipsAfter(kind); });
@@ -314,11 +326,62 @@ export function createAssistant({ items, signal, onState }) {
     if (!stop.signal.aborted) await learn();
   }
 
-  async function obey(said) {
+  // Hace varias órdenes seguidas. Si una es una lectura larga, el resto espera a que termine.
+  async function doSteps(steps) {
+    queue = [];
+    // En la web, abrir otra app pide un toque: eso va al final para no cortar lo demás.
+    const outside = (s) => { const o = understand(s, items); return !window.NexusApp && (OUTSIDE.includes(o.do) || (o.do === 'open' && (o.item.kind === 'lugar' || !!o.item.url))); };
+    const list = [...steps.filter((s) => !outside(s)), ...steps.filter(outside)];
+    while (list.length) {
+      const step = list.shift();
+      if (understand(step, items).do !== 'several') await obey(step, true); // Una rutina no llama a otra.
+      if (stop.signal.aborted) return;
+      if (isReading()) { queue = list; next = null; return; }
+      if (state?.action) return;
+    }
+  }
+
+  // inner: la orden viene de una rutina, no de la persona.
+  async function obey(said, inner = false) {
     const order = understand(said, items);
+    if (!inner) {
+      if (!KEEPS.includes(order.do)) queue = [];
+      const habit = order.routine ?? (order.do === 'open' && order.item.kind !== 'lugar' ? `pon ${order.item.name}` : order.topic || order.place || order.tomorrow ? '' : HABITS[order.do]);
+      if (habit && settings().habits) record(habit);
+    }
     const lecture = isReading();
     next = tipsAfter(order.do, said);
     switch (order.do) {
+      case 'several': await doSteps(order.steps); return;
+      case 'timer': {
+        let { at } = order;
+        let { text } = order;
+        if (!at) {
+          const reply = await ask(order.wake ? '¿En cuánto rato te despierto?' : '¿En cuánto rato te aviso?');
+          if (stop.signal.aborted) return;
+          const again = askTimer(`avísame ${/^\s*(?:en|a las?)\s/i.test(reply) ? '' : 'en '}${reply}`) ?? {};
+          at = again.at;
+          text ||= again.text ?? '';
+          if (!at) { await say('No entendí el tiempo, así que no puse el aviso.'); return; }
+        }
+        addTimer({ at, text, wake: order.wake });
+        // En la web, un aviso no puede sonar con la app cerrada: se dice al ponerlo, no después.
+        await say(`${pick(['Listo', 'Hecho', 'Anotado'])}. ${order.wake ? 'Te despierto' : 'Te aviso'} a ${spokenTime(at)}${text ? `: ${text}` : ''}. Déjame abierto en Conducir.`);
+        return;
+      }
+      case 'timers': await say(tellTimers()); return;
+      case 'clearTimers': await say(clearTimers() ? 'Listo, borré los avisos.' : 'No tenías avisos puestos.'); return;
+      case 'calc': {
+        const answer = order.answer ?? calculate(await ask('¿Qué cuenta saco?'));
+        if (!stop.signal.aborted) await say(answer ?? 'No entendí la cuenta. Dímela así: cincuenta mil más IVA.');
+        return;
+      }
+      case 'recall': {
+        const about = order.about || await ask('¿Qué busco en tus notas?');
+        if (!about || stop.signal.aborted) return;
+        await say(await recall(about) || `No tengo nada guardado sobre ${about}.`);
+        return;
+      }
       case 'prepare': {
         await say(await dayText());
         const place = stop.signal.aborted ? '' : currentTrip()?.place || await ask('¿A dónde vamos?');
@@ -509,6 +572,15 @@ export function createAssistant({ items, signal, onState }) {
         else {
           const talk = chat(said, true);
           if (talk) { await converse(talk); return; }
+          // Una pregunta que calza completa con algo guardado se responde con eso.
+          const known = /^(?:cual|que|donde|cuando|quien|cuanto|como|a que)\b/.test(plain(said)) && await recall(said, { strict: true });
+          if (known) { next = tipsAfter('recall'); await say(known); return; }
+          const guess = closest(plain(said), plain);
+          if (guess && !inner) {
+            const reply = await ask(`¿Quisiste decir: ${guess}?`);
+            if (stop.signal.aborted) return;
+            if (yes(reply)) { await addShortcut(plain(said), guess); await obey(guess); return; }
+          }
           lost = said;
           await remember(said);
           next = tipsAfter('lost');
@@ -627,7 +699,7 @@ export function createAssistant({ items, signal, onState }) {
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'teach', 'weather', 'prepare', 'near', 'arrive'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'arrive'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -638,7 +710,7 @@ export function createAssistant({ items, signal, onState }) {
     ears = mine;
     try {
       const work = await company();
-      const extra = [...FOOTBALL, ...DAILY, ...TIP_PHRASES, ...chatPhrases(), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...FOOTBALL, ...DAILY, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
     } catch (err) {
       if (ears === mine) ears = null;
@@ -663,10 +735,32 @@ export function createAssistant({ items, signal, onState }) {
     }
     const b = trip.follow && blockAt();
     if (b && b.key !== trip.block) { run(() => playBlock(b)); return; }
+    const habit = settings().habits && !trip.follow && minutesOf(trip) >= 2 && Date.now() >= quietUntil && !isReading() && usual();
+    if (habit) {
+      offered(habit);
+      run(async () => { next = { kind: 'habit', asked: true, tips: [{ label: habit, say: habit }] }; await say(`A esta hora sueles pedirme: ${habit}. ¿Vamos con eso?`); });
+      return;
+    }
     if (++ticks % 8 || !settings().passing || Date.now() < quietUntil || isReading()) return;
     const text = await passing(trip).catch(() => '');
     if (text && !busy() && !isReading()) run(() => say(text));
   }, 30000);
+
+  // Un aviso pedido suena aunque haya silencio. Espera a que termine una conversación, pero no para siempre.
+  let waited = 0;
+  onTimer((timer) => {
+    if ((state || armed || stop) && ++waited < 20) return false;
+    waited = 0;
+    run(async () => {
+      const text = timerText(timer);
+      for (let i = 0; i < (timer.wake ? 6 : 1) && !stop.signal.aborted; i++) { // Para despertar insiste hasta que la persona responda.
+        show('', text);
+        await chime();
+        if (!stop.signal.aborted) await say(text);
+      }
+    });
+    return true;
+  }, signal);
 
   // Novedades cada cierto rato, sin repetir lo ya contado y sin interrumpir una conversación.
   const every = settings().news * 60000;

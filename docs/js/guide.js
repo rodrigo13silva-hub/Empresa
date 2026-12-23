@@ -17,6 +17,10 @@ export const TOPICS = [
     phrases: ['cuándo juega el madrid', 'cómo le fue a la u', 'cómo va la liga', 'noticias de fútbol'] },
   { name: 'Mi día', words: ['dia', 'agenda', 'tareas', 'notas', 'gastos'], spoken: 'Pregúntame qué tienes hoy, o tus tareas. Di «anota» para guardar una nota, y «gasté» para un gasto.', tips: ['qué tengo hoy', 'mis tareas', 'anota'],
     phrases: ['qué tengo hoy', 'qué tengo mañana', 'mis tareas', 'agrega la tarea comprar hilo', 'terminé la tarea', 'gasté cinco mil en peaje', 'cuánto he gastado', 'anota llamar mañana a las cinco', 'transcribe', 'qué hora es'] },
+  { name: 'Avisos y cuentas', words: ['avisos', 'aviso', 'cuentas', 'cuenta', 'alarma', 'iva'], spoken: 'Di «avísame en veinte minutos», y te aviso. Para sacar cuentas pregúntame cuánto es cincuenta mil más IVA. Y si anotaste algo, di «qué anoté de», y el tema.', tips: ['avísame en veinte minutos', 'saca una cuenta', 'revisa mis notas'],
+    phrases: ['avísame en veinte minutos', 'avísame en una hora llamar a Pedro', 'despiértame en veinte minutos', 'mis avisos', 'cancela mis avisos', 'cuánto es cincuenta mil más IVA', 'el quince por ciento de ochenta mil', 'qué anoté de los overoles', 'dónde dejé las muestras'] },
+  { name: 'Rutinas', words: ['rutina', 'rutinas', 'costumbres'], spoken: 'Una rutina hace varias cosas con una frase. Di «modo trabajo» y te cuento el clima, tu agenda, tus tareas y las noticias. Las tuyas se crean en Todo, en Rutinas.', tips: ['modo trabajo', 'terminamos por hoy'],
+    phrases: ['modo trabajo', 'terminamos por hoy', 'dime la hora y después pon rock'] },
   { name: 'Aprender', words: ['aprender', 'leccion', 'lecciones'], spoken: 'Di «quiero aprender» y seguimos con tu lección. Después puedes pedir las preguntas, u otra materia.', tips: ['quiero aprender', 'hazme las preguntas'],
     phrases: ['quiero aprender', 'otra materia', 'ponle un seis', 'hazme las preguntas', 'cómo voy'] },
   { name: 'Mi empresa', words: ['empresa', 'clientes', 'cotizaciones', 'visitas'], spoken: 'Pídeme clientes cerca, o tus cotizaciones. Al salir de una visita di «anota una visita».', tips: ['clientes cerca', 'cotizaciones'],
@@ -53,7 +57,11 @@ const AFTER = {
   howFar: ['dónde estamos', 'cuánto llevamos', 'necesito bencina'],
   where: ['cuánto falta', 'necesito bencina'],
   travelled: ['cuánto falta', 'busca dónde parar'],
-  sleepy: ['busca dónde parar'],
+  sleepy: ['busca dónde parar', 'despiértame en veinte minutos'],
+  timer: ['mis avisos'],
+  timers: ['cancela mis avisos'],
+  calc: ['saca una cuenta', 'anota'],
+  recall: ['revisa mis notas', 'anota'],
   nothing: ['ayuda', 'noticias'],
 };
 export function tipsAfter(kind, said = '') {

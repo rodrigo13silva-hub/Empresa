@@ -1,4 +1,5 @@
 import { learningView, loadLearned } from './aprendizaje.js';
+import { startTimers } from './avisos.js';
 import { calendarView } from './calendar.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
@@ -9,6 +10,7 @@ import { installView } from './instalar.js';
 import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
+import { loadRoutines, routinesView } from './rutinas.js';
 import { settingsView } from './settings.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
@@ -29,6 +31,7 @@ const ROUTES = {
   cliente: { view: clientView, tab: 'todo' },
   futbol: { view: futbolView, tab: 'todo' },
   ensenar: { view: learningView, tab: 'todo' },
+  rutinas: { view: routinesView, tab: 'todo' },
   ayuda: { view: guideView, tab: 'todo' },
   instalar: { view: installView, tab: 'hoy' },
   ajustes: { view: settingsView, tab: 'todo' },
@@ -86,6 +89,8 @@ async function render(keepScroll = false) {
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
 loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
+await loadRoutines().catch(() => {}); // Sin las propias, quedan las que vienen escritas.
+startTimers();
 render();
 
 if ('serviceWorker' in navigator) {

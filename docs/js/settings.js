@@ -1,4 +1,5 @@
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
+import { forgetHabits } from './costumbres.js';
 import { APK, inApp } from './instalar.js';
 import { comunas, locationReady, whereAmI } from './lugares.js';
 import { goBack, h, icon, toast } from './ui.js';
@@ -6,7 +7,7 @@ import { listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -80,6 +81,7 @@ export async function settingsView({ signal, rerender }) {
         !located && h('button', { class: 'btn', onclick: async () => { if (await allowLocation()) rerender(); } }, 'Permitir')),
       select('passing', 'Al pasar cerca de mis empresas', [[true, 'Avisarme'], [false, 'No avisar']]),
       select('news', 'Contarme novedades', [[0, 'Solo cuando pregunte'], [30, 'Cada media hora'], [60, 'Cada hora'], [120, 'Cada dos horas']]),
+      select('habits', 'Mis costumbres', [[true, 'Ofrecerme lo que suelo pedir a esa hora'], [false, 'No ofrecer']], () => { if (!settings().habits) forgetHabits(); }),
       select('humor', 'Personalidad', [[true, 'Sarcástica: agrega sus comentarios'], [false, 'Solo si le conversan']]),
       select('comuna', 'Comuna para el clima', [['', 'Sin elegir'], ...comunas().map((c) => [c, c])]),
       select('tips', 'Al terminar de responder', [[true, 'Sugerir en voz alta qué decir'], [false, 'Mostrarlo solo en pantalla']]),
