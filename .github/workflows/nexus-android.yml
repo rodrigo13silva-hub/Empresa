@@ -29,7 +29,7 @@ jobs:
       - name: Probar en un Android simulado
         run: |
           export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
-          trap 'tail -40 $GITHUB_WORKSPACE/emulador.log' ERR
+          trap 'tail -5 $GITHUB_WORKSPACE/emulador.log' ERR
           S=$ANDROID_HOME; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
           yes | $S/cmdline-tools/latest/bin/sdkmanager --install emulator platform-tools "$I" > /dev/null
           echo no | $S/cmdline-tools/latest/bin/avdmanager create avd -n t -k "$I" -d pixel_6

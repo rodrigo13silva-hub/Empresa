@@ -102,6 +102,7 @@ class NexusActivity : Activity() {
         actual = this
         WindowCompat.setDecorFitsSystemWindows(window, false)
         raiz = FrameLayout(this)
+        setContentView(raiz)
         pintar(getColor(R.color.fondo))
         // La página queda dentro de las barras del teléfono y sobre el teclado.
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, medidas ->
@@ -109,7 +110,6 @@ class NexusActivity : Activity() {
             v.setPadding(m.left, m.top, m.right, m.bottom)
             WindowInsetsCompat.CONSUMED
         }
-        setContentView(raiz)
         // La página usa funciones que el navegador interno trae desde la versión 116.
         val version = WebViewCompat.getCurrentWebViewPackage(this)?.versionName?.substringBefore('.')?.toIntOrNull() ?: 0
         if (version < 116 || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) || !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
