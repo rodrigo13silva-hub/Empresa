@@ -2,7 +2,7 @@
 import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
 import { all, askPersistence, put, uid } from './db.js';
 import { engineReady, startEngine } from './engine.js';
-import { startLesson } from './lessons.js';
+import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
@@ -147,8 +147,8 @@ export function createAssistant({ items, signal, onState }) {
   }
 
   async function quiz() {
-    const { next } = await progress();
-    const l = await lesson(localStorage.getItem('leccion') ?? next?.archivo ?? '');
+    const { next, last } = await progress();
+    const l = await lesson((last ?? next)?.archivo ?? '');
     if (!l?.preguntas?.length) { await say('Primero escucha una lección y después te pregunto.'); return; }
     let good = 0;
     for (const q of l.preguntas) {
@@ -205,6 +205,16 @@ export function createAssistant({ items, signal, onState }) {
       case 'hello': await say(`Soy ${settings().name}, tu copiloto. ${pick(['Todo bien por acá.', 'Aquí, listo para el camino.'])} ¿Qué necesitas?`); return;
       case 'news': await tellNews(order.topic); return;
       case 'learn': await learn(); return;
+      case 'otherLesson': if (!await otherLesson({ readAloud, follow: true })) await say('No tengo otra lección por ahora.'); return;
+      case 'rate': {
+        // Mientras suena una lección empezada, la nota es para ella; si recién parte, es para la que terminó.
+        const { last, next, done } = await progress();
+        const target = lecture && next && (done[next.id]?.at ?? 0) > 3 ? next : last ?? next;
+        if (!target) { await say('Primero escucha una lección y después le pones nota.'); return; }
+        saveProgress(target.id, { gusto: order.value });
+        await say(`${order.value >= 6 ? '¡Qué bueno!' : order.value >= 4 ? 'Anotado.' : 'Ya, menos de eso.'} Un ${order.value} para ${target.titulo}.`);
+        return;
+      }
       case 'quiz': await quiz(); return;
       case 'progress': {
         const { count, lessons, next } = await progress();

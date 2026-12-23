@@ -1,4 +1,4 @@
-import { agendaText, markHeard, news, newsSegments, plan, progress } from './data.js';
+import { agendaText, markHeard, news, newsSegments, plan, progress, saveProgress } from './data.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
@@ -60,16 +60,19 @@ export async function learnView({ signal, rerender }) {
   const [topics, { done, lessons, count }] = await Promise.all([plan(), progress()]);
   const detail = (l) => {
     const p = done[l.id];
-    if (p?.fin) return `Terminada${p.nota ? `, repaso: ${p.nota}` : ''}`;
+    if (p?.fin) return `Terminada${p.nota ? `, repaso: ${p.nota}` : ''}${p.gusto ? `, tu nota: ${p.gusto}` : ''}`;
     return p?.at ? 'En curso' : `${l.minutos} min`;
   };
+  const rating = (l) => h('div', { class: 'rating', role: 'group', 'aria-label': `Nota para ${l.titulo}` }, [1, 2, 3, 4, 5, 6, 7].map((n) => h('button', {
+    'aria-pressed': String(done[l.id].gusto === n), onclick: () => { saveProgress(l.id, { gusto: n }); rerender(); },
+  }, String(n))));
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Aprender')),
-    h('p', { class: 'meta' }, lessons.length ? `Llevas ${count} de ${lessons.length}. Al conducir di «quiero aprender» o «hazme las preguntas».` : 'Todavía no hay lecciones publicadas.'),
+    h('p', { class: 'meta' }, lessons.length ? `Llevas ${count} de ${lessons.length}. Al conducir di «quiero aprender», «otra materia» o «ponle un seis». Con tus notas elijo lo que más te gusta.` : 'Todavía no hay lecciones publicadas.'),
     readerBar(signal),
     topics.map((t) => h('section', {}, h('h2', {}, t.titulo),
       h('ul', { class: 'rows' }, t.lecciones.map((l) => h('li', { class: 'row' },
-        h('div', { class: 'row-main' }, h('strong', {}, l.titulo), h('span', {}, detail(l))),
+        h('div', { class: 'row-main' }, h('strong', {}, l.titulo), h('span', {}, detail(l)), done[l.id] && rating(l)),
         h('button', { class: 'round', 'aria-label': `Escuchar ${l.titulo}`, onclick: () => { player.pause(); startLesson(l, { onDone: rerender, follow: true }); } }, icon('play'))))),
       t.proximas?.length ? h('p', { class: 'hint next' }, `Después vienen: ${t.proximas.join(', ')}.`) : null)));
 }

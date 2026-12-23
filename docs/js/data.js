@@ -44,16 +44,41 @@ export async function agendaText(tomorrow = false) {
   return `${when} tienes ${notes.length === 1 ? 'una nota' : `${notes.length} notas`}. ${notes.map((n) => `${n.time ? `A las ${n.time}, ` : ''}${noteTitle(n)}`).join('. ')}.`;
 }
 
+const learned = () => JSON.parse(localStorage.getItem('aprendido') ?? '{}');
+
+// Gusto por una materia, de 1 a 7: parte en 5 y se mueve con las notas y con lo que se termina o se deja a medias.
+export function taste(lessons, done, current) {
+  let sum = 5;
+  let weight = 1;
+  for (const l of lessons) {
+    const p = done[l.id];
+    if (!p) continue;
+    if (p.gusto) { sum += p.gusto; weight += 1; } else if (p.fin) { sum += 5.5 * 0.3; weight += 0.3; } else if (p.at && l.id !== current) { sum += 3 * 0.3; weight += 0.3; }
+  }
+  return sum / weight;
+}
+
+// Sigue con la lección en curso; si no hay, elige una nueva de la materia que más gusta, evitando repetir la última.
+export function chooseNext(lessons, done, { current = '', last = '' } = {}) {
+  const going = lessons.find((l) => l.id === current && !done[l.id]?.fin);
+  if (going) return going;
+  const score = (l) => taste(lessons.filter((x) => x.tema === l.tema), done) - (lessons.find((x) => x.id === last)?.tema === l.tema ? 1.5 : 0);
+  const best = (list) => list.map((l) => [score(l), l]).sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+  return best(lessons.filter((l) => !done[l.id])) ?? best(lessons.filter((l) => !done[l.id].fin));
+}
+
 export async function progress() {
-  const done = JSON.parse(localStorage.getItem('aprendido') ?? '{}');
+  const done = learned();
   const { temas = [], orden = [] } = await fullPlan();
-  // El plan trae un orden que alterna materias; lo que no aparezca ahí va al final.
+  // El plan trae un orden que alterna materias y sirve para desempatar; lo que no aparezca ahí va al final.
   const place = (l) => { const i = orden.indexOf(l.id); return i < 0 ? orden.length : i; };
   const lessons = temas.flatMap((t) => t.lecciones.map((l) => ({ ...l, tema: t.titulo }))).sort((a, b) => place(a) - place(b));
-  return { lessons, done, next: lessons.find((l) => !done[l.id]?.fin) ?? null, count: lessons.filter((l) => done[l.id]?.fin).length };
+  const current = localStorage.getItem('leccion-actual') ?? '';
+  const last = localStorage.getItem('leccion-ultima') ?? '';
+  return { lessons, done, next: chooseNext(lessons, done, { current, last }), last: lessons.find((l) => l.id === last) ?? null, count: lessons.filter((l) => done[l.id]?.fin).length };
 }
 export function saveProgress(id, patch) {
-  const done = JSON.parse(localStorage.getItem('aprendido') ?? '{}');
+  const done = learned();
   done[id] = { ...done[id], ...patch };
   localStorage.setItem('aprendido', JSON.stringify(done));
 }

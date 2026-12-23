@@ -220,3 +220,6 @@ h3 { margin: 18px 0 6px; font-size: 16px; font-weight: 700; color: var(--accent)
 .drive-now > .drive-btn { margin-top: 12px; }
 .with-icon strong { color: var(--text); }
 .field + .btn { margin-top: 14px; }
+.rating { display: flex; gap: 4px; margin-top: 8px; }
+.rating button { flex: 1; max-width: 44px; height: 44px; border-radius: 8px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; }
+.rating button[aria-pressed=true] { background: var(--green); color: #fff; }
