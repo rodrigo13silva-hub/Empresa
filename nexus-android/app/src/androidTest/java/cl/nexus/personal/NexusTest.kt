@@ -58,6 +58,8 @@ class NexusTest {
         nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
         esperar("carga la página", 60) { js("!!document.querySelector('#view h1')") == "true" }
         js("window.__dicho = []; const h = speechSynthesis.speak; speechSynthesis.speak = (u) => { __dicho.push(u.text); h.call(speechSynthesis, u); }")
+        // Lo que entiende el motor, para saber qué pasó si una prueba de voz falla.
+        js("window.__oido = []; { const m = NexusApp.motor, e = m.escuchar; m.escuchar = (o) => { __oido.push('[parte]'); return e({ ...o, onText: (t) => { __oido.push(t); o.onText(t); } }); }; }")
     }
 
     @After fun cerrar() {
@@ -79,7 +81,7 @@ class NexusTest {
     private fun esperar(que: String, segundos: Int = 15, cumple: () -> Boolean) {
         val hasta = SystemClock.uptimeMillis() + segundos * 1000
         while (!cumple()) {
-            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")}") }
+            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Oyó: ${js("__oido.join(' / ')")}. Dijo: ${js("__dicho.join(' / ')")}. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")}") }
             SystemClock.sleep(200)
         }
     }
