@@ -42,7 +42,7 @@ export async function transcribeView({ signal }) {
   };
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Transcribir')),
-    able ? mic : h('p', { class: 'hint' }, 'Este teléfono no trae dictado. Activa «Manos libres» en Ajustes para usar el motor de RUTA.'),
+    able ? mic : h('p', { class: 'hint' }, 'Este teléfono no trae dictado. Activa «Manos libres» en Ajustes para usar el motor de Nexo.'),
     area,
     h('div', { class: 'actions' },
       h('button', { class: 'btn', onclick: copy }, 'Copiar'),

@@ -110,14 +110,14 @@ export async function collectionView({ id, signal, rerender }) {
     rerender();
   };
   const remove = async () => {
-    const detail = isLink(c) ? 'Se quita solo de RUTA.' : 'Se borra la copia guardada en RUTA. Los archivos originales no cambian.';
+    const detail = isLink(c) ? 'Se quita solo de Nexo.' : 'Se borra la copia guardada en Nexo. Los archivos originales no cambian.';
     if (!await confirmBox(`¿Borrar «${c.name}»?`, detail, 'Borrar')) return;
     if (player.state.collection?.id === id) player.stop();
     await removeCollection(c);
     goBack('escuchar');
   };
   const dropTrack = async (t) => {
-    if (!await confirmBox(`¿Quitar «${t.name}»?`, 'Se borra la copia guardada en RUTA. El archivo original no cambia.', 'Quitar')) return;
+    if (!await confirmBox(`¿Quitar «${t.name}»?`, 'Se borra la copia guardada en Nexo. El archivo original no cambia.', 'Quitar')) return;
     await removeTrack(id, t.id);
     await player.refresh(id);
     rerender();

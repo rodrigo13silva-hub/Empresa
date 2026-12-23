@@ -19,7 +19,7 @@ export async function exportNotes() {
   for (const note of notes) {
     for (const img of note.images) img.data = await toDataUrl(await getBlob(img.id));
   }
-  return { name: `ruta-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, notes, tareas, gastos })], { type: 'application/json' }) };
+  return { name: `nexo-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, notes, tareas, gastos })], { type: 'application/json' }) };
 }
 
 const text = (v) => (typeof v === 'string' ? v : '');
@@ -27,7 +27,7 @@ const text = (v) => (typeof v === 'string' ? v : '');
 // Suma las notas del respaldo. Si una ya existe, queda la versión más reciente.
 export async function importNotes(file) {
   const data = JSON.parse(await file.text());
-  if (data.app !== 'ruta' || !Array.isArray(data.notes)) throw new Error('No es un respaldo de RUTA');
+  if (data.app !== 'ruta' || !Array.isArray(data.notes)) throw new Error('No es un respaldo de Nexo');
   const existing = new Map((await all('notes')).map((n) => [n.id, n]));
   let count = 0;
   for (const raw of data.notes) {

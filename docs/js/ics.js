@@ -18,7 +18,7 @@ export function noteText(note) {
   return [note.text.trim(), ...captions].filter(Boolean).join('\n\n');
 }
 
-const titleOf = (note) => note.title.trim() || [...note.text.trim().split('\n')[0]].slice(0, 80).join('') || 'Nota de RUTA';
+const titleOf = (note) => note.title.trim() || [...note.text.trim().split('\n')[0]].slice(0, 80).join('') || 'Nota de Nexo';
 
 export function googleUrl(note) {
   const { start, end } = range(note);
@@ -52,7 +52,7 @@ function eventLines(note) {
   const kind = allDay ? ';VALUE=DATE' : '';
   const alarm = allDay ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(titleOf(note))}`, 'TRIGGER:-PT30M', 'END:VALARM'];
   return [
-    // UID y SEQUENCE permiten que el calendario actualice el evento en vez de repetirlo.
+    // UID y SEQUENCE permiten que el calendario actualice el evento en vez de repetirlo. Por eso el UID conserva «ruta», el nombre original.
     'BEGIN:VEVENT', `UID:${note.id}@ruta`, `SEQUENCE:${Math.floor(note.updated / 1000)}`, `DTSTAMP:${utc(new Date())}`,
     `DTSTART${kind}:${start}`, `DTEND${kind}:${end}`,
     `SUMMARY:${escape(titleOf(note))}`, `DESCRIPTION:${escape(noteText(note))}`,
@@ -62,7 +62,7 @@ function eventLines(note) {
 
 export function icsFile(notes) {
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RUTA//Notas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nexo//Notas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     ...notes.flatMap(eventLines), 'END:VCALENDAR',
   ];
   return new Blob([`${lines.map(fold).join('\r\n')}\r\n`], { type: 'text/calendar' });
