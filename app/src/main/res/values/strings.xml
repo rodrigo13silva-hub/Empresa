@@ -2,12 +2,16 @@
 <resources>
     <string name="app_name">Empresa</string>
     <string name="menu_titulo">Ropa corporativa</string>
-    <string name="menu_subtitulo">Catálogo, cotizaciones y facturación</string>
-    <string name="menu_catalogo">Catálogo</string>
-    <string name="menu_cotizaciones">Cotizaciones</string>
-    <string name="menu_facturas">Facturas</string>
-    <string name="menu_clientes">Clientes</string>
-    <string name="menu_en_construccion">Estas secciones todavía están en construcción.</string>
+    <string name="menu_subtitulo">Clientes, catálogo y cotizaciones están en el Mapa de Clientes</string>
+    <string name="menu_mapa">Mapa de Clientes</string>
+    <string name="mapa_cambiar">Cambiar enlace del Mapa</string>
+    <string name="mapa_pegar">Pega el enlace de tu Mapa</string>
+    <string name="mapa_pegar_detalle">Solo se pide una vez y queda guardado en este teléfono.</string>
+    <string name="mapa_enlace">Enlace del Mapa de Clientes</string>
+    <string name="mapa_guardar">Guardar y abrir</string>
+    <string name="mapa_cancelar">Cancelar</string>
+    <string name="mapa_enlace_no_valido">El enlace debe empezar con https://claude.ai/</string>
+    <string name="mapa_no_disponible">No se encontró una app para abrir el Mapa.</string>
 
     <string name="permisos_titulo">Permisos y respaldo</string>
     <string name="permisos_volver">Volver</string>

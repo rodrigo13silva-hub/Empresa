@@ -50,38 +50,18 @@
                 style="@style/Widget.Empresa.BotonMenu"
                 android:text="@string/resumen_titulo" />
 
-            <!-- Cada botón se habilita cuando exista su pantalla. -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/botonCatalogo"
+                android:id="@+id/botonMapa"
                 style="@style/Widget.Empresa.BotonMenu"
-                android:enabled="false"
-                android:text="@string/menu_catalogo" />
+                android:text="@string/menu_mapa" />
 
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/botonCotizaciones"
-                style="@style/Widget.Empresa.BotonMenu"
-                android:enabled="false"
-                android:text="@string/menu_cotizaciones" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/botonFacturas"
-                style="@style/Widget.Empresa.BotonMenu"
-                android:enabled="false"
-                android:text="@string/menu_facturas" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/botonClientes"
-                style="@style/Widget.Empresa.BotonMenu"
-                android:enabled="false"
-                android:text="@string/menu_clientes" />
-
-            <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/botonCambiarMapa"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/menu_en_construccion"
-                android:textColor="@color/text_secondary"
-                android:textSize="14sp" />
+                android:text="@string/mapa_cambiar"
+                android:visibility="gone" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/botonPermisos"
