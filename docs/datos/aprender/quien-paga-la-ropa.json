@@ -1,0 +1,120 @@
+{
+  "id": "quien-paga-la-ropa",
+  "titulo": "Quién paga la ropa de trabajo",
+  "minutos": 6,
+  "segmentos": [
+    "Hola, qué bueno que te subiste a aprender. Hoy vamos con algo que te sirve en la próxima visita a un cliente.",
+    "La pregunta es simple: ¿quién tiene que pagar la ropa de trabajo, la empresa o el trabajador?",
+    "Al final te hago cuatro preguntas cortitas. Tú escucha tranquilo y con la vista en el camino.",
+    "Partamos por la respuesta corta. Si la empresa exige la ropa, la paga la empresa.",
+    "Eso lo dice la Dirección del Trabajo, y no es algo nuevo. Lo viene repitiendo hace más de veinte años.",
+    "En un dictamen del año dos mil uno separó dos casos. Vale la pena aprendérselos, porque ordenan toda la conversación con un cliente.",
+    "Primer caso: la ropa que protege. Es la que cuida la vida y la salud de la persona que trabaja.",
+    "Piensa en un zapato de seguridad, un guante o un casco. Si hay un riesgo que cubrir, la empresa los entrega y los paga.",
+    "Esto viene del Código del Trabajo, artículo ciento ochenta y cuatro, y de la ley de accidentes del trabajo, artículo sesenta y ocho.",
+    "Esa ley es bien tajante. Dice que en ningún caso se le puede cobrar su valor al trabajador.",
+    "Segundo caso: la ropa de imagen. La polera con logo, la camisa bordada, el uniforme de quien atiende público.",
+    "Aquí no hay un riesgo de por medio. La empresa la pide porque quiere que su gente se vea de cierta manera.",
+    "Y como es una decisión de la empresa, el costo también es de la empresa. No puede descontarlo del sueldo.",
+    "Te lo repito, porque esta es la idea central. Si protege, paga la empresa. Si es por imagen y la empresa la exige, también paga la empresa.",
+    "Y esto sigue vigente. En enero de dos mil veintiséis, la Dirección del Trabajo volvió a decir que no se puede obligar al trabajador a pagar la ropa que le exigen.",
+    "Ahora, ¿qué pasa cuando la persona se va de la empresa? La ropa es del empleador, así que hay que devolverla.",
+    "¿Y si no la devuelve o la perdió? Ojo aquí, porque muchos se equivocan. La empresa no puede descontarla por su cuenta.",
+    "En julio de dos mil veintiséis se aclaró cuándo sí se puede. Tienen que cumplirse dos cosas a la vez.",
+    "Una: que el reglamento interno regule esa responsabilidad. Dos: que ambas partes lo acuerden al firmar el finiquito.",
+    "Si no hay acuerdo, lo ve un tribunal.",
+    "Vamos ahora a la parte de seguridad, que cambió hace poco.",
+    "Desde el primero de febrero de dos mil veinticinco rige un reglamento nuevo de prevención de riesgos. Se le conoce como el decreto cuarenta y cuatro.",
+    "Reemplazó a dos decretos de mil novecientos sesenta y nueve, así que harta gente todavía se está poniendo al día.",
+    "Sobre los elementos de protección personal, deja cuatro tareas para la empresa.",
+    "Tarea uno: entregarlos sin costo, y que sean los adecuados para el riesgo de ese trabajo.",
+    "Tarea dos: que cumplan las normas de certificación de calidad, o que estén registrados en el Instituto de Salud Pública.",
+    "Tarea tres: tener un procedimiento para usarlos, mantenerlos y cambiarlos cuando corresponda.",
+    "Tarea cuatro: capacitar a la gente en su uso, al menos una hora, con refuerzo cada año, y dejar registro.",
+    "Un detalle importante. El decreto dice que primero hay que tratar de eliminar el riesgo. La protección personal cubre lo que no se pudo evitar.",
+    "Por eso, qué protección necesita cada puesto lo define la empresa con su evaluación de riesgos. No lo define el vendedor.",
+    "Entonces, ¿cómo usas todo esto para vender mejor? Te propongo tres preguntas para la visita.",
+    "Primera pregunta: ¿qué ropa le exigen hoy a su gente, y quién la está pagando?",
+    "Si te responden que se la descuentan al trabajador, ahí hay un problema que tú puedes explicar con calma, sin asustar a nadie.",
+    "Segunda pregunta: ¿tienen definido cada cuánto se cambia la ropa y los zapatos?",
+    "Si no lo tienen, puedes ofrecer un plan de reposición. Le ordenas la compra al cliente, y tú tienes una venta que se repite.",
+    "Tercera pregunta: ¿tienen a mano los certificados de lo que usan para protegerse?",
+    "Llevar esos papeles ordenados, por producto, te diferencia del que solamente compite por precio.",
+    "Eso sí, un consejo. No le digas protección a algo que no está certificado para proteger. Una polera bordada es imagen, no seguridad.",
+    "Mira cómo sonaría en una visita. Imagínate un packing con veinte personas.",
+    "Tú dices: separemos la compra en dos listas. Una con lo que protege, con sus certificados. Otra con lo que es imagen, con su logo.",
+    "Así el cliente entiende qué es obligatorio por seguridad, qué es decisión suya, y cuánto cuesta cada cosa.",
+    "Resumamos. Si la empresa exige la ropa, la paga la empresa, sea por seguridad o por imagen.",
+    "La protección va certificada o registrada, con recambio, capacitación y registro.",
+    "Y en la visita, tres preguntas: quién paga, cada cuánto se cambia, y dónde están los certificados.",
+    "Tu tarea es fácil. En la próxima visita, haz solo una de esas tres preguntas y fíjate qué te responden.",
+    "Esto es información general. Para un caso complicado, lo mejor es que el cliente lo vea con su abogado o con su mutualidad.",
+    "Ahora sí, vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "Una empresa exige una camisa con su logo solo por imagen. ¿Quién la paga?",
+      "respuesta": "La empresa. Si ella la exige, el costo es suyo, aunque no sea por seguridad.",
+      "claves": [
+        "empresa",
+        "empleador",
+        "patrón",
+        "jefe"
+      ]
+    },
+    {
+      "pregunta": "¿Desde qué año rige el decreto cuarenta y cuatro?",
+      "respuesta": "Desde dos mil veinticinco, el primero de febrero.",
+      "claves": [
+        "2025",
+        "veinticinco"
+      ]
+    },
+    {
+      "pregunta": "Además de cumplir normas de calidad, ¿en qué instituto puede estar registrado un elemento de protección?",
+      "respuesta": "En el Instituto de Salud Pública.",
+      "claves": [
+        "salud pública",
+        "ISP"
+      ]
+    },
+    {
+      "pregunta": "Dime una de las tres preguntas para la visita.",
+      "respuesta": "Quién paga la ropa, cada cuánto se cambia, o dónde están los certificados.",
+      "claves": [
+        "paga",
+        "pagando",
+        "cada cuánto",
+        "cambia",
+        "certificado",
+        "certificados"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Dirección del Trabajo, dictamen 842/40 (2001): costo de la ropa de trabajo",
+      "url": "https://www.dt.gob.cl/legislacion/1624/w3-article-62514.html"
+    },
+    {
+      "nombre": "Dirección del Trabajo, ordinario 15 (enero de 2026)",
+      "url": "https://www.dt.gob.cl/legislacion/1624/w3-article-128782.html"
+    },
+    {
+      "nombre": "Dirección del Trabajo, ordinario 335 (julio de 2026): ropa no devuelta",
+      "url": "https://dt.gob.cl/legislacion/1624/w3-article-129488.html"
+    },
+    {
+      "nombre": "Dirección del Trabajo: ley 16.744, artículo 68, prohibición de cobrar la protección",
+      "url": "https://dt.gob.cl/portal/1628/w3-article-60445.html"
+    },
+    {
+      "nombre": "Decreto 44, texto oficial, artículos 9, 12 y 13",
+      "url": "https://previsionsocial.gob.cl/wp-content/uploads/2025/01/Decreto-44_27-JUL-2024.pdf"
+    },
+    {
+      "nombre": "Instituto de Seguridad Laboral: vigencia del decreto 44",
+      "url": "https://www.isl.gob.cl/decreto-44/"
+    }
+  ]
+}

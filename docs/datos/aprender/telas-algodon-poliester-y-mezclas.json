@@ -1,0 +1,67 @@
+{
+  "id": "telas-algodon-poliester-y-mezclas",
+  "titulo": "Telas: algodón, poliéster y mezclas",
+  "minutos": 3,
+  "segmentos": [
+    "Hoy hablamos de telas. Y partimos por lo más básico: de qué está hecho el hilo.",
+    "En ropa de trabajo vas a escuchar siempre tres nombres: algodón, poliéster, y la mezcla de los dos.",
+    "Partamos por el algodón. Es una fibra natural, y su gracia es que absorbe la humedad.",
+    "De manera natural guarda entre un siete y un once por ciento de su peso en humedad. El poliéster no llega ni al uno.",
+    "¿Qué significa eso en la calle? Que el algodón toma la transpiración y deja pasar el aire. Se siente fresco.",
+    "¿Lo malo? Se arruga fácil, puede encoger al lavarlo, y con el tiempo pierde color.",
+    "Ahora el poliéster. Es una fibra sintética, y es bien resistente.",
+    "Aguanta muchos lavados sin perder la forma ni el color, no encoge, y casi no se arruga.",
+    "¿Lo malo? Respira menos. En un día de calor puede guardar el calor y la humedad contra el cuerpo.",
+    "Y la mezcla busca lo mejor de los dos. El algodón pone la comodidad, y el poliéster pone la duración.",
+    "En la etiqueta viene con números. Por ejemplo, sesenta y cinco treinta y cinco. Pregunta siempre cuál número es de cada fibra.",
+    "Mientras más poliéster, más dura y menos se arruga. Mientras más algodón, más fresca.",
+    "Y un dato para la personalización. Si vas a imprimir directo sobre la prenda, el algodón funciona mejor.",
+    "Si vas a sublimar, es al revés: necesitas poliéster. Y el bordado anda bien en los dos.",
+    "Ahora ojo con esto, que es de seguridad. El poliéster se derrite con el calor fuerte.",
+    "Cerca de un arco eléctrico, la ropa sintética puede prenderse, o derretirse sobre la piel.",
+    "El algodón no se derrite, pero también se puede quemar. Por eso, para fuego o electricidad se usa ropa certificada para ese riesgo.",
+    "O sea, algodón común no es lo mismo que ropa ignífuga. Eso no se vende al ojo.",
+    "Llevémoslo a clientes. Una cuadrilla al sol en la cosecha: más algodón, o una mezcla liviana.",
+    "Un equipo de bodega que lava el uniforme todas las semanas: una mezcla con harto poliéster.",
+    "La pregunta que te ordena la venta es esta: ¿qué te importa más, que sea fresca o que dure?",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿Cuál absorbe más humedad, el algodón o el poliéster?",
+      "respuesta": "El algodón.",
+      "claves": [
+        "algodón"
+      ]
+    },
+    {
+      "pregunta": "Si quieres sublimar un diseño, ¿qué fibra necesitas?",
+      "respuesta": "Poliéster.",
+      "claves": [
+        "poliéster"
+      ]
+    },
+    {
+      "pregunta": "¿Sirve cualquier algodón para trabajar cerca de un arco eléctrico?",
+      "respuesta": "No. Se usa ropa certificada para ese riesgo.",
+      "claves": [
+        "no",
+        "certificada"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Coats: propiedades de las fibras (en inglés)",
+      "url": "https://www.coats.com/en/?p=13119"
+    },
+    {
+      "nombre": "Printful: algodón, poliéster y mezclas (en inglés)",
+      "url": "https://printful.com/blog/guide-to-cotton-polyester-and-blended-fabrics"
+    },
+    {
+      "nombre": "OSHA: ropa cerca de arcos eléctricos (en inglés)",
+      "url": "https://osha.gov/etools/electric-power/general/personal-protective-equipment/flame-resistant-clothing"
+    }
+  ]
+}

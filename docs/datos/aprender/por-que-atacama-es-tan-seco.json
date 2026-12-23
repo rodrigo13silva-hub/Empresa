@@ -1,0 +1,64 @@
+{
+  "id": "por-que-atacama-es-tan-seco",
+  "titulo": "Por qué Atacama es tan seco",
+  "minutos": 2,
+  "segmentos": [
+    "Hoy nos vamos al norte. ¿Por qué el desierto de Atacama es uno de los lugares más secos del planeta, si está al lado del mar?",
+    "Suena raro, ¿cierto? Uno pensaría que cerca del océano debería llover. Pero ahí se juntan cuatro cosas.",
+    "La primera es la cordillera de los Andes. Es una muralla que frena las nubes que vienen desde el este.",
+    "La segunda es la cordillera de la Costa. Hace lo mismo por el otro lado, con las nubes que vienen del mar.",
+    "La tercera es la corriente de Humboldt, que trae agua fría por la costa de Chile.",
+    "Esa agua enfría el aire que está abajo, pegado al mar. Y ahí pasa algo clave.",
+    "Para que llueva, el aire húmedo tiene que subir. Pero el aire frío es pesado y se queda abajo.",
+    "Por eso cuesta que se formen nubes de lluvia, aunque haya mar al frente.",
+    "La cuarta es una zona de alta presión en el Pacífico, que también ayuda a mantener el tiempo seco.",
+    "O sea, una muralla a cada lado, un piso frío, y una tapa arriba. Con eso, la lluvia casi no tiene por dónde entrar.",
+    "¿Cuánto llueve? En el observatorio Paranal suelen caer menos de diez milímetros en todo el año.",
+    "Para que te hagas una idea, eso es una capa de agua de un centímetro. En un año entero.",
+    "Y la humedad del aire muchas veces baja del diez por ciento.",
+    "Lo que es malo para plantar, es buenísimo para mirar estrellas. Con tan poca agua en el aire, el cielo se ve mucho más limpio.",
+    "Por eso hay telescopios de los más importantes del mundo en el norte de Chile.",
+    "Y hay más. La NASA ha ido a Atacama a probar un robot con un taladro, pensado para buscar señales de vida en Marte.",
+    "La lógica es buena: si encuentras rastros de vida en un lugar tan seco, sabes mejor cómo buscarlos en otro planeta.",
+    "Quédate con las cuatro causas: dos cordilleras, una corriente fría y una zona de alta presión.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿Cómo se llama la corriente fría que pasa por la costa de Chile?",
+      "respuesta": "La corriente de Humboldt.",
+      "claves": [
+        "humboldt",
+        "humbolt"
+      ]
+    },
+    {
+      "pregunta": "¿Por qué Atacama es tan bueno para mirar estrellas?",
+      "respuesta": "Porque hay muy poca agua en el aire, y el cielo se ve más limpio.",
+      "claves": [
+        "seco",
+        "agua",
+        "humedad",
+        "limpio",
+        "nubes"
+      ]
+    },
+    {
+      "pregunta": "¿Para explorar qué planeta ha probado robots la NASA en Atacama?",
+      "respuesta": "Marte.",
+      "claves": [
+        "marte"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Observatorio Europeo Austral: por qué Atacama es seco y cuánto llueve en Paranal",
+      "url": "https://eso.org/public/chile/images/potw1309a/"
+    },
+    {
+      "nombre": "NASA: buscar vida en Marte desde el lugar más seco de la Tierra (en inglés)",
+      "url": "https://www.nasa.gov/gallery/searching-for-life-on-mars-in-the-driest-place-on-earth"
+    }
+  ]
+}

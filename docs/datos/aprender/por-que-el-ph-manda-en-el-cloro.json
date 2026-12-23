@@ -1,0 +1,67 @@
+{
+  "id": "por-que-el-ph-manda-en-el-cloro",
+  "titulo": "Por qué el pH manda en el cloro",
+  "minutos": 2,
+  "segmentos": [
+    "Te hago una pregunta. ¿Puede un agua tener cloro, y aun así desinfectar mal? Sí puede. Y la culpa suele ser del pH.",
+    "El pH dice qué tan ácida o alcalina es el agua. Siete es neutro. Más abajo es ácida, más arriba es alcalina.",
+    "Cuando echas cloro al agua, se reparte en dos formas. Una es la fuerte, y la otra es la débil.",
+    "La fuerte es el ácido hipocloroso. Es la que de verdad ataca a los microbios.",
+    "La débil es el ion hipoclorito. También es cloro, pero trabaja harto menos.",
+    "¿Y quién decide cuánto hay de cada una? El pH.",
+    "Con un pH cercano a siete, cerca del ochenta por ciento está en la forma fuerte.",
+    "Si el pH sube, se va pasando a la forma débil. Tienes el mismo cloro, pero hace menos trabajo.",
+    "Y mira qué curioso. El hipoclorito, sea de sodio o de calcio, sube el pH del agua.",
+    "O sea, si agregas y agregas sin mirar el pH, cada vez te rinde menos.",
+    "Por eso, quien trata agua mide las dos cosas: el cloro libre y el pH. Una sola no te cuenta la historia completa.",
+    "¿Qué se exige en Chile? La norma de agua potable se conoce como la cuatrocientos nueve.",
+    "Pide que en la red haya al menos cero coma dos miligramos por litro de cloro libre, y como máximo dos, en operación normal.",
+    "Y pide que el pH esté entre seis y medio y ocho y medio.",
+    "Ese poquito de cloro que queda en la red se llama residual. Está ahí para proteger el agua mientras viaja hasta la llave.",
+    "Un dato para conversar con un cliente. Si te dice que gasta mucho cloro y no le resulta, pregúntale primero por el pH.",
+    "Y si hay que corregirlo, lo hace alguien capacitado, y nunca juntando el ácido con el cloro. Esa mezcla suelta un gas tóxico.",
+    "Quédate con esto: el cloro es el trabajador, y el pH es el jefe que decide cuánto trabaja.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "Si el pH sube, ¿el cloro desinfecta más o menos?",
+      "respuesta": "Menos.",
+      "claves": [
+        "menos",
+        "peor"
+      ]
+    },
+    {
+      "pregunta": "¿Cuál es el mínimo de cloro libre en la red de agua potable en Chile?",
+      "respuesta": "Cero coma dos miligramos por litro.",
+      "claves": [
+        "0,2",
+        "0.2",
+        "cero coma dos",
+        "cero punto dos"
+      ]
+    },
+    {
+      "pregunta": "¿Qué dos cosas conviene medir siempre juntas?",
+      "respuesta": "El cloro libre y el pH.",
+      "claves": [
+        "ph"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Universidad de Florida: cloro y pH en el agua (en inglés)",
+      "url": "https://ask.ifas.ufl.edu/publication/HS336/pdf"
+    },
+    {
+      "nombre": "Norma chilena 409, agua potable",
+      "url": "https://ciperchile.cl/pdfs/11-2013/norovirus/NCh409.pdf"
+    },
+    {
+      "nombre": "Departamento de Salud de Nueva Jersey: mezclas peligrosas con cloro",
+      "url": "https://www.nj.gov/health/workplacehealthandsafety/occupational-health-surveillance/Hazard_Alert-Mixing-Cleaners_Sp.pdf"
+    }
+  ]
+}
