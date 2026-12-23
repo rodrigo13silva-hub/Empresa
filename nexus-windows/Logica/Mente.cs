@@ -71,7 +71,10 @@ public sealed class Mente(HttpClient web, string url)
 
     static JsonObject M(string rol, string texto) => new() { ["role"] = rol, ["content"] = texto };
 
-    public async Task<Decision?> Pensar(string dicho, string contexto, CancellationToken fin)
+    public async Task<Decision?> Pensar(string dicho, string contexto, CancellationToken fin) =>
+        await Pedir(dicho, contexto, false, fin) ?? await Pedir(dicho, contexto, true, fin); // Si no supo qué hacer ni qué decir, que al menos converse.
+
+    async Task<Decision?> Pedir(string dicho, string contexto, bool conversar, CancellationToken fin)
     {
         var mensajes = new JsonArray(M("system", Base));
         foreach (var (d, j) in Ejemplos) { mensajes.Add(M("user", d)); mensajes.Add(M("assistant", j)); }
@@ -81,7 +84,7 @@ public sealed class Mente(HttpClient web, string url)
         {
             ["messages"] = mensajes, ["temperature"] = 0, ["max_tokens"] = 300, ["cache_prompt"] = true,
             ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false },
-            ["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "decision", ["schema"] = JsonNode.Parse("""{"type":"object","properties":{"pasos":{"type":"array","items":{"type":"string","maxLength":900},"maxItems":6},"decir":{"type":"string","maxLength":400}},"required":["pasos","decir"],"additionalProperties":false}""") } },
+            ["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "decision", ["schema"] = JsonNode.Parse((conversar ? """{"type":"object","properties":{"pasos":{"type":"array","items":{"type":"string"},"maxItems":0},"decir":{"type":"string","minLength":12,"maxLength":400}},"required":["pasos","decir"],"additionalProperties":false}""" : """{"type":"object","properties":{"pasos":{"type":"array","items":{"type":"string","maxLength":900},"maxItems":6},"decir":{"type":"string","maxLength":400}},"required":["pasos","decir"],"additionalProperties":false}""")) } },
         };
         using var r = await web.PostAsync(url + "/v1/chat/completions", new StringContent(pide.ToJsonString(), Encoding.UTF8, "application/json"), fin);
         r.EnsureSuccessStatusCode();
