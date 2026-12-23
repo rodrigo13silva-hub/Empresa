@@ -34,8 +34,9 @@ export async function downloadEngine() {
 }
 
 // Escucha sin parar. Con phrases solo reconoce esas frases, lo que lo hace mucho más certero.
-export async function startEngine({ phrases, onText, onPartial, signal }) {
-  if (native) { await native.escuchar({ phrases, onText, onPartial, signal }); return; }
+// saver: el motor descansa mientras hay silencio (solo en la app). onEnd: avisa si alguien más tomó el micrófono.
+export async function startEngine({ phrases, onText, onPartial, signal, saver = false, onEnd }) {
+  if (native) { await native.escuchar({ phrases, onText, onPartial, signal, saver, onEnd }); return; }
   const model = await loadModel();
   signal.throwIfAborted();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });

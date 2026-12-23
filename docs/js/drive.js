@@ -1,4 +1,5 @@
 import { createAssistant, loadItems } from './assistant.js';
+import { talkView } from './atento.js';
 import { createAvatar } from './avatar.js';
 import { restIn } from './cuidados.js';
 import { engineReady } from './engine.js';
@@ -78,12 +79,6 @@ export async function driveView({ id, signal }) {
     items.length ? items.map((c) => h('button', { onclick: () => openItem(c) }, h('strong', {}, c.name), h('span', {}, KIND[c.kind])))
       : h('p', {}, 'Todavía no hay nada para escuchar. Agrega música o audiolibros antes de salir.'));
 
-  const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
-  const talking = (state) => [h('button', { class: `talk${state.action ? ' open' : ''}`, onclick: () => (state.action ? assistant.act() : assistant.cancel()) },
-    !state.action && avatar.show(FACE[state.status] ?? 'reposo'),
-    h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text)),
-  state.tips.length > 0 && h('div', { class: `tips${state.tips.length > 3 ? ' many' : ''}`, role: 'group', 'aria-label': 'Puedes decir' }, state.tips.map((t) => h('button', { onclick: () => assistant.choose(t) }, `«${t.label}»`)))];
-
   const pads = (back, playing, toggle, forward) => {
     const big = (label, content, fn, cls = '') => h('button', { class: `pad ${cls}`, 'aria-label': label, onclick: fn }, content);
     return h('div', { class: 'pads' },
@@ -161,7 +156,7 @@ export async function driveView({ id, signal }) {
           : state || isReading() || (home && !player.current()) ? '' : h('button', { class: 'drive-btn', onclick: () => { mode = home ? 'suena' : 'viaje'; draw(); } }, home ? 'Lo que suena' : 'Viaje')),
       box());
     rest.replaceChildren(
-      h('div', { class: listing || state || home ? 'drive-now single' : 'drive-now' }, state ? talking(state) : isReading() ? lecture() : listing ? choose() : home ? copilot() : controls()),
+      h('div', { class: listing || state || home ? 'drive-now single' : 'drive-now' }, state ? talkView(assistant, avatar, state) : isReading() ? lecture() : listing ? choose() : home ? copilot() : controls()),
       state ? '' : h('div', { class: 'drive-voice' },
         h('button', { class: 'say', onclick: assistant.talk }, icon('mic'), handsFree ? `«Oye ${settings().name}»` : 'Hablar'),
         h('button', { onclick: assistant.news }, icon('news'), 'Noticias')));

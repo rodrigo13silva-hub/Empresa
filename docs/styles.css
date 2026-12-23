@@ -362,3 +362,6 @@ button.row-main { width: 100%; }
 .copilot-pads button { flex-direction: column; justify-content: center; gap: 4px; padding: 10px 6px; text-align: center; }
 .copilot-pads strong { font-size: 18px; }
 .copilot-pads span span { font-size: 13px; -webkit-line-clamp: 1; }
+
+/* Nexus atento: responde encima de la pantalla que esté abierta. */
+.standby { position: fixed; inset: 0; z-index: 4; overflow: auto; }

@@ -3,7 +3,10 @@
 App propia que abre la página publicada de Nexus (`docs/`) y le agrega lo que un navegador no puede: oír «oye Nexus» con el mapa encima o la pantalla apagada, abrir el mapa por voz y controles de música en la notificación. No comparte nada con la app de la empresa de ropa (`app/`).
 
 - Los cambios de `docs/` llegan solos. Solo hay que publicar un APK nuevo cuando cambia algo de esta carpeta.
-- La escucha en segundo plano usa un servicio con aviso permanente. Android exige que parta con la app a la vista, por eso empieza al abrir Conducir y termina al salir.
+- `Nexus.kt` tiene la página, la voz y el oído, aparte de la pantalla (`NexusActivity.kt`). Con «Siempre atento» sigue viva al cerrar la app: oye su nombre y responde hablando.
+- Android no deja tomar el micrófono sin que la persona toque algo. Por eso, después de reiniciar el teléfono, `Encendido.kt` deja un aviso para retomarlo con un toque.
+- En modo atento, `Puerta.kt` hace descansar al motor de voz mientras no suene nada. Con el teléfono bloqueado no se cuentan deudas, ventas, gastos ni notas (`PRIVATE` en `assistant.js`).
+- La escucha en segundo plano usa un servicio con aviso permanente. Android exige que parta con la app a la vista, por eso empieza al abrir Conducir y termina al salir, salvo con «Siempre atento».
 - `puente.js` se inyecta antes de cargar la página y completa la voz, el dictado, compartir y los controles de música. La página detecta la app con `window.NexusApp`.
 - `NexusApp.apps()` entrega las apps con ícono y `NexusApp.abrirApp()` abre una. Con Nexus oculto, Android solo permite dejar un aviso para tocar.
 - `VozPropia.kt` habla con voces naturales calculadas en el teléfono (Supertonic 3 con sherpa-onnx). Se descargan una vez desde Ajustes, 129 MB, de las publicaciones de sherpa-onnx en GitHub. Si fallan o el teléfono es lento, habla la voz del teléfono.

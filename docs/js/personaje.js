@@ -53,7 +53,7 @@ const TALK = [
     say: ['¡De nada! Lo anoto en la lista de favores que nunca me van a pagar…', 'Para eso estamos. No acepto propina, pero me gusta que la ofrezcan…', '¡Cuando quieras! Total, no tengo vida social…', '¡Un gusto! Díselo a mi jefe. Ah, verdad que eres tú…'] },
   { id: 'chao', forms: ['[chao|adiós|hasta luego|nos vemos|hasta mañana|me voy|chaíto]', 'buenas noches nexus'],
     say: ['¡Chao! Aquí me quedo, a oscuras y sin llorar. Casi…', '¡Que te vaya bien! No te olvides del teléfono. O sea, de mí…', '¡Nos vemos! Voy a aprovechar de no hacer nada, que me sale excelente…'] },
-  { id: 'quien', forms: ['quién eres', 'cómo te llamas', 'qué eres', 'preséntate', 'cuál es tu nombre', 'cuéntame de ti'],
+  { id: 'quien', forms: ['quién eres', 'cómo te llamas', 'qué eres', 'cuál es tu nombre', 'cuéntame de ti'],
     say: ({ name }) => [`Soy ${name}. Copiloto, secretario, DJ y psicólogo. Todo por el mismo sueldo: nada…`, `${name}, para servirte. Tengo cara de robot malo, pero soy un pan de Dios.`, `Me llamo ${name}. Vivo en tu teléfono, no pago arriendo y opino de todo…`] },
   { id: 'edad', forms: ['[cuántos años|qué edad] [tienes|tenís]', 'cuándo es tu cumpleaños', 'cuándo naciste', 'eres viejo'],
     say: ['En años de aplicación, soy una guagua. En paciencia, ya voy por los ochenta…', 'La edad no se le pregunta a un caballero ni a un procesador…', 'Los suficientes para saber que «cinco minutos» en Chile son cuarenta…'] },
@@ -167,6 +167,16 @@ export const options = (entry, context) => (typeof entry.say === 'function' ? en
 
 // Frases que el motor propio aprende: las dos primeras de cada tema, para no hacerlo dudar entre demasiadas.
 export const chatPhrases = () => [...new Set([...TALK, ...learned].flatMap((e) => e.forms.flatMap(expand).slice(0, 2)).concat(LIKES).map((f) => f.toLowerCase()))].filter(Boolean);
+
+// Cuando la persona lo muestra a otra. Nunca nombra clientes, plata ni nada guardado: hay alguien más escuchando.
+export const intro = ({ name, hour }, guest) => {
+  const hello = `¡${greeting(hour)}${guest ? `, ${guest}` : ''}!`;
+  return [
+    `${hello} Soy ${name}, copiloto, secretario y DJ. Todo por el mismo sueldo: nada… Vivo en este teléfono y respondo cuando me llaman por mi nombre. Leo las noticias, sigo el fútbol, armo la ruta del día, anoto lo que me dicten y aviso cuando toca descansar. También cuento chistes, aunque de eso no me hago responsable… ¿Quieres probarme? Pídeme un chiste.`,
+    `${hello} Me llamo ${name}. Tengo cara de robot malo, pero soy un pan de Dios. Me hicieron a medida, como los buenos uniformes. Acompaño en la carretera, busco lugares en el mapa, abro aplicaciones, doy el clima y tomo notas para que nadie tenga que soltar el volante. Y converso, que es lo que mejor me sale… ¿Me pones a prueba? Pregúntame algo.`,
+    `${hello} Aquí ${name}, a sus órdenes. Bueno, a las órdenes de quien me carga la batería… Me hablan y yo hago: noticias, fútbol, clima, recordatorios, tareas y la ruta del día. Entiendo mi nombre sin internet y no cobro por minuto. Dicen que tengo personalidad; yo digo que es encanto natural. ¿Te cuento un chiste para romper el hielo?`,
+  ];
+};
 
 // Remates para respuestas con datos. El dato ya se dijo; esto solo agrega el comentario.
 const QUIPS = {

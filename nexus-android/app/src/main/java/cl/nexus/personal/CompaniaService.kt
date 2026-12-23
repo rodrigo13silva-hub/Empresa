@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 /** Lo que la notificación y los controles del auto necesitan saber. */
 data class Compania(
     val oye: Boolean = false,
+    val siempre: Boolean = false, // Atento también con la app cerrada.
     val suena: Boolean = false,
     val titulo: String = "",
     val lista: String = "",
@@ -37,6 +38,7 @@ data class Compania(
 class CompaniaService : Service() {
     private lateinit var sesion: MediaSession
     private var despierto: PowerManager.WakeLock? = null
+    private var sinTope = false
     private var tipos = 0
 
     override fun onBind(intent: Intent?) = null
@@ -56,15 +58,20 @@ class CompaniaService : Service() {
         }
     }
 
-    private fun mandar(accion: String, segundo: Double? = null) { NexusActivity.actual?.accion(accion, segundo) }
+    private fun mandar(accion: String, segundo: Double? = null) { Nexus.actual?.accion(accion, segundo) }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (Nexus.actual == null) { // Android cerró a Nexus y revivió solo este servicio: hace falta un toque para volver a oír.
+            if (Siempre.activo(this)) pedirToque(this)
+            stopSelf()
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
-            TERMINAR -> { NexusActivity.actual?.terminarCompania(); stopSelf(); return START_NOT_STICKY }
+            TERMINAR -> { Nexus.actual?.terminarCompania(); stopSelf(); return START_NOT_STICKY }
             ACCION -> mandar(intent.getStringExtra("accion").orEmpty())
         }
         mostrar()
-        return START_NOT_STICKY
+        return if (estado.siempre) START_STICKY else START_NOT_STICKY
     }
 
     private fun mostrar() {
@@ -85,10 +92,14 @@ class CompaniaService : Service() {
             }
         } else getSystemService(NotificationManager::class.java).notify(AVISO, aviso(e))
 
+        if (!e.oye || sinTope != e.siempre) soltar()
         if (e.oye && despierto == null) {
-            // Con tope, por si Conducir queda abierto y olvidado.
-            despierto = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nexus:oye").apply { acquire(TOPE_MS) }
-        } else if (!e.oye) soltar()
+            sinTope = e.siempre
+            despierto = getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "nexus:oye").apply {
+                // Con tope si solo es Conducir, que puede quedar abierto y olvidado.
+                if (e.siempre) acquire() else acquire(TOPE_MS)
+            }
+        }
 
         sesion.setMetadata(MediaMetadata.Builder()
             .putString(MediaMetadata.METADATA_KEY_TITLE, e.titulo)
@@ -111,8 +122,8 @@ class CompaniaService : Service() {
         fun accion(nombre: String) = Intent(this, CompaniaService::class.java).setAction(ACCION).putExtra("accion", nombre)
         val b = Notification.Builder(this, CANAL)
             .setSmallIcon(R.drawable.ic_aviso)
-            .setContentTitle(e.titulo.ifEmpty { "Nexus te está escuchando" })
-            .setContentText(if (e.titulo.isEmpty()) "Háblale aunque la pantalla esté apagada" else if (e.oye) "${e.lista} · Te está escuchando" else e.lista)
+            .setContentTitle(e.titulo.ifEmpty { if (e.siempre) "Nexus está atento" else "Nexus te está escuchando" })
+            .setContentText(if (e.titulo.isEmpty()) (if (e.siempre) "Llámalo por su nombre cuando lo necesites" else "Háblale aunque la pantalla esté apagada") else if (e.oye) "${e.lista} · Te está escuchando" else e.lista)
             .setContentIntent(abrir)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -122,13 +133,13 @@ class CompaniaService : Service() {
             b.addAction(boton(android.R.drawable.ic_media_next, "Siguiente", 3, accion("nexttrack")))
             b.setStyle(Notification.MediaStyle().setMediaSession(sesion.sessionToken).setShowActionsInCompactView(0, 1, 2))
         }
-        b.addAction(boton(android.R.drawable.ic_menu_close_clear_cancel, "Terminar", 4, Intent(this, CompaniaService::class.java).setAction(TERMINAR)))
+        b.addAction(boton(android.R.drawable.ic_menu_close_clear_cancel, if (e.siempre) "Dejar de oír" else "Terminar", 4, Intent(this, CompaniaService::class.java).setAction(TERMINAR)))
         return b.build()
     }
 
     private fun soltar() { despierto?.let { if (it.isHeld) it.release() }; despierto = null }
 
-    override fun onTaskRemoved(rootIntent: Intent?) = stopSelf()
+    override fun onTaskRemoved(rootIntent: Intent?) { if (!estado.siempre) stopSelf() }
 
     override fun onDestroy() {
         activo = null
@@ -139,6 +150,7 @@ class CompaniaService : Service() {
     companion object {
         private const val CANAL = "compania"
         private const val AVISO = 1
+        const val TOQUE = 3
         private const val TERMINAR = "cl.nexus.personal.TERMINAR"
         private const val ACCION = "cl.nexus.personal.ACCION"
         private const val TOPE_MS = 10 * 60 * 60_000L
@@ -157,6 +169,15 @@ class CompaniaService : Service() {
                 Log.w("NexusCompania", "No se puede partir en segundo plano", e)
                 false
             }
+        }
+
+        /** Deja un aviso para que la persona vuelva a poner atento a Nexus con un toque. */
+        fun pedirToque(context: Context) {
+            val avisos = context.getSystemService(NotificationManager::class.java)
+            avisos.createNotificationChannel(NotificationChannel("volver", "Volver a escuchar", NotificationManager.IMPORTANCE_DEFAULT))
+            val abrir = PendingIntent.getActivity(context, 0, Intent(context, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+            avisos.notify(TOQUE, Notification.Builder(context, "volver").setSmallIcon(R.drawable.ic_aviso).setContentTitle("Nexus dejó de escuchar")
+                .setContentText("Toca aquí para que vuelva a estar atento").setContentIntent(abrir).setAutoCancel(true).build())
         }
 
         fun terminar(context: Context) { context.stopService(Intent(context, CompaniaService::class.java)) }

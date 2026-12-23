@@ -21,7 +21,7 @@ import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
 import { comunas, kmBetween } from './lugares.js';
 import { recall } from './memoria.js';
-import { chat, chatPhrases, LIKES, LOST, options, quip } from './personaje.js';
+import { chat, chatPhrases, intro, LIKES, LOST, options, quip } from './personaje.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
@@ -32,7 +32,7 @@ import { addressOf, allSites, saveSite, search, siteById, siteText } from './sit
 import { errorText, isoDay, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
-import { afterName, canListen, findAmount, findByName, findWhen, hear, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
+import { afterName, canListen, findAmount, findByName, findWhen, hear, INTRO_PHRASES, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
@@ -52,6 +52,8 @@ const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qu�
 const OUTSIDE = ['go', 'plan', 'nextStop', 'search', 'near', 'map', 'app', 'call', 'recommend', 'copec', 'claude']; // Terminan en otra app.
 const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana'];
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
+// Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
+const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites'];
 const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
@@ -131,7 +133,8 @@ function timeText() {
   return `${pick(lead)} ${hour % 12 || 12}${minutes ? ` con ${minutes}` : ''} ${part}.`;
 }
 
-export function createAssistant({ items, signal, onState }) {
+// idle: solo está atento a que lo llamen, fuera de Conducir. No toma la palabra por su cuenta.
+export function createAssistant({ items, signal, onState, idle = false }) {
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
   let stop = null;
@@ -315,7 +318,8 @@ export function createAssistant({ items, signal, onState }) {
     show('Un momento', `Vamos a ${place}`);
     const more = [about, await destinationText(trip)].filter(Boolean).join(' ');
     if (stop.signal.aborted) return;
-    await offer('Toca para abrir el mapa', `Vamos a ${place}`, () => openUrl(navUrl(address)), { more });
+    // El viaje se acompaña desde Conducir: la bitácora, los descansos y los avisos viven ahí.
+    await offer('Toca para abrir el mapa', `Vamos a ${place}`, () => { openUrl(navUrl(address)); if (idle) location.hash = 'conducir'; }, { more });
   }
 
   // El lugar guardado que se nombró. Pregunta si hay duda. Devuelve null si no es ninguno: nunca supone una ubicación.
@@ -478,7 +482,16 @@ export function createAssistant({ items, signal, onState }) {
     }
     const lecture = isReading();
     next = tipsAfter(order.do, said);
+    if (idle && PRIVATE.includes(order.do) && await window.NexusApp?.bloqueado?.()) {
+      next = null;
+      await say('Eso es privado. Desbloquea el teléfono y te lo cuento.');
+      return;
+    }
     switch (order.do) {
+      case 'intro':
+        next = { kind: 'intro', asked: true, tips: ['cuéntame un chiste', 'qué hora es', 'cuéntame una historia'].map((x) => ({ label: x, say: x })) };
+        await say(freshest(intro(context(), order.name)));
+        return;
       case 'several': await doSteps(order.steps); return;
       case 'timer': {
         let { at } = order;
@@ -493,7 +506,7 @@ export function createAssistant({ items, signal, onState }) {
         }
         addTimer({ at, text, wake: order.wake });
         // En la web, un aviso no puede sonar con la app cerrada: se dice al ponerlo, no después.
-        await say(`${pick(['Listo', 'Hecho', 'Anotado'])}. ${order.wake ? 'Te despierto' : 'Te aviso'} a ${spokenTime(at)}${text ? `: ${text}` : ''}. Déjame abierto en Conducir.`);
+        await say(`${pick(['Listo', 'Hecho', 'Anotado'])}. ${order.wake ? 'Te despierto' : 'Te aviso'} a ${spokenTime(at)}${text ? `: ${text}` : ''}.${idle || settings().always ? '' : ' Déjame abierto en Conducir.'}`);
         return;
       }
       case 'timers': await say(tellTimers()); return;
@@ -852,6 +865,7 @@ export function createAssistant({ items, signal, onState }) {
         if (item.kind === 'lugar') await goTo(item.name, item.place);
         else if (item.url) await offer('Toca para abrir', item.name, () => openUrl(item.url));
         else if (item.kind === 'youtube' && player.videoBlocked()) await say('YouTube solo puede sonar con Nexus en pantalla. Ábreme y te la pongo.');
+        else if (idle && item.kind === 'youtube') location.hash = `conducir/${item.id}`; // El video necesita su pantalla.
         else { if (lecture) stopReading(); calm(); await player.load(item.id); }
         return;
       }
@@ -986,7 +1000,6 @@ export function createAssistant({ items, signal, onState }) {
   }
 
   let called = false; // El nombre se oyó en esta frase, aunque el resultado final lo haya perdido.
-  let named = 0; // Cuándo se oyó el nombre solo.
   let echo = false; // La frase empezó mientras el asistente hablaba: puede ser su propia voz.
   function heardPart(text) { if (stop) echo = true; if (afterName(text, settings().name) !== null) called = true; }
   function heardText(text) {
@@ -995,11 +1008,10 @@ export function createAssistant({ items, signal, onState }) {
     const own = echo;
     echo = false;
     if (command) obeyByEar(command);
-    else if (command === '') { stop?.abort(); arm(); } else if (armed && !stop && !own) obeyByEar(text, tips.length > 0);
-    else if (!stop && !own) {
-      // El nombre solo no basta para interrumpir, pero sí si enseguida viene una orden clara.
-      if (onlyName(text, settings().name)) named = Date.now();
-      else if (Date.now() - named < 4000 && !['unknown', 'nothing', 'talk'].includes(understand(text, items).do)) { named = 0; obeyByEar(text); }
+    else if (command === '') { stop?.abort(); arm(); } else if (!stop && !own) {
+      // «Nexus», sin nada más, también lo llama. Mientras él habla no, porque puede ser su propia voz.
+      if (onlyName(text, settings().name)) arm();
+      else if (armed) obeyByEar(text, tips.length > 0);
     }
   }
   function obeyByEar(text, answering = false) {
@@ -1015,14 +1027,17 @@ export function createAssistant({ items, signal, onState }) {
   }
 
   function deafen() { ears?.abort(); ears = null; }
+  function again() { setTimeout(() => { if (signal.aborted || ears || stop) return; if (window.NexusApp?.dictando?.()) again(); else listen(); }, 2000); }
   async function listen() {
     if (ears || signal.aborted || document.hidden || !settings().handsFree || !await engineReady()) return;
     const mine = new AbortController();
     ears = mine;
     try {
       const work = await company();
-      const extra = [...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...LOG, ...DAY, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
-      await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...LOG, ...DAY, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
+        // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
+        onEnd: () => { if (ears === mine) { ears = null; again(); } } });
     } catch (err) {
       if (ears === mine) ears = null;
       if (!mine.signal.aborted && !signal.aborted) show('Manos libres no disponible', err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus' : 'No se pudo usar el micrófono', clear);
@@ -1072,8 +1087,8 @@ export function createAssistant({ items, signal, onState }) {
   let ticks = 0;
   let beats = 0;
   let temp = null;
-  dueCare();
-  const clockwork = setInterval(async () => {
+  if (!idle) dueCare();
+  const clockwork = !idle && setInterval(async () => {
     const trip = travel();
     const busy = () => state || armed || stop || document.hidden || signal.aborted;
     if (++beats % 2 === 0 && !document.hidden) watchStops().then(async ({ here, left }) => { if (left) leftPlace(left); if (here) nearPlaces(await passBy(here)); }).catch(() => {});
@@ -1116,7 +1131,7 @@ export function createAssistant({ items, signal, onState }) {
   }, signal);
 
   // Novedades cada cierto rato, sin repetir lo ya contado y sin interrumpir una conversación.
-  const every = settings().news * 60000;
+  const every = idle ? 0 : settings().news * 60000;
   const timer = every && setInterval(async () => {
     if (state || armed || isReading() || Date.now() < quietUntil) return;
     const fresh = newsSegments(await news(), { limit: 3, fresh: true });
