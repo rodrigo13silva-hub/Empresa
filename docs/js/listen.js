@@ -1,4 +1,5 @@
 import { addTrack, all, askPersistence, get, patchCollection, put, removeCollection, removeTrack, tracksOf, uid } from './db.js';
+import { openUrl } from './apps.js';
 import * as player from './player.js';
 import { navUrl } from './settings.js';
 import { parseLink } from './youtube.js';
@@ -19,7 +20,7 @@ const countText = (c) => {
   return n === 1 ? '1 archivo' : `${n} archivos`;
 };
 
-export const openLink = (c) => window.open(c.kind === 'lugar' ? navUrl(c.place) : c.url, '_blank', 'noopener');
+export const openLink = (c) => openUrl(c.kind === 'lugar' ? navUrl(c.place) : c.url);
 
 async function addFiles(collection, files) {
   let added = 0;

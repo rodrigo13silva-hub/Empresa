@@ -1,4 +1,5 @@
 import { agendaText, markHeard, news, newsSegments, plan, progress, saveProgress } from './data.js';
+import { canPickTube, loadApps, myTube, openUrl, pickTube } from './apps.js';
 import { loadItems } from './assistant.js';
 import { createAvatar } from './avatar.js';
 import { all } from './db.js';
@@ -91,7 +92,9 @@ export async function todayView({ signal, rerender }) {
   const later = blockAfter(now);
   const own = b && itemFor(b, items);
   const follow = !!trip?.follow;
+  if (window.NexusApp) await loadApps();
   const missing = [
+    canPickTube() && !myTube() && press('listen', 'Elegir tu YouTube', 'Una sola vez. Después todo se abre con ese', async () => { if (await pickTube()) { toast('Listo. Desde ahora abro siempre ese YouTube.'); rerender(); } }),
     canHandsFree && !(settings().handsFree && ready) && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
     !located && press('pin', 'Permitir tu ubicación', 'Para saber cuánto falta y qué hay cerca', async () => { if (await allowLocation()) rerender(); }),
     !items.some((i) => i.youtube || i.trackIds?.length) && link('#escuchar', 'listen', 'Agregar tu música', 'Listas de YouTube o audios del teléfono'),
@@ -115,8 +118,7 @@ export async function todayView({ signal, rerender }) {
           : b ? press('today', title(b), `Ahora, hasta las ${b.until}${b.kind === 'aprender' || own ? '' : '. Búscalo en YouTube'}`, () => {
             if (b.kind === 'aprender') { go('aprender'); return; }
             if (own) { go(`conducir/${own.id}`); return; }
-            const url = `https://www.youtube.com/results?${new URLSearchParams({ search_query: searchFor(b) })}`;
-            if (window.NexusApp) window.NexusApp.abrir(url); else window.open(url, '_blank', 'noopener');
+            openUrl(`https://www.youtube.com/results?${new URLSearchParams({ search_query: searchFor(b) })}`);
           }) : later ? h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon('today'), h('span', {}, h('strong', {}, title(later)), h('span', {}, `A las ${later.at}, según tu programa`)))) : null,
         link('#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'),
         study.lessons.length > 0 && link('#aprender', 'learn', 'Tu lección', study.next ? study.next.titulo : 'Terminaste todas las lecciones'),

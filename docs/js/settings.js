@@ -27,10 +27,10 @@ export const mapUrl = (what, app = settings().maps) => (app === 'waze'
   : `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: what })}`);
 export const nearUrl = (what) => mapUrl(settings().maps === 'waze' ? what : `${what} cerca de mí`);
 
-// Dónde se busca música: la dirección y, si la persona eligió una app para YouTube, con cuál abrirla.
+// Dónde se busca música.
 export function musicSearch(what, where = settings().music) {
   if (where === 'spotify') return { name: 'Spotify', url: `https://open.spotify.com/search/${encodeURIComponent(what)}` };
-  if (where === 'tube') return { name: 'YouTube', url: `https://www.youtube.com/results?${new URLSearchParams({ search_query: what })}`, app: settings().youtubeApp };
+  if (where === 'tube') return { name: 'YouTube', url: `https://www.youtube.com/results?${new URLSearchParams({ search_query: what })}` };
   return { name: 'YouTube Music', url: `https://music.youtube.com/search?${new URLSearchParams({ q: what })}` };
 }
 
@@ -121,7 +121,7 @@ export async function settingsView({ signal, rerender }) {
       select('tips', 'Al terminar de responder', [[true, 'Sugerir en voz alta qué decir'], [false, 'Mostrarlo solo en pantalla']]),
       select('maps', 'Navegar con', [['google', 'Google Maps'], ['waze', 'Waze']]),
       apps
-        ? select('youtubeApp', 'Cuando pida YouTube, abrir', [['', 'YouTube'], ...apps], () => { if (settings().youtubeApp) setSetting('music', 'tube'); rerender(); })
+        ? select('youtubeApp', 'Cuando pida YouTube, abrir', [['', 'Sin elegir'], ...apps], () => { if (settings().youtubeApp) setSetting('music', 'tube'); rerender(); })
         : h('div', { class: 'field' }, h('span', {}, 'Cuando pida YouTube, abrir'), h('p', { class: 'hint' }, inApp ? 'Para elegir otra app, instala la versión nueva de Nexus.' : 'Se elige en la app de Android.')),
       select('music', 'Buscar música en', [['tube', s.youtubeApp ? 'La app que elegí para YouTube' : 'YouTube'], ['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
 }
