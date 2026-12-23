@@ -40,13 +40,13 @@ export async function notesView({ signal, rerender }) {
   };
 
   const backup = async () => {
-    const what = await menuBox('Respaldo de notas', [
-      { value: 'out', label: 'Guardar respaldo', detail: 'Un archivo con todas tus notas y sus imágenes' },
-      { value: 'in', label: 'Recuperar respaldo', detail: 'Suma las notas de un archivo guardado antes' },
+    const what = await menuBox('Respaldo', [
+      { value: 'out', label: 'Guardar respaldo', detail: 'Un archivo con tus notas, imágenes, tareas y gastos' },
+      { value: 'in', label: 'Recuperar respaldo', detail: 'Suma lo que haya en un archivo guardado antes' },
     ]);
     if (what === 'out') {
       const { blob, name, count } = await exportNotes();
-      if (!count) { toast('Todavía no tienes notas para respaldar.'); return; }
+      if (!count) { toast('Todavía no tienes nada para respaldar.'); return; }
       const how = await shareFile(blob, name);
       if (how === 'saved') toast(`Respaldo descargado: ${name}`);
     } else if (what === 'in') {
@@ -54,7 +54,7 @@ export async function notesView({ signal, rerender }) {
       if (!file) return;
       try {
         const n = await importNotes(file);
-        toast(n === 1 ? 'Se recuperó 1 nota.' : `Se recuperaron ${n} notas.`);
+        toast(n === 1 ? 'Se recuperó 1 elemento.' : `Se recuperaron ${n} elementos.`);
         rerender();
       } catch (err) {
         toast(err.name === 'QuotaExceededError' ? errorText(err) : 'Ese archivo no es un respaldo de RUTA válido.');
@@ -68,7 +68,7 @@ export async function notesView({ signal, rerender }) {
     list, none,
     !notes.length && h('div', { class: 'empty' }, h('h2', {}, 'Escribe tu primera nota'),
       h('p', {}, 'Agrega fotos con un comentario en cada una, y ponle fecha para verla en el calendario.')),
-    h('div', { class: 'actions end' }, h('button', { class: 'text', onclick: backup }, 'Respaldar o recuperar notas')));
+    h('div', { class: 'actions end' }, h('button', { class: 'text', onclick: backup }, 'Respaldar o recuperar')));
 }
 
 async function shrink(file) {

@@ -146,6 +146,27 @@ export function afterName(said, name) {
   return m ? m[1].trim() : null;
 }
 
+const UNITS = { cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
+
+// Separa el monto y el detalle: «quince mil en bencina», «$12.500 almuerzo», «cinco lucas de peaje».
+export function findAmount(said) {
+  const words = plain(said.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')).split(' ');
+  const value = (w) => (/^\d+$/.test(w) ? Number(w) : UNITS[w]);
+  const from = words.findIndex((w) => value(w) !== undefined || w === 'mil');
+  if (from < 0) return null;
+  let total = 0;
+  let part = 0;
+  let i = from;
+  for (; i < words.length; i++) {
+    const w = words[i];
+    if (w === 'mil' || w === 'lucas' || w === 'luca') { total += (part || 1) * 1000; part = 0; } else if (w === 'millon' || w === 'millones') { total = (total + (part || 1)) * 1e6; part = 0; } else if (value(w) !== undefined) part += value(w);
+    else if (!(w === 'y' && value(words[i + 1]) !== undefined)) break;
+  }
+  const amount = total + part;
+  const rest = [...words.slice(0, from), ...words.slice(i)].join(' ').replace(/^(?:pesos )?(?:(?:en|de|por|para) )?/, '').trim();
+  return amount > 0 ? { amount, what: rest } : null;
+}
+
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(said, items) {
   const t = plain(said);
@@ -153,6 +174,24 @@ export function understand(said, items) {
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);
   if (rate && number(rate[1]) >= 1 && number(rate[1]) <= 7) return { do: 'rate', value: number(rate[1]) };
   if (/^(?:otra|cambia(?: de)?) (?:leccion|materia|tema)$/.test(t)) return { do: 'otherLesson' };
+  if (/\bcotizacion(?:es)?\b/.test(t) && !/^(?:anota|apunta|recuerda|toma nota|nota)/.test(t)) return { do: 'quotes' };
+  const visit = t.match(/^(?:(?:anota|registra|nueva) (?:una |la )?visita|visite)\b(?: (?:a|al|en|de|con))?\b\s*(.*)$/);
+  if (visit) return { do: 'visit', name: visit[1] };
+  const spent = said.trim().match(/^(?:(?:an[oó]ta(?:me)?|agrega|registra|nuevo) (?:un |el )?gasto(?: de)?|gast[eé]|pagu[eé])(?=$|[\s:,])[\s:,]*(.*)$/is);
+  if (spent) return { do: 'spend', text: spent[1] };
+  if (/\b(?:gastos|cuanto (?:he gastado|gaste|llevo gastado))\b/.test(t)) return { do: 'spent' };
+  const task = said.trim().match(/^(?:(?:agrega(?:r|me)?|an[oó]ta(?:me)?|crea(?:r)?|suma)(?: (?:una|la|como))?(?: nueva)?|nueva) tarea(?=$|[\s:,])[\s:,]*(?:de\s+|que\s+)?(.*)$/is);
+  if (task) return { do: 'addTask', text: task[1].trim() };
+  const did = t.match(/^(?:termine|complete|ya hice|tarea lista|marca(?:r)?(?: como)? list[ao])(?: (?:la tarea|de|con))?\b\s*(.*)$/);
+  if (did) return { do: 'finishTask', name: did[1] };
+  if (/\btareas\b/.test(t)) return { do: 'tasks' };
+  const firms = t.match(/^(?:(?:que|cuales|dime|muestra(?:me)?|hay|tengo|mis|los|las|busca)\s)*(?:clientes?|empresas?)\b(?: (?:hay|tengo))?\s*(.*)$/);
+  if (firms || /^a quien (?:visito|puedo visitar|veo)\b/.test(t)) {
+    const where = (firms?.[1] ?? '').replace(/^(?:en|de|por|cerca de(?! mi\b|$))\s+/, '');
+    return { do: 'firms', place: /^(?:|cerca\b.*|cercan[ao]s?\b.*|aqui.*|aca.*|mi zona)$/.test(where) ? '' : where };
+  }
+  const call = t.match(/^(?:llama(?:r)?|telefonea) (?:a |al )(.+)$/);
+  if (call) return { do: 'call', name: call[1] };
   const note = said.trim().match(/^(?:toma(?:r)? nota(?: de)?|(?:nueva |crea(?:r)? (?:una )?)?nota|an[oó]ta(?:r|me)?|apunta(?:r|me)?|recu[eé]rda(?:me)?)(?=$|[\s,:.])[\s,:.]*(?:que\s+)?(.*)$/is);
   if (note) return { do: 'note', text: note[1].trim() };
   if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };

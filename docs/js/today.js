@@ -1,4 +1,6 @@
 import { agendaText, markHeard, news, newsSegments, plan, progress, saveProgress } from './data.js';
+import { openTasks } from './diario.js';
+import { company } from './empresa.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
@@ -31,7 +33,7 @@ const ago = (iso) => {
 };
 
 export async function todayView({ signal }) {
-  const [sections, agenda, study] = await Promise.all([news(), agendaText(), progress()]);
+  const [sections, agenda, study, tasks, work] = await Promise.all([news(), agendaText(), progress(), openTasks(), company()]);
   const handsFree = !canHandsFree || (settings().handsFree && await engineReady());
   const listen = () => {
     const segments = newsSegments(sections);
@@ -46,6 +48,9 @@ export async function todayView({ signal }) {
     h('p', { class: 'agenda' }, agenda),
     h('ul', { class: 'rows' },
       !handsFree && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
+      link('#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Empresas cercanas y cotizaciones' : 'Trae tus empresas y cotizaciones'),
+      link('#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length === 1 ? '1 pendiente' : `${tasks.length} pendientes`}: ${tasks[0].text}` : 'Nada pendiente'),
+      link('#gastos', 'money', 'Gastos', 'Anota lo que gastas en el camino'),
       link('#transcribir', 'mic', 'Transcribir', 'Dicta y copia el texto donde quieras'),
       study.lessons.length > 0 && link('#aprender', 'learn', 'Aprender', study.next ? `Sigue: ${study.next.titulo}` : 'Terminaste todas las lecciones')),
     readerBar(signal),

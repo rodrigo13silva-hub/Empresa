@@ -1,5 +1,7 @@
 import { calendarView } from './calendar.js';
+import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
+import { clientView, companyView } from './empresa.js';
 import { futbolView } from './futbol.js';
 import { learnView, todayView } from './today.js';
 import { settingsView } from './settings.js';
@@ -13,6 +15,10 @@ const ROUTES = {
   hoy: { view: todayView, tab: 'hoy' },
   aprender: { view: learnView, tab: 'hoy' },
   transcribir: { view: transcribeView, tab: 'hoy' },
+  tareas: { view: tasksView, tab: 'hoy' },
+  gastos: { view: expensesView, tab: 'hoy' },
+  empresa: { view: companyView, tab: 'hoy' },
+  cliente: { view: clientView, tab: 'hoy' },
   futbol: { view: futbolView, tab: 'futbol' },
   ajustes: { view: settingsView, tab: 'hoy' },
   escuchar: { view: listenView, tab: 'escuchar' },

@@ -3,15 +3,22 @@ let dbPromise;
 
 function open() {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open('ruta', 1);
-    req.onupgradeneeded = () => {
+    const req = indexedDB.open('ruta', 2);
+    req.onupgradeneeded = (e) => {
       const db = req.result;
-      db.createObjectStore('collections', { keyPath: 'id' });
-      db.createObjectStore('tracks', { keyPath: 'id' }).createIndex('collectionId', 'collectionId');
-      db.createObjectStore('notes', { keyPath: 'id' });
-      db.createObjectStore('blobs');
+      if (e.oldVersion < 1) {
+        db.createObjectStore('collections', { keyPath: 'id' });
+        db.createObjectStore('tracks', { keyPath: 'id' }).createIndex('collectionId', 'collectionId');
+        db.createObjectStore('notes', { keyPath: 'id' });
+        db.createObjectStore('blobs');
+      }
+      for (const store of ['tareas', 'gastos', 'datos']) db.createObjectStore(store, { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      // Si otra ventana abre una versión más nueva, esta suelta la base para no bloquearla.
+      req.result.onversionchange = () => { req.result.close(); dbPromise = undefined; };
+      resolve(req.result);
+    };
     req.onerror = () => reject(req.error);
   });
   return dbPromise;
@@ -32,6 +39,7 @@ export const uid = () => crypto.randomUUID();
 export const get = (store, id) => tx([store], 'readonly', (t) => t.objectStore(store).get(id));
 export const all = (store) => tx([store], 'readonly', (t) => t.objectStore(store).getAll());
 export const put = (store, value) => tx([store], 'readwrite', (t) => t.objectStore(store).put(value));
+export const remove = (store, id) => tx([store], 'readwrite', (t) => t.objectStore(store).delete(id));
 export const getBlob = (id) => get('blobs', id);
 
 export async function tracksOf(collection) {

@@ -1,6 +1,8 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
 import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
 import { all, askPersistence, put, uid } from './db.js';
+import { addExpense, addTask, finishTask, tellSpent, tellTasks } from './diario.js';
+import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tellComuna, tellNear, tellQuotes } from './empresa.js';
 import { engineReady, startEngine } from './engine.js';
 import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
@@ -8,10 +10,12 @@ import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { musicUrl, navUrl, settings } from './settings.js';
 import { errorText, longDay } from './ui.js';
-import { afterName, canListen, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
+import { afterName, canListen, findAmount, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
 
-const HELP = 'Pídeme: pon, y el nombre de una lista. Siguiente, o pausa. Noticias. Cuándo juega el Madrid. Qué tengo hoy. Quiero aprender. Llévame a un lugar. Anota, y lo que quieras recordar. O transcribe, para dictarme un texto.';
+const HELP = 'Pídeme: pon, y el nombre de una lista. Siguiente, o pausa. Noticias. Cuándo juega el Madrid. Qué tengo hoy. Quiero aprender. Llévame a un lugar. Clientes cerca, o cotizaciones. Agrega la tarea. Gasté, y el monto. Anota, y lo que quieras recordar. O transcribe, para dictarme un texto.';
 const FOOTBALL = ['fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
+const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
+const WORK = ['clientes', 'empresas', 'clientes cerca', 'empresas cerca', 'clientes en', 'empresas en', 'cotizaciones', 'cotizaciones pendientes', 'anota una visita', 'a quién visito'];
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 const OK = ['Dale.', 'Ya.', 'Listo.', 'Al tiro.'];
 const WAIT_MS = 8000;
@@ -166,6 +170,17 @@ export function createAssistant({ items, signal, onState }) {
     await say(`Acertaste ${good} de ${l.preguntas.length}.`);
   }
 
+  // Lo de la empresa vive en un archivo que la persona trae al teléfono; aquí solo se lee.
+  async function withCompany(work) {
+    const data = await company();
+    if (data) await work(data);
+    else await say('Todavía no traes los datos de tu empresa. Se cargan en Hoy, en Mi empresa.');
+  }
+  async function tellAll(title, parts) {
+    if (parts.length > 2) readAloud({ title, segments: parts });
+    else await say(parts.join(' '));
+  }
+
   // Un toque es lo único con que el teléfono deja abrir otra app o copiar.
   async function offer(status, text, run) {
     await say(text);
@@ -227,6 +242,61 @@ export function createAssistant({ items, signal, onState }) {
         await say(text ? await saveNote(text) : 'No te escuché, así que no anoté nada.');
         return;
       }
+      case 'firms':
+        await withCompany(async (data) => {
+          const place = order.place && findComuna(data, order.place);
+          if (order.place && !place) { await say(`No tengo empresas en ${order.place}.`); return; }
+          const parts = place ? tellComuna(data, place) : await tellNear(data);
+          if (!stop.signal.aborted) await tellAll('Empresas', parts);
+        });
+        return;
+      case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data))); return;
+      case 'call':
+        await withCompany(async (data) => {
+          const who = findCompany(data, order.name);
+          if (!who || !callUrl(who) || who.estado === 'baja') { await say(!who ? `No encontré ${order.name} entre tus empresas.` : who.estado === 'baja' ? `${who.nombre} pidió no recibir más contactos.` : `No tengo teléfono de ${who.nombre}.`); return; }
+          await offer('Toca para llamar', `Llamar a ${who.nombre}`, () => { location.href = callUrl(who); });
+        });
+        return;
+      case 'visit':
+        await withCompany(async (data) => {
+          const name = order.name || await ask('¿A qué empresa?');
+          if (!name || stop.signal.aborted) return;
+          const who = findCompany(data, name);
+          if (!who) { await say(`No encontré ${name} entre tus empresas.`); return; }
+          const text = await ask(`¿Cómo te fue en ${who.nombre}?`);
+          if (stop.signal.aborted) return;
+          if (!text) { await say('No te escuché, así que no anoté nada.'); return; }
+          await saveVisit(who, text[0].toUpperCase() + text.slice(1));
+          await say(`Anotado en ${who.nombre}.`);
+        });
+        return;
+      case 'tasks': await say(await tellTasks()); return;
+      case 'addTask': {
+        const text = order.text || await ask('¿Qué tarea agrego?');
+        if (stop.signal.aborted) return;
+        if (text) await addTask(text);
+        await say(text ? `Listo, tarea agregada: ${text}` : 'No te escuché, así que no agregué nada.');
+        return;
+      }
+      case 'finishTask': {
+        const name = order.name || await ask('¿Cuál terminaste?');
+        if (!name || stop.signal.aborted) return;
+        const task = await finishTask(name);
+        await say(task ? `¡Buena! Terminaste ${task.text}.` : 'No encontré esa tarea.');
+        return;
+      }
+      case 'spend': {
+        const found = findAmount(order.text || await ask('¿Cuánto y en qué?'));
+        if (stop.signal.aborted) return;
+        if (!found) { await say('No entendí el monto, así que no anoté el gasto.'); return; }
+        const what = found.what || await ask('¿En qué?');
+        if (stop.signal.aborted) return;
+        await addExpense(found.amount, what);
+        await say(`Anotado: ${found.amount.toLocaleString('es-CL')} pesos${what ? ` en ${what}` : ''}.`);
+        return;
+      }
+      case 'spent': await say(await tellSpent()); return;
       case 'transcribe': {
         await say('Te escucho. Di «listo» cuando termines.');
         if (stop.signal.aborted) return;
@@ -330,7 +400,7 @@ export function createAssistant({ items, signal, onState }) {
     const { do: what } = understand(command, items);
     if (what === 'unknown' && !/\b(juega|fue|va|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -340,7 +410,9 @@ export function createAssistant({ items, signal, onState }) {
     const mine = new AbortController();
     ears = mine;
     try {
-      await startEngine({ phrases: phrasesFor(items, settings().name, FOOTBALL), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
+      const work = await company();
+      const extra = [...FOOTBALL, ...DAILY, ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
     } catch (err) {
       if (ears === mine) ears = null;
       if (!mine.signal.aborted && !signal.aborted) show('Manos libres no disponible', err.name === 'NotAllowedError' ? 'Permite el micrófono para RUTA' : 'No se pudo usar el micrófono', clear);
