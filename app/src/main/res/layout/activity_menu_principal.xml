@@ -45,6 +45,11 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="16sp" />
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonResumen"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:text="@string/resumen_titulo" />
+
             <!-- Cada botón se habilita cuando exista su pantalla. -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/botonCatalogo"

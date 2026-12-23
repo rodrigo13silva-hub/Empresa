@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="resumen_titulo">Resumen</string>
+    <string name="resumen_volver">Volver</string>
     <string name="resumen_ingresos">Ingresos totales</string>
     <string name="resumen_ingresos_detalle">Facturas pagadas, todas las fechas</string>
     <string name="resumen_pendientes">Facturas pendientes</string>

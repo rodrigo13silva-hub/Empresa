@@ -1,5 +1,6 @@
 package com.empresa.ropa.ui
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
@@ -9,6 +10,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import com.empresa.ropa.databinding.ActivityMenuPrincipalBinding
+import com.empresa.ropa.resumen.ResumenActivity
 
 class MenuPrincipalActivity : AppCompatActivity() {
 
@@ -17,6 +19,10 @@ class MenuPrincipalActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         val binding = ActivityMenuPrincipalBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        binding.botonResumen.setOnClickListener {
+            startActivity(Intent(this, ResumenActivity::class.java))
+        }
 
         // Evita que las barras del sistema tapen el contenido.
         ViewCompat.setOnApplyWindowInsetsListener(binding.raiz) { raiz, insets ->
