@@ -1,11 +1,13 @@
 package cl.nexus.personal
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.SystemClock
@@ -217,6 +219,16 @@ class NexusTest {
         js("window.__n = 0; window.__t = setInterval(() => { __n++; }, 100)")
         SystemClock.sleep(5000)
         assertTrue("La página quedó dormida", js("__n").toInt() > 30)
+    }
+
+    @Test fun conservaLaUbicacionConOtraAppEncima() {
+        ins.uiAutomation.grantRuntimePermission(app.packageName, ACCESS_COARSE_LOCATION)
+        activarManosLibres()
+        esperar("parte la compañía con ubicación", 30) { (CompaniaService.activo?.foregroundServiceType ?: 0) and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0 }
+        equipo.pressHome()
+        SystemClock.sleep(3000)
+        val tipos = CompaniaService.activo?.foregroundServiceType ?: 0
+        assertTrue("Tipos en segundo plano: $tipos", tipos and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0 && tipos and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0)
     }
 
     @Test fun androidNoSilenciaElMicrofono() {

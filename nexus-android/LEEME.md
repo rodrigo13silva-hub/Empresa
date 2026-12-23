@@ -7,6 +7,7 @@ App propia que abre la página publicada de Nexus (`docs/`) y le agrega lo que u
 - `puente.js` se inyecta antes de cargar la página y completa la voz, el dictado, compartir y los controles de música. La página detecta la app con `window.NexusApp`.
 - `NexusApp.apps()` entrega las apps con ícono y `NexusApp.abrirApp()` abre una. Con Nexus oculto, Android solo permite dejar un aviso para tocar.
 - `VozPropia.kt` habla con voces naturales calculadas en el teléfono (Supertonic 3 con sherpa-onnx). Se descargan una vez desde Ajustes, 129 MB, de las publicaciones de sherpa-onnx en GitHub. Si fallan o el teléfono es lento, habla la voz del teléfono.
+- Con el permiso de ubicación, el mismo servicio la mantiene mientras Conducir está abierto. Es lo que usa la bitácora para notar las paradas.
 - YouTube solo puede sonar a la vista: al ocultarse la app, la página lo pausa (evento `nexusfondo`).
 
 ## Compilar
