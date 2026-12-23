@@ -5,6 +5,7 @@ import { byName, isLink, KIND, openLink } from './listen.js';
 import * as player from './player.js';
 import { isReading, pauseReading, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { settings } from './settings.js';
+import { createVideo } from './youtube.js';
 import { clock, goBack, h, icon } from './ui.js';
 
 // Mantiene la pantalla encendida mientras se conduce.
@@ -22,15 +23,21 @@ function keepAwake(signal) {
   signal.addEventListener('abort', () => lock?.release());
 }
 
-export async function driveView({ signal }) {
+export async function driveView({ id, signal }) {
   keepAwake(signal);
   const items = (await loadItems())
     .sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0) || byName(a, b)); // Lo último que se escuchó va primero.
+  // El video vive en su propio espacio: si se redibujara junto con lo demás, YouTube partiría de cero.
+  const screen = h('div', { class: 'drive-video', hidden: true });
+  player.attachVideo(createVideo(screen, { onChange: () => player.changed(), signal }), signal);
   const last = localStorage.getItem('ultima');
-  if (!player.current() && last) await player.load(last, { autoplay: false });
+  if (id && items.some((c) => c.id === id)) await player.load(id);
+  else if (!player.current() && last) await player.load(last, { autoplay: false });
 
   const handsFree = settings().handsFree && await engineReady();
-  const root = h('div', { class: 'drive' });
+  const top = h('div', { class: 'part' });
+  const rest = h('div', { class: 'part' });
+  const root = h('div', { class: 'drive' }, top, screen, rest);
   const avatar = createAvatar(signal);
   let choosing = !player.current();
   const assistant = createAssistant({ items, signal, onState: (state) => { if (state === null && player.current()) choosing = false; draw(); } });
@@ -67,9 +74,10 @@ export async function driveView({ signal }) {
       : h('p', {}, 'Todavía no hay nada para escuchar. Agrega música o audiolibros antes de salir.'));
 
   const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
-  const talking = (state) => h('button', { class: `talk${state.action ? ' open' : ''}`, onclick: () => (state.action ? assistant.act() : assistant.cancel()) },
+  const talking = (state) => [h('button', { class: `talk${state.action ? ' open' : ''}`, onclick: () => (state.action ? assistant.act() : assistant.cancel()) },
     !state.action && avatar.show(FACE[state.status] ?? 'reposo'),
-    h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text));
+    h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text)),
+  state.tips.length > 0 && h('div', { class: `tips${state.tips.length > 3 ? ' many' : ''}`, role: 'group', 'aria-label': 'Puedes decir' }, state.tips.map((t) => h('button', { onclick: () => assistant.choose(t) }, `«${t.label}»`)))];
 
   const pads = (back, playing, toggle, forward) => {
     const big = (label, content, fn, cls = '') => h('button', { class: `pad ${cls}`, 'aria-label': label, onclick: fn }, content);
@@ -107,11 +115,17 @@ export async function driveView({ signal }) {
     const state = assistant?.state;
     if (!player.current()) choosing = true;
     const listing = choosing && !isReading();
-    root.replaceChildren(
+    // Mientras suena, el video nunca se esconde.
+    const showing = player.isVideo() && (player.isPlaying() || (!state && !isReading()));
+    screen.hidden = !showing;
+    root.classList.toggle('video', showing);
+    root.classList.toggle('solo', !!state);
+    top.replaceChildren(
       h('header', {},
         h('button', { class: 'drive-btn', onclick: () => goBack('hoy') }, 'Salir'),
         state?.action ? h('button', { class: 'drive-btn', onclick: assistant.dismiss }, 'Cancelar') : '',
-        player.current() && !state && !isReading() ? h('button', { class: 'drive-btn', onclick: () => { choosing = !choosing; draw(); } }, choosing ? 'Ver lo que suena' : 'Elegir otro') : ''),
+        player.current() && !state && !isReading() ? h('button', { class: 'drive-btn', onclick: () => { choosing = !choosing; draw(); } }, choosing ? 'Ver lo que suena' : 'Elegir otro') : ''));
+    rest.replaceChildren(
       h('div', { class: listing || state ? 'drive-now single' : 'drive-now' }, state ? talking(state) : isReading() ? lecture() : listing ? choose() : controls()),
       state ? '' : h('div', { class: 'drive-voice' },
         h('button', { class: 'say', onclick: assistant.talk }, icon('mic'), handsFree ? `«Oye ${settings().name}»` : 'Hablar'),

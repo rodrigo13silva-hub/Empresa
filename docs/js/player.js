@@ -7,22 +7,26 @@ let loadToken = 0;
 let failures = 0;
 let lastSaved = 0;
 let pendingSeek = 0;
+let video = null; // El reproductor de YouTube, que solo existe mientras Conducir lo muestra.
 
 export const state = { collection: null, tracks: [], urls: [], order: [], at: 0, shuffle: false };
 export const onChange = (fn, signal) => bus.addEventListener('change', fn, { signal });
 export const onTime = (fn, signal) => bus.addEventListener('time', fn, { signal });
+export const changed = () => emit('change');
 const emit = (name) => bus.dispatchEvent(new Event(name));
 
-export const current = () => state.tracks[state.order[state.at]] ?? null;
-export const isPlaying = () => !audio.paused;
-export const time = () => ({ now: pendingSeek || audio.currentTime, total: audio.duration || current()?.duration || 0 });
+const onVideo = () => !!video && state.collection?.kind === 'youtube';
+export const current = () => (onVideo() ? { id: 'video', name: video.label() } : state.tracks[state.order[state.at]] ?? null);
+export const isPlaying = () => (onVideo() ? video.playing() : !audio.paused);
+export const time = () => (onVideo() ? video.time() : { now: pendingSeek || audio.currentTime, total: audio.duration || current()?.duration || 0 });
+export const isVideo = onVideo;
 export const isBook = () => state.collection?.kind === 'audiolibro';
 
 function savePosition() {
   const track = current();
   if (!track) return;
   lastSaved = Date.now();
-  state.collection.pos = { trackId: track.id, time: time().now };
+  state.collection.pos = onVideo() ? video.where() : { trackId: track.id, time: time().now };
   patchCollection(state.collection.id, { pos: state.collection.pos, lastPlayed: lastSaved }).catch(() => {});
 }
 
@@ -64,20 +68,55 @@ function start(seekTo = 0, autoplay = true) {
   emit('change');
 }
 
+// Suelta los audios de la lista anterior.
+function release() {
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  state.urls.forEach((u) => URL.revokeObjectURL(u));
+  Object.assign(state, { collection: null, tracks: [], urls: [], order: [], at: 0 });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+}
+
+// Conducir presta su reproductor de YouTube mientras está abierto. Al salir se corta: YouTube no permite que suene sin verse.
+export function attachVideo(handle, signal) {
+  video = handle;
+  const timer = setInterval(() => { if (onVideo() && video.playing()) { if (Date.now() - lastSaved > 5000) savePosition(); emit('time'); } }, 500);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && onVideo()) video.pause(); }, { signal });
+  signal.addEventListener('abort', () => {
+    clearInterval(timer);
+    if (onVideo()) { savePosition(); release(); }
+    if (video === handle) video = null;
+    emit('change');
+  });
+}
+
+function loadVideo(collection, autoplay) {
+  if (!video) { location.hash = `conducir/${collection.id}`; return; }
+  if (current()) savePosition();
+  release();
+  state.collection = collection;
+  localStorage.setItem('ultima', collection.id);
+  patchCollection(collection.id, { lastPlayed: Date.now() }).catch(() => {});
+  video.open(collection.youtube, { pos: collection.pos, autoplay });
+}
+
 export async function load(collectionId, { trackId, autoplay = true } = {}) {
   if (state.collection?.id === collectionId && current()) {
     if (!trackId || trackId === current().id) {
-      if (autoplay) audio.play().catch(() => {});
+      if (autoplay) play();
       return;
     }
   }
   const token = ++loadToken;
   const collection = await get('collections', collectionId);
-  if (!collection) return;
+  if (!collection || token !== loadToken) return;
+  if (collection.kind === 'youtube') { loadVideo(collection, autoplay); return; }
   const tracks = await tracksOf(collection);
   const blobs = await Promise.all(tracks.map((t) => getBlob(t.id)));
   if (token !== loadToken || !tracks.length) return;
   if (current()) savePosition();
+  if (onVideo()) video.close();
   state.urls.forEach((u) => URL.revokeObjectURL(u));
   // Las direcciones se preparan todas de una vez: el cambio de pista no depende de leer la base de datos.
   state.urls = blobs.map((b) => URL.createObjectURL(b));
@@ -92,17 +131,18 @@ export async function load(collectionId, { trackId, autoplay = true } = {}) {
   start(resume ? collection.pos.time : 0, autoplay);
 }
 
-export const pause = () => audio.pause();
-export const play = () => { if (current()) audio.play().catch(() => toast('No se pudo reproducir este audio.')); };
+export const pause = () => { if (onVideo()) { savePosition(); video.pause(); } else audio.pause(); };
+export const play = () => { if (onVideo()) video.play(); else if (current()) audio.play().catch(() => toast('No se pudo reproducir este audio.')); };
 
 export function toggle() {
   if (!current()) return;
-  if (audio.paused) play();
-  else pause();
+  if (isPlaying()) pause();
+  else play();
 }
 
 export function step(delta) {
   if (!current()) return;
+  if (onVideo()) { video.step(delta); return; }
   if (delta < 0 && audio.currentTime > 5) { seek(0); return; }
   let at = state.at + delta;
   if (isBook()) at = Math.min(Math.max(at, 0), state.order.length - 1);
@@ -113,13 +153,14 @@ export function step(delta) {
 }
 
 export function seek(to) {
+  if (onVideo()) { video.seek(to); return; }
   const total = audio.duration;
   if (!Number.isFinite(total)) return;
   audio.currentTime = Math.min(Math.max(to, 0), Math.max(total - 0.5, 0));
   savePosition();
   emit('time');
 }
-export const skip = (delta) => seek(audio.currentTime + delta);
+export const skip = (delta) => seek(time().now + delta);
 
 export function toggleShuffle() {
   state.shuffle = !state.shuffle;
@@ -159,13 +200,9 @@ export async function refresh(collectionId) {
 
 export function stop() {
   loadToken++;
-  audio.pause();
-  audio.removeAttribute('src');
-  audio.load();
-  state.urls.forEach((u) => URL.revokeObjectURL(u));
-  Object.assign(state, { collection: null, tracks: [], urls: [], order: [], at: 0 });
+  if (onVideo()) video.close();
+  release();
   localStorage.removeItem('ultima');
-  if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
   emit('change');
 }
 
@@ -205,8 +242,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveP
 
 if ('mediaSession' in navigator) {
   const actions = {
-    play: () => audio.play().catch(() => {}),
-    pause: () => audio.pause(),
+    play,
+    pause,
     // En un audiolibro, los botones del auto o los audífonos avanzan 30 segundos en vez de saltar capítulos.
     previoustrack: () => (isBook() ? skip(-30) : step(-1)),
     nexttrack: () => (isBook() ? skip(30) : step(1)),

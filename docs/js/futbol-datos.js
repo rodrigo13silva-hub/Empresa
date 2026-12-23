@@ -12,8 +12,8 @@ export const LIGAS = {
 
 // alias: formas de nombrarlo al hablar, sin tildes. busca: palabras que filtran sus noticias.
 export const EQUIPOS = [
-  { id: '86', liga: 'esp.1', nombre: 'Real Madrid', alias: ['real madrid'] },
-  { id: '4139', liga: 'chi.1', nombre: 'Universidad de Chile', alias: ['universidad de chile', 'la u', 'los azules', 'azul azul'] },
+  { id: '86', liga: 'esp.1', nombre: 'Real Madrid', alias: ['real madrid', 'los merengues'] },
+  { id: '4139', liga: 'chi.1', nombre: 'Universidad de Chile', alias: ['universidad de chile', 'la u', 'los azules', 'azul azul', 'la chile', 'el bulla', 'los chunchos'] },
   { id: '359', liga: 'eng.1', nombre: 'Arsenal', alias: ['arsenal'] },
   { id: '364', liga: 'eng.1', nombre: 'Liverpool', alias: ['liverpool'] },
   { id: '363', liga: 'eng.1', nombre: 'Chelsea', alias: ['chelsea', 'xabi alonso', 'xavi alonso', 'chabi alonso'], busca: /xabi alonso/i },
@@ -278,13 +278,15 @@ export async function textoGeneral() {
 
 const sinTildes = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 const tiene = (texto, frase) => ` ${texto} `.includes(` ${frase} `);
-const DE_FUTBOL = /\b(futbol|jueg\w+|jug(o|ar|aron|ando)|partidos?|tabla|posicion(es)?|puntos|puntero|lider|descenso|desciend\w+|gol(es)?|goleador(es)?|gan(o|aron)|perdio|empato|resultados?|como (va|van|salio|le fue))\b/;
-const APODOS = { madrid: '86', barca: '83', barsa: '83', atletico: '1068', city: '382', united: '360', tottenham: '367', wolves: '380', catolica: '885', 'la uc': '885', 'la catolica': '885' };
+const DE_FUTBOL = /\b(futbol|jueg\w+|jug(o|ar|aron|ando)|partidos?|tabla|posicion(es)?|puntos|puntero|lider|descenso|desciend\w+|gol(es)?|goleador(es)?|gan(o|aron)|perdio|empato|resultados?|le toca|cuanto (?:va|salio|quedo)|que lugar|como (va|van|salio|quedo|termino|le fue))\b/;
+const APODOS = { madrid: '86', barca: '83', barsa: '83', atletico: '1068', city: '382', real: '86', united: '360', tottenham: '367', wolves: '380', catolica: '885', 'la uc': '885', 'la catolica': '885' };
 
 async function equipoNombrado(t) {
   const conocido = EQUIPOS.find((e) => e.alias.some((a) => tiene(t, a)));
   if (conocido || !DE_FUTBOL.test(t)) return conocido ?? null;
-  const apodo = Object.keys(APODOS).find((a) => tiene(t, a));
+  // «El real» a secas es el Madrid, pero no «el Real Betis» ni otro que no esté en la tabla.
+  const otroReal = /\breal (?:betis|sociedad|oviedo|valladolid|zaragoza|mallorca|murcia|salt lake)\b/.test(t);
+  const apodo = Object.keys(APODOS).find((a) => tiene(t, a) && !(a === 'real' && otroReal));
   const seguido = EQUIPOS.find((e) => e.id === APODOS[apodo]);
   const tablas = await Promise.allSettled(Object.keys(LIGAS).map(async (liga) => (await tabla(liga)).datos.map((f) => ({ id: f.id, liga, nombre: f.nombre }))));
   const todos = tablas.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
@@ -313,8 +315,8 @@ export async function resumenFutbol(dicho) {
         const alonso = pide(/\balonso\b/);
         return titulares(alonso ? lista.filter((n) => eq.busca.test(`${n.titulo} ${n.bajada}`)) : lista, alonso ? 'Xabi Alonso' : eq.nombre);
       }
-      if (pide(/\b(cuando|contra quien|con quien|proxim\w+|a que hora|jueg\w+)\b/)) return textoProximo((await proximos(eq.id)).datos[0], eq.id, eq.nombre);
-      if (pide(/\b(como salio|como le fue|resultados?|gan(o|aron)|perdio|empato|jugo|ultimo partido)\b/)) return textoResultado((await resultados(eq.id)).datos[0], eq.id, eq.nombre) || `No encontré resultados de ${eq.nombre}.`;
+      if (pide(/\b(cuando|le toca|contra quien|con quien|que dia|proxim\w+|a que hora|jueg\w+)\b/)) return textoProximo((await proximos(eq.id)).datos[0], eq.id, eq.nombre);
+      if (pide(/\b((?:como|cuanto) (?:salio|quedo|termino|le fue)|resultados?|gan(o|aron)|perdio|empato|jugo|ultimo partido)\b/)) return textoResultado((await resultados(eq.id)).datos[0], eq.id, eq.nombre) || `No encontré resultados de ${eq.nombre}.`;
       if (pide(/\b(tabla|posicion|puntos|puntero|lider|descenso|desciend\w+|lugar)\b/)) return textoPosicion((await tabla(eq.liga)).datos, eq.id, eq.liga);
       return await textoEquipo(eq);
     }
@@ -327,6 +329,7 @@ export async function resumenFutbol(dicho) {
       return `Goleadores ${LIGAS[liga ?? 'esp.1'].de}: ${datos.slice(0, 5).map((g) => `${g.nombre}, ${g.goles}`).join('. ')}.`;
     }
     if (liga) return await (pide(/\b(partidos?|jueg\w+|cuando|proxim\w+)\b/) ? textoPartidos(liga) : textoLiga(liga));
+    if (pide(/\b(partidos?|quien juega|juegan)\b/)) return (await Promise.all(EQUIPOS.slice(0, 2).map(async (e) => textoProximo((await proximos(e.id)).datos[0], e.id, e.nombre)))).join(' ');
     if (pide(/\bdescenso\b/)) return textoPosicion((await tabla('eng.1')).datos, '360', 'eng.1');
     if (pide(/\b(futbol|tabla de posiciones)\b/)) return await textoGeneral();
     return null;

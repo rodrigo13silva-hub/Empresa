@@ -1,9 +1,9 @@
 // El prefijo «ruta-» es el nombre original de la app: se mantiene para que se borren las copias antiguas.
 // Sube VERSION en cada cambio publicado: así los celulares descargan la app nueva completa.
-const VERSION = 'ruta-7';
+const VERSION = 'ruta-8';
 const SHELL = [
   './', 'styles.css', 'futbol.css', 'js/futbol.js', 'js/futbol-datos.js', 'manifest.webmanifest', 'fonts/overpass.woff2',
-  'js/main.js', 'js/ui.js', 'js/db.js', 'js/empresa.js', 'js/lugares.js', 'js/diario.js', 'js/player.js', 'js/voice.js', 'js/drive.js', 'js/avatar.js', 'js/assistant.js', 'js/data.js', 'js/engine.js', 'js/mic.js', 'js/reader.js', 'js/settings.js', 'js/today.js', 'js/lessons.js', 'js/transcribe.js', 'voz/vosk.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
+  'js/main.js', 'js/ui.js', 'js/db.js', 'js/empresa.js', 'js/lugares.js', 'js/diario.js', 'js/player.js', 'js/youtube.js', 'js/guide.js', 'js/variants.js', 'js/voice.js', 'js/drive.js', 'js/avatar.js', 'js/assistant.js', 'js/data.js', 'js/engine.js', 'js/mic.js', 'js/reader.js', 'js/settings.js', 'js/today.js', 'js/lessons.js', 'js/transcribe.js', 'voz/vosk.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/nexus-cabeza.webp', 'icons/nexus-anillo.webp',
 ];
 
