@@ -303,7 +303,7 @@ sealed class Nexus : ApplicationContext
         {
             using var tope = new CancellationTokenSource(TimeSpan.FromSeconds(40));
             var frente = Win.Titulo(Win.GetForegroundWindow());
-            d = await mente.Pensar(frase, $"son las {DateTime.Now:HH:mm} del {DateTime.Now.ToString("dddd d 'de' MMMM", Chile)}; ventana al frente: {(frente.Length > 60 ? frente[..60] : frente)}", tope.Token);
+            d = await mente.Pensar(frase, Mente.Contexto(frase, $"son las {DateTime.Now:HH:mm} del {DateTime.Now.ToString("dddd d 'de' MMMM", Chile)}", frente), tope.Token);
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException) { Datos.Registro($"Pensar: {e.Message}"); return false; }
         if (d == null) return false;

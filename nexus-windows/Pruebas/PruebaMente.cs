@@ -50,7 +50,7 @@ static class PruebaMente
         {
             var r = Stopwatch.StartNew();
             Decision? d = null;
-            try { d = await new Mente(web, url).Pensar(dicho, "ventana al frente: Civilization VII", default); } catch (Exception e) { Console.WriteLine(e.Message); }
+            try { d = await new Mente(web, url).Pensar(dicho, Mente.Contexto(dicho, "son las 16:20 del miércoles 23 de diciembre", "Civilization VII"), default); } catch (Exception e) { Console.WriteLine(e.Message); }
             tiempos.Add(r.ElapsedMilliseconds);
             var salio = (d?.Pasos ?? []).Select(Texto.Plano).ToList();
             var quiere = espera.Split(";;");

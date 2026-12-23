@@ -36,6 +36,8 @@ public sealed class Mente(HttpClient web, string url)
         - Si solo conversa o pregunta algo general, deja "pasos" vacío y contesta en "decir".
         - Si falta un dato para poder hacerlo, deja "pasos" vacío y pregúntalo en "decir".
         - Si pide algo que ninguna forma cubre, deja "pasos" vacío y di con franqueza que todavía no lo sabes hacer.
+        - El clima, los partidos, la agenda, las tareas, los gastos, las notas y las noticias sí los tienes: usa su orden, nunca digas que no tienes esa información.
+        - Lo que pide anotar o dejar apuntado es «anota». Usa «escribe» solo si pide escribir o dictar en un programa.
         - No inventes noticias, precios, resultados, clientes ni datos de la persona. No digas que hiciste algo.
         - Cambia N, NOMBRE, LUGAR y las demás mayúsculas por lo que dijo. Lo que viene entre paréntesis es solo contexto: no lo uses si no hace falta.
         - No agregues pasos que no pidió. Usa la conversación anterior para entender «eso», «el otro» o «también».
@@ -49,6 +51,9 @@ public sealed class Mente(HttpClient web, string url)
         ("(son las 10:05; ventana al frente: Word)\nllévate esto a la pantalla tres", """{"pasos":["pasa esta ventana a la pantalla 3"],"decir":""}"""),
         ("(son las 18:40; ventana al frente: Chrome)\npara un poco la canción y en el teléfono ponme un tango", """{"pasos":["pausa","en el celular, pon un tango en YouTube"],"decir":""}"""),
         ("por qué el cielo es azul", """{"pasos":[],"decir":"Porque el aire dispersa más la luz azul que la roja, y esa es la que nos llega de todos lados."}"""),
+        ("déjame anotado que tengo que cotizar treinta buzos", """{"pasos":["anota cotizar treinta buzos"],"decir":""}"""),
+        ("se me fueron ocho lucas en el almuerzo", """{"pasos":["gasté 8000 en almuerzo"],"decir":""}"""),
+        ("tú crees que mañana necesite paraguas", """{"pasos":["va a llover mañana"],"decir":""}"""),
         ("mándale un correo a Pedro", """{"pasos":[],"decir":"Todavía no sé mandar correos. Puedo abrirte el correo y escribir lo que me dictes."}"""),
     ];
 
@@ -59,6 +64,10 @@ public sealed class Mente(HttpClient web, string url)
         memoria.Add((dijo, hizo));
         if (memoria.Count > 6) memoria.RemoveRange(0, 2); // De a dos, para aprovechar lo que el motor ya leyó.
     }
+
+    /// <summary>La ventana de al frente solo se cuenta si habla de ella: si no, el modelo la mete en todo.</summary>
+    public static string Contexto(string dicho, string hora, string ventana) =>
+        hora + (ventana.Length > 0 && Regex.IsMatch(Texto.Plano(dicho), @"\b(?:est[aeo]s?|es[aeo]s?|aqui|ahi|ventana|programa|juego|pagina|abierto|cierra\w*|ciera\w*)\b") ? $"; ventana al frente: {(ventana.Length > 60 ? ventana[..60] : ventana)}" : "");
 
     static JsonObject M(string rol, string texto) => new() { ["role"] = rol, ["content"] = texto };
 
@@ -88,6 +97,7 @@ public sealed class Mente(HttpClient web, string url)
             using var d = JsonDocument.Parse(json);
             var pasos = d.RootElement.GetProperty("pasos").EnumerateArray().Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).ToList();
             var decir = Regex.Replace((d.RootElement.GetProperty("decir").GetString() ?? "").Trim(), @"[*_#`]+|\p{Cs}+", "");
+            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
             return pasos.Count == 0 && decir.Length == 0 ? null : new(pasos, decir);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }

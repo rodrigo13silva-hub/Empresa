@@ -168,5 +168,19 @@ static class Prueba
         for (var i = 0; i < 12 && !tomada; i++) { await Task.Delay(2500); tomada = await cerebro.Preguntar("hola"); }
         Es(tomada && hablo.Length > 0, $"La página responde: {hablo}");
         if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
+        Es(await cerebro.Conoce("cómo está el clima") == "weather" && await cerebro.Conoce("explícame qué es la inflación") == "", "Sabe qué conoce la página");
+
+        // El modelo, en este mismo equipo y sin tarjeta gráfica
+        Datos.Ajustes.Mente = "chica";
+        using var cabeza = new Cabeza();
+        await cabeza.Partir(Anota);
+        Es(cabeza.Mente != null, "El modelo queda andando");
+        if (cabeza.Mente is { } mente)
+            foreach (var (dicho, clave) in new[] { ("oye fíjate que tengo que pasar a Rancagua primero y de ahí me voy a Rengo hoy", "Rengo"), ("la música está demasiado fuerte me duele la cabeza", "volumen") })
+            {
+                r.Restart();
+                var d = await mente.Pensar(dicho, "", default);
+                Es(d?.Pasos.Any(p => p.Contains(clave)) == true, $"Piensa «{dicho}»: {string.Join(" | ", d?.Pasos ?? [])} {d?.Decir} ({r.ElapsedMilliseconds} ms)");
+            }
     }
 }
