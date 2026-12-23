@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="resumen_titulo">Resumen</string>
+    <string name="resumen_ingresos">Ingresos totales</string>
+    <string name="resumen_ingresos_detalle">Facturas pagadas, todas las fechas</string>
+    <string name="resumen_pendientes">Facturas pendientes</string>
+    <string name="resumen_sin_pendientes">No hay facturas pendientes</string>
+    <string name="resumen_emitida">Emitida el %1$s</string>
+    <plurals name="resumen_cantidad_pendiente">
+        <item quantity="one">%d factura por cobrar</item>
+        <item quantity="many">%d de facturas por cobrar</item>
+        <item quantity="other">%d facturas por cobrar</item>
+    </plurals>
+</resources>
