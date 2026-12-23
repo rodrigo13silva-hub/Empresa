@@ -48,7 +48,8 @@ sealed class Cerebro : Form
             // En esta ventana solo vive Nexus. Lo demás se abre en el navegador de la persona.
             c.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith(Pagina)) { e.Cancel = true; AbrirAfuera(e.Uri); } };
             c.NewWindowRequested += (_, e) => { e.Handled = true; AbrirAfuera(e.Uri); };
-            c.PermissionRequested += (_, e) => e.State = e.PermissionKind is CoreWebView2PermissionKind.Geolocation or CoreWebView2PermissionKind.Camera && Pagina.StartsWith(e.Uri) ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
+            // Default: Windows le pregunta a la persona. El portapapeles, además, solo si acaba de tocar algo.
+            c.PermissionRequested += (_, e) => e.State = Pagina.StartsWith(e.Uri) && (e.PermissionKind is CoreWebView2PermissionKind.Geolocation or CoreWebView2PermissionKind.Camera || e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && e.IsUserInitiated) ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
             c.NavigationCompleted += (_, e) => { listo = e.IsSuccess; if (!e.IsSuccess) { Datos.Registro($"Página: {e.WebErrorStatus}"); _ = Reintentar(); } };
             c.Navigate(Pagina);
         }
