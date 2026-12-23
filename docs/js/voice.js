@@ -378,6 +378,11 @@ export function understand(text, items) {
   if (more) return { do: 'addToVisit', text: more[1] };
   const today = dayOrder(t, said.trim());
   if (today) return today;
+  // La canción o el video que suena: «pon el siguiente video», «cambia a la siguiente reproducción», «vuelve a la anterior».
+  const track = '(?:cancion|tema|video|musica|pista|reproduccion)';
+  const verb = '(?:(?:pon|dale|pasa|cambia|salta|ve|vuelve|devuelvete|reproduce)(?:me)? )?(?:(?:a|al) )?(?:(?:la|el) )?';
+  if (new RegExp(`^(?:${verb}(?:siguiente|proxim[ao])(?: ${track})?|(?:pon )?otr[oa] (?:video|tema)|${verb}que sigue)$`).test(t)) return { do: 'step', by: 1 };
+  if (new RegExp(`^${verb}(?:${track} )?anterior(?: ${track})?$`).test(t)) return { do: 'step', by: -1 };
   const fuel = t.match(/^(?:(?:busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a|ubica(?:me)?|muestra(?:me)?)(?: (?:un|una|el|la|las|los|alguna))? )?(?:copec|estacion(?:es)? copec|bencineras? copec)\b(?: (?:mas )?(?:cerca(?:na|nas)?|por (?:aqui|aca)))?(?: (?:en|de) (.+))?$/);
   if (fuel) return { do: 'copec', place: fuel[1] ?? '' };
   const near = t.match(/^(?:recomienda(?:me)?|busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a)(?: (?:un|una|el|la|algun|alguna))? (.+)$/);

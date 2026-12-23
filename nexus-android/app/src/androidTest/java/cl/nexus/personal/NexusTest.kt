@@ -6,11 +6,13 @@ import android.Manifest.permission.RECORD_AUDIO
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
-import android.graphics.Bitmap
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.media.AudioAttributes
+import android.media.AudioFormat
 import android.media.AudioManager
-import android.media.MediaMetadata
+import android.media.AudioTrack
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.SystemClock
@@ -20,6 +22,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,9 +32,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 /** Usa la página de docs/ servida en localhost:8000 (ver nexus-android/LEEME.md). */
 @RunWith(AndroidJUnit4::class)
@@ -41,9 +43,12 @@ class NexusTest {
 
     /** Silencio hasta que la prueba «habla». */
     private inner class Grabacion : Fuente {
-        private val voz = ins.context.assets.open("oye.wav").use { it.readBytes() }.drop(44).toByteArray()
+        @Volatile private var voz = ByteArray(0)
         @Volatile private var en = -1
-        fun hablar() { en = 0 }
+        fun hablar(archivo: String = "oye.wav") {
+            voz = ins.context.assets.open(archivo).use { it.readBytes() }.drop(44).toByteArray()
+            en = 0
+        }
         override fun leer(bloque: ShortArray): Int {
             SystemClock.sleep(bloque.size * 1000L / Oido.HERTZ)
             bloque.fill(0)
@@ -135,39 +140,58 @@ class NexusTest {
         ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = false }
     }
 
-    @Test fun muestraYManejaLoQueSuenaEnOtraApp() {
-        val quien = "${app.packageName}/${Avisos::class.java.name}"
+    /** Con estos servicios o permisos, Play Protect bloquea la instalación de una app bajada de internet. */
+    @Test fun noPideLoQueBloqueaPlayProtect() {
+        val datos = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_SERVICES or PackageManager.GET_PERMISSIONS)
+        val pide = datos.requestedPermissions.orEmpty().toList() + datos.services.orEmpty().mapNotNull { it.permission }
+        assertEquals(emptyList<String>(), pide.filter { p -> listOf("NOTIFICATION_LISTENER", "ACCESSIBILITY", "READ_SMS", "RECEIVE_SMS").any { it in p } })
+    }
+
+    /** Lo que se dice al manejar: «oye Nexus, siguiente reproducción», con otra app sonando y Nexus oculto. */
+    @Test fun manejaLaMusicaDeOtraApp() {
+        val grabacion = Grabacion()
+        Oido.abrirFuente = { grabacion }
+        activarManosLibres()
+        esperar("parte la compañía", 30) { CompaniaService.activo != null }
+        SystemClock.sleep(4000)
         val pedidos = java.util.Collections.synchronizedList(mutableListOf<String>())
-        val antes = Otra.sirve
         lateinit var sesion: MediaSession
+        // Una pista muda, que para Android es música sonando.
+        val pista = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(44100).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(88200).build()
         try {
-            assertTrue(js("NexusApp.otra()"), js("NexusApp.otra().permiso") == "false")
-            equipo.executeShellCommand("cmd notification allow_listener $quien")
             ins.runOnMainSync {
                 sesion = MediaSession(app, "Prueba")
                 sesion.setCallback(object : MediaSession.Callback() {
                     override fun onSkipToNext() { pedidos += "siguiente" }
                     override fun onPause() { pedidos += "pausar" }
                 })
-                sesion.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Gasolina").putString(MediaMetadata.METADATA_KEY_ARTIST, "Daddy Yankee").build())
                 sesion.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_PAUSE).setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
                 sesion.isActive = true
             }
-            val token = sesion.sessionToken
-            Otra.sirve = { it.sessionToken == token }
-            // Volver a la app es lo que hace la persona después de dar el permiso.
-            equipo.pressHome()
-            SystemClock.sleep(2000)
-            app.startActivity(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            esperar("cuenta lo que suena") { js("NexusApp.otra().titulo + '/' + NexusApp.otra().suena") == "\"Gasolina/true\"" }
-            js("location.hash = 'conducir'")
-            esperar("muestra el recuadro") { js("document.querySelector('.sounding')?.innerText.includes('Gasolina')") == "true" }
+            esperar("muestra el recuadro") { js("!!document.querySelector('.sounding')") == "true" }
+            pista.write(ShortArray(44100), 0, 44100)
+            pista.setLoopPoints(0, 44100, -1)
+            pista.play()
+            esperar("nota que suena") { js("NexusApp.otra()?.suena === true && document.querySelector('.sounding')?.innerText.includes('Suena')") == "true" }
             foto("recuadro")
-            js("NexusApp.mandarOtra('siguiente'); NexusApp.mandarOtra('pausar')")
-            esperar("maneja la otra app") { pedidos.toList() == listOf("siguiente", "pausar") }
+            js("document.querySelector('.sounding [aria-label=Siguiente]').click()")
+            esperar("cambia la canción") { "siguiente" in pedidos }
+            js("document.querySelector('.sounding [aria-label=Pausar]').click()")
+            esperar("pausa la canción") { "pausar" in pedidos }
+            pedidos.clear()
+            equipo.pressHome()
+            SystemClock.sleep(3000)
+            grabacion.hablar("nexus.wav")
+            esperar("escucha la orden", 20) { js("document.querySelector('.talk')?.innerText.includes('Te escucho') ?? false") == "true" }
+            grabacion.hablar("siguiente.wav")
+            esperar("cambia la canción por voz, con Nexus oculto", 30) { "siguiente" in pedidos }
+            pista.pause()
+            esperar("nota que se calló") { js("NexusApp.otra()?.suena === false") == "true" }
         } finally {
-            Otra.sirve = antes
-            equipo.executeShellCommand("cmd notification disallow_listener $quien")
+            pista.release()
             ins.runOnMainSync { sesion.release() }
         }
     }

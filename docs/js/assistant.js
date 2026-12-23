@@ -50,7 +50,7 @@ function pick(list) {
 // Lo que se recuerda como costumbre: solo órdenes generales, nunca lo dictado.
 const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones' };
 const OUTSIDE = ['go', 'plan', 'nextStop', 'search', 'near', 'map', 'app', 'call', 'recommend', 'copec', 'claude']; // Terminan en otra app.
-const DAY = ['hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana'];
+const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana'];
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
 const WAIT_MS = 8000;
@@ -688,7 +688,7 @@ export function createAssistant({ items, signal, onState }) {
         if (lecture) { calm(); stepReading(0); } else if (player.current()) { player.seek(0); resume = { music: true }; }
         return;
       case 'skip': player.skip(order.by); return;
-      case 'what': if (!resume?.music && otherSound()) { await say(`Es ${otherSound().title}, ${otherSound().from}.`); return; } await say(player.current() ? `${pick(['Es', 'Está sonando', 'Escuchas'])} ${player.current().name}, de ${player.state.collection.name}.` : pick(['No hay nada sonando.', 'No tengo nada puesto.'])); return;
+      case 'what': if (!resume?.music && otherSound()?.playing) { await say('Es de tu otra app. No alcanzo a ver el nombre, pero puedo pausarla o cambiarla.'); return; } await say(player.current() ? `${pick(['Es', 'Está sonando', 'Escuchas'])} ${player.current().name}, de ${player.state.collection.name}.` : pick(['No hay nada sonando.', 'No tengo nada puesto.'])); return;
       case 'talk': await converse(order.talk, said); return;
       case 'weather': await tellWeather(order); return;
       case 'teach': {

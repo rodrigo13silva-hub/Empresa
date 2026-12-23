@@ -4,7 +4,6 @@ import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { forgetHabits } from './costumbres.js';
 import { APK, inApp } from './instalar.js';
 import { comunas, locationReady, whereAmI } from './lugares.js';
-import { allowed, askAccess, canSee } from './otra.js';
 import { goBack, h, icon, toast } from './ui.js';
 import { isOwn, listVoices, speak } from './voice.js';
 
@@ -124,9 +123,5 @@ export async function settingsView({ signal, rerender }) {
       apps
         ? select('youtubeApp', 'Cuando pida YouTube, abrir', [['', 'YouTube'], ...apps], () => { if (settings().youtubeApp) setSetting('music', 'tube'); rerender(); })
         : h('div', { class: 'field' }, h('span', {}, 'Cuando pida YouTube, abrir'), h('p', { class: 'hint' }, inApp ? 'Para elegir otra app, instala la versión nueva de Nexus.' : 'Se elige en la app de Android.')),
-      canSee && h('div', { class: 'field' }, h('span', {}, 'Ver arriba lo que suena en otras apps'),
-        h('p', { class: 'hint' }, allowed() ? 'Permitido. En Conducir aparece la canción de YouTube o Spotify, para pausarla o cambiarla.' : 'Android lo permite solo con «Acceso a notificaciones». Nexus lo usa para la música y no recibe tus notificaciones.'),
-        !allowed() && [h('button', { class: 'btn', onclick: () => { askAccess(); window.addEventListener('nexusotra', () => { if (allowed()) rerender(); }, { signal }); } }, 'Permitir'),
-          h('p', { class: 'hint' }, 'Si dice «Configuración restringida»: abre la información de la app Nexus en los ajustes del teléfono, toca los tres puntos de arriba, elige «Permitir configuración restringida» y vuelve aquí.')]),
       select('music', 'Buscar música en', [['tube', s.youtubeApp ? 'La app que elegí para YouTube' : 'YouTube'], ['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
 }
