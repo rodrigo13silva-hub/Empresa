@@ -111,6 +111,7 @@ export async function todayView({ signal, rerender }) {
       : h('form', { class: 'leave', onsubmit: leave }, input, places.length > 0 && chips,
         h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, `${settings().name} te acompaña en el camino`)))),
     h('ul', { class: 'rows day-line' }, link('#jornada', 'pin', 'Mi ruta de hoy', closed ? 'Día cerrado' : [left && `${left} por visitar`, seen && `${seen} ${seen === 1 ? 'visitada' : 'visitadas'}`, doubt && `${doubt} por confirmar`].filter(Boolean).join(', ') || 'Anota a dónde vas y marca donde estuviste')),
+    h('a', { class: 'btn find', href: '#prospectos' }, icon('search'), 'Buscar clientes en mi ruta'),
     canInstall && place === 'teléfono' && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
     missing.length > 0 && h('section', {}, h('h2', {}, 'Déjalo listo antes de salir'), h('ul', { class: 'rows' }, missing)),
     h('section', {}, h('h2', {}, 'Para el camino'),

@@ -1,11 +1,15 @@
 // Posibles clientes cerca de donde se anduvo. El directorio es público, se abre desde un archivo y se revisa dentro del teléfono:
-// la ubicación no sale de aquí. Nexus no envía cotizaciones: deja escrita la solicitud para que otro proyecto las prepare.
+// la ubicación no sale de aquí. Nexus no envía nada solo: deja escritos el catálogo o la
+// solicitud de cotización, y la persona los manda.
 import { openUrl } from './apps.js';
-import { clock, entries } from './bitacora.js';
+import { clock, entries, STAY } from './bitacora.js';
+import { foundFirms, keepFirms, readFirms, searchText, SHAPE } from './buscar-claude.js';
+import { canSend, catalogsView, dayOf, HOW, sendView } from './catalogos.js';
 import { askPersistence, get, put } from './db.js';
+import { place as gear } from './equipo.js';
 import { dayRows, kmToPath, todayKey, trackOf } from './jornada.js';
-import { comunas, kmBetween, whereAmI } from './lugares.js';
-import { navUrl } from './settings.js';
+import { comunas, kmBetween, quietPlace, whereAmI } from './lugares.js';
+import { navUrl, settings } from './settings.js';
 import { allSites, FIRM } from './sitios.js';
 import { goBack, h, icon, isoDay, longDay, pickFiles, toast } from './ui.js';
 import { findByName, plain } from './voice.js';
@@ -31,18 +35,36 @@ export async function importDirectory(file) {
     id: text(e[0], 40), nombre: text(e[1], 80), rubro: rubros[e[2]] ?? '', comuna: text(e[3], 60), lat: e[4], lon: e[5],
     telefono: /^\+56\d{9}$/.test(e[6]) ? e[6] : '', correo: /^[^\s@]+@[^\s@]+$/.test(e[7]) ? text(e[7], 120) : '', web: /^[a-z0-9.-]+$/i.test(e[8]) ? e[8] : '', direccion: text(e[9], 90),
   }));
-  loaded = { id: 'directorio', fecha: /^\d{4}-\d{2}-\d{2}$/.test(raw.fecha) ? raw.fecha : '', fuente: text(raw.fuente, 60), agentes: /^https:\/\/claude\.ai\//.test(raw.agentes) ? text(raw.agentes) : '', empresas };
+  loaded = { id: 'directorio', fecha: /^\d{4}-\d{2}-\d{2}$/.test(raw.fecha) ? raw.fecha : '', fuente: text(raw.fuente, 60), agentes: /^https:\/\/claude\.ai\//.test(raw.agentes) ? text(raw.agentes) : '', empresas,
+    // A quién ya se le escribió: [id en el Mapa de Clientes, correo, fecha, rubro, si pidió no recibir más].
+    contactos: (Array.isArray(raw.contactos) ? raw.contactos : []).filter(Array.isArray).map((c) => [text(c[0], 80), text(c[1], 120).toLowerCase(), /^\d{4}-\d{2}-\d{2}$/.test(c[2]) ? c[2] : '', text(c[3], 40), !!c[4]]),
+    envio: raw.envio && ['cuenta', 'asunto', 'correo', 'whatsapp'].every((k) => text(raw.envio[k])) ? Object.fromEntries(['cuenta', 'asunto', 'correo', 'whatsapp'].map((k) => [k, text(raw.envio[k], 3000)])) : null };
   await put('datos', loaded);
   askPersistence();
   return empresas.length;
 }
 
-// Lo que la persona decidió de cada empresa: { s: 'no' | 'pedida', at }.
+export const envio = async () => (await directory())?.envio ?? null;
+
+// Lo que la persona decidió de cada empresa: { s: 'no' | 'pedida' | 'catalogo', at }. Un catálogo lleva además por dónde y cuál.
 const marks = async () => (await get('datos', 'prospectos'))?.marks ?? {};
-async function setMarks(ids, value) {
+export async function setMarks(ids, value) {
   const all = await marks();
   for (const id of ids) { if (value) all[id] = value; else delete all[id]; }
   await put('datos', { id: 'prospectos', marks: all });
+}
+
+// Cuándo se le escribió a una empresa por última vez, desde aquí o antes. La misma puede venir de dos fuentes: se reconoce por su correo o teléfono.
+export async function reached() {
+  const [data, seen, found] = await Promise.all([directory(), marks(), foundFirms()]);
+  const when = new Map();
+  const note = (key, at) => { if (key && at && !(when.get(key) >= at)) when.set(key, at); };
+  for (const [id, mail, day] of data?.contactos ?? []) { note(id, day); note(mail, day); }
+  for (const e of [...data?.empresas ?? [], ...found, ...allSites()]) {
+    const m = seen[e.id];
+    if (m?.s === 'catalogo') { const day = isoDay(new Date(m.at)); note(e.id, day); note(e.correo?.toLowerCase(), day); note(digits(e.telefono), day); }
+  }
+  return (e) => [e.id, e.correo?.toLowerCase(), digits(e.telefono)].map((k) => when.get(k) ?? '').sort().at(-1);
 }
 
 // Dónde se detuvo y por dónde pasó ese día. No lleva nombres: de quién era cada parada no se usa para vender.
@@ -50,25 +72,29 @@ export async function zoneOf(key = todayKey()) {
   const [{ rows }, log, track] = await Promise.all([dayRows(key), entries(), trackOf(key)]);
   const stops = log.filter((e) => e.at && isoDay(new Date(e.from)) === key).map((e) => ({ at: e.at, when: e.from }));
   for (const r of rows) if (r.at && r.state === 'si' && !stops.some((s) => kmBetween(s.at, r.at) < 0.3)) stops.push({ at: r.at, when: r.when });
+  // Donde el recorrido se quedó quieto un rato también es una parada, aunque nadie la haya anotado.
+  for (const [lat, lon, from, to] of track) if (to - from >= STAY && !stops.some((s) => kmBetween(s.at, [lat, lon]) < 0.3)) stops.push({ at: [lat, lon], when: from * 60000 });
   const near = rows.filter((r) => r.at && r.near && r.state !== 'si').map((r) => ({ at: r.at, when: r.near }));
   return { stops, near, track };
 }
 // Cuánto se alejó una empresa de lo recorrido. null si no quedó cerca.
-export function closest({ stops, near, track }, at) {
+export function closest({ stops, near, track, reach = AT_STOP }, at) {
   let best = null;
   const offer = (km, limit, how, when) => { if (km <= limit && (!best || km < best.km)) best = { km, how, when }; };
-  for (const s of stops) offer(kmBetween(s.at, at), AT_STOP, 'parada', s.when);
+  for (const s of stops) offer(kmBetween(s.at, at), reach, 'parada', s.when);
   for (const s of near) offer(kmBetween(s.at, at), ON_WAY, 'camino', s.when);
   if (best?.how === 'parada') return best;
   for (let i = 0; i < track.length; i++) {
-    const [lat, lon, min] = track[i];
+    const [lat, lon, from, min = from] = track[i];
     if (Math.abs(lat - at[0]) > 0.1 || Math.abs(lon - at[1]) > 0.1) continue;
     const next = track[i + 1];
-    offer(kmToPath(at, [lat, lon], next && next[2] - min <= JUMP ? next : [lat, lon]), ON_WAY, 'camino', min * 60000);
+    offer(kmToPath(at, [lat, lon], next && next[2] - min <= JUMP ? next : [lat, lon]), ON_WAY, 'camino', from * 60000);
   }
   return best;
 }
 
+// El teléfono en un solo formato, para poder abrir WhatsApp.
+const tidy = (t) => (digits(t).length === 9 ? `+56${digits(t)}` : t ?? '');
 const digits = (t) => (t ?? '').replace(/\D/g, '').slice(-9);
 const COMMON = new Set('de del la las el los y e en a ltda limitada spa eirl sa s cia sociedad comercial empresa chile'.split(' '));
 const core = (name) => plain(name).split(' ').filter((w) => !COMMON.has(w));
@@ -84,13 +110,15 @@ function finder(sites) {
   };
 }
 
-// Las empresas que quedaron cerca, de la más conveniente a la menos. where: { key } un día, { here } un punto, o { comuna }.
-export async function findProspects({ key = todayKey(), here = null, comuna = '' } = {}) {
-  const [data, seen] = await Promise.all([directory(), marks()]);
+// Las empresas que quedaron cerca, de la más conveniente a la menos. where: { key } un día, { here } un punto, { comuna }, o { claude } lo que halló Claude.
+// also: dónde está ahora, para sumarlo a la ruta del día.
+export async function findProspects({ key = todayKey(), here = null, comuna = '', claude = false, also = null, reach } = {}) {
+  const [data, seen, found, last] = await Promise.all([directory(), marks(), foundFirms(), reached()]);
   if (!data) return { empty: 'directorio', list: [], known: [] };
-  const zone = comuna ? null : here ? { stops: [{ at: here, when: 0 }], near: [], track: [] } : await zoneOf(key);
+  const zone = comuna || claude ? null : here ? { stops: [{ at: here, when: 0 }], near: [], track: [], reach } : await zoneOf(key);
+  if (also && zone) zone.stops.push({ at: also, when: 0 });
   if (zone && !zone.stops.length && !zone.near.length && !zone.track.length) return { empty: 'recorrido', list: [], known: [], agentes: data.agentes };
-  const measure = (e) => (comuna ? (e.comuna === comuna ? { km: 0, how: 'comuna', when: 0 } : null) : closest(zone, [e.lat, e.lon]));
+  const measure = (e) => (claude || comuna ? (claude || plain(e.comuna) === plain(comuna) ? { km: 0, how: 'comuna', when: 0 } : null) : Number.isFinite(e.lat) ? closest(zone, [e.lat, e.lon]) : null);
   const sites = allSites();
   // Un cliente de Inex, o un APR, no se ofrece para la otra empresa.
   const away = finder(sites.filter((s) => s.de === 'Inex' || s.de === 'APR'));
@@ -98,22 +126,37 @@ export async function findProspects({ key = todayKey(), here = null, comuna = ''
   const own = finder(mine);
   const list = [];
   const known = new Map();
-  for (const e of data.empresas) {
+  const contacts = new Map((data.contactos ?? []).map((c) => [c[0], c]));
+  const gone = new Set((data.contactos ?? []).filter((c) => c[4]).flatMap((c) => [c[0], c[1]]).filter(Boolean));
+  const taken = new Set();
+  for (const e of claude ? found : [...data.empresas, ...found]) {
     const spot = measure(e);
-    if (!spot || away(e)) continue;
+    if (!spot || away(e) || gone.has(e.correo)) continue;
+    // Lo que halló Claude puede estar ya en el directorio.
+    const keys = [e.correo, digits(e.telefono)].filter(Boolean);
+    if (e.fuente !== undefined && keys.some((k) => taken.has(k))) continue;
+    keys.forEach((k) => taken.add(k));
     const site = own(e);
-    if (site) known.set(site.id, { ...e, id: site.id, nombre: site.nombre, telefono: site.telefono || e.telefono, spot, estado: site.estado, mark: seen[site.id] });
+    if (site) known.set(site.id, { ...e, id: site.id, nombre: site.nombre, telefono: tidy(site.telefono) || e.telefono, correo: contacts.get(site.id)?.[1] || e.correo, spot, estado: site.estado, mark: seen[site.id] });
     else list.push({ ...e, spot, mark: seen[e.id] });
   }
-  for (const s of mine) {
-    if (known.has(s.id) || s.aprox || !Number.isFinite(s.lat)) continue;
+  for (const e of [...list, ...known.values()]) e.last = last(e);
+  for (const s of claude ? [] : mine) {
+    if (known.has(s.id) || (s.aprox && !comuna) || (!comuna && !Number.isFinite(s.lat))) continue;
     const spot = measure(s);
-    if (spot) known.set(s.id, { id: s.id, nombre: s.nombre, rubro: '', comuna: s.comuna, lat: s.lat, lon: s.lon, telefono: s.telefono, correo: '', web: '', direccion: s.direccion, spot, estado: s.estado, mark: seen[s.id] });
+    const c = contacts.get(s.id);
+    if (spot) known.set(s.id, { id: s.id, nombre: s.nombre, rubro: c?.[3] ?? '', comuna: s.comuna, lat: s.lat, lon: s.lon, telefono: tidy(s.telefono), correo: c?.[1] ?? '', web: '', direccion: s.direccion, spot, estado: s.estado, mark: seen[s.id] });
   }
-  const order = (a, b) => (a.spot.km - (WORTH[a.rubro] ?? 0) - (a.correo ? 0.2 : 0)) - (b.spot.km - (WORTH[b.rubro] ?? 0) - (b.correo ? 0.2 : 0)) || a.nombre.localeCompare(b.nombre, 'es');
-  return { list: list.sort(order), known: [...known.values()].filter((k) => k.estado !== 'Pidió no recibir más contactos').sort((a, b) => a.spot.km - b.spot.km), agentes: data.agentes };
+  const order = (a, b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || (a.spot.km - (WORTH[a.rubro] ?? 0) - (a.correo ? 0.2 : 0)) - (b.spot.km - (WORTH[b.rubro] ?? 0) - (b.correo ? 0.2 : 0)) || a.nombre.localeCompare(b.nombre, 'es');
+  return { list: list.sort(order), known: [...known.values()].filter((k) => k.estado !== 'Pidió no recibir más contactos' && !gone.has(k.id)).sort((a, b) => a.spot.km - b.spot.km), agentes: data.agentes };
 }
 const fresh = (list) => list.filter((e) => !e.mark);
+// Alrededor de un punto: si no hay ninguna a la vuelta, un poco más lejos.
+export async function findAround(here) {
+  let found;
+  for (const reach of [AT_STOP, 5, 15]) { found = { ...await findProspects({ here, reach }), reach }; if (found.empty || fresh(found.list).length > 2) break; }
+  return found;
+}
 
 const distance = (km) => (km < 0.095 ? 'al lado' : km < 1 ? `a ${Math.round(km * 10) * 100} m` : `a ${km.toFixed(1).replace('.', ',')} km`);
 const spotText = ({ km, how, when }) => (how === 'comuna' ? '' : !when ? `${distance(km)} de aquí` : how === 'parada' ? `${distance(km)} de tu parada de las ${clock(when)}` : `${distance(km)} de tu camino, a las ${clock(when)}`);
@@ -167,21 +210,78 @@ export async function sendRequest(some, what) {
 }
 
 // --- Pantalla ---
-const chosen = new Map(); // Lo elegido para cotizar. Se mantiene al cambiar de filtro o de pantalla.
+export const chosen = new Map(); // Lo elegido para enviar o cotizar. Se mantiene al cambiar de filtro o de pantalla.
 let wanted = ''; // Lo que se pidió cotizar, mientras se arma.
 export function choose(e, what = '') { chosen.clear(); chosen.set(e.id, e); wanted = what; }
 const isMobile = (t) => /^\+569\d{8}$/.test(t);
 const back = () => h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back'));
 const goodDay = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? v : v === 'ayer' ? (() => { const d = new Date(); d.setDate(d.getDate() - 1); return isoDay(d); })() : todayKey());
 
-// Dirección: #prospectos/2026-12-23, #prospectos/aqui, #prospectos/comuna/Rengo o #prospectos/pedir.
-export async function prospectsView({ id, arg, rerender }) {
+// La búsqueda amplia con Claude. En el programa del computador la respuesta llega sola; en el navegador se pega.
+const WHY = {
+  limite: 'Ya usaste lo que permite tu plan de Claude por ahora. Prueba más tarde.', demora: 'Claude se demoró más de diez minutos. Prueba con una búsqueda más acotada.', cancelado: 'Búsqueda cancelada.',
+  ocupado: 'Ya hay una búsqueda en curso.', pagado: 'Claude Code está usando una clave que se paga aparte. Entra con tu cuenta de Claude para usar tu plan.', nada: 'Claude no pudo completar la búsqueda. Prueba de nuevo o cambia lo que buscas.',
+};
+const asked = { what: '', where: '' };
+let running = null; // La búsqueda en curso: sigue aunque se cambie de pantalla.
+function claudePanel(kinds, places, signal) {
+  const pc = window.NexusPC?.claude;
+  const what = h('input', { value: asked.what, maxLength: 200, placeholder: 'viñas y packing medianos', oninput: (e) => { asked.what = e.target.value; } });
+  const where = h('input', { value: asked.where, maxLength: 120, placeholder: 'Colchagua y Curicó', oninput: (e) => { asked.where = e.target.value; } });
+  const state = h('div', { class: 'claude-state', 'aria-live': 'polite' });
+  const keep = async (answer) => {
+    const firms = readFirms(answer, kinds, places);
+    if (!firms.length) return false;
+    const added = await keepFirms(firms);
+    toast(added ? `Claude encontró ${added === 1 ? 'una empresa nueva' : `${added} empresas nuevas`}.` : 'Claude encontró empresas que ya tenías aquí.');
+    if (location.hash === '#prospectos/claude') window.dispatchEvent(new HashChangeEvent('hashchange')); else if (location.hash.startsWith('#prospectos')) location.hash = 'prospectos/claude';
+    return true;
+  };
+  const setup = (why) => state.replaceChildren(h('p', {}, why === 'falta' ? 'Falta instalar Claude Code, el programa oficial de Claude. Viene incluido en tu plan Pro.' : why === 'cuenta' ? 'Falta entrar con tu cuenta de Claude.' : WHY.pagado),
+    h('button', { class: 'btn', onclick: async () => { await pc.preparar(); state.replaceChildren(h('p', {}, 'Sigue los pasos en la ventana que se abrió. Al terminar, vuelve a tocar Buscar.')); } }, why === 'falta' ? 'Instalar y entrar' : 'Entrar con mi cuenta'));
+  const waiting = () => {
+    const time = h('span', {});
+    const tick = () => { const s = Math.round((Date.now() - running.from) / 1000); time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    tick();
+    const clockwork = setInterval(() => { if (!running || signal.aborted) clearInterval(clockwork); else tick(); }, 1000);
+    state.replaceChildren(h('p', {}, 'Claude está buscando en la web. Puede tardar varios minutos, y puedes seguir en otra pantalla. ', time), h('button', { class: 'text', onclick: () => pc.cancelar() }, 'Cancelar'));
+  };
+  const onPc = async () => {
+    if (running) return;
+    running = { from: Date.now() };
+    waiting();
+    let out = null;
+    try { out = await pc.buscar(searchText({ ...asked, kinds }), SHAPE); } finally { running = null; }
+    if (out?.datos && await keep(out.datos)) { state.replaceChildren(); return; }
+    const why = out?.error || 'nada';
+    if (['falta', 'cuenta', 'pagado'].includes(why)) setup(why); else { state.replaceChildren(h('p', {}, WHY[why] ?? WHY.nada)); if (signal.aborted) toast(WHY[why] ?? WHY.nada); }
+  };
+  const paste = () => {
+    const box = h('textarea', { rows: 4, 'aria-label': 'Respuesta de Claude', placeholder: 'Pega aquí la respuesta de Claude' });
+    const take = async (said) => { if (!await keep(said)) toast('Ahí no encontré empresas. Copia la respuesta completa de Claude.'); };
+    box.addEventListener('input', () => { if (readFirms(box.value, kinds, places).length) take(box.value); });
+    state.replaceChildren(h('p', {}, 'Envía la búsqueda en Claude. Cuando termine, copia su respuesta y tráela.'),
+      h('button', { class: 'btn', onclick: async () => { let said = ''; try { said = await navigator.clipboard.readText(); } catch { box.focus(); toast('Pégala en el cuadro.'); return; } take(said); } }, 'Traer la respuesta'), box);
+  };
+  if (running) waiting();
+  const start = (e) => { e.preventDefault(); if (pc) { onPc(); return; } openUrl(`https://claude.ai/new?${new URLSearchParams({ q: searchText({ ...asked, kinds }, true) })}`); paste(); };
+  return h('form', { class: 'claude', onsubmit: start }, h('h2', {}, 'Buscar más lejos con Claude'),
+    h('div', { class: 'two' }, h('label', { class: 'field' }, h('span', {}, 'Qué empresas'), what), h('label', { class: 'field' }, h('span', {}, 'Dónde'), where)),
+    h('div', { class: 'actions' }, h('button', { class: 'btn' }, icon('search'), 'Buscar'), h('p', { class: 'hint' }, pc ? 'Gasta parte del uso de tu plan de Claude, sin cobro aparte.' : 'Se abre Claude con la búsqueda escrita. Usa tu plan, sin cobro aparte.')), state);
+}
+
+// Dirección: #prospectos (la ruta de hoy; en el computador, la búsqueda amplia), /ayer, /2026-12-23, /aqui, /claude, /comuna/Rengo, /enviar, /catalogos o /pedir.
+const TITLES = { pedir: 'Pedir cotización', enviar: 'Enviar catálogo', catalogos: 'Mis catálogos' };
+export async function prospectsView({ id: asks, arg, rerender, signal }) {
+  const desk = gear === 'computador';
+  const id = asks || (desk ? 'claude' : 'hoy');
+  const top = h('header', { class: 'top' }, back(), h('h1', {}, TITLES[id] ?? 'Clientes nuevos'));
+  if (id === 'catalogos') return catalogsView(top);
   const load = async () => {
     const [file] = await pickFiles('.json,application/json', false);
     if (!file) return;
     try { toast(`Quedaron ${(await importDirectory(file)).toLocaleString('es-CL')} empresas en este equipo.`); rerender(); } catch (err) { toast(err.name === 'QuotaExceededError' ? 'No queda espacio en este equipo.' : 'Ese archivo no es el directorio de empresas.'); }
   };
-  const top = h('header', { class: 'top' }, back(), h('h1', {}, id === 'pedir' ? 'Pedir cotización' : 'Clientes nuevos'));
   const data = await directory();
   if (!data) {
     return h('div', { class: 'page' }, top, h('div', { class: 'empty' }, h('h2', {}, 'Encuentra empresas cerca de tu ruta'),
@@ -189,72 +289,99 @@ export async function prospectsView({ id, arg, rerender }) {
       h('button', { class: 'btn', onclick: load }, 'Abrir archivo')));
   }
   if (id === 'pedir') return requestView(top, rerender);
+  if (id === 'enviar') return sendView(top);
 
+  const claude = id === 'claude';
   const comuna = id === 'comuna' ? arg ?? '' : '';
   const key = goodDay(id);
+  const today = !claude && !comuna && id !== 'aqui' && key === todayKey();
   let here = null;
   let trouble = '';
   if (id === 'aqui') { try { here = await whereAmI(); } catch (err) { trouble = err.message; } }
-  const { list, known, empty } = trouble ? { list: [], known: [], empty: 'ubicacion' } : await findProspects({ key, here, comuna });
+  // La ruta de hoy llega hasta donde está ahora.
+  const also = today && !desk ? await quietPlace() : null;
+  const { list, known, empty, reach } = trouble ? { list: [], known: [], empty: 'ubicacion' } : here ? await findAround(here) : await findProspects({ key, comuna, claude, also });
+  const track = today && !desk ? await trackOf(key) : [];
 
-  const names = [...new Set([...comunas(), ...data.empresas.map((e) => e.comuna)].filter(Boolean))].filter((c) => data.empresas.some((e) => e.comuna === c)).sort((a, b) => a.localeCompare(b, 'es'));
-  const places = [['Hoy', 'hoy'], ['Ayer', 'ayer'], ['Aquí', 'aqui']];
-  const now = comuna ? '' : id === 'aqui' ? 'aqui' : key === todayKey() ? 'hoy' : key === goodDay('ayer') ? 'ayer' : '';
-  const where = h('div', { class: 'chips', role: 'group', 'aria-label': 'Dónde buscar' }, places.map(([label, to]) => h('button', { 'aria-pressed': String(now === to), onclick: () => { location.replace(`#prospectos/${to}`); } }, label)));
+  // La misma comuna puede venir con y sin mayúsculas o tildes: queda la mejor escrita.
+  const spelled = new Map();
+  for (const { comuna: c } of data.empresas) if (c && !(/^\p{Lu}/u.test(spelled.get(plain(c)) ?? ''))) spelled.set(plain(c), c);
+  for (const c of comunas()) if (spelled.has(plain(c))) spelled.set(plain(c), c);
+  const names = [...spelled.values()].sort((x, y) => x.localeCompare(y, 'es'));
+  const places = desk ? [['Con Claude', 'claude'], ['Cerca de aquí', 'aqui']] : [['Ruta de hoy', 'hoy'], ['Ayer', 'ayer'], ['Solo aquí', 'aqui']];
+  const now = comuna ? '' : claude || id === 'aqui' ? id : key === todayKey() ? 'hoy' : key === goodDay('ayer') ? 'ayer' : '';
+  const where = h('div', { class: 'chips', role: 'group', 'aria-label': 'Dónde buscar' }, places.map(([label, to]) => h('button', { 'aria-pressed': String(now === to), onclick: () => { if (now === to) rerender(); else location.replace(`#prospectos/${to}`); } }, label)));
   const pickComuna = h('select', { class: 'search', 'aria-label': 'Buscar en una comuna', onchange: (e) => { if (e.target.value) location.replace(`#prospectos/comuna/${encodeURIComponent(e.target.value)}`); } },
     h('option', { value: '' }, 'O elige una comuna'), names.map((n) => h('option', { value: n, selected: n === comuna }, n)));
 
   let rubro = '';
   let shown = PAGE;
-  let hidden = false; // Ver también las descartadas y las ya pedidas.
+  let hidden = false; // Ver también las descartadas y las ya contactadas.
   const rows = h('ul', { class: 'rows' });
   const kinds = h('div', { class: 'chips slide', role: 'group', 'aria-label': 'Rubro' });
   const more = h('div', { class: 'actions end' });
+  const all = h('button', { class: 'text', onclick: () => pickAll() });
   const bar = h('div', { class: 'ask-bar' });
   const drawBar = () => {
     bar.hidden = !chosen.size;
-    bar.replaceChildren(h('a', { class: 'btn', href: '#prospectos/pedir' }, `Pedir cotización para ${chosen.size}`), h('button', { class: 'text', onclick: () => { chosen.clear(); draw(); } }, 'Quitar todas'));
+    bar.replaceChildren(h('a', { class: 'btn', href: '#prospectos/enviar' }, `Enviar catálogo a ${chosen.size}`), h('a', { class: 'text', href: '#prospectos/pedir' }, 'Cotizar'), h('button', { class: 'round quiet', 'aria-label': 'Quitar todas', onclick: () => { chosen.clear(); draw(); } }, icon('close')));
   };
+  const statusOf = ({ mark, last, estado }) => (mark?.s === 'catalogo' ? `Catálogo enviado ${HOW[mark.por] ?? ''} el ${dayOf(mark.at)}` : mark?.s === 'pedida' ? `Cotización pedida el ${dayOf(mark.at)}` : mark?.s === 'no' ? 'Descartada'
+    : last ? `Ya le escribiste el ${dayOf(last)}` : estado ? `En tu Mapa de Clientes: ${estado.toLowerCase()}` : '');
   const card = (e) => {
     const mark = e.mark?.s;
-    const pick = h('input', { type: 'checkbox', checked: chosen.has(e.id), 'aria-label': `Elegir ${e.nombre} para cotizar`, onchange: (ev) => { if (ev.target.checked) chosen.set(e.id, e); else chosen.delete(e.id); drawBar(); } });
+    const pick = h('input', { type: 'checkbox', checked: chosen.has(e.id), 'aria-label': `Elegir ${e.nombre}`, onchange: (ev) => { if (ev.target.checked) chosen.set(e.id, e); else chosen.delete(e.id); drawBar(); } });
     const drop = async () => { await setMarks([e.id], mark ? null : { s: 'no', at: Date.now() }); e.mark = mark ? undefined : { s: 'no', at: Date.now() }; chosen.delete(e.id); draw(); };
     const facts = [e.rubro, e.comuna, spotText(e.spot)].filter(Boolean).join(', ');
-    const status = mark === 'pedida' ? `Cotización pedida el ${longDay(isoDay(new Date(e.mark.at)))}` : mark === 'no' ? 'Descartada' : e.estado ? `En tu Mapa de Clientes: ${e.estado.toLowerCase()}` : '';
+    const status = statusOf(e);
     return h('li', { class: 'firm' },
-      h('div', { class: 'firm-top' }, h('label', { class: 'check' }, pick, h('span', {}, h('strong', {}, e.nombre), h('small', {}, facts), status && h('small', {}, status))),
+      h('div', { class: 'firm-top' }, h('label', { class: 'check' }, pick, h('span', {}, h('strong', {}, e.nombre), h('small', {}, facts), status && h('small', { class: e.last || mark === 'catalogo' ? 'warn' : '' }, status))),
         !mark && h('button', { class: 'round quiet', 'aria-label': `Descartar ${e.nombre}`, onclick: drop }, icon('close'))),
       h('p', {}, [e.correo, e.telefono, e.web].filter(Boolean).join('  ·  ') || 'Sin teléfono ni correo guardado'),
       h('div', { class: 'links' },
+        canSend(e) && h('button', { class: 'main', onclick: () => { chosen.set(e.id, e); location.hash = 'prospectos/enviar'; } }, 'Enviar catálogo'),
         e.telefono && h('a', { href: `tel:${e.telefono}` }, 'Llamar'),
         isMobile(e.telefono) && h('a', { href: `https://wa.me/${e.telefono.slice(1)}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'),
-        h('a', { href: navUrl(`${e.lat},${e.lon}`), target: '_blank', rel: 'noopener' }, 'Cómo llegar'),
+        Number.isFinite(e.lat) ? h('a', { href: navUrl(`${e.lat},${e.lon}`), target: '_blank', rel: 'noopener' }, 'Cómo llegar') : e.fuente && h('a', { href: `https://${e.fuente}`, target: '_blank', rel: 'noopener' }, 'Ver la fuente'),
         mark && h('button', { onclick: drop }, 'Volver a la lista')));
   };
   const knownList = h('ul', { class: 'rows' });
+  let onScreen = [];
+  const ready = () => onScreen.filter((e) => canSend(e) && !e.last && !e.mark);
+  function pickAll() { for (const e of ready()) chosen.set(e.id, e); draw(); }
   function draw() {
     const open = hidden ? list : fresh(list);
     const count = new Map();
-    for (const e of open) count.set(e.rubro, (count.get(e.rubro) ?? 0) + 1);
+    for (const e of open) if (e.rubro) count.set(e.rubro, (count.get(e.rubro) ?? 0) + 1);
     if (rubro && !count.has(rubro)) rubro = '';
     kinds.replaceChildren(...[['', `Todos ${open.length}`], ...[...count].sort((a, b) => b[1] - a[1]).map(([r, n]) => [r, `${r} ${n}`])].map(([r, label]) => h('button', { 'aria-pressed': String(rubro === r), onclick: () => { rubro = r; shown = PAGE; draw(); } }, label)));
     const some = open.filter((e) => !rubro || e.rubro === rubro);
-    rows.replaceChildren(...some.slice(0, shown).map(card));
+    onScreen = some.slice(0, shown);
+    rows.replaceChildren(...onScreen.map(card));
+    const able = ready().length;
+    all.hidden = able < 2;
+    all.textContent = `Elegir estas ${able} con correo o WhatsApp`;
     const away = list.length - fresh(list).length;
     more.replaceChildren(...[some.length > shown && h('button', { class: 'btn quiet', onclick: () => { shown += PAGE; draw(); } }, `Ver más, quedan ${some.length - shown}`),
-      away > 0 && h('button', { class: 'text', onclick: () => { hidden = !hidden; draw(); } }, hidden ? 'Ocultar pedidas y descartadas' : `Ver ${away} ya ${away === 1 ? 'pedida o descartada' : 'pedidas o descartadas'}`)].filter(Boolean));
+      away > 0 && h('button', { class: 'text', onclick: () => { hidden = !hidden; draw(); } }, hidden ? 'Ocultar contactadas y descartadas' : `Ver ${away} ya ${away === 1 ? 'contactada o descartada' : 'contactadas o descartadas'}`)].filter(Boolean));
     knownList.replaceChildren(...known.slice(0, 15).map(card));
     drawBar();
   }
   draw();
-  const place = comuna ? `en ${comuna}` : here ? 'cerca de aquí' : `cerca de donde anduviste ${dayName(key)}`;
-  const none = empty === 'ubicacion' ? trouble : empty ? `No tengo por dónde anduviste ${dayName(key)}. Nexus lo anota mientras manejas con Conducir abierto. Mientras, busca aquí o en una comuna.` : `No hay empresas nuevas ${place}.`;
-  return h('div', { class: 'page' }, top, where, pickComuna,
-    h('p', { class: 'meta' }, list.length ? `${fresh(list).length.toLocaleString('es-CL')} ${fresh(list).length === 1 ? 'empresa' : 'empresas'} ${place} que no están en tu Mapa de Clientes.` : none),
-    list.length > 0 && [kinds, rows, more],
-    known.length > 0 && h('section', {}, h('h2', {}, 'Ya las tienes, y quedan cerca'), knownList),
-    h('p', { class: 'hint' }, `Datos públicos de ${data.fuente || 'un directorio abierto'}${data.fecha ? `, al ${longDay(data.fecha)}` : ''}: confirma antes de escribir. No se muestran clientes de ${FIRM.Inex.replace('cliente de ', '')} ni APR.`),
-    h('button', { class: 'text', onclick: load }, 'Actualizar con otro archivo'), bar);
+  const place = claude ? 'que encontró Claude' : comuna ? `en ${comuna}` : here ? (reach > AT_STOP ? `a menos de ${reach} km de aquí` : 'cerca de aquí') : today ? 'en tu ruta de hoy' : `cerca de donde anduviste ${dayName(key)}`;
+  const none = empty === 'ubicacion' ? trouble : empty ? `Todavía no tengo tu ruta de ${today ? 'hoy' : 'ese día'}. Nexus la va armando mientras está abierto o atento, con la ubicación permitida.` : claude ? 'Escribe qué empresas buscas y dónde. Lo que encuentre queda aquí.' : `No hay empresas nuevas ${place}.`;
+  // Cómo va el recorrido, y qué falta para que se anote con la app cerrada.
+  const { always, handsFree, trail } = settings();
+  const lastAt = track.at(-1);
+  const trailText = today && !desk && h('p', { class: 'hint' }, lastAt ? `Ruta de hoy: ${track.length} ${track.length === 1 ? 'punto' : 'puntos'}, el último a las ${clock((lastAt[3] ?? lastAt[2]) * 60000)}. ` : '',
+    !trail ? h('a', { href: '#ajustes' }, 'Activa en Ajustes «Anotar por dónde ando».') : window.NexusApp?.siempre && !(always && handsFree) ? h('a', { href: '#ajustes' }, 'Para que se anote con la app cerrada, activa «Siempre atento».') : '');
+  return h('div', { class: 'page' }, top, where, pickComuna, claude && claudePanel([...new Set(data.empresas.map((e) => e.rubro))].filter(Boolean), names, signal),
+    h('p', { class: 'meta' }, list.length ? `${fresh(list).length.toLocaleString('es-CL')} ${fresh(list).length === 1 ? 'empresa' : 'empresas'} ${place} que no ${fresh(list).length === 1 ? 'está' : 'están'} en tu Mapa de Clientes.` : none), trailText,
+    desk && id === 'aqui' && h('p', { class: 'hint' }, 'El computador ubica solo de forma aproximada. Si no calza, elige la comuna.'),
+    list.length > 0 && [kinds, all, rows, more],
+    known.length > 0 && h('section', {}, h('h2', {}, claude ? 'Ya las tienes' : 'Ya las tienes, y quedan cerca'), knownList),
+    h('p', { class: 'hint' }, claude ? 'Datos de páginas públicas, traídos por Claude: confirma antes de escribir.' : `Datos públicos de ${data.fuente || 'un directorio abierto'}${data.fecha ? `, al ${longDay(data.fecha)}` : ''}: confirma antes de escribir. No se muestran clientes de ${FIRM.Inex.replace('cliente de ', '')} ni APR.`),
+    h('div', { class: 'actions' }, h('a', { class: 'text', href: '#prospectos/catalogos' }, 'Mis catálogos'), h('button', { class: 'text', onclick: load }, 'Actualizar con otro archivo')), bar);
 }
 
 function requestView(top, rerender) {
