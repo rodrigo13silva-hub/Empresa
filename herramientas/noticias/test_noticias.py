@@ -1,5 +1,8 @@
 import datetime as dt
+import gzip
+import io
 import unittest
+from unittest import mock
 
 import noticias as n
 
@@ -43,6 +46,13 @@ class Pruebas(unittest.TestCase):
                          "Hoy en Rancagua, entre doce y veintiún grados. Hay cuarenta por ciento de probabilidad de lluvia.")
         r = n.finanzas({"dolar": {"valor": 1005.62, "fecha": "2026-12-22T03:00:00.000Z"}})
         self.assertEqual((r[0]["id"], r[0]["texto"]), ("dolar-20261222", "El dólar observado está en mil seis pesos."))
+
+    def test_respuesta_comprimida_y_reintento(self):
+        with mock.patch("urllib.request.urlopen", return_value=io.BytesIO(gzip.compress(b"<rss/>"))):
+            self.assertEqual(n.abrir("https://a.cl/feed"), b"<rss/>")
+        fuente = mock.Mock(side_effect=[ValueError("caída"), ["nota"]])
+        with mock.patch("time.sleep"), mock.patch("builtins.print"):
+            self.assertEqual(n.intentar("a", fuente), ["nota"])
 
 
 if __name__ == "__main__":
