@@ -88,6 +88,8 @@ Es("abres Team y en Biblioteca reproduce el juego civilización.", "abrir:steam:
 Es("abre Cloud y escribe lo siguiente, necesito una planilla de gastos.", "abrir:claude::", "escribir:necesito una planilla de gastos.:claude:");
 Es("cambia la pantalla número 2.", "ir-a-pantalla:::2");
 Si(Ordenes.TrasNombre("Hoy en Nexus, abre Steam") == "abre Steam" && Ordenes.TrasNombre("O en Exus sube el volumen.") == "sube el volumen.", "nombre mal oído");
+Si(Ordenes.TrasNombre("Hoy enxus. Abre Cloud") == "Abre Cloud", "enxus");
+Es("¿qué ahora es?", "hora:::");
 Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
 Si(Ordenes.TrasNombre("Nexus abre Steam") == "abre Steam", "nombre solo");
 Si(Ordenes.TrasNombre("Oye Nexo.") == "", "solo llamada");

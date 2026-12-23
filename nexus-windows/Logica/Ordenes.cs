@@ -9,7 +9,7 @@ public record Orden(string Hacer, string Que = "", string En = "", int? N = null
 public static partial class Ordenes
 {
     // El motor no conoce «Nexus» y a veces junta el «oye»: «hoy en Nexus», «o en Exus».
-    const string Yo = @"n[eé]x[uo]s?|exus|lexus|n[eé]ctus|neksus|nexxus|next\s?us";
+    const string Yo = @"n[eé]x[uo][sx]?|n?[eé]n?xus|n[eé][csz]+[uo]s|lexus|n[eé]ctus|neksus|nexxus|next\s?us";
     const string Verbos = "abr|abre|abri|inici|ejecut|lanz|jueg|jug|reproduc|escrib|dict|cierr|cerr|cambi|pas|muev|mand|llev|maximiz|minimiz|aprie|aprét|apret|presion|puls|haz|sub|baj|busc|copi|peg|envi|enví|guard|selec|muestr|mostr|pon|ve |and|entr|en (?:la )?biblioteca";
 
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
@@ -138,7 +138,7 @@ public static partial class Ordenes
         F("(?:actualiza|vuelve a buscar|refresca) (?:los |mis )?(?:archivos|programas|juegos)", "reindexar");
 
         // Hora y equipo
-        F("(?:me (?:puedes decir|dices) |dime )?(?:que hora es|la hora|que hora tienes|que horas son|hora)(?: por favor)?", "hora");
+        F("(?:me (?:puedes decir|dices) |dime )?(?:que (?:h|ah)ora es|la hora|que hora tienes|que horas son|hora)(?: por favor)?", "hora");
         F("(?:me (?:puedes decir|dices) |dime )?(?:que (?:dia|fecha) (?:es|estamos)(?: hoy)?|la fecha|a cuanto estamos|fecha)(?: de hoy)?", "fecha");
         F("(?:cuanta|como (?:esta|va)|cuanto (?:le )?queda (?:de|a)) ?(?:la )?bateria(?: (?:queda|tengo|tiene|me queda))?", "bateria");
         R("(apaga|reinicia|suspende|bloquea|hiberna)(?:r)? (?:el |la |mi )?(?:computador|computadora|equipo|pc|notebook|pantalla|sesion|windows)", (m, _) => new("equipo", m.Groups[1].Value));
