@@ -132,7 +132,7 @@ public static partial class Texto
         }
         // «You Tube» y «YouTube», «what sapp» y «WhatsApp».
         var (largoD, largoN) = (d.Sum(x => x.Length), n.Sum(x => x.Length));
-        var junto = d.Length != n.Length && largoN <= largoD * 1.5 && largoD <= largoN * 1.5 ? Igualdad(string.Concat(d), string.Concat(n)) : 0;
+        var junto = d[0][0] == n[0][0] && largoN <= largoD * 1.3 && largoD <= largoN * 1.3 ? Igualdad(string.Concat(d), string.Concat(n)) : 0;
         var sobra = Math.Max(0, n.Length - d.Length) / (double)n.Length;
         var puntos = peor < 0.6 ? suma / d.Length * 0.6 : suma / d.Length - 0.12 * sobra;
         return Math.Max(junto, puntos);
