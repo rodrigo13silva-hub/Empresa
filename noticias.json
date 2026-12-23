@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-23T18:10:10+00:00",
+ "actualizado": "2026-12-23T21:59:46+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "2a16c776f6940a92",
-     "titulo": "Tribunal Ambiental admite a trámite demanda contra Enaex por derrame de ácido en Mejillones",
-     "texto": "El Primer Tribunal Ambiental admitió a trámite la demanda de reparación por daño ambiental interpuesta por la Municipalidad de Mejillones contra Enaex S.A., tras el derrame de ácido nítrico ocurrido el 9 de octubre en…",
+     "id": "772374da474953e1",
+     "titulo": "Carabinera fue apuñalada y su agresor baleado durante procedimiento VIF en Antofagasta",
+     "texto": "Una funcionaria de Carabineros resultó lesionada con un arma blanca y un civil quedó en estado grave tras recibir un disparo de un efectivo policial, luego de un procedimiento por violencia intrafamiliar registrado la…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-antofagasta/tribunal-ambiental-admite-a-tramite-demanda-contra-enaex-por-derrame-de/2026-12-23/143827.html",
-     "fecha": "2026-12-23T17:38:27+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/policial/carabinera-fue-apunalada-y-su-agresor-baleado-durante-procedimiento-vif/2026-12-23/174443.html",
+     "fecha": "2026-12-23T20:44:43+00:00"
     },
     {
      "id": "c38e698be2015c81",
@@ -28,12 +28,12 @@
      "fecha": "2026-12-23T15:01:56+00:00"
     },
     {
-     "id": "e938da24bd448cc5",
-     "titulo": "Senador Mirosevic prometió despachar proyecto de seguridad este 24 de diciembre",
-     "texto": "El senador liberal y presidente de la Comisión de Constitución, Vlado Mirosevic, ratificó su intención de convocar a sesión y despachar a ley el proyecto que exime a las policías de realizar notificaciones judiciales de…",
+     "id": "7db6e67b231d016f",
+     "titulo": "Bencinas aumentarán de precio en víspera de Navidad",
+     "texto": "La Empresa Nacional del Petróleo (ENAP) informó este miércoles que las bencinas anotarán un aumento de precio en la víspera de Navidad, mientras que el diésel será el único combustible que registrará una caída.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/politica/senado/senador-mirosevic-prometio-despachar-proyecto-de-seguridad-este-24-de/2026-12-23/143328.html",
-     "fecha": "2026-12-23T17:33:28+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/consumidores/combustibles/bencinas-aumentaran-de-precio-en-vispera-de-navidad/2026-12-23/173551.html",
+     "fecha": "2026-12-23T20:35:51+00:00"
     },
     {
      "id": "3069d7f54b66e6d5",
@@ -44,12 +44,12 @@
      "fecha": "2026-12-23T14:17:18+00:00"
     },
     {
-     "id": "72020ba8baf50502",
-     "titulo": "Suprema rechazó recursos de nulidad de 14 condenados por caso Grollmus",
-     "texto": "La Corte Suprem a rechazó este miércoles los recursos de nulidad presentados por la Defensoría Penal Pública (DPP) en favor de 14 de los 18 condenados por el atentado al Molino Grollmus, ocurrido en agosto de 2022 en…",
+     "id": "39f48bc114f502a6",
+     "titulo": "Dictan cierres preventivos en tres parques de la RM tras derrame en el Mapocho",
+     "texto": "Parque Metropolitano de Santiago (Parquemet) cerró preventivamente diversos accesos y zonas en tres zonas verdes de la Región Metropolitana, producto de la contingencia climática que afecta al río Mapocho tras los…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/judicial/casos-emblematicos/suprema-rechazo-recursos-de-nulidad-de-14-condenados-por-caso-grollmus/2026-12-23/143032.html",
-     "fecha": "2026-12-23T17:30:32+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/ciudades/santiago/dictan-cierres-preventivos-en-tres-parques-de-la-rm-tras-derrame-en-el/2026-12-23/165552.html",
+     "fecha": "2026-12-23T19:55:52+00:00"
     },
     {
      "id": "def7ff4dee6922e3",
@@ -58,6 +58,58 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/22/radar-22-12-2026/?utm_source=rss&utm_medium=rss&utm_campaign=radar-22-12-2026",
      "fecha": "2026-12-22T23:01:08+00:00"
+    }
+   ]
+  },
+  {
+   "id": "finanzas",
+   "titulo": "Finanzas",
+   "claves": [
+    "finanzas",
+    "dólar",
+    "uf",
+    "cobre"
+   ],
+   "items": [
+    {
+     "id": "dolar-20261223",
+     "titulo": "Dólar observado",
+     "texto": "El dólar observado está en mil once pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-23T03:00:00+00:00"
+    },
+    {
+     "id": "uf-20261223",
+     "titulo": "UF",
+     "texto": "La UF está en cuarenta y un mil seiscientos catorce pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-23T03:00:00+00:00"
+    },
+    {
+     "id": "euro-20261223",
+     "titulo": "Euro",
+     "texto": "El euro está en mil ochenta y un pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-23T03:00:00+00:00"
+    },
+    {
+     "id": "libra_cobre-20261223",
+     "titulo": "Cobre",
+     "texto": "La libra de cobre está en cinco coma cuarenta y dos dólares.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-23T03:00:00+00:00"
+    },
+    {
+     "id": "tpm-20261223",
+     "titulo": "Tasa del Banco Central",
+     "texto": "La tasa del Banco Central es de cuatro coma setenta y cinco por ciento.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-23T03:00:00+00:00"
     }
    ]
   },
@@ -71,52 +123,52 @@
    ],
    "items": [
     {
-     "id": "b50e5a99fa9c7e2c",
-     "titulo": "Histórico fallo del TDLC: Condenan a la ANFP a pagar 23.000 UF a Deportes Santa Cruz por cobro ilícito de cuota de incorporación",
-     "texto": "El Tribunal de Defensa de la Libre Competencia acogió parcialmente la demanda del club colchagüino, determinando que la cuota exigida tras su ascenso en 2019 constituyó una barrera anticompetitiva que generó un…",
+     "id": "5c7571fc062472ea",
+     "titulo": "Detienen a extranjero que portaba un revólver y 28 cartuchos en población Algarrobo",
+     "texto": "Un hombre extranjero fue detenido por Carabineros en la población Algarrobo de Rancagua, luego de intentar huir al advertir la presencia policial.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/historico-fallo-del-tdlc-condenan-a-la-anfp-a-pagar-23-000-uf-a-deportes-santa-cruz-por-cobro-ilicito-de-cuota-de-incorporacion/",
-     "fecha": "2026-12-23T17:30:30+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/detienen-a-extranjero-que-portaba-un-revolver-y-28-cartuchos-en-poblacion-algarrobo/",
+     "fecha": "2026-12-23T21:41:00+00:00"
     },
     {
-     "id": "9cdd88422ccc0d5a",
-     "titulo": "Lucas Bovaglio sigue al mando de O’Higgins para 2027",
-     "texto": "La renovación del vínculo fue oficializada este miércoles por la institución.",
+     "id": "d1bf64726e26d855",
+     "titulo": "Presidente Kast y CGE inauguran proyecto de electrificación rural que entrega por primera vez energía continua a la comuna de General Lagos",
+     "texto": "A partir de este hito, las localidades de Visviri, Cosapilla, Guacollo, Ancopujo, Chujlluta y Colpita contarán con servicio de distribución eléctrica las 24 horas.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/lucas-bovaglio-sigue-al-mando-de-ohiggins-para-2027/",
-     "fecha": "2026-12-23T16:39:27+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/presidente-kast-y-cge-inauguran-proyecto-de-electrificacion-rural-que-entrega-por-primera-vez-energia-continua-a-la-comuna-de-general-lagos/",
+     "fecha": "2026-12-23T21:05:26+00:00"
     },
     {
-     "id": "0b66663645a6596b",
-     "titulo": "Diez años sin Don Héctor y una historia que sigue escribiéndose",
-     "texto": "El 23 de diciembre de 2016 falleció Héctor González Valenzuela, periodista, historiador, escritor y director durante medio siglo de El Rancagüino.",
+     "id": "b2c6c0fb11745edb",
+     "titulo": "Lanzan PTI Turismo con Identidad O’Higgins para fortalecer el desarrollo turístico de diez comunas de la región",
+     "texto": "La iniciativa impulsada por Corfo busca articular destinos, fortalecer la gobernanza público-privada y poner en valor el patrimonio natural, cultural y productivo de los territorios.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/diez-anos-sin-don-hector-y-una-historia-que-sigue-escribiendose/",
-     "fecha": "2026-12-23T15:48:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/lanzan-pti-turismo-con-identidad-ohiggins-para-fortalecer-el-desarrollo-turistico-de-diez-comunas-de-la-region/",
+     "fecha": "2026-12-23T21:01:37+00:00"
     },
     {
-     "id": "2bbf6893727b2e36",
-     "titulo": "Muere el legendario actor y director estadounidense Clint Eastwood a los 96 años",
-     "texto": "(EUROPA PRESS) – El célebre actor y director de cine estadounidense Clint Eastwood ha fallecido este martes a los 96 años de edad en su rancho de Carmel, California, según ha indicado la portavoz de su familia Susie…",
+     "id": "d6c1970b71481a1f",
+     "titulo": "Santa Cruz realizó simulacro de incendio forestal en el sector El Peral",
+     "texto": "El ejercicio contempló evacuaciones, atención de lesionados y coordinación de los equipos de emergencia para fortalecer la respuesta ante este tipo de siniestros.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/muere-el-legendario-actor-y-director-estadounidense-clint-eastwood-a-los-96-anos/",
-     "fecha": "2026-12-23T15:11:14+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/santa-cruz-realizo-simulacro-de-incendio-forestal-en-el-sector-el-peral/",
+     "fecha": "2026-12-23T20:36:00+00:00"
     },
     {
-     "id": "4a17261dcc7cf4e5",
-     "titulo": "Corea del Sur trasladará 174 instituciones públicas fuera de Seúl para impulsar el desarrollo regional",
-     "texto": "El plan contempla reubicar al Banco Central y a las principales entidades financieras del país, en una medida que enfrenta la oposición de sus trabajadores y directivos.",
+     "id": "56ce6fcfad4eb8d4",
+     "titulo": "Codelco explica video sobre supuesto vertimiento de aguas al río Coya",
+     "texto": "La División El Teniente atribuyó las imágenes difundidas en redes sociales a un aumento extraordinario del deshielo cordillerano y señaló que el escurrimiento ocurrió sobre una losa en un sector industrial.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/corea-del-sur-trasladara-174-instituciones-publicas-fuera-de-seul-para-impulsar-el-desarrollo-regional/",
-     "fecha": "2026-12-23T15:08:02+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/codelco-explica-video-sobre-supuesto-vertimiento-de-aguas-al-rio-coya/",
+     "fecha": "2026-12-23T20:29:44+00:00"
     },
     {
-     "id": "5e84798e11f36226",
-     "titulo": "¿Se esfuman las opciones de ascenso para Deportes Rancagua?",
-     "texto": "La ANFP habría determinado ocupar la plaza que dejó el desafiliado Santiago City manteniendo en Segunda División a Santiago Morning, pasando por encima de la ANFA que quería jugar un partido definitorio entre los…",
+     "id": "e771d9c66fa8f351",
+     "titulo": "Los Bronces: las lecciones olvidadas",
+     "texto": "Los sucesivos derrames de residuos mineros provenientes de la faena Los Bronces hacia la cuenca del río Mapocho nos enfrentan nuevamente a una discusión que nuestro país no debiera dejar de lado: la importancia de…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/se-esfuman-las-opciones-de-ascenso-para-deportes-rancagua/",
-     "fecha": "2026-12-23T14:28:15+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/los-bronces-las-lecciones-olvidadas/",
+     "fecha": "2026-12-23T20:09:33+00:00"
     }
    ]
   },
@@ -137,19 +189,19 @@
      "fecha": "2026-12-23T16:49:21+00:00"
     },
     {
-     "id": "b483e46a75103353",
-     "titulo": "Asilo y ciudadanía: cómo ha cambiado Europa para los migrantes",
-     "texto": "Las normas de asilo, retorno y acceso a la ciudadanía se endurecen en varios países europeos.",
+     "id": "7ba08605c7645bdf",
+     "titulo": "Un bombardeo ruso incendia sede de la Cruz Roja en Kiev",
+     "texto": "Zelenski advierte de consecuencias si Rusia rompe la tregua, en un día con al menos 17 muertos en los bombardeos sobre Ucrania.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/asilo-y-ciudadanía-cómo-ha-cambiado-europa-para-los-migrantes/a-80288764?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T17:59:00+00:00"
+     "url": "https://www.dw.com/es/un-bombardeo-ruso-incendia-sede-de-la-cruz-roja-en-kiev/a-80290170?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T21:11:00+00:00"
     },
     {
-     "id": "e13153c15b56223f",
-     "titulo": "Kenya supera el brote de ébola, mientras los combates en RD Congo comprometen la respuesta",
-     "texto": "Kenya alcanza los 42 días sin registrar nuevos casos del virus de Bundibugyo.",
+     "id": "1d6ea6978e2f2723",
+     "titulo": "Guterres pide convertir la tregua de Navidad en un alto el fuego en Ucrania",
+     "texto": "A pocos días de concluir su mandato, el responsable de la ONU insta a Kyiv y Moscú a aprovechar las pausas anunciadas por Navidad y Año Nuevo para negociar un verdadero alto el fuego.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542329",
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542330",
      "fecha": "2026-12-23T12:00:00+00:00"
     },
     {
@@ -161,20 +213,20 @@
      "fecha": "2026-12-23T16:00:43+00:00"
     },
     {
-     "id": "c46034cba2f5acb0",
-     "titulo": "Francia adelanta una semana las elecciones para evitar el 1º de Mayo",
-     "texto": "Las presidenciales tendrán lugar el 11 de abril la primera vuelta y el 25 del mismo mes el balotaje, en lugar de los previstos 18 de abril y 2 de mayo, con el que se pretendía fomentar la participación por el feriado.",
+     "id": "b62a3c1f335f15a4",
+     "titulo": "Tregua de Navidad en Ucrania: un respiro breve con expectativas bajas",
+     "texto": "Un alto al fuego entre Rusia y Ucrania durante Navidad, Año Nuevo y la Natividad ortodoxa supondría tres breves pausas en los combates.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/francia-adelanta-una-semana-las-elecciones-para-evitar-el-1º-de-mayo/a-80289693?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T17:39:00+00:00"
+     "url": "https://www.dw.com/es/tregua-de-navidad-en-ucrania-un-respiro-breve-con-expectativas-bajas/a-80289718?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T19:04:00+00:00"
     },
     {
-     "id": "633f65cfa87563cf",
-     "titulo": "Catherine Pollard: una carrera entre bastidores en las Naciones Unidas",
-     "texto": "La veterana funcionaria con décadas de experiencia en la Organización, ha sido recomendada por el Consejo de Seguridad para ejercer como Secretaria General interina.",
+     "id": "e13153c15b56223f",
+     "titulo": "Kenya supera el brote de ébola, mientras los combates en RD Congo comprometen la respuesta",
+     "texto": "Kenya alcanza los 42 días sin registrar nuevos casos del virus de Bundibugyo.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542328",
-     "fecha": "2026-12-22T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542329",
+     "fecha": "2026-12-23T12:00:00+00:00"
     }
    ]
   },
@@ -195,14 +247,6 @@
      "fuente": "Perú Retail",
      "url": "https://www.peru-retail.com/falabella-y-cencosud-renuevan-sus-programas-de-fidelizacion-y-modifican-sus-sistemas-de-puntos/",
      "fecha": "2026-12-22T21:35:54+00:00"
-    },
-    {
-     "id": "096447869a44cbdc",
-     "titulo": "Falabella: S&P Global Ratings eleva su clasificación internacional a BBB tras mejorar resultados",
-     "texto": "Falabella: S&P Global Ratings eleva su clasificación internacional a BBB tras mejorar resultados Grupo Falabella obtuvo una mejora en su evaluación financiera internacional, luego de que S&P Global Ratings decidiera…",
-     "fuente": "Perú Retail",
-     "url": "https://www.peru-retail.com/falabella-sp-global-ratings-eleva-su-clasificacion-internacional-a-bbb-tras-mejorar-resultados/",
-     "fecha": "2026-12-22T13:00:52+00:00"
     }
    ]
   },
@@ -237,18 +281,18 @@
     {
      "id": "clima-rancagua-20261223",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre doce y veintidós grados.",
+     "texto": "Hoy en Rancagua, entre doce y veintitrés grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T18:10:10+00:00"
+     "fecha": "2026-12-23T21:59:46+00:00"
     },
     {
      "id": "clima-santiago-20261223",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre quince y veinticinco grados.",
+     "texto": "Hoy en Santiago, entre quince y veinticuatro grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T18:10:10+00:00"
+     "fecha": "2026-12-23T21:59:46+00:00"
     }
    ]
   }
