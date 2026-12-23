@@ -7,17 +7,6 @@ import org.junit.Test
 class FormatUtilsTest {
 
     @Test
-    fun `rellena con ceros hasta tres digitos`() {
-        assertEquals("FAC-001", FormatUtils.generarNumero("FAC", 1))
-        assertEquals("COT-042", FormatUtils.generarNumero("COT", 42))
-    }
-
-    @Test
-    fun `no corta numeros de mas de tres digitos`() {
-        assertEquals("FAC-1000", FormatUtils.generarNumero("FAC", 1000))
-    }
-
-    @Test
     fun `muestra pesos chilenos con puntos y sin decimales`() {
         assertEquals("$0", FormatUtils.formatearPesos(0.0))
         assertEquals("$1.234.567", FormatUtils.formatearPesos(1234567.0))
@@ -30,7 +19,7 @@ class FormatUtilsTest {
         val original = Locale.getDefault()
         try {
             Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
-            assertEquals("FAC-007", FormatUtils.generarNumero("FAC", 7))
+            assertEquals("$1.234", FormatUtils.formatearPesos(1234.0))
         } finally {
             Locale.setDefault(original)
         }

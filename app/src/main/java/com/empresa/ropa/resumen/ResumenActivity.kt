@@ -6,10 +6,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
-import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -19,6 +16,7 @@ import com.empresa.ropa.databinding.ActivityResumenBinding
 import com.empresa.ropa.databinding.DialogoRegistroBinding
 import com.empresa.ropa.models.Gasto
 import com.empresa.ropa.models.Tarea
+import com.empresa.ropa.ui.ajustarABarrasDelSistema
 import com.empresa.ropa.utils.FormatUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
@@ -42,15 +40,7 @@ class ResumenActivity : AppCompatActivity() {
         binding.agregarGasto.setOnClickListener { pedirGasto() }
         binding.agregarTarea.setOnClickListener { pedirTarea() }
 
-        // Evita que las barras del sistema tapen el contenido.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.raiz) { raiz, insets ->
-            val barras = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            raiz.updatePadding(left = barras.left, top = barras.top, right = barras.right)
-            binding.contenido.updatePadding(bottom = barras.bottom)
-            insets
-        }
+        ajustarABarrasDelSistema(binding.raiz, binding.contenido)
 
         db = AppDatabase.obtener(this)
         lifecycleScope.launch {

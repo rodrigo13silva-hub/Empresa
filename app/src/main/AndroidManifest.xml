@@ -21,5 +21,11 @@
             android:name=".resumen.ResumenActivity"
             android:exported="false"
             android:parentActivityName=".ui.MenuPrincipalActivity" />
+
+        <activity
+            android:name=".ui.PermisosActivity"
+            android:exported="false"
+            android:label="@string/permisos_titulo"
+            android:parentActivityName=".ui.MenuPrincipalActivity" />
     </application>
 </manifest>
