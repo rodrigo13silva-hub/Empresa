@@ -1,5 +1,7 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
 import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
+import { remember, teach } from './aprendizaje.js';
+import { weatherHere, weatherText } from './clima.js';
 import { all, askPersistence, put, uid } from './db.js';
 import { addExpense, addTask, finishTask, tellSpent, tellTasks } from './diario.js';
 import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tellComuna, tellNear, tellQuotes } from './empresa.js';
@@ -7,12 +9,14 @@ import { engineReady, startEngine } from './engine.js';
 import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
+import { comunas } from './lugares.js';
+import { chat, chatPhrases, LIKES, LOST, options, quip } from './personaje.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
-import { musicUrl, navUrl, settings } from './settings.js';
+import { musicUrl, navUrl, setSetting, settings } from './settings.js';
 import { errorText, longDay } from './ui.js';
 import { FOOTBALL_ASKS } from './variants.js';
-import { afterName, canListen, findAmount, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
+import { afterName, canListen, findAmount, findByName, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
@@ -27,6 +31,8 @@ function pick(list) {
   return chosen;
 }
 const WAIT_MS = 8000;
+const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
+const REST_MIN = 120;
 const REPEAT_MS = 10 * 60000; // Las mismas sugerencias no se dicen en voz alta más de una vez en este rato.
 const orList = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')}, o ${list.at(-1)}` : list[0]);
 
@@ -42,6 +48,15 @@ function beep(up) {
   tone.start();
   tone.stop(ctx.currentTime + 0.22);
   tone.onended = () => ctx.close();
+}
+
+// Elige lo que hace más tiempo que no dice.
+function freshest(list) {
+  const said = JSON.parse(localStorage.getItem('dichas') ?? '[]');
+  const unused = list.filter((x) => !said.includes(x));
+  const chosen = unused.length ? unused[Math.floor(Math.random() * unused.length)] : [...list].sort((a, b) => said.indexOf(a) - said.indexOf(b))[0];
+  localStorage.setItem('dichas', JSON.stringify([...said.filter((x) => x !== chosen), chosen].slice(-120)));
+  return chosen;
 }
 
 async function saveNote(text, title = '') {
@@ -93,6 +108,15 @@ function timeText() {
   return `${pick(lead)} ${hour % 12 || 12}${minutes ? ` con ${minutes}` : ''} ${part}.`;
 }
 
+// Un viaje sigue siendo el mismo si Conducir se cierra por menos de veinte minutos.
+function trip() {
+  const { from = 0, last = 0 } = JSON.parse(localStorage.getItem('viaje') ?? '{}');
+  const now = Date.now();
+  const start = now - last < 20 * 60000 ? from : now;
+  localStorage.setItem('viaje', JSON.stringify({ from: start, last: now }));
+  return Math.floor((now - start) / 60000);
+}
+
 export function createAssistant({ items, signal, onState }) {
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
@@ -103,10 +127,53 @@ export function createAssistant({ items, signal, onState }) {
   let tips = []; // Respuestas sugeridas que están a la vista.
   let next = null; // Sugerencias para cuando termine la orden en curso.
   const told = new Map();
+  let serious = 0; // Cuándo se habló de algo delicado.
+  let lost = ''; // Lo último que no entendió.
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips }; onState(state); };
   const clear = () => { state = null; onState(null); };
   const say = async (text) => { show('', text); await speak(text, stop.signal); };
+
+  const joking = () => Date.now() - serious > QUIET_MS;
+  function context(w = null) {
+    const now = new Date();
+    return { w, phone: window.nexusTemperatura?.() ?? null, hour: now.getHours(), day: now.getDay(), minutes: trip(), name: settings().name };
+  }
+  // El dato siempre va completo; el comentario se agrega a veces, para que no canse.
+  function withQuip(text, kind) {
+    const list = settings().humor && joking() && Math.random() < 0.6 ? quip(kind, context()) : [];
+    return list.length ? `${text} ${freshest(list)}` : text;
+  }
+  async function converse(entry, said = '') {
+    if (entry.serious) {
+      serious = Date.now();
+      calm();
+      await say(freshest(entry.say));
+      return;
+    }
+    // Con mala señal, la conversación no espera al clima.
+    const w = await Promise.race([weatherHere().catch(() => null), new Promise((done) => { setTimeout(done, 2500, null); })]);
+    let list = options(entry, context(w));
+    if (!joking()) { const soft = list.filter((x) => !x.includes('…')); if (soft.length) list = soft; }
+    const suggested = entry.tips ?? LIKES.filter((x) => plain(x) !== plain(said)).sort(() => Math.random() - 0.5).slice(0, 3);
+    next = { kind: 'talk', tips: suggested.map((x) => ({ label: x, say: x })) };
+    await say(freshest(list));
+  }
+  async function tellWeather({ tomorrow, place }) {
+    const find = (said) => findByName(said, comunas().map((name) => ({ name })))?.name;
+    let where = place && find(place);
+    if (place && !where) { await say(`No tengo el clima de ${place}.`); return; }
+    let w = await weatherHere(where);
+    if (!w && !place && !settings().comuna) {
+      const said = await ask('¿En qué comuna andas?');
+      if (stop.signal.aborted) return;
+      where = said && find(said);
+      if (!where) { await say('No encontré esa comuna. Puedes elegirla en Ajustes.'); return; }
+      setSetting('comuna', where);
+      w = await weatherHere(where);
+    }
+    await say(w ? withQuip(weatherText(w, tomorrow), 'weather') : 'No tengo el clima actualizado. Prueba cuando haya señal.');
+  }
 
   // Silencia lo que suena y recuerda cómo retomarlo.
   function hush() {
@@ -234,8 +301,25 @@ export function createAssistant({ items, signal, onState }) {
         return;
       case 'skip': player.skip(order.by); return;
       case 'what': await say(player.current() ? `${pick(['Es', 'Está sonando', 'Escuchas'])} ${player.current().name}, de ${player.state.collection.name}.` : pick(['No hay nada sonando.', 'No tengo nada puesto.'])); return;
-      case 'time': await say(timeText()); return;
-      case 'agenda': await say(await agendaText(order.tomorrow)); return;
+      case 'talk': await converse(order.talk, said); return;
+      case 'weather': await tellWeather(order); return;
+      case 'teach': {
+        const what = lost || await ask('¿Qué frase me quieres enseñar?');
+        if (!what || stop.signal.aborted) return;
+        const answer = await ask(`¿Qué respondo cuando me digas: ${what}?`);
+        if (stop.signal.aborted) return;
+        if (!answer) { await say('No te escuché, así que quedó pendiente.'); return; }
+        await teach(what, answer);
+        lost = '';
+        await say('¡Aprendido! Cada día más culto…');
+        return;
+      }
+      case 'time': await say(withQuip(timeText(), 'time')); return;
+      case 'agenda': {
+        const text = await agendaText(order.tomorrow);
+        await say(text.includes('no tienes nada') ? withQuip(text, 'emptyDay') : text);
+        return;
+      }
       case 'help': {
         const topic = findTopic(order.topic);
         const answer = help(topic);
@@ -243,8 +327,6 @@ export function createAssistant({ items, signal, onState }) {
         await say(answer.text);
         return;
       }
-      case 'thanks': await say(pick(['¡De nada!', 'Para eso estamos.', '¡Cuando quieras!', '¡Un gusto!'])); return;
-      case 'hello': await say(`Soy ${settings().name}, tu copiloto. ${pick(['¡Todo bien por acá!', '¡Listo para el camino!', '¡Aquí estamos, al pie del cañón!'])} ${pick(['¿Qué necesitas?', '¿En qué te ayudo?', '¿Qué hacemos?'])}`); return;
       case 'news': await tellNews(order.topic); return;
       case 'learn': await learn(); return;
       case 'otherLesson': if (!await otherLesson({ readAloud, follow: true })) await say('No tengo otra lección por ahora.'); return;
@@ -266,7 +348,7 @@ export function createAssistant({ items, signal, onState }) {
       case 'note': {
         const text = order.text || await ask('¿Qué anoto?');
         if (stop.signal.aborted) return;
-        await say(text ? await saveNote(text) : 'No te escuché, así que no anoté nada.');
+        await say(text ? withQuip(`${(await saveNote(text)).replace(/[.\s]+$/, '')}.`, 'note') : 'No te escuché, así que no anoté nada.');
         return;
       }
       case 'firms':
@@ -298,19 +380,23 @@ export function createAssistant({ items, signal, onState }) {
           await say(`${pick(['Anotado en', 'Quedó en', 'Lo guardé en'])} ${who.nombre}.`);
         });
         return;
-      case 'tasks': await say(await tellTasks()); return;
+      case 'tasks': {
+        const text = await tellTasks();
+        await say(withQuip(text, text.startsWith('No tienes') ? 'noTasks' : 'tasks'));
+        return;
+      }
       case 'addTask': {
         const text = order.text || await ask('¿Qué tarea agrego?');
         if (stop.signal.aborted) return;
         if (text) await addTask(text);
-        await say(text ? `${pick(['¡Listo! Tarea agregada', 'La sumé a tus tareas', 'Ya quedó en tus tareas'])}: ${text}` : 'No te escuché, así que no agregué nada.');
+        await say(text ? withQuip(`${pick(['¡Listo! Tarea agregada', 'La sumé a tus tareas', 'Ya quedó en tus tareas'])}: ${text}`, 'addTask') : 'No te escuché, así que no agregué nada.');
         return;
       }
       case 'finishTask': {
         const name = order.name || await ask('¿Cuál terminaste?');
         if (!name || stop.signal.aborted) return;
         const task = await finishTask(name);
-        await say(task ? `${pick(['¡Buena!', '¡Bien ahí!', '¡Una menos!'])} Terminaste ${task.text}.` : 'No encontré esa tarea.');
+        await say(task ? withQuip(`${pick(['¡Buena!', '¡Bien ahí!', '¡Una menos!'])} Terminaste ${task.text}.`, 'finishTask') : 'No encontré esa tarea.');
         return;
       }
       case 'spend': {
@@ -320,10 +406,10 @@ export function createAssistant({ items, signal, onState }) {
         const what = found.what || await ask('¿En qué?');
         if (stop.signal.aborted) return;
         await addExpense(found.amount, what);
-        await say(`${pick(['Anotado', 'Listo, anoté', 'Quedó anotado'])}: ${found.amount.toLocaleString('es-CL')} pesos${what ? ` en ${what}` : ''}.`);
+        await say(withQuip(`${pick(['Anotado', 'Listo, anoté', 'Quedó anotado'])}: ${found.amount.toLocaleString('es-CL')} pesos${what ? ` en ${what}` : ''}.`, 'spend'));
         return;
       }
-      case 'spent': await say(await tellSpent()); return;
+      case 'spent': await say(withQuip(await tellSpent(), 'spent')); return;
       case 'transcribe': {
         await say('Te escucho. Di «listo» cuando termines.');
         if (stop.signal.aborted) return;
@@ -360,7 +446,14 @@ export function createAssistant({ items, signal, onState }) {
       default: {
         if (!order.name && await tellFootball(said)) { next = tipsAfter('football', said); return; }
         if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => openUrl(musicUrl(order.name)));
-        else await say(pick(['Eso todavía no lo sé hacer.', 'No te caché bien. ¿Me lo dices de nuevo?', 'No entendí eso. ¿Me lo dices de otra forma?']));
+        else {
+          const talk = chat(said, true);
+          if (talk) { await converse(talk); return; }
+          lost = said;
+          await remember(said);
+          next = tipsAfter('lost');
+          await say(joking() ? freshest(LOST) : 'No entendí eso. Lo dejé anotado para aprenderlo.');
+        }
       }
     }
   }
@@ -474,7 +567,7 @@ export function createAssistant({ items, signal, onState }) {
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'teach', 'weather'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -485,7 +578,7 @@ export function createAssistant({ items, signal, onState }) {
     ears = mine;
     try {
       const work = await company();
-      const extra = [...FOOTBALL, ...DAILY, ...TIP_PHRASES, ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...FOOTBALL, ...DAILY, ...TIP_PHRASES, ...chatPhrases(), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
     } catch (err) {
       if (ears === mine) ears = null;
@@ -493,6 +586,15 @@ export function createAssistant({ items, signal, onState }) {
     }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) deafen(); else listen(); }, { signal });
+
+  // Cada dos horas de viaje recuerda descansar, sin interrumpir una conversación.
+  let rests = Math.floor(trip() / REST_MIN);
+  const clockwork = setInterval(() => {
+    const due = Math.floor(trip() / REST_MIN);
+    if (due <= rests || state || armed || stop || isReading() || document.hidden) return;
+    rests = due;
+    run(async () => { await say(`Llevamos ${(due * REST_MIN) / 60} horas de viaje. Toca parar, estirar las piernas y tomar agua. Esto va en serio.`); });
+  }, 60000);
 
   // Novedades cada cierto rato, sin repetir lo ya contado y sin interrumpir una conversación.
   const every = settings().news * 60000;
@@ -503,7 +605,7 @@ export function createAssistant({ items, signal, onState }) {
     readAloud({ title: 'Novedades', segments: [pick(['Te cuento algo.', 'Ojo con esto.', 'Novedades.']), ...fresh.map((f) => f.text)], onIndex: (i) => { if (i) markHeard([fresh[i - 1].id]); } }, null);
   }, every);
 
-  signal.addEventListener('abort', () => { clearInterval(timer); clearTimeout(armed); stop?.abort(); stopReading(); });
+  signal.addEventListener('abort', () => { clearInterval(timer); clearInterval(clockwork); clearTimeout(armed); stop?.abort(); stopReading(); });
   onReader(() => onState(state), signal);
   listen();
 

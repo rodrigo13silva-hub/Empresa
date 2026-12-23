@@ -267,3 +267,4 @@ body.full:has(.drive.video) .toast { top: auto; bottom: calc(16px + var(--safe-b
   .drive-now:has(.tips) .talk strong { grid-column: 2; font-size: 20px; }
   .drive-now:has(.tips) .talk:not(.open) { padding: 12px; }
 }
+.rows + .btn { margin-top: 14px; }

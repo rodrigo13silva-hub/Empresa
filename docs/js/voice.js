@@ -1,4 +1,5 @@
 import { settings } from './settings.js';
+import { chat } from './personaje.js';
 import { canonical, direct, VARIANTS } from './variants.js';
 import { isoDay, pad } from './ui.js';
 
@@ -59,6 +60,7 @@ export const sentences = (text) => split(text, () => true);
 
 // Tono y ritmo según lo que se dice. Los cambios son chicos para que no suene artificial.
 const MOODS = {
+  sarcasmo: { pitch: 0.9, rate: 0.88 },
   pregunta: { pitch: 1.1, rate: 0.98 },
   animo: { pitch: 1.14, rate: 1.05 },
   aviso: { pitch: 0.93, rate: 0.95 },
@@ -66,6 +68,7 @@ const MOODS = {
 };
 export function mood(text) {
   const t = text.trim();
+  if (/…$/.test(t)) return 'sarcasmo';
   if (/\?$/.test(t)) return 'pregunta';
   if (/!$/.test(t)) return 'animo';
   return /^(?:No (?:pude|tengo|te|entendí|encontré|hay)|Todavía no|Ojo|Mmm|Eso todavía)/.test(t) ? 'aviso' : 'dato';
@@ -202,6 +205,8 @@ export function understand(text, items) {
   if (!asked) return { do: 'nothing' };
   const own = items.find((i) => plain(i.name) === asked);
   if (own) return { do: 'open', item: own };
+  const talk = chat(asked) ?? chat(direct(text) || text);
+  if (talk) return { do: 'talk', talk };
   const clean = direct(text) || text;
   const said = canonical(asked, plain) ?? canonical(plain(clean), plain) ?? clean;
   const t = plain(said);
@@ -234,11 +239,11 @@ export function understand(text, items) {
   if (note) return { do: 'note', text: note[1].trim() };
   if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };
   if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
+  if (/^(?:te enseno|aprende esto|aprende)$/.test(t)) return { do: 'teach' };
+  if (/\b(clima|temperatura|pronostico|llover|llueve|lluvia|lloviendo|paraguas)\b/.test(t) && !/\bnoticias\b/.test(t)) return { do: 'weather', tomorrow: /\bmanana\b/.test(t), place: t.match(/\b(?:en|para) (?!manana|hoy|la manana)(.+?)(?: (?:hoy|manana))?$/)?.[1] ?? '' };
   if (/^que hora\b(?!.*\b(?:jueg|partido))/.test(t)) return { do: 'time' };
   if (/\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t) };
   if (/^que (esta sonando|suena|escucho)/.test(t)) return { do: 'what' };
-  if (/^(gracias|muchas gracias)\b/.test(t)) return { do: 'thanks' };
-  if (/^(como estas|quien eres|como te llamas)\b/.test(t)) return { do: 'hello' };
   if (/^como voy\b/.test(t)) return { do: 'progress' };
   if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };
   if (/\b(aprender|leccion|clase)\b/.test(t)) return { do: 'learn' };
