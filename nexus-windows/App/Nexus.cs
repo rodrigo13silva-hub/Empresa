@@ -266,6 +266,8 @@ sealed class Nexus : ApplicationContext
         if (sabe.Respuestas.FirstOrDefault(r => r.Di.Any(d => Texto.Plano(d) == plana)) is { Responde.Count: > 0 } resp) { await Di(resp.Responde[Random.Shared.Next(resp.Responde.Count)]); return; }
         var ordenes = Ordenes.Entender(frase);
         if (ordenes.Count == 0) { await Conversar(frase); return; }
+        // Un nombre larguísimo que no existe suele ser otra orden mal cortada: eso también se piensa.
+        if (cabeza.Mente is { } piensa && ordenes.Any(o => o.Hacer == "abrir" && Texto.Plano(o.Que).Split(' ').Length >= 5 && Indice.Buscar(o.Que, o.En).Count == 0) && await Pensar(piensa, frase)) return;
         cabeza.Mente?.Recordar(frase, Hecho(frase));
         foreach (var o in ordenes) if (!await Hacer(o)) break;
         if (boca is { Sonando: false } && espera == null) Reposo();
