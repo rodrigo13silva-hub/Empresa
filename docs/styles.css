@@ -450,3 +450,19 @@ body.with-cine .toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom:
   .pick-news { grid-column: 1 / -1; }
   .pick { grid-template-columns: 104px 24px 1fr; }
 }
+
+/* Clientes nuevos: elegir, contactar y pedir la cotización. */
+.chips.slide { flex-wrap: nowrap; overflow-x: auto; margin: 0 -18px 12px; padding: 2px 18px; scrollbar-width: none; }
+.chips.slide button { flex: none; }
+.chips + .search { margin-top: 12px; }
+.firm { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.firm-top { display: flex; align-items: flex-start; gap: 8px; }
+.firm .check { display: flex; flex: 1; min-width: 0; }
+.firm small { display: block; color: var(--soft); font-size: 15px; font-weight: 400; }
+.firm p { margin: 4px 0 0 47px; color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-left: 47px; }
+.links a, .links button { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--accent); }
+.links button { color: var(--soft); }
+.ask-bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 16px; margin-top: 18px; padding: 12px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 14px #0003, inset 0 0 0 1px var(--line); }
+.ask-bar[hidden] { display: none; }
+summary { min-height: 44px; font-weight: 700; cursor: pointer; }

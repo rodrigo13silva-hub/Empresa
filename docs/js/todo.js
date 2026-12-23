@@ -25,6 +25,7 @@ export async function allView() {
       ['#copec', 'pin', 'Copec', 'O’Higgins y Santiago'],
       ['#viajes', 'drive', 'Mis viajes', 'Horas y destinos'],
       ['#gastos', 'money', 'Gastos', 'Peajes, bencina y más'],
+      ['#prospectos', 'bag', 'Clientes nuevos', 'Empresas cerca de tu ruta'],
       ['#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Visitas y cotizaciones' : 'Trae tus datos'],
     ]),
     group('Al día', [
