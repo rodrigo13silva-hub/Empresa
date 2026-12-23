@@ -30,28 +30,20 @@ SECCIONES = [
         ("Cooperativa", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss_3___1.xml"),
         ("CIPER", "https://www.ciperchile.cl/feed/")], None),
     ("region", "Región de O'Higgins", ["región", "rancagua", "ohiggins"], [
-        ("Radio Rancagua", "https://radiorancagua.cl/feed/"),
         ("El Rancagüino", "https://www.elrancaguino.cl/feed/")], None),
     ("mundo", "Mundo", ["mundo", "internacional"], [
         ("BBC Mundo", "https://feeds.bbci.co.uk/mundo/rss.xml"),
         ("DW Español", "https://rss.dw.com/xml/rss-sp-all"),
         ("Noticias ONU", "https://news.un.org/feed/subscribe/es/news/all/rss.xml")], None),
     ("rubro", "Ropa y textil", ["ropa", "textil", "moda", "rubro"], [
-        ("America Retail", "https://america-retail.com/feed/"),
-        ("Textiles Panamericanos", "https://textilespanamericanos.com/feed/"),
-        ("Modaes", "https://www.modaes.com/rss"),
         ("Perú Retail", "https://www.peru-retail.com/feed/")],
         r"\bropa\b|\bmodas?\b|textil|vestuario|vestir|calzado|uniforme|algod[oó]n|confecci[oó]n|prendas?\b|indumentaria|fibra|\btelas?\b|falabella|ripley|shein|temu|h&m|zara|inditex"),
-    ("empresas", "Economía y empresas", ["economía", "empresas", "negocios"], [
-        ("Diario Estrategia", "https://www.diarioestrategia.cl/rss/"),
-        ("El Economista América", "https://www.eleconomista.es/rss/rss-chile.php"),
-        ("Portal Innova", "https://portalinnova.cl/feed/")], None),
     ("leyes", "Leyes y normas", ["leyes", "normas", "diario oficial"], [
         ("Diario Constitucional", "https://www.diarioconstitucional.cl/feed/"),
         ("Cooperativa", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss_3___1.xml")],
         r"\bley(es)?\b|decreto|diario oficial|reglamento|promulg|proyecto de ley|normativa"),
 ]
-DESCARTAR = re.compile(r"hor[oó]scopo|far[aá]ndula|\bloto\b|\bkino\b|quini|minuto a minuto|en vivo", re.I)
+DESCARTAR = re.compile(r"hor[oó]scopo|far[aá]ndula|\bloto\b|\bkino\b|casino|bingo|blackjack|apuestas|minuto a minuto|en vivo", re.I)
 
 _robots = {}
 
