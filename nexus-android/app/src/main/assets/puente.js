@@ -14,10 +14,10 @@
     esperas.set(id, { resolve, reject });
     enviar(t, { ...datos, id });
   });
-  recibir.respuesta = ({ id, error, nombre }) => {
+  recibir.respuesta = ({ id, error, nombre, valor }) => {
     const e = esperas.get(id);
     esperas.delete(id);
-    if (error) e?.reject(Object.assign(new Error(error), nombre && { name: nombre })); else e?.resolve();
+    if (error) e?.reject(Object.assign(new Error(error), nombre && { name: nombre })); else e?.resolve(valor);
   };
   puente.onmessage = (e) => { const m = JSON.parse(e.data); recibir[m.t]?.(m); };
 
@@ -113,6 +113,8 @@
     version: CONFIG.version,
     fondo: false, // La app no está a la vista, aunque siga oyendo.
     abrir: (url) => enviar('abrir', { url }), // Con la app a la vista abre de inmediato; si no, deja un aviso para tocar.
+    apps: () => pedir('apps', {}), // Las instaladas que se pueden abrir: [{ id, name }].
+    abrirApp: (id, nombre) => enviar('abrir-app', { id, nombre }),
     motor: {
       cargar: () => pedir('motor', {}),
       async escuchar({ phrases, onText, onPartial, signal }) {

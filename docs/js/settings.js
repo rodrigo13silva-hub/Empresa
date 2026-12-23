@@ -18,9 +18,11 @@ export const navUrl = (place) => (settings().maps === 'waze'
   ? `https://waze.com/ul?${new URLSearchParams({ q: place, navigate: 'yes' })}`
   : `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: place, travelmode: 'driving', dir_action: 'navigate' })}`);
 
-export const nearUrl = (what) => (settings().maps === 'waze'
+// Muestra un lugar o una búsqueda en el mapa, sin partir.
+export const mapUrl = (what, app = settings().maps) => (app === 'waze'
   ? `https://waze.com/ul?${new URLSearchParams({ q: what })}`
-  : `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${what} cerca de mí` })}`);
+  : `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: what })}`);
+export const nearUrl = (what) => mapUrl(settings().maps === 'waze' ? what : `${what} cerca de mí`);
 
 export const musicUrl = (what) => (settings().music === 'spotify'
   ? `https://open.spotify.com/search/${encodeURIComponent(what)}`

@@ -5,6 +5,7 @@ App propia que abre la página publicada de Nexus (`docs/`) y le agrega lo que u
 - Los cambios de `docs/` llegan solos. Solo hay que publicar un APK nuevo cuando cambia algo de esta carpeta.
 - La escucha en segundo plano usa un servicio con aviso permanente. Android exige que parta con la app a la vista, por eso empieza al abrir Conducir y termina al salir.
 - `puente.js` se inyecta antes de cargar la página y completa la voz, el dictado, compartir y los controles de música. La página detecta la app con `window.NexusApp`.
+- `NexusApp.apps()` entrega las apps con ícono y `NexusApp.abrirApp()` abre una. Con Nexus oculto, Android solo permite dejar un aviso para tocar.
 - YouTube solo puede sonar a la vista: al ocultarse la app, la página lo pausa (evento `nexusfondo`).
 
 ## Compilar

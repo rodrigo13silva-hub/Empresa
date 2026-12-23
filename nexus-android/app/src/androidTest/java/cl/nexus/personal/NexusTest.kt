@@ -11,7 +11,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -135,6 +137,21 @@ class NexusTest {
         esperar("abre desde el puente") { vigia.hits == 2 }
         ins.removeMonitor(vigia)
         assertEquals("true", js("!!document.querySelector('#view h1')"))
+    }
+
+    @Test fun abreOtrasApps() {
+        js("window.__app = ''; import('./js/apps.js').then(async (m) => { await m.loadApps(); const a = m.findApp('ajustes'); __app = a.id ?? 'falta'; if (a.id) m.openApp(a); })")
+        esperar("abre los ajustes del teléfono", 30) { equipo.currentPackageName == "com.android.settings" }
+        // Con Nexus oculto, Android solo permite dejar un aviso para tocar.
+        esperar("queda oculta") { js("NexusApp.fondo") == "true" }
+        equipo.pressHome()
+        js("import('./js/apps.js').then((m) => m.openApp({ id: __app, name: 'Ajustes de prueba' }))")
+        equipo.openNotification()
+        val aviso = equipo.wait(Until.findObject(By.text("Ajustes de prueba")), 10_000)
+        foto("aviso-abrir")
+        assertTrue("No dejó el aviso", aviso != null)
+        aviso.click()
+        esperar("abre al tocar el aviso") { equipo.currentPackageName == "com.android.settings" }
     }
 
     @Test fun oyeYRespondeConLaPantallaApagada() {

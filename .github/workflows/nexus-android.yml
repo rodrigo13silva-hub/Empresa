@@ -46,8 +46,11 @@ jobs:
           adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
           grep 'NexusPrueba\|NexusOido\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
           grep -q '^OK (' ~/pruebas.txt
-          # El APK publicado, tal como lo recibe la persona. Es para ARM, que este simulador traduce.
-          adb install $GITHUB_WORKSPACE/docs/nexus.apk
+          # El APK publicado, tal como lo recibe la persona: encima del anterior. Es para ARM, que este simulador traduce.
+          git -C $GITHUB_WORKSPACE fetch --depth 1 origin ${{ github.base_ref }}
+          git -C $GITHUB_WORKSPACE show FETCH_HEAD:docs/nexus.apk > ~/anterior.apk
+          adb install ~/anterior.apk
+          adb install -r $GITHUB_WORKSPACE/docs/nexus.apk
           adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard
           adb shell am start -W -n cl.nexus.personal/.NexusActivity
           sleep 20

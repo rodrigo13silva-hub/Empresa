@@ -14,6 +14,7 @@ import android.content.BroadcastReceiver
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -54,6 +55,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -217,6 +219,8 @@ class NexusActivity : Activity() {
                 else { hilo.removeCallbacks(soltarMusica); compania = compania.copy(titulo = m.getString("titulo"), lista = m.getString("lista")) }
             "sonando" -> sonando(m)
             "abrir" -> abrir(Uri.parse(m.getString("url")))
+            "apps" -> contarApps(m.getInt("id"))
+            "abrir-app" -> abrirApp(m.getString("id"), m.getString("nombre"))
             "despierta" -> if (m.getBoolean("si")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             "copiar" -> getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Nexus", m.getString("texto")))
@@ -260,13 +264,36 @@ class NexusActivity : Activity() {
     private fun abrir(uri: Uri) {
         if (uri.scheme !in setOf("https", "http", "tel", "mailto", "geo")) return
         val intent = Intent(if (uri.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        intentar(intent, uri.getQueryParameterSafe("destination") ?: uri.getQueryParameterSafe("query") ?: uri.host ?: uri.schemeSpecificPart)
+    }
+
+    /** Las apps con ícono propio. La lista solo la recibe la página de Nexus, dentro del teléfono. */
+    private fun contarApps(id: Int) {
+        val iconos = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        Thread { // Leer los nombres de todas puede tardar.
+            val lista = JSONArray()
+            for (r in packageManager.queryIntentActivities(iconos, 0)) {
+                val a = r.activityInfo
+                if (a.packageName != packageName) lista.put(JSONObject().put("id", ComponentName(a.packageName, a.name).flattenToString()).put("name", r.loadLabel(packageManager).toString()))
+            }
+            hilo.post { avisar(JSONObject().put("t", "respuesta").put("id", id).put("valor", lista)) }
+        }.start()
+    }
+
+    private fun abrirApp(id: String, nombre: String) {
+        val cual = ComponentName.unflattenFromString(id) ?: return
+        intentar(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cual)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED), nombre)
+    }
+
+    private fun intentar(intent: Intent, detalle: String?) {
         if (aLaVista) { lanzar(intent); return }
         // Android no deja que una app oculta abra otra: queda un aviso para tocar.
         val avisos = getSystemService(NotificationManager::class.java)
         avisos.createNotificationChannel(NotificationChannel("abrir", "Abrir lo que pediste", NotificationManager.IMPORTANCE_HIGH))
-        val toque = PendingIntent.getActivity(this, uri.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val toque = PendingIntent.getActivity(this, detalle.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         avisos.notify(2, Notification.Builder(this, "abrir").setSmallIcon(R.drawable.ic_aviso).setContentTitle("Toca para abrir")
-            .setContentText(uri.getQueryParameterSafe("destination") ?: uri.host ?: uri.schemeSpecificPart)
+            .setContentText(detalle)
             .setContentIntent(toque).setAutoCancel(true).setTimeoutAfter(5 * 60_000).build())
     }
 
@@ -275,7 +302,8 @@ class NexusActivity : Activity() {
     private fun lanzar(intent: Intent): Boolean = try {
         startActivity(intent)
         true
-    } catch (e: ActivityNotFoundException) {
+    } catch (e: Exception) { // No está, o no se deja abrir desde otra app.
+        if (e !is ActivityNotFoundException && e !is SecurityException) throw e
         Toast.makeText(this, "No hay una app para abrir esto.", Toast.LENGTH_LONG).show()
         false
     }
