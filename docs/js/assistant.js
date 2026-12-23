@@ -1,7 +1,7 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
 import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
 import { addShortcut, remember, teach } from './aprendizaje.js';
-import { findApp, loadApps, openApp, searchApp, whyNot } from './apps.js';
+import { findApp, loadApps, openApp, openUrl, searchApp, whyNot } from './apps.js';
 import { addTimer, askTimer, chime, clearTimers, onTimer, spokenTime, tellTimers, timerText } from './avisos.js';
 import { addEntry, closeVisit, comunaOf, entries, patchEntry, preciseSpot, siteAt, tellDay, watchStops } from './bitacora.js';
 import { calculate } from './calculo.js';
@@ -302,9 +302,7 @@ export function createAssistant({ items, signal, onState, idle = false }) {
     if (app) { if (!stop.signal.aborted) { clear(); run(); } return; }
     if (!stop.signal.aborted) show(status, text, () => { clear(); run(); });
   }
-  // app: con cuál abrirla, si la persona eligió una.
   const claudeUrl = (q) => `https://claude.ai/new?${new URLSearchParams({ q })}`;
-  const openUrl = (url, app) => (window.NexusApp ? window.NexusApp.abrir(url, app) : window.open(url, '_blank', 'noopener'));
 
   async function ask(question) {
     await say(question);
@@ -558,7 +556,7 @@ export function createAssistant({ items, signal, onState, idle = false }) {
         // Se pide YouTube, salvo que la persona haya elegido Spotify.
         const found = musicSearch(query, order.where || (settings().music === 'spotify' ? 'spotify' : 'tube'));
         calm(); // Va a poner otra música: la de Nexus no vuelve encima.
-        await offer(`Toca para abrir ${found.name}`, `${pick(['Sí', 'Claro', 'Dale'])}${person ? `, ${person}` : ''}. ${text}`, () => openUrl(found.url, found.app));
+        await offer(`Toca para abrir ${found.name}`, `${pick(['Sí', 'Claro', 'Dale'])}${person ? `, ${person}` : ''}. ${text}`, () => openUrl(found.url));
         return;
       }
       case 'copec': {
@@ -858,7 +856,7 @@ export function createAssistant({ items, signal, onState, idle = false }) {
         const what = order.text || await ask(order.where ? `¿Qué busco en ${musicSearch('', order.where).name}?` : '¿Qué música busco?');
         if (!what || stop.signal.aborted) return;
         const found = musicSearch(what, order.where);
-        await offer('Toca para buscar', `Busco ${what} en ${found.name}`, () => openUrl(found.url, found.app));
+        await offer('Toca para buscar', `Busco ${what} en ${found.name}`, () => openUrl(found.url));
         return;
       }
       case 'open': {
@@ -874,7 +872,7 @@ export function createAssistant({ items, signal, onState, idle = false }) {
       default: {
         if (!order.name && await tellFootball(said)) { next = tipsAfter('football', said); return; }
         if (order.launch) await say(whyNot(order.name));
-        else if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => { const found = musicSearch(order.name); openUrl(found.url, found.app); }, { sure: false });
+        else if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => { const found = musicSearch(order.name); openUrl(found.url); }, { sure: false });
         else {
           const talk = chat(said, true);
           if (talk) { await converse(talk); return; }
