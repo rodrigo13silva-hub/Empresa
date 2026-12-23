@@ -30,7 +30,7 @@ export function whereAmI() {
     if (!navigator.geolocation) { reject(new Error('Este teléfono no entrega la ubicación.')); return; }
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => resolve([coords.latitude, coords.longitude]),
-      (err) => reject(new Error(err.code === 1 ? 'Permite la ubicación para RUTA en los ajustes del teléfono.' : 'No pude saber dónde estás. Prueba de nuevo con mejor señal.')),
+      (err) => reject(new Error(err.code === 1 ? 'Permite la ubicación para Nexo en los ajustes del teléfono.' : 'No pude saber dónde estás. Prueba de nuevo con mejor señal.')),
       { timeout: 10000, maximumAge: 120000 },
     );
   });

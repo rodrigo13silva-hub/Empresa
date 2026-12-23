@@ -24,7 +24,7 @@ export async function calendarView({ id, signal, rerender }) {
 
   const pending = notes.filter(isPending);
   const sendAll = async () => {
-    const how = await shareFile(icsFile(pending), 'notas-ruta.ics');
+    const how = await shareFile(icsFile(pending), 'notas-nexo.ics');
     if (how === 'cancelled') return;
     try {
       for (const { id: noteId, updated } of pending) {

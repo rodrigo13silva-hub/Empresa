@@ -5,7 +5,7 @@ const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 export const canListen = !!Recognition;
 
 const ERRORS = {
-  'not-allowed': 'Permite el micrófono para RUTA en los ajustes del teléfono.',
+  'not-allowed': 'Permite el micrófono para Nexo en los ajustes del teléfono.',
   'service-not-allowed': 'Este teléfono no permite dictar dentro de la app.',
   'audio-capture': 'No se pudo usar el micrófono.',
   network: 'Para entender tu voz necesito internet.',
@@ -143,7 +143,10 @@ export function findWhen(said, now = new Date()) {
 // Quita el saludo con el nombre. Devuelve null si no se llamó al asistente.
 export function afterName(said, name) {
   const m = plain(said).match(new RegExp(`(?:^|\\s)(?:oye|hola|hey|ok) ${plain(name)}(?=\\s|$)(.*)$`));
-  return m ? m[1].trim() : null;
+  if (m) return m[1].trim();
+  // A veces se pierde el «oye». El nombre solo no basta, y «ruta» es muy común («ruta 5 sur») para aceptarla así.
+  const bare = name !== 'Ruta' && plain(said).match(new RegExp(`^${plain(name)} (.+)$`));
+  return bare ? bare[1] : null;
 }
 
 const UNITS = { cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
@@ -233,11 +236,13 @@ export function understand(said, items) {
 
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
 const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo`.split('|');
+// Frases parecidas al nombre: si el motor las conoce, no las confunde con un llamado.
+const SIMILAR = { Nexo: ['oye el anexo', 'oye necesito eso', 'oye texto'] };
 export function phrasesFor(items, name, extra = []) {
   const own = name.toLowerCase();
   const names = items.flatMap((i) => {
     const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     return [words.join(' '), ...words.filter((w) => w.length > 3)];
   });
-  return [...new Set([`oye ${own}`, `hola ${own}`, `hey ${own}`, ...PHRASES, ...names, ...extra].filter(Boolean))];
+  return [...new Set([`oye ${own}`, `hola ${own}`, `hey ${own}`, ...PHRASES, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
 }

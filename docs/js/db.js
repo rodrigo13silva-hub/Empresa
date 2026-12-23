@@ -3,6 +3,7 @@ let dbPromise;
 
 function open() {
   dbPromise ??= new Promise((resolve, reject) => {
+    // «ruta» es el nombre original de la app. No cambiarlo: ahí están los datos guardados en cada teléfono.
     const req = indexedDB.open('ruta', 2);
     req.onupgradeneeded = (e) => {
       const db = req.result;

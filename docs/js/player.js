@@ -55,7 +55,7 @@ function start(seekTo = 0, autoplay = true) {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: track.name,
       artist: state.collection.name,
-      album: 'RUTA',
+      album: 'Nexo',
       artwork: [{ src: new URL('icons/icon-512.png', document.baseURI).href, sizes: '512x512', type: 'image/png' }],
     });
   }

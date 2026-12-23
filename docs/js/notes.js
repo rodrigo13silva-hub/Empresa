@@ -57,7 +57,7 @@ export async function notesView({ signal, rerender }) {
         toast(n === 1 ? 'Se recuperó 1 elemento.' : `Se recuperaron ${n} elementos.`);
         rerender();
       } catch (err) {
-        toast(err.name === 'QuotaExceededError' ? errorText(err) : 'Ese archivo no es un respaldo de RUTA válido.');
+        toast(err.name === 'QuotaExceededError' ? errorText(err) : 'Ese archivo no es un respaldo de Nexo válido.');
       }
     }
   };
@@ -176,13 +176,13 @@ export async function noteView({ id, arg, signal }) {
       h('button', {
         class: 'btn quiet',
         onclick: async () => {
-          const how = await shareFile(icsFile([note]), 'nota-ruta.ics');
+          const how = await shareFile(icsFile([note]), 'nota-nexo.ics');
           if (how === 'cancelled') return;
           await save(true);
           if (how === 'saved') toast('Abre el archivo descargado para sumarlo a tu calendario.');
         },
       }, 'Otro calendario'),
-      h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en RUTA. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla y borra el evento anterior si quedó repetido.'),
+      h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en Nexo. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla y borra el evento anterior si quedó repetido.'),
     ] : []));
   };
   const time = h('input', { type: 'time', value: note.time, disabled: !note.date, 'aria-label': 'Hora', onchange: () => { note.time = time.value; later(); } });
