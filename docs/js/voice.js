@@ -1,6 +1,8 @@
+import { APP_PHRASES, findApp, searchApp } from './apps.js';
 import { askTimer } from './avisos.js';
 import { bareCalc, calculate } from './calculo.js';
 import { takeNumber, value } from './numeros.js';
+import { comunas } from './lugares.js';
 import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
@@ -182,6 +184,9 @@ export function afterName(said, name) {
   return bare ? bare[1] : null;
 }
 
+// El nombre solo, sin el «oye»: a veces el motor corta ahí la frase y lo pedido llega aparte.
+export const onlyName = (said, name) => name !== 'Ruta' && [plain(name), ...(SOUNDS[name] ?? [])].includes(plain(said));
+
 // Separa el monto y el detalle: «quince mil en bencina», «$12.500 almuerzo», «cinco lucas de peaje».
 export function findAmount(said) {
   const words = plain(said.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')).split(' ');
@@ -204,6 +209,36 @@ const NEARBY = [
   [/^(?:hotel|hoteles|hostal|donde dormir)\b/, 'hotel'], [/^(?:cajeros?|cajero automatico)\b/, 'cajero automático'], [/^(?:hospital|urgencias?|clinica)\b/, 'urgencia hospital'],
   [/^(?:estacionamientos?)\b/, 'estacionamiento'], [/^(?:supermercados?)\b/, 'supermercado'], [/^(?:carabineros|comisaria)\b/, 'comisaría'],
 ];
+
+// Lugares para mirar en el mapa: por nombre, dirección o zona. Quien nombra Google Maps o Waze elige con cuál.
+const MAP = '(?:el |los )?(google maps|google map|maps|mapas?|waze)';
+const FIND = '(?:busca(?:r|me)?|encuentra(?:me)?|muestra(?:me)?)';
+const IN_MAP = [
+  [new RegExp(`^(?:abre|abrir) ${MAP} y ${FIND}\\b\\s*(.*)$`), 2, 1],
+  [new RegExp(`^(?:${FIND}|ubica(?:me)?|pon(?:me)?|abre|quiero ver|ver)\\b\\s*(.*?)\\s*\\ben ${MAP}$`), 1, 2],
+  [new RegExp(`^${FIND} en ${MAP} (.+)$`), 2, 1],
+  [new RegExp(`^(?:abre|${FIND}) ${MAP} (?:de|del|en) (.+)$`), 2, 1],
+  [new RegExp(`^(?:(?:${FIND}|dime|dame|cual es) )?(?:la |una )?(?:direccion|ubicacion)\\b(?: (?:de|del|en)\\b)?\\s*(.*)$`), 1],
+  [/^(?:en )?donde (?:quedan?|se ubica|esta ubicad[oa])\b\s*(.*)$/, 1],
+  [/^(?:ubica|localiza)(?:me)? (.+)$/, 1],
+  [new RegExp(`^${FIND} un (lugar(?: para .+)?)$`), 1],
+  [new RegExp(`^${FIND} (?:la )?((?:calle|avenida|pasaje) .+)$`), 1],
+];
+const AROUND = new RegExp(`^(?:${FIND}|hay|donde hay)(?: (?:un|una|algun|alguna|el|la))? (?!.*\\b(?:clientes?|empresas?)\\b)(.+?) (?:cerca(?: de (?:mi|aqui|aca))?|por (?:aqui|aca)|mas cercan[oa]s?)$`);
+let zones = null;
+function placeToFind(t) {
+  for (const [form, what, app] of IN_MAP) {
+    const m = t.match(form);
+    if (m) return { do: 'map', what: m[what].replace(/^(?:un|una|el|la|los|las) (?=\S)/, '').replace(/^lugar$/, ''), app: /waze/.test(m[app]) ? 'waze' : /google|maps/.test(m[app]) ? 'google' : '', asked: /\bdonde\b/.test(t) };
+  }
+  const around = t.match(AROUND);
+  if (around) return { do: 'near', what: around[1] };
+  zones ??= new RegExp(`^${FIND} (?:(?:un|una|el|la|los|las) )?(?!(?:musica|canci|notas|noticias|clientes?|empresas?)\\b)(.+ en (?:${comunas().map(plain).join('|')}))$`);
+  const zone = t.match(zones);
+  return zone && { do: 'map', what: zone[1], app: '' };
+}
+// «Hotel en Talca» no es el hotel más cercano.
+const elsewhere = (rest) => /\b(?:en|de|del) (?!(?:el|la) (?:camino|ruta)\b|camino\b|ruta\b|turno\b|aqui\b|aca\b|mi\b)\S/.test(rest);
 
 // Órdenes que terminan en texto libre: lo que sigue es parte del texto, no otra orden.
 const FREE = new Set(['note', 'addTask', 'transcribe', 'teach', 'timer', 'recall', 'visit', 'spend']);
@@ -242,8 +277,15 @@ export function understand(text, items) {
   if (plainOrder) return { do: plainOrder };
   const near = t.match(/^(?:busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a)(?: (?:un|una|el|la|algun|alguna))? (.+)$/);
   const stop = near && NEARBY.find(([words]) => words.test(near[1]));
-  if (stop) return { do: 'near', what: stop[1] };
+  if (stop && !(/^(?:busca|encuentra|donde)/.test(t) && elsewhere(near[1].replace(stop[0], '')))) return { do: 'near', what: stop[1] };
+  const spot = placeToFind(t) ?? (stop && { do: 'map', what: near[1], app: '' });
+  if (spot) return spot;
   if (/^(?:busca|necesito) (?:un|una)$/.test(t)) return { do: 'near', what: '' }; // El motor propio no conoce todas las palabras, como «bencinera».
+  // «Abre WhatsApp». Lo que la persona guardó con ese mismo nombre va primero.
+  const launch = t.match(/^(?:pon(?:me)?(?= (?:youtube|spotify|netflix)(?: music)?$)|abre(?:me)?|abrir|quiero abrir|entra(?:r)? (?:a|al|en)|lanza|inicia|ejecuta|muestra(?:me)?(?= el mapa$))\b\s*(.*)$/);
+  if (launch && /^(?:(?:(?:una|la) )?(?:app|aplicacion))?$/.test(launch[1])) return { do: 'app', app: null };
+  const app = launch && !items.some((i) => plain(i.name) === launch[1]) && findApp(launch[1]);
+  if (app) return { do: 'app', app };
   if (t === 'mis avisos') return { do: 'timers' };
   if (t === 'cancela mis avisos') return { do: 'clearTimers' };
   const about = t.match(/^(?:que (?:sabes|anote|guarde|apunte|escribi|dije|te dije|tengo anotado|tengo guardado|hay anotado)(?: yo)? (?:de|del|sobre|acerca de|en|con|para)|(?:revisa|busca(?:r|me)? en) (?:mis |las )?notas|te acuerdas (?:de|del|que|donde|cuando)|(?:lee|leeme) (?:la|mi) nota (?:de|del|sobre)|(?=donde (?:deje|guarde|puse|anote)\b))\s*(.*)$/);
@@ -283,7 +325,7 @@ export function understand(text, items) {
   if (/^como voy\b/.test(t)) return { do: 'progress' };
   if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };
   if (/\b(aprender|leccion|clase)\b/.test(t)) return { do: 'learn' };
-  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/\b(noticias|novedades|buenos dias|que ha pasado)\b/g, '').trim() };
+  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/^abre(?:me)? /, '').replace(/\b(?:las )?(noticias|novedades|buenos dias|que ha pasado)\b/g, '').trim() };
   const jump = t.match(/^(adelanta|avanza|adelantar|avanzar|retrocede|retroceder|atrasa|devuelve)\w*(?: (\w+) (segundo|minuto)s?)?/);
   if (jump) {
     const seconds = (number(jump[2] ?? '') ?? 30) * (jump[3] === 'minuto' ? 60 : 1);
@@ -297,25 +339,31 @@ export function understand(text, items) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
   }
-  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*(?:en (?:spotify|youtube(?: music)?))$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
-  if (search) return { do: 'search', text: search[1] };
+  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^busca(?:r|me)?()(?: en)? (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  if (search?.[2]) {
+    const [text, where] = /^abr/.test(t) ? [search[2], search[1]] : [search[1], search[2]];
+    return { do: 'search', text: text.replace(/^(?:musica|canciones)$/, ''), where: { spotify: 'spotify', youtube: 'tube' }[where] ?? 'youtube' };
+  }
+  if (search) return { do: 'search', text: search[1], open: /^busca(?:r|me)?$/.test(t) };
   const open = t.match(/^(?:pon|poner|ponme|ponerme|pones|colocame|coloca|tirame|echale|quiero oir|reproduce|reproducir|quiero escuchar|escuchar|escucha|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
   const name = open ? open[1] : t;
   if (open && !name) return { do: 'play' };
   const item = findByName(name, items);
   if (item) return { do: 'open', item };
+  const other = launch && searchApp(launch[1]);
+  if (other) return { do: 'app', app: other };
   if (/^(sigue|seguir|continua|continuar|dale|play|reanuda)\b/.test(t)) return { do: 'play' };
   if (/\bresumen\b/.test(t)) return { do: 'news', topic: '' };
-  return { do: 'unknown', name: open ? name : '' };
+  return { do: 'unknown', name: open ? name : launch?.[1] ?? '', launch: !!launch };
 }
 
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
-const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento|avísame en|avísame en diez minutos|avísame en quince minutos|avísame en veinte minutos|avísame en treinta minutos|avísame en media hora|avísame en una hora|despiértame en veinte minutos|alarma|saca una cuenta|cuánto es|revisa mis notas`.split('|');
+const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento|avísame en|avísame en diez minutos|avísame en quince minutos|avísame en veinte minutos|avísame en treinta minutos|avísame en media hora|avísame en una hora|despiértame en veinte minutos|alarma|saca una cuenta|cuánto es|revisa mis notas|busca en el mapa|busca en youtube|busca un lugar|busca dirección|llévame ahí`.split('|');
 export function phrasesFor(items, name, extra = []) {
   const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [`oye ${n}`, `hola ${n}`, `hey ${n}`]);
   const names = items.flatMap((i) => {
     const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     return [words.join(' '), ...words.filter((w) => w.length > 3)];
   });
-  return [...new Set([...calls, ...PHRASES, ...VARIANTS, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
+  return [...new Set([...calls, ...PHRASES, ...APP_PHRASES, ...VARIANTS, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
 }

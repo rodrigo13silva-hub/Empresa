@@ -11,7 +11,9 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -56,7 +58,7 @@ class NexusTest {
         ins.uiAutomation.grantRuntimePermission(app.packageName, RECORD_AUDIO)
         ins.uiAutomation.grantRuntimePermission(app.packageName, POST_NOTIFICATIONS)
         nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
-        esperar("carga la página", 60) { js("!!document.querySelector('#view h1')") == "true" }
+        esperar("carga la página", 60, ::sondear) { js("!!document.querySelector('#view h1')") == "true" }
         js("window.__dicho = []; const h = speechSynthesis.speak; speechSynthesis.speak = (u) => { __dicho.push(u.text); h.call(speechSynthesis, u); }")
         // Lo que entiende el motor, para saber qué pasó si una prueba de voz falla.
         js("window.__oido = []; { const m = NexusApp.motor, e = m.escuchar; m.escuchar = (o) => { __oido.push('[parte]'); return e({ ...o, onText: (t) => { __oido.push(t); o.onText(t); } }); }; }")
@@ -78,12 +80,19 @@ class NexusTest {
         return valor
     }
 
-    private fun esperar(que: String, segundos: Int = 15, cumple: () -> Boolean) {
+    private fun esperar(que: String, segundos: Int = 15, sonda: () -> String = { "" }, cumple: () -> Boolean) {
         val hasta = SystemClock.uptimeMillis() + segundos * 1000
         while (!cumple()) {
-            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Oyó: ${js("__oido.join(' / ')")}. Dijo: ${js("__dicho.join(' / ')")}. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")}") }
+            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Oyó: ${js("__oido.join(' / ')")}. Dijo: ${js("__dicho.join(' / ')")}. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")} ${sonda()}") }
             SystemClock.sleep(200)
         }
+    }
+
+    /** Qué quedó esperando cuando la página no llega a mostrarse. */
+    private fun sondear(): String {
+        js("window.__sonda = [document.readyState, 'pedidos ' + performance.getEntriesByType('resource').length, 'sw ' + navigator.serviceWorker.controller?.state]; { const r = indexedDB.open('sonda'); r.onsuccess = () => __sonda.push('base ok'); r.onerror = () => __sonda.push('base error'); } fetch('js/main.js').then((r) => __sonda.push('main ' + r.status), (e) => __sonda.push('main ' + e)); import(new URL('js/ui.js', document.baseURI).href).then(() => __sonda.push('modulos ok'), (e) => __sonda.push('modulos ' + e)); 1")
+        SystemClock.sleep(4000)
+        return "Sonda: " + js("__sonda.join(', ')")
     }
 
     private fun foto(nombre: String) {
@@ -135,6 +144,34 @@ class NexusTest {
         esperar("abre desde el puente") { vigia.hits == 2 }
         ins.removeMonitor(vigia)
         assertEquals("true", js("!!document.querySelector('#view h1')"))
+    }
+
+    @Test fun abreOtrasApps() {
+        js("window.__app = ''; import(new URL('js/apps.js', document.baseURI).href).then(async (m) => { await m.loadApps(); const a = m.findApp('ajustes'); __app = a.id ?? 'falta'; if (a.id) m.openApp(a); })")
+        esperar("abre los ajustes del teléfono", 30) { equipo.currentPackageName == "com.android.settings" }
+        // Con Nexus oculto, Android solo permite dejar un aviso para tocar.
+        esperar("queda oculta") { js("NexusApp.fondo") == "true" }
+        equipo.pressHome()
+        js("import(new URL('js/apps.js', document.baseURI).href).then((m) => m.openApp({ id: __app, name: 'Ajustes de prueba' }))")
+        equipo.openNotification()
+        val aviso = equipo.wait(Until.findObject(By.text("Ajustes de prueba")), 10_000)
+        foto("aviso-abrir")
+        assertTrue("No dejó el aviso", aviso != null)
+        aviso.click()
+        esperar("abre al tocar el aviso") { equipo.currentPackageName == "com.android.settings" }
+    }
+
+    @Test fun youtubeUsaLaAppElegida() {
+        js("location.hash = 'ajustes'")
+        val menu = "[...document.querySelectorAll('.field')].find((f) => f.textContent.startsWith('Cuando pida YouTube'))?.querySelector('select')"
+        esperar("lista las apps") { js("$menu?.options.length > 3") == "true" }
+        foto("elegir-youtube")
+        // Se elige una app que no sabe abrir enlaces de YouTube: igual debe abrirse esa y no la oficial.
+        js("{ const s = $menu; s.selectedIndex = [...s.options].findIndex((o) => o.text === 'Settings'); s.dispatchEvent(new Event('change')); }")
+        esperar("guarda la elección") { js("JSON.parse(localStorage.ajustes).youtubeApp ?? ''").contains("com.android.settings") }
+        js("import(new URL('js/settings.js', document.baseURI).href).then((m) => { const f = m.musicSearch('bachata'); NexusApp.abrir(f.url, f.app); })")
+        esperar("abre la elegida") { equipo.currentPackageName == "com.android.settings" }
+        js("localStorage.removeItem('ajustes')")
     }
 
     @Test fun oyeYRespondeConLaPantallaApagada() {

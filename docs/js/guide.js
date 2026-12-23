@@ -5,8 +5,10 @@ import { plain } from './voice.js';
 
 // spoken: cómo lo explica en voz alta. tips: frases completas, que se pueden decir o tocar tal cual.
 export const TOPICS = [
-  { name: 'El viaje', words: ['camino', 'destino', 'viaje', 'mapa', 'ruta', 'parar', 'programa'], spoken: 'Di «vamos a» y el lugar, y te cuento qué hay allá. En el camino pregúntame cuánto falta, o dime que necesitas bencina. Al terminar di «llegamos».', tips: ['cuánto falta', 'necesito bencina', 'sigue mi programa'],
+  { name: 'El viaje', words: ['camino', 'destino', 'viaje', 'ruta', 'parar', 'programa'], spoken: 'Di «vamos a» y el lugar, y te cuento qué hay allá. En el camino pregúntame cuánto falta, o dime que necesitas bencina. Al terminar di «llegamos».', tips: ['cuánto falta', 'necesito bencina', 'sigue mi programa'],
     phrases: ['vamos a rancagua', 'prepárame el viaje', 'cuánto falta', 'dónde estamos', 'cuánto llevamos', 'necesito bencina', 'busca dónde comer', 'necesito un baño', 'sigue mi programa', 'silencio un rato', 'va a llover', 'llegamos'] },
+  { name: 'Aplicaciones y mapa', words: ['app', 'apps', 'aplicacion', 'aplicaciones', 'mapa', 'mapas', 'lugares', 'whatsapp', 'google'], spoken: 'Di «abre» y el nombre de la app, como abre WhatsApp. Para un lugar di «busca», el lugar, y «en el mapa». Si es el que querías, di «llévame ahí». La app que abro para YouTube se elige en Ajustes.', tips: ['abre whatsapp', 'busca en el mapa', 'busca un café'],
+    phrases: ['abre whatsapp', 'abre la cámara', 'abre la calculadora', 'busca bachata en YouTube', 'busca Sodimac Rancagua en Google Maps', 'busca ferreterías en Talca', 'busca ferreterías cerca', 'dónde queda la plaza de Rengo', 'busca la dirección Alameda 100, Santiago', 'llévame ahí'] },
   { name: 'Conversar', words: ['conversar', 'conversacion', 'chistes', 'personalidad'], spoken: 'Pregúntame cómo estoy, pídeme un chiste, una historia o un consejo. Soy buena compañía, y además gratis…', tips: ['cuéntame un chiste', 'cómo estás', 'cuéntame una historia'],
     phrases: ['cómo estás', 'cuéntame un chiste', 'cuéntame una historia', 'estoy aburrido', 'dame un consejo', 'quién eres'] },
   { name: 'Música', words: ['musica', 'lista', 'canciones', 'audiolibro', 'youtube'], spoken: 'Di «pon» y el nombre de tu lista. Con la música sonando di: siguiente, pausa, o qué está sonando.', tips: ['sigue', 'siguiente'],
@@ -52,6 +54,7 @@ const AFTER = {
   quotes: ['clientes cerca', 'anota una visita'],
   visit: ['clientes cerca', 'cotizaciones'],
   go: ['sigue mi programa', 'noticias', 'cuánto falta'],
+  map: ['llévame ahí', 'busca en el mapa'],
   prepare: ['mis tareas', 'qué tengo hoy'],
   arrive: ['anota', 'gasté', 'mis tareas'],
   howFar: ['dónde estamos', 'cuánto llevamos', 'necesito bencina'],
@@ -73,7 +76,7 @@ export function tipsAfter(kind, said = '') {
 export function help(topic) {
   if (topic) return { text: topic.spoken, tips: topic.tips.map((t) => tip(t)) };
   return {
-    text: 'Te acompaño en el viaje, y además converso, pongo música, noticias y fútbol, llevo tu día, tus lecciones y tu empresa. ¿De cuál te cuento?',
+    text: 'Te acompaño en el viaje, y además converso, abro tus apps, busco lugares, pongo música, noticias y fútbol, llevo tu día, tus lecciones y tu empresa. ¿De cuál te cuento?',
     tips: TOPICS.map((t) => tip(`ayuda de ${t.name.toLowerCase()}`, t.name.toLowerCase())),
   };
 }

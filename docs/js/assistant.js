@@ -1,6 +1,7 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
 import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
 import { addShortcut, remember, teach } from './aprendizaje.js';
+import { findApp, loadApps, openApp, searchApp, whyNot } from './apps.js';
 import { addTimer, askTimer, chime, clearTimers, onTimer, spokenTime, tellTimers, timerText } from './avisos.js';
 import { calculate } from './calculo.js';
 import { weatherHere, weatherText } from './clima.js';
@@ -19,11 +20,11 @@ import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
 import { allRoutines } from './rutinas.js';
-import { musicUrl, navUrl, nearUrl, setSetting, settings } from './settings.js';
+import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { errorText, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
-import { afterName, canListen, findAmount, findByName, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
+import { afterName, canListen, findAmount, findByName, findWhen, hear, onlyName, phrasesFor, plain, sentences, speak, understand } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
@@ -39,7 +40,7 @@ function pick(list) {
 }
 // Lo que se recuerda como costumbre: solo órdenes generales, nunca lo dictado.
 const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones' };
-const OUTSIDE = ['go', 'search', 'near', 'call']; // Terminan en otra app.
+const OUTSIDE = ['go', 'search', 'near', 'map', 'app', 'call']; // Terminan en otra app.
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer']; // No cancelan lo que venía después.
 const yes = (text) => /^(?:si|ya|eso|claro|bueno|dale|ok|correcto|exacto|obvio)\b/.test(plain(text));
 const WAIT_MS = 8000;
@@ -134,6 +135,7 @@ export function createAssistant({ items, signal, onState }) {
   let serious = 0; // Cuándo se habló de algo delicado.
   let quietUntil = 0; // Hasta cuándo no toma la palabra por su cuenta.
   let lost = ''; // Lo último que no entendió.
+  let shown = ''; // Lo último que mostró en el mapa, para «llévame ahí».
   let queue = []; // Órdenes que esperan a que termine una lectura.
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips }; onState(state); };
@@ -284,7 +286,8 @@ export function createAssistant({ items, signal, onState }) {
     if (app) { if (!stop.signal.aborted) { clear(); run(); } return; }
     if (!stop.signal.aborted) show(status, text, () => { clear(); run(); });
   }
-  const openUrl = (url) => (window.NexusApp ? window.NexusApp.abrir(url) : window.open(url, '_blank', 'noopener'));
+  // app: con cuál abrirla, si la persona eligió una.
+  const openUrl = (url, app) => (window.NexusApp ? window.NexusApp.abrir(url, app) : window.open(url, '_blank', 'noopener'));
 
   async function ask(question) {
     await say(question);
@@ -397,6 +400,29 @@ export function createAssistant({ items, signal, onState }) {
         if (!wanted || stop.signal.aborted) return;
         const what = understand(`busca ${wanted}`, []).what || wanted;
         await offer('Toca para buscar', `Busco ${what} cerca`, () => openUrl(nearUrl(what)));
+        return;
+      }
+      case 'map': {
+        const wanted = order.what || await ask('¿Qué lugar busco en el mapa?');
+        if (!wanted || stop.signal.aborted) return;
+        // «Dónde queda la bodega» puede estar en sus notas.
+        const known = order.asked && await recall(wanted, { strict: true });
+        if (known) { next = tipsAfter('recall'); await say(known); return; }
+        const saved = items.find((i) => i.kind === 'lugar' && plain(i.name) === plain(wanted));
+        shown = saved?.place || wanted;
+        await offer('Toca para ver el mapa', `Busco ${wanted} en ${order.app === 'waze' ? 'Waze' : order.app ? 'Google Maps' : 'el mapa'}`, () => openUrl(mapUrl(shown, order.app || undefined)));
+        return;
+      }
+      case 'app': {
+        let { app } = order;
+        if (!app) {
+          const name = await ask('¿Qué app abro?');
+          if (!name || stop.signal.aborted) return;
+          const said = name.replace(/^\s*abre(?:me)?\s+/i, '').replace(/[.\s]+$/, '');
+          app = findApp(said) ?? searchApp(said) ?? { name: said, missing: true };
+        }
+        if (app.missing) { await say(whyNot(app.name)); return; }
+        await offer('Toca para abrir', `Abro ${app.name}`, () => openApp(app));
         return;
       }
       case 'quiet': calm(); if (lecture) stopReading(); quietUntil = Date.now() + HUSH_MIN * 60000; await say('Me callo veinte minutos. Si me necesitas, llámame.'); return;
@@ -546,15 +572,22 @@ export function createAssistant({ items, signal, onState }) {
         return;
       }
       case 'go': {
-        const place = order.place || await ask('¿A dónde vamos?');
+        const there = /^(?:alla|ahi|alli|ese lugar|esa direccion)$/.test(plain(order.place));
+        const place = (there ? shown : order.place) || await ask('¿A dónde vamos?');
         if (!place || stop.signal.aborted) return;
         await goTo(place);
         return;
       }
       case 'search': {
-        const what = order.text || await ask('¿Qué música busco?');
+        if (order.open) {
+          const what = await ask('¿Qué busco? Si es un lugar, termina con «en el mapa».');
+          if (what && !stop.signal.aborted) await obey(/^\s*busca/i.test(what) ? what : `busca ${what}`, true);
+          return;
+        }
+        const what = order.text || await ask(order.where ? `¿Qué busco en ${musicSearch('', order.where).name}?` : '¿Qué música busco?');
         if (!what || stop.signal.aborted) return;
-        await offer('Toca para buscar', what, () => openUrl(musicUrl(what)));
+        const found = musicSearch(what, order.where);
+        await offer('Toca para buscar', `Busco ${what} en ${found.name}`, () => openUrl(found.url, found.app));
         return;
       }
       case 'open': {
@@ -568,7 +601,8 @@ export function createAssistant({ items, signal, onState }) {
       case 'nothing': await say(pick(['No te escuché.', 'No te alcancé a oír.', 'No te oí bien.'])); return;
       default: {
         if (!order.name && await tellFootball(said)) { next = tipsAfter('football', said); return; }
-        if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => openUrl(musicUrl(order.name)), { sure: false });
+        if (order.launch) await say(whyNot(order.name));
+        else if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => { const found = musicSearch(order.name); openUrl(found.url, found.app); }, { sure: false });
         else {
           const talk = chat(said, true);
           if (talk) { await converse(talk); return; }
@@ -682,6 +716,7 @@ export function createAssistant({ items, signal, onState }) {
   }
 
   let called = false; // El nombre se oyó en esta frase, aunque el resultado final lo haya perdido.
+  let named = 0; // Cuándo se oyó el nombre solo.
   let echo = false; // La frase empezó mientras el asistente hablaba: puede ser su propia voz.
   function heardPart(text) { if (stop) echo = true; if (afterName(text, settings().name) !== null) called = true; }
   function heardText(text) {
@@ -691,6 +726,11 @@ export function createAssistant({ items, signal, onState }) {
     echo = false;
     if (command) obeyByEar(command);
     else if (command === '') { stop?.abort(); arm(); } else if (armed && !stop && !own) obeyByEar(text, tips.length > 0);
+    else if (!stop && !own) {
+      // El nombre solo no basta para interrumpir, pero sí si enseguida viene una orden clara.
+      if (onlyName(text, settings().name)) named = Date.now();
+      else if (Date.now() - named < 4000 && !['unknown', 'nothing', 'talk'].includes(understand(text, items).do)) { named = 0; obeyByEar(text); }
+    }
   }
   function obeyByEar(text, answering = false) {
     const command = reply(text);
@@ -699,7 +739,7 @@ export function createAssistant({ items, signal, onState }) {
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'arrive'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -772,6 +812,7 @@ export function createAssistant({ items, signal, onState }) {
   }, every);
 
   signal.addEventListener('abort', () => { clearInterval(timer); clearInterval(clockwork); clearTimeout(armed); stop?.abort(); stopReading(); });
+  loadApps();
   onReader(() => onState(state), signal);
   listen();
 

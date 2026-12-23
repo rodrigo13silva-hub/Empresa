@@ -89,7 +89,8 @@ async function render(keepScroll = false) {
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
 loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
-await loadRoutines().catch(() => {}); // Sin las propias, quedan las que vienen escritas.
+// Sin las propias, quedan las que vienen escritas. Si el teléfono demora en entregarlas, la pantalla no espera en blanco.
+await Promise.race([loadRoutines().catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]);
 startTimers();
 render();
 

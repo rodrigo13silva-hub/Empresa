@@ -1,3 +1,4 @@
+import { choices, loadApps } from './apps.js';
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { forgetHabits } from './costumbres.js';
 import { APK, inApp } from './instalar.js';
@@ -7,7 +8,7 @@ import { listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -18,13 +19,18 @@ export const navUrl = (place) => (settings().maps === 'waze'
   ? `https://waze.com/ul?${new URLSearchParams({ q: place, navigate: 'yes' })}`
   : `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: place, travelmode: 'driving', dir_action: 'navigate' })}`);
 
-export const nearUrl = (what) => (settings().maps === 'waze'
+// Muestra un lugar o una búsqueda en el mapa, sin partir.
+export const mapUrl = (what, app = settings().maps) => (app === 'waze'
   ? `https://waze.com/ul?${new URLSearchParams({ q: what })}`
-  : `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${what} cerca de mí` })}`);
+  : `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: what })}`);
+export const nearUrl = (what) => mapUrl(settings().maps === 'waze' ? what : `${what} cerca de mí`);
 
-export const musicUrl = (what) => (settings().music === 'spotify'
-  ? `https://open.spotify.com/search/${encodeURIComponent(what)}`
-  : `https://music.youtube.com/search?${new URLSearchParams({ q: what })}`);
+// Dónde se busca música: la dirección y, si la persona eligió una app para YouTube, con cuál abrirla.
+export function musicSearch(what, where = settings().music) {
+  if (where === 'spotify') return { name: 'Spotify', url: `https://open.spotify.com/search/${encodeURIComponent(what)}` };
+  if (where === 'tube') return { name: 'YouTube', url: `https://www.youtube.com/results?${new URLSearchParams({ search_query: what })}`, app: settings().youtubeApp };
+  return { name: 'YouTube Music', url: `https://music.youtube.com/search?${new URLSearchParams({ q: what })}` };
+}
 
 export async function enableHandsFree() {
   toast('Descargando el motor de voz, 34 MB. Es una sola vez.');
@@ -52,6 +58,8 @@ export async function settingsView({ signal, rerender }) {
   const voices = await listVoices();
   const ready = await engineReady();
   const located = await locationReady();
+  await loadApps();
+  const apps = choices('tube|vanced');
   const select = (key, label, options, after) => h('label', { class: 'field' }, h('span', {}, label),
     h('select', { onchange: (e) => { const o = options[e.target.selectedIndex]; setSetting(key, o[0]); after?.(); } },
       options.map(([value, text]) => h('option', { selected: s[key] === value }, text))));
@@ -86,5 +94,8 @@ export async function settingsView({ signal, rerender }) {
       select('comuna', 'Comuna para el clima', [['', 'Sin elegir'], ...comunas().map((c) => [c, c])]),
       select('tips', 'Al terminar de responder', [[true, 'Sugerir en voz alta qué decir'], [false, 'Mostrarlo solo en pantalla']]),
       select('maps', 'Navegar con', [['google', 'Google Maps'], ['waze', 'Waze']]),
-      select('music', 'Buscar música en', [['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
+      apps
+        ? select('youtubeApp', 'Cuando pida YouTube, abrir', [['', 'YouTube'], ...apps], () => { if (settings().youtubeApp) setSetting('music', 'tube'); rerender(); })
+        : h('div', { class: 'field' }, h('span', {}, 'Cuando pida YouTube, abrir'), h('p', { class: 'hint' }, inApp ? 'Para elegir otra app, instala la versión nueva de Nexus.' : 'Se elige en la app de Android.')),
+      select('music', 'Buscar música en', [['tube', s.youtubeApp ? 'La app que elegí para YouTube' : 'YouTube'], ['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
 }

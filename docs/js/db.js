@@ -21,7 +21,10 @@ function open() {
       resolve(req.result);
     };
     req.onerror = () => reject(req.error);
+    // A veces el teléfono nunca contesta: se avisa, para mostrar «Reintentar» en vez de una pantalla en blanco.
+    setTimeout(() => reject(new Error('El teléfono no entregó lo guardado.')), 10000);
   });
+  dbPromise.catch(() => { dbPromise = undefined; });
   return dbPromise;
 }
 

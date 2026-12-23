@@ -16,6 +16,8 @@
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
     <queries>
+        <!-- Las apps que se pueden abrir por voz. -->
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
     </queries>
