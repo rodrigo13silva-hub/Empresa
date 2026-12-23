@@ -10,14 +10,17 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -86,6 +89,13 @@ class NexusActivity : Activity() {
     private var elegir: ValueCallback<Array<Uri>>? = null
     private var foto: Uri? = null
     private var error: View? = null
+    private var grados: Double? = null
+    private val bateria = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val decimas = intent.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0)
+            if (decimas > 0) { grados = decimas / 10.0; contarTemperatura() }
+        }
+    }
 
     override fun onCreate(estado: Bundle?) {
         super.onCreate(estado)
@@ -114,6 +124,7 @@ class NexusActivity : Activity() {
         preparar(pagina)
         raiz.addView(pagina, FrameLayout.LayoutParams(-1, -1))
         pagina.loadUrl(BuildConfig.PAGINA)
+        registerReceiver(bateria, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -180,6 +191,8 @@ class NexusActivity : Activity() {
 
     private fun avisar(m: JSONObject) { respuesta?.postMessage(m.toString()) }
 
+    private fun contarTemperatura() { grados?.let { avisar(JSONObject().put("t", "temperatura").put("grados", it)) } }
+
     private fun atender(m: JSONObject) {
         when (m.getString("t")) {
             "hola" -> { // Página recién cargada: nada de lo anterior sigue vigente.
@@ -188,6 +201,7 @@ class NexusActivity : Activity() {
                 dictado.cancelar()
                 voz.callar()
                 voz.contarVoces()
+                contarTemperatura()
                 hilo.removeCallbacks(soltarMusica)
                 acompanar(Compania())
             }
@@ -386,6 +400,7 @@ class NexusActivity : Activity() {
     override fun onDestroy() {
         if (actual === this) actual = null
         if (::pagina.isInitialized) {
+            unregisterReceiver(bateria)
             hilo.removeCallbacksAndMessages(null)
             CompaniaService.terminar(this)
             dictado.cancelar()

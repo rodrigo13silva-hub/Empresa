@@ -95,6 +95,11 @@
   };
   ['play', 'playing', 'pause', 'seeked', 'ratechange', 'emptied'].forEach((n) => document.addEventListener(n, estado, true));
 
+  // Temperatura de la batería en grados, o null si el teléfono no la informa.
+  let grados = null;
+  recibir.temperatura = (m) => { grados = m.grados; };
+  window.nexusTemperatura = () => grados;
+
   // --- Motor de voz nativo ---
   let oyente = null;
   recibir.oido = ({ id, texto, parcial }) => { if (oyente?.id === id) (parcial ? oyente.onPartial : oyente.onText)?.(texto); };
