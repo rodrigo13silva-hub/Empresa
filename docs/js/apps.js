@@ -1,6 +1,7 @@
 // Las otras apps del teléfono. La app de Android sabe cuáles hay instaladas y las abre directo.
 // En la web, o con una versión anterior de la app, las más conocidas se abren por su enlace.
-import { settings } from './settings.js';
+import { setSetting, settings } from './settings.js';
+import { menuBox } from './ui.js';
 import { plain } from './voice.js';
 
 // say: cómo se piden, y también cómo pueden llamarse en el teléfono. ids: paquetes de Android.
@@ -55,6 +56,37 @@ export function choices(like) {
   return [...installed].sort((a, b) => near(a) - near(b) || a.name.localeCompare(b.name, 'es')).map((a) => [a.id, twin(a) ? `${a.name} (${packageOf(a)})` : a.name]);
 }
 
+// El YouTube de la persona: se elige una vez y desde ahí se abre siempre ese.
+const OFFICIAL = 'com.google.android.youtube';
+const isTube = (url) => /^https?:\/\/(?:(?:www|m)\.)?(?:youtube\.com|youtu\.be)\//i.test(url);
+const tubes = () => (installed ?? []).filter((a) => /you ?tube|vanced|newpipe/i.test(`${a.name} ${a.id}`) && !/music|kids|studio|creator|\.tv/i.test(`${a.name} ${a.id}`));
+// La elegida, o vacío si no hay o si ya la desinstalaron.
+export const myTube = () => { const id = settings().youtubeApp; return id && (!installed || installed.some((a) => a.id === id)) ? id : ''; };
+export const canPickTube = () => !!installed?.length;
+
+// Pregunta con cuál abrir YouTube y lo deja guardado. Devuelve la elegida, o vacío si se cancela.
+export async function pickTube() {
+  const row = (a) => ({ value: a.id, label: a.name, detail: packageOf(a) === OFFICIAL ? 'La original de Google' : packageOf(a) });
+  const found = tubes();
+  let id = found.length ? await menuBox('¿Cuál es tu YouTube?', [...found.map(row), { value: 'otra', label: 'Es otra app', detail: 'Ver todas las de este celular' }]) : 'otra';
+  if (id === 'otra') id = await menuBox('¿Cuál es tu YouTube?', [...installed].sort((a, b) => a.name.localeCompare(b.name, 'es')).map(row));
+  if (!id) return '';
+  setSetting('youtubeApp', id);
+  if (settings().music !== 'spotify') setSetting('music', 'tube');
+  return id;
+}
+// Solo se pregunta si hay más de un YouTube y Nexus está a la vista.
+async function tubeToOpen() {
+  if (!settings().youtubeApp && !installed) await loadApps();
+  return myTube() || (tubes().length > 1 && !window.NexusApp.fondo ? pickTube() : '');
+}
+
+// Abre un enlace fuera de Nexus. Los de YouTube, siempre con el YouTube de la persona.
+export async function openUrl(url) {
+  if (!window.NexusApp) window.open(url, '_blank', 'noopener');
+  else window.NexusApp.abrir(url, isTube(url) ? await tubeToOpen() : '');
+}
+
 const bare = (said) => plain(said).replace(/^(?:(?:la|el|mi|una|un) )?(?:app|aplicacion)(?: (?:de|del))?(?= )/, '').trim().replace(/^(?:el|la|los|las|mi|mis) /, '');
 const packageOf = (app) => app.id.split('/')[0];
 
@@ -79,8 +111,9 @@ export function searchApp(said) {
   return best ? { name: best.name, id: best.id } : null;
 }
 
-export function openApp(app) {
-  if (app.id) window.NexusApp.abrirApp(app.id, app.name);
+export async function openApp(app) {
+  if (app.id && app.name === 'YouTube') window.NexusApp.abrirApp(await tubeToOpen() || app.id, app.name);
+  else if (app.id) window.NexusApp.abrirApp(app.id, app.name);
   else if (window.NexusApp) window.NexusApp.abrir(app.url);
   else window.open(app.url, '_blank', 'noopener');
 }
