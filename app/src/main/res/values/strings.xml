@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Empresa</string>
+    <string name="menu_titulo">Ropa corporativa</string>
+    <string name="menu_subtitulo">Catálogo, cotizaciones y facturación</string>
+    <string name="menu_catalogo">Catálogo</string>
+    <string name="menu_cotizaciones">Cotizaciones</string>
+    <string name="menu_facturas">Facturas</string>
+    <string name="menu_clientes">Clientes</string>
+    <string name="menu_en_construccion">Estas secciones todavía están en construcción.</string>
+</resources>
