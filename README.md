@@ -70,3 +70,11 @@ App Android para gestionar catálogo de productos, cotizaciones y facturación p
 - [ ] Sistema de cotizaciones
 - [ ] Sistema de facturación
 - [ ] Base de datos
+
+## RUTA (app personal para el celular)
+
+En `docs/` hay una app web instalable, publicada con GitHub Pages: música y audiolibros con modo conducción, y notas con imágenes comentadas que se envían al calendario. No usa dependencias ni compilación.
+
+- Los audios y las notas se guardan solo en el teléfono (IndexedDB); no hay servidor.
+- Para probarla: `python3 -m http.server -d docs` y abrir `http://localhost:8000`.
+- Al publicar un cambio hay que subir `VERSION` en `docs/sw.js`; si no, los celulares siguen usando la copia anterior.
