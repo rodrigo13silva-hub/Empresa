@@ -1,5 +1,5 @@
 import { learningView, loadLearned } from './aprendizaje.js';
-import { askNexus, syncStandby, talkNexus, watchStandby } from './atento.js';
+import { askNexus, obeyOther, syncStandby, talkNexus, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
 import { songsView } from './canciones.js';
@@ -13,6 +13,7 @@ import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
 import { clientView, companyView } from './empresa.js';
 import { onStatus, startLink } from './enlace.js';
+import { sendOrder, watchOrders } from './encargos.js';
 import { isDesk, linked, onDeskChange } from './equipo.js';
 import { futbolView } from './futbol.js';
 import { guideView } from './guide.js';
@@ -143,6 +144,9 @@ await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().cat
 startTimers();
 render();
 startLink();
+watchOrders(obeyOther);
+// El programa del computador pide mandar algo al celular.
+window.addEventListener('nexuscelular', (e) => { e.preventDefault(); e.detail.done = sendOrder(e.detail.text); });
 // Llegó algo de otro equipo: se muestra, salvo que la persona esté escribiendo o conduciendo.
 window.addEventListener('nexusenlace', async () => {
   await Promise.all([loadRoutines(), loadSites(), loadProducts(), loadLearned()]).catch(() => {});

@@ -1117,6 +1117,19 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       restore();
     }, WAIT_MS);
   }
+  // Una orden que no llegó por el micrófono de esta página: escrita, o de otro equipo. «Sí» o «la primera» responden a lo último que ofreció.
+  function write(text) {
+    const order = reply(text);
+    if (!order) { disarm(); return Promise.resolve(); }
+    stop?.abort();
+    typed = true;
+    return run(() => obey(order)).finally(() => { typed = false; });
+  }
+  window.addEventListener('nexusorden', (e) => {
+    if (e.defaultPrevented) return;
+    e.preventDefault();
+    e.detail.done = write(e.detail.text);
+  }, { signal });
   function listenFreely(prompt) {
     deafen();
     run(async () => {
@@ -1285,7 +1298,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   return {
     // Botón Hablar: para quien no usa manos libres.
     talk: () => { typed = false; listenFreely(''); },
-    write: (text) => { stop?.abort(); typed = true; run(() => obey(text)).finally(() => { typed = false; }); },
+    write,
     tellItem: (item) => { stop?.abort(); run(async () => tellItem(item)); },
     // Se llama al partir desde la pantalla de inicio.
     depart: () => run(async () => {
