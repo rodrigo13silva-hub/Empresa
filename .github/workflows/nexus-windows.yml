@@ -34,3 +34,20 @@ jobs:
           Get-Content -Encoding utf8 salida/datos/registro.txt
           'FOTO ' + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/salida/datos/prueba.jpg"))
           if ($p.ExitCode -ne 0) { exit 1 }
+      - name: Instalar como lo haría la persona, y dejarlo andando
+        run: |
+          cd salida
+          mkdir instalador | Out-Null
+          Compress-Archive programa/* paquete.zip
+          (Get-FileHash paquete.zip).Hash | Set-Content instalador/huella.txt
+          $b = [IO.File]::ReadAllBytes("$pwd/paquete.zip"); $m = [int]($b.Length / 2)
+          $f = [IO.File]::Create("$pwd/instalador/nexus.zip.001"); $f.Write($b, 0, $m); $f.Close()
+          $f = [IO.File]::Create("$pwd/instalador/nexus.zip.002"); $f.Write($b, $m, $b.Length - $m); $f.Close()
+          Copy-Item '../Instalar Nexus.cmd' .
+          cmd /c '"Instalar Nexus.cmd" solo < nul'
+          Start-Sleep 45
+          Get-Content -Encoding utf8 datos/registro.txt -Tail 6
+          $n = Get-Process Nexus -ErrorAction SilentlyContinue
+          if (-not $n) { 'Nexus no quedó andando'; exit 1 }
+          "Memoria: $([int]($n.WorkingSet64 / 1MB)) MB"
+          if (Select-String -Quiet 'Partida:|Error' datos/registro.txt) { exit 1 }

@@ -74,7 +74,7 @@ sealed class Nexus : ApplicationContext
             _ = Indice.Leer();
             (oido, boca) = await Task.Run(() => (new Oido(), new Boca()));
             oido.Frase += (t, cuando) => hilo.Post(_ => Oyo(t, cuando), null);
-            oido.Hablando += si => hilo.Post(_ => { habla = si; if (si && espera == null && !dicta && !descansa && !boca.Sonando) Muestra("Oigo una voz", "Di «Nexus» y lo que necesitas", Verde); }, null);
+            oido.Hablando += si => hilo.Post(_ => { habla = si; if (si && espera == null && !dicta && !descansa && !boca.Sonando) Muestra("Oigo una voz", "Di «Nexus» y lo que necesitas", Verde); else if (!si && panel.Estado == "Oigo una voz") Reposo(); }, null);
             oido.Problema += t => hilo.Post(_ => { if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);
             var reloj = new System.Windows.Forms.Timer { Interval = 5000, Enabled = true };
             var vueltas = 0;
@@ -168,7 +168,12 @@ sealed class Nexus : ApplicationContext
 
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
             if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Boca.Tono(false); Reposo(); return; }
-            if (espera is { } e && orden == null) { e.TrySetResult(t); return; }
+            if (espera is { } e)
+            {
+                // «La dos» y «Nexus, la dos» responden igual. Una orden completa, en cambio, deja la pregunta de lado.
+                if (orden == null) { e.TrySetResult(t); return; }
+                if (orden != "" && (Texto.SoloNumero(orden) != null || Ordenes.EsSi(orden) || Ordenes.Entender(orden).Count == 0)) { e.TrySetResult(orden); return; }
+            }
             if (orden == null && DateTime.UtcNow - llamado < TimeSpan.FromSeconds(8)) orden = t;
             if (orden == "") { boca.Callar(); llamado = DateTime.UtcNow; Boca.Tono(true); Muestra("Te escucho", "Dime", Amarillo); return; }
             if (orden == null)

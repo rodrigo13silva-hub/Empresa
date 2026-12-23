@@ -171,6 +171,7 @@ sealed class Panel : Encima
     string estado = "Partiendo", texto = "";
     List<string> opciones = [];
     Color luz = Color.Gray;
+    public string Estado => estado;
     public Panel() : base(new(0, 0, 10, 10)) { Opacity = 0.94; Acomodar(); }
     int E(int v) => v * DeviceDpi / 96;
     void Acomodar()
