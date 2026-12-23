@@ -1,0 +1,67 @@
+{
+  "id": "que-es-la-uf",
+  "titulo": "Qué es la UF y por qué sube",
+  "minutos": 3,
+  "segmentos": [
+    "Hoy toca plata. Vamos a entender la UF, eso que aparece en las casas, los arriendos y los créditos.",
+    "Partamos con una sorpresa. La UF no es dinero. No hay billetes de UF, y nadie te da vuelto en UF.",
+    "Es una medida. Así como el metro mide distancia, la UF sirve para decir un precio sin que la inflación se lo coma.",
+    "Nació en enero de mil novecientos sesenta y siete. Ese año valía cien escudos, que era la moneda de entonces.",
+    "¿Y para qué se inventó? Piensa que le prestas plata a alguien por veinte años.",
+    "Si los precios suben mucho, te devuelven los mismos pesos, pero con ellos compras harto menos.",
+    "La UF arregla eso. La deuda se anota en UF, y los pesos se van ajustando con los precios.",
+    "¿Cómo se mueve? Sigue al IPC, el índice de precios al consumidor, que calcula el Instituto Nacional de Estadísticas.",
+    "Funciona así. A más tardar el día ocho de cada mes se conoce cuánto variaron los precios el mes anterior.",
+    "Desde el día diez, y hasta el nueve del mes siguiente, la UF se va ajustando un poquito cada día.",
+    "Un ejemplo con números redondos. Imagina que los precios subieron un uno por ciento en un mes.",
+    "Entonces, entre el diez y el nueve, la UF sube ese mismo uno por ciento, repartido día a día.",
+    "Si debías cien UF, sigues debiendo cien UF. Lo que cambia es cuántos pesos necesitas para pagarlas.",
+    "¿Puede bajar? Sí. Si el IPC de un mes sale negativo, la UF baja en el período siguiente.",
+    "Ahora llevémoslo a un negocio. Digamos que tienes un gasto fijo en UF, como un arriendo, pero cobras en pesos.",
+    "Si no revisas tus precios, cada vez que sube la UF te queda un poquito menos de ganancia.",
+    "Un hábito sencillo: anota qué pagas en UF y qué cobras en pesos, y revísalo cada cierto tiempo.",
+    "Y cuando compares créditos, fíjate si la cuota está en pesos o en UF. Una cuota en UF puede partir más baja, pero se mueve con la inflación.",
+    "En resumen: la UF no es plata, es una medida que sigue a los precios, y se ajusta todos los días.",
+    "Esto es para entender, no es una recomendación de inversión.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿La UF es dinero?",
+      "respuesta": "No. Es una medida para expresar precios.",
+      "claves": [
+        "no",
+        "medida"
+      ]
+    },
+    {
+      "pregunta": "¿Qué índice sigue la UF?",
+      "respuesta": "El IPC, el índice de precios al consumidor.",
+      "claves": [
+        "ipc",
+        "precios",
+        "inflación"
+      ]
+    },
+    {
+      "pregunta": "Si debes cien UF y suben los precios, ¿cuántas UF debes?",
+      "respuesta": "Las mismas cien. Lo que cambia son los pesos.",
+      "claves": [
+        "cien",
+        "100",
+        "mismas",
+        "igual"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "CMF Educa: qué es la UF y su origen",
+      "url": "https://www.cmfchile.cl/educa/621/w3-article-27474.html"
+    },
+    {
+      "nombre": "Banco Central de Chile: metodología de la UF",
+      "url": "https://si3.bcentral.cl/estadisticas/Principal1/Metodologias/EMF/UF.pdf"
+    }
+  ]
+}

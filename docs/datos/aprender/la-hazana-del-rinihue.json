@@ -1,0 +1,79 @@
+{
+  "id": "la-hazana-del-rinihue",
+  "titulo": "La hazaña del Riñihue",
+  "minutos": 3,
+  "segmentos": [
+    "Hoy cambiamos de tema. Te voy a contar una historia chilena de esas que parecen película.",
+    "Es mayo de mil novecientos sesenta. El día veintiuno tiembla fuerte en Concepción. Y al día siguiente, el veintidós, viene lo peor.",
+    "Un terremoto de magnitud nueve coma cinco sacude el sur. Hasta hoy es el más grande que se ha registrado en el mundo.",
+    "En algunas partes el suelo se movió unos diez minutos. Imagínate eso: diez minutos sin poder pararte bien.",
+    "Después vino el mar. El maremoto arrasó Corral, Puerto Saavedra, Isla Mocha, Maullín y Ancud.",
+    "Y la ola no se quedó en Chile. Cruzó el Pacífico, llegó a Hawái y después a Japón, al otro lado del mundo.",
+    "Valdivia quedó aislada, con los caminos cortados. Hubo que llevar comida y ayuda por avión.",
+    "Y cuando la gente pensaba que ya había pasado todo, apareció otra amenaza. Más lenta, y más silenciosa.",
+    "Cerca de Valdivia hay un lago que se llama Riñihue. Su agua sale por el río San Pedro, que baja hacia la ciudad.",
+    "Con el terremoto, los cerros se desmoronaron sobre el río y lo taparon. Se formaron tres tacos enormes de tierra y barro.",
+    "El más grande medía cerca de sesenta metros de alto y un kilómetro y medio de largo.",
+    "¿Ves el problema? El lago seguía recibiendo agua, pero ya no podía botarla. Empezó a subir, día tras día.",
+    "Si el agua pasaba por encima y rompía el taco de golpe, bajaba una avalancha directo hacia Valdivia.",
+    "Entonces partió una carrera contra el tiempo. La planificó un ingeniero, Raúl Sáez.",
+    "La idea era sencilla de decir y durísima de hacer. Rebajar el taco, para que el agua saliera antes, y de a poco.",
+    "Había maquinaria, pero también cientos de hombres trabajando pala en mano, en pleno invierno del sur.",
+    "El veinticuatro de julio, unos dos meses después del terremoto, el agua por fin empezó a correr río abajo.",
+    "Hubo inundaciones, y el agua arrastró casas. Pero se evitó una catástrofe mucho mayor.",
+    "El historiador Leopoldo Castedo le puso el nombre con que se recuerda hasta hoy: la hazaña del Riñihue.",
+    "Y dejó algo para el mundo entero. Ese terremoto ayudó a los científicos a estudiar el interior de la Tierra.",
+    "También impulsó una red mundial de sismógrafos, que hoy es parte del sistema que alerta los tsunamis.",
+    "Quédate con esta idea. No pudieron eliminar el peligro, pero lo soltaron de a poco, antes de que reventara solo.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿De qué magnitud fue el terremoto de mil novecientos sesenta?",
+      "respuesta": "Nueve coma cinco, el más grande registrado.",
+      "claves": [
+        "9,5",
+        "9.5",
+        "nueve coma cinco",
+        "nueve punto cinco"
+      ]
+    },
+    {
+      "pregunta": "¿Qué lago amenazaba con inundar Valdivia?",
+      "respuesta": "El lago Riñihue.",
+      "claves": [
+        "riñihue",
+        "riñigue"
+      ]
+    },
+    {
+      "pregunta": "¿Cuál fue la solución?",
+      "respuesta": "Rebajar el taco para que el agua saliera de a poco.",
+      "claves": [
+        "rebajar",
+        "bajar",
+        "de a poco",
+        "excavar",
+        "cavar"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Memoria Chilena: terremoto del 22 de mayo de 1960",
+      "url": "https://www.memoriachilena.gob.cl/602/w3-article-98075.html"
+    },
+    {
+      "nombre": "Ministerio de las Culturas: testimonio de un palero del Riñihue",
+      "url": "https://www.cultura.gob.cl/actualidad/palero-de-la-operacion-rinihue-revela-como-fue-lo-sucedido-en-los-lagos-en-1960/"
+    },
+    {
+      "nombre": "El Mostrador (columna): medidas de los tacos",
+      "url": "https://www.elmostrador.cl/destacado/2020/07/24/a-60-anos-del-rinihuazo-leccion-aprendida/"
+    },
+    {
+      "nombre": "NPR: magnitud, duración y tsunami (en inglés)",
+      "url": "https://www.npr.org/2016/08/29/490239181/when-the-biggest-earthquake-ever-recorded-hit-chile-it-rocked-the-world"
+    }
+  ]
+}

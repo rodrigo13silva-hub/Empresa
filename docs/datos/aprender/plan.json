@@ -22,6 +22,60 @@
         "Reposición: convertir una venta en un cliente fijo",
         "Venderle al Estado: compra ágil y licitaciones"
       ]
+    },
+    {
+      "id": "historia",
+      "titulo": "Historias de Chile y el mundo",
+      "lecciones": [
+        {
+          "id": "la-hazana-del-rinihue",
+          "titulo": "La hazaña del Riñihue",
+          "minutos": 3,
+          "archivo": "la-hazana-del-rinihue.json"
+        }
+      ],
+      "proximas": [
+        "Cómo nació la Universidad de Chile, el club",
+        "El Real Madrid de las primeras Copas de Europa"
+      ]
+    },
+    {
+      "id": "plata",
+      "titulo": "Plata y economía",
+      "lecciones": [
+        {
+          "id": "que-es-la-uf",
+          "titulo": "Qué es la UF y por qué sube",
+          "minutos": 3,
+          "archivo": "que-es-la-uf.json"
+        }
+      ],
+      "proximas": [
+        "Interés compuesto, a favor y en contra",
+        "Flujo de caja para una pyme"
+      ]
+    },
+    {
+      "id": "ciencia",
+      "titulo": "Ciencia y curiosidades",
+      "lecciones": [
+        {
+          "id": "por-que-atacama-es-tan-seco",
+          "titulo": "Por qué Atacama es tan seco",
+          "minutos": 2,
+          "archivo": "por-que-atacama-es-tan-seco.json"
+        }
+      ],
+      "proximas": [
+        "Por qué da sueño al manejar y qué hacer",
+        "Cómo sabe el GPS dónde estás"
+      ]
     }
+  ],
+  "orden": [
+    "quien-paga-la-ropa",
+    "la-hazana-del-rinihue",
+    "que-es-la-uf",
+    "por-que-atacama-es-tan-seco"
   ]
 }
