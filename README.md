@@ -82,5 +82,7 @@ En `docs/` hay una app web instalable, publicada con GitHub Pages: música y aud
 - El asistente reconoce su nombre y las órdenes con Vosk dentro del celular (`docs/voz/`) y las interpreta con reglas propias (`docs/js/voice.js`); no usa servicios pagados.
 - «Mi empresa» (`docs/js/empresa.js`) lee un archivo privado que la persona abre en su teléfono (`{app: 'ruta-empresa', nombre, fecha, mapa, empresas, cotizaciones}`). Ese archivo nunca va en el repositorio, y Nexus no modifica el sistema de origen.
 - «Nexus» no está en el vocabulario del motor de voz: se reconoce por palabras que suenan igual (`SOUNDS` en `docs/js/voice.js`). Por eso también responde a «oye Nexo».
+- Avisos (`avisos.js`), cuentas (`calculo.js`), búsqueda en lo guardado (`memoria.js`), rutinas (`rutinas.js`) y costumbres (`costumbres.js`) funcionan sin internet ni modelos de lenguaje. Las ideas vienen de OpenJarvis, Dicio, Home Assistant y Leon; el código es propio.
+- Los avisos solo suenan con Nexus abierto. Si estaba cerrado, avisa al volver que llegó tarde.
 - Al publicar un cambio hay que subir `VERSION` en `docs/sw.js`; si no, los celulares siguen usando la copia anterior.
 - El repositorio y la página son públicos: los enlaces a informes privados se guardan en el teléfono, nunca en el código.

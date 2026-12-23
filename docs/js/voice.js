@@ -1,3 +1,7 @@
+import { askTimer } from './avisos.js';
+import { bareCalc, calculate } from './calculo.js';
+import { takeNumber, value } from './numeros.js';
+import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { canonical, direct, VARIANTS } from './variants.js';
@@ -178,24 +182,13 @@ export function afterName(said, name) {
   return bare ? bare[1] : null;
 }
 
-const UNITS = { cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
-
 // Separa el monto y el detalle: «quince mil en bencina», «$12.500 almuerzo», «cinco lucas de peaje».
 export function findAmount(said) {
   const words = plain(said.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')).split(' ');
-  const value = (w) => (/^\d+$/.test(w) ? Number(w) : UNITS[w]);
   const from = words.findIndex((w) => value(w) !== undefined || w === 'mil');
   if (from < 0) return null;
-  let total = 0;
-  let part = 0;
-  let i = from;
-  for (; i < words.length; i++) {
-    const w = words[i];
-    if (w === 'mil' || w === 'lucas' || w === 'luca') { total += (part || 1) * 1000; part = 0; } else if (w === 'millon' || w === 'millones') { total = (total + (part || 1)) * 1e6; part = 0; } else if (value(w) !== undefined) part += value(w);
-    else if (!(w === 'y' && value(words[i + 1]) !== undefined)) break;
-  }
-  const amount = total + part;
-  const rest = [...words.slice(0, from), ...words.slice(i)].join(' ').replace(/^(?:pesos )?(?:(?:en|de|por|para) )?/, '').trim();
+  const { n: amount, next } = takeNumber(words, from);
+  const rest = [...words.slice(0, from), ...words.slice(next)].join(' ').replace(/^(?:pesos )?(?:(?:en|de|por|para) )?/, '').trim();
   return amount > 0 ? { amount, what: rest } : null;
 }
 
@@ -212,6 +205,17 @@ const NEARBY = [
   [/^(?:estacionamientos?)\b/, 'estacionamiento'], [/^(?:supermercados?)\b/, 'supermercado'], [/^(?:carabineros|comisaria)\b/, 'comisaría'],
 ];
 
+// Órdenes que terminan en texto libre: lo que sigue es parte del texto, no otra orden.
+const FREE = new Set(['note', 'addTask', 'transcribe', 'teach', 'timer', 'recall', 'visit', 'spend']);
+// «Pon rock y después dime la hora» son dos órdenes, si las dos se entienden.
+function several(text, items) {
+  const steps = text.split(/,?\s+(?:y\s+)?(?:despu[eé]s|luego)\s+(?!de\b|del\b)(?=\S)/i).map((s) => s.trim()).filter(Boolean);
+  if (steps.length < 2) return null;
+  const orders = steps.map((s) => understand(s, items));
+  if (orders.some((o) => ['unknown', 'nothing', 'talk', 'several'].includes(o.do)) || orders.slice(0, -1).some((o) => FREE.has(o.do))) return null;
+  return { do: 'several', steps };
+}
+
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(text, items) {
   const asked = plain(text);
@@ -221,6 +225,14 @@ export function understand(text, items) {
   const talk = chat(asked) ?? chat(direct(text) || text);
   if (talk) return { do: 'talk', talk };
   const clean = direct(text) || text;
+  const routine = findRoutine(clean);
+  if (routine) return { do: 'several', steps: routine.steps, routine: routine.name };
+  const many = several(clean, items);
+  if (many) return many;
+  const timer = askTimer(clean);
+  if (timer) return timer;
+  const sum = calculate(clean);
+  if (sum || bareCalc(clean)) return { do: 'calc', answer: sum };
   const said = canonical(asked, plain) ?? canonical(plain(clean), plain) ?? clean;
   const t = plain(said);
   const ask = t.match(/^(?:ayuda(?:me)?|que (?:mas )?(?:te )?puedo (?:decir|pedir|preguntar)\w*|que sabes hacer)\b(?: (?:de|del|con|sobre))?\s*(.*)$/);
@@ -232,6 +244,10 @@ export function understand(text, items) {
   const stop = near && NEARBY.find(([words]) => words.test(near[1]));
   if (stop) return { do: 'near', what: stop[1] };
   if (/^(?:busca|necesito) (?:un|una)$/.test(t)) return { do: 'near', what: '' }; // El motor propio no conoce todas las palabras, como «bencinera».
+  if (t === 'mis avisos') return { do: 'timers' };
+  if (t === 'cancela mis avisos') return { do: 'clearTimers' };
+  const about = t.match(/^(?:que (?:sabes|anote|guarde|apunte|escribi|dije|te dije|tengo anotado|tengo guardado|hay anotado)(?: yo)? (?:de|del|sobre|acerca de|en|con|para)|(?:revisa|busca(?:r|me)? en) (?:mis |las )?notas|te acuerdas (?:de|del|que|donde|cuando)|(?:lee|leeme) (?:la|mi) nota (?:de|del|sobre)|(?=donde (?:deje|guarde|puse|anote)\b))\s*(.*)$/);
+  if (about) return { do: 'recall', about: about[1].replace(/^donde (?:deje|guarde|puse|anote)\s*/, '') };
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);
   if (rate && number(rate[1]) >= 1 && number(rate[1]) <= 7) return { do: 'rate', value: number(rate[1]) };
   if (/^(?:otra|cambia(?: de)?) (?:leccion|materia|tema)$/.test(t)) return { do: 'otherLesson' };
@@ -294,7 +310,7 @@ export function understand(text, items) {
 }
 
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
-const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento`.split('|');
+const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento|avísame en|avísame en diez minutos|avísame en quince minutos|avísame en veinte minutos|avísame en treinta minutos|avísame en media hora|avísame en una hora|despiértame en veinte minutos|alarma|saca una cuenta|cuánto es|revisa mis notas`.split('|');
 export function phrasesFor(items, name, extra = []) {
   const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [`oye ${n}`, `hola ${n}`, `hey ${n}`]);
   const names = items.flatMap((i) => {

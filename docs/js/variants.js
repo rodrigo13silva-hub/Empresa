@@ -36,6 +36,8 @@ const ORDERS = {
   'busca dónde comer': ['dónde [como|comemos|almuerzo|almorzamos|puedo comer|hay para comer]', 'paremos a comer', 'busca un restaurante', 'quiero comer'],
   'busca una vulcanización': ['[pinché|se pinchó|se me pinchó] una rueda', 'tengo un pinchazo', 'quedé en pana de neumático'],
   'busca un baño': ['necesito [un baño|ir al baño|pasar al baño]', 'dónde hay un baño'],
+  'mis avisos': ['qué avisos [tengo|hay]', 'cuánto [le|] falta al aviso', 'tengo avisos'],
+  'cancela mis avisos': ['[cancela|elimina|borra] [los avisos|mis avisos|el aviso|la alarma]'],
   ayuda: ['qué [puedo|te puedo|más puedo] [decir|decirte|pedir|pedirte|preguntar|preguntarte]', 'qué [sabes|puedes|sabís|podís] hacer', 'en qué me [ayudas|puedes ayudar]', 'cómo [funcionas|te uso]', '[ayúdame|necesito ayuda]', 'dame ideas'],
 };
 // Preguntas de fútbol que el motor propio debe conocer; las responde futbol-datos.js.
@@ -46,17 +48,57 @@ export const expand = (template) => {
   return m ? m[2].split('|').flatMap((o) => expand(`${m[1]}${o}${m[3]}`)) : [template.replace(/\s+/g, ' ').trim()];
 };
 const EXPANDED = Object.entries(ORDERS).map(([order, forms]) => [order, [...new Set([order, ...forms.flatMap(expand)])]]);
-// «hago» queda fuera de lo que se le enseña: el motor lo metía en «qué hora es» y dejaba de entenderla.
-export const VARIANTS = [...new Set(EXPANDED.flatMap(([, forms]) => forms))].filter((f) => !/\bhago\b/.test(f));
+// «hago» queda fuera de lo que se le enseña: el motor lo metía en «qué hora es» y dejaba de entenderla. «Borra» lo oye como «por».
+export const VARIANTS = [...new Set(EXPANDED.flatMap(([, forms]) => forms))].filter((f) => !/\b(?:hago|borra)\b/.test(f));
 
 // Muletillas que no cambian lo que se pide.
 const FILLER = new Set(['que', 'oye', 'ya', 'po', 'pues', 'porfa', 'porfis', 'favor', 'por', 'ahora', 'compadre', 'amigo', 'eh', 'mira', 'entonces', 'ahi', 'cachai', 'sabes', 'puedes', 'podrias', 'podis', 'podi']);
 export const key = (t) => { const words = t.split(' '); const rest = words.filter((w) => !FILLER.has(w)); return (rest.length ? rest : words).join(' '); };
 let index = null;
+// Lo que la persona confirmó con un «sí»: frase mal oída → orden.
+let shortcuts = new Map();
+export function setShortcuts(list) { shortcuts = new Map(list.map((s) => [s.said, s.order])); }
 // Recibe texto ya sin tildes ni signos y devuelve la orden equivalente, si la hay.
 export function canonical(t, plain) {
   index ??= new Map(EXPANDED.flatMap(([order, forms]) => forms.flatMap((f) => [[plain(f), order], [key(plain(f)), order]])));
-  return index.get(t) ?? index.get(key(t)) ?? null;
+  return shortcuts.get(t) ?? index.get(t) ?? index.get(key(t)) ?? null;
+}
+
+// Letras de diferencia entre dos palabras.
+function distance(a, b) {
+  let row = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length];
+}
+const alike = (a, b) => { const size = Math.max(a.length, b.length); return a === b ? 1 : size < 4 || distance(a, b) > (size > 7 ? 2 : 1) ? 0 : 0.8; };
+let bags = null;
+let rarity = null;
+// La orden más parecida a una frase que no calzó. Las palabras raras pesan más, y si hay dos parecidas no adivina.
+export function closest(t, plain) {
+  bags ??= EXPANDED.flatMap(([order, forms]) => [...new Set(forms.map((f) => key(plain(f))))].map((f) => [order, f.split(' ')]));
+  if (!rarity) {
+    const seen = new Map();
+    for (const [, words] of bags) for (const w of new Set(words)) seen.set(w, (seen.get(w) ?? 0) + 1);
+    rarity = (w) => Math.log(1 + bags.length / (1 + (seen.get(w) ?? 0)));
+  }
+  const mine = key(t).split(' ');
+  if (mine.length > 8) return '';
+  const best = new Map();
+  for (const [order, words] of bags) {
+    let same = 0;
+    for (const w of words) same += rarity(w) * Math.max(...mine.map((m) => alike(m, w)));
+    let mineSame = 0;
+    for (const m of mine) mineSame += rarity(m) * Math.max(...words.map((w) => alike(m, w)));
+    const all = words.reduce((n, w) => n + rarity(w), 0) + mine.reduce((n, w) => n + rarity(w), 0);
+    const score = (same + mineSame) / all;
+    if (score > (best.get(order) ?? 0)) best.set(order, score);
+  }
+  const [first, second] = [...best].sort((a, b) => b[1] - a[1]);
+  return first?.[1] >= 0.68 && first[1] - (second?.[1] ?? 0) >= 0.06 ? first[0] : '';
 }
 // «¿Me puedes poner rock, por favor?» → «poner rock»
 export const direct = (said) => said.trim().replace(/^[¿¡\s]+/, '')
