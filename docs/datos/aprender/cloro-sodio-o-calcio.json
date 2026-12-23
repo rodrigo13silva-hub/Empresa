@@ -1,0 +1,92 @@
+{
+  "id": "cloro-sodio-o-calcio",
+  "titulo": "Cloro: hipoclorito de sodio o de calcio",
+  "minutos": 3,
+  "segmentos": [
+    "Hoy vamos con el cloro. Más bien, con dos primos que hacen lo mismo de distinta manera.",
+    "Uno es el hipoclorito de sodio. El otro es el hipoclorito de calcio.",
+    "Los dos desinfectan igual. Cuando tocan el agua, forman la misma sustancia, el ácido hipocloroso, que es la que ataca a los microbios.",
+    "Entonces, ¿en qué se diferencian? En cinco cosas.",
+    "Primera: la forma. El de sodio es líquido. El cloro de la casa es ese mismo, pero más diluido.",
+    "El de calcio es sólido y blanco. Viene en polvo, granulado o en tabletas.",
+    "Segunda: la concentración. El de sodio para tratar agua suele venir entre doce y quince por ciento.",
+    "El de calcio anda por el sesenta y cinco por ciento. Es harto más concentrado.",
+    "En números gruesos, un kilo del de calcio aporta el cloro de unos cinco kilos del líquido. Eso pesa menos en el flete.",
+    "Tercera: cuánto dura guardado. El líquido se va debilitando, y el calor y la luz lo apuran.",
+    "Una guía para operadores recomienda no guardarlo más de cuarenta y cinco días.",
+    "El de calcio, seco y bien cerrado, dura cerca de dos años. Pierde entre un tres y un cinco por ciento de su cloro al año.",
+    "Cuarta: qué le deja al agua. El de sodio deja un poco de sal, y no aumenta la dureza.",
+    "El de calcio sí aumenta la dureza. Si el agua ya es dura, puede ayudar a que se forme sarro en cañerías y equipos.",
+    "Quinta: cómo se dosifica. El líquido se mezcla fácil y se inyecta directo con una bomba.",
+    "El de calcio cuesta más disolverlo, sobre todo en agua fría. Si quedan granos, pueden manchar una piscina o tapar un equipo.",
+    "¿Y en qué se parecen? Los dos suben el pH del agua. Y los dos son de cuidado.",
+    "Aquí va lo más importante de la lección. Nunca los mezcles entre ellos, ni con ningún otro producto.",
+    "Con ácido sueltan cloro gaseoso. Con amoníaco sueltan cloramina. Los dos son gases tóxicos.",
+    "Y el de calcio es un oxidante fuerte. Va lejos del calor, de la humedad, y de aceites, grasas o restos orgánicos.",
+    "Entonces, ¿cuál conviene? Depende. Con consumo alto y buena entrega, el líquido es práctico.",
+    "Para un lugar apartado, un sistema chico, o para tener reserva guardada, el de calcio tiene ventaja.",
+    "La dosis y la forma de prepararlo salen siempre de la etiqueta y de la ficha de seguridad.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿Cuál viene líquido, el de sodio o el de calcio?",
+      "respuesta": "El de sodio.",
+      "claves": [
+        "sodio"
+      ]
+    },
+    {
+      "pregunta": "¿Cuál aumenta la dureza del agua?",
+      "respuesta": "El de calcio.",
+      "claves": [
+        "calcio"
+      ]
+    },
+    {
+      "pregunta": "¿Cuál dura más tiempo guardado?",
+      "respuesta": "El de calcio, seco y bien cerrado.",
+      "claves": [
+        "calcio"
+      ]
+    },
+    {
+      "pregunta": "¿Se pueden mezclar entre ellos?",
+      "respuesta": "No, nunca. Ni con ácido, ni con amoníaco.",
+      "claves": [
+        "no",
+        "nunca"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Universidad de Florida: cloro y pH en el agua (en inglés)",
+      "url": "https://ask.ifas.ufl.edu/publication/HS336/pdf"
+    },
+    {
+      "nombre": "Pensilvania, curso para operadores: hipocloritos y almacenamiento (en inglés)",
+      "url": "https://files.dep.state.pa.us/water/BSDW/OperatorCertification/TrainingModules/dw-25_hypochlorite_ig.pdf"
+    },
+    {
+      "nombre": "EPA: perfil del hipoclorito de calcio (en inglés)",
+      "url": "https://epa.gov/system/files/documents/2023-03/Calcium%20Hypochlorite%20Supply%20Chain%20Profile.pdf"
+    },
+    {
+      "nombre": "ATSDR: hipoclorito de calcio y de sodio",
+      "url": "https://atsdr.cdc.gov/es/toxfaqs/es_tfacts184.html"
+    },
+    {
+      "nombre": "HASA, fabricante: dureza y sarro (en inglés)",
+      "url": "https://info.orendatech.com/hubfs/HASA/Resource%20PDFs/HASA_TechPoints_CalHypo-2pg-3.pdf?hsLang=en"
+    },
+    {
+      "nombre": "Departamento de Salud de Nueva Jersey: mezclas peligrosas con cloro",
+      "url": "https://www.nj.gov/health/workplacehealthandsafety/occupational-health-surveillance/Hazard_Alert-Mixing-Cleaners_Sp.pdf"
+    },
+    {
+      "nombre": "Salud Pública de California: no mezclar productos de cloro",
+      "url": "https://www.cdph.ca.gov/Programs/CCDPHP/DEODC/OHB/CDPH%20Document%20Library/PoolChemicals-Spanish.pdf"
+    }
+  ]
+}

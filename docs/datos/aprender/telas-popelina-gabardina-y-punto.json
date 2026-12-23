@@ -1,0 +1,68 @@
+{
+  "id": "telas-popelina-gabardina-y-punto",
+  "titulo": "Telas: popelina, gabardina y punto",
+  "minutos": 3,
+  "segmentos": [
+    "Hoy vas a aprender a reconocer una tela con los ojos y con las manos.",
+    "En la otra lección vimos la fibra, de qué está hecho el hilo. Ahora vamos a ver cómo se arma la tela con ese hilo.",
+    "Hay dos grandes familias: el tejido plano y el tejido de punto.",
+    "En el plano, los hilos se cruzan, unos a lo largo y otros a lo ancho, como un canasto.",
+    "Por eso es una tela firme. Casi no estira, salvo que la tires en diagonal, o que le agreguen elastano.",
+    "En el punto, el hilo forma argollitas que se enganchan entre ellas, como un chaleco tejido.",
+    "Por eso estira. La polera que usas todos los días es de punto. Esa tela se llama jersey.",
+    "Volvamos al tejido plano, porque ahí están las camisas y los pantalones.",
+    "El cruce más simple es uno por encima, uno por debajo. Se llama tafetán, y se ve igual por los dos lados.",
+    "La popelina es de esas. Firme, con un brillo suave, y muy usada en camisas y blusas.",
+    "El otro cruce importante es la sarga. El hilo salta de a dos o de a tres, y se forma una rayita en diagonal.",
+    "Si miras un jeans de cerca, ves esas rayitas inclinadas. Eso es sarga.",
+    "La gabardina también es sarga. Es muy durable, y se usa en pantalones, trajes y abrigos.",
+    "La sarga suele ser más resistente que el tafetán. Por eso aparece tanto en pantalones de trabajo.",
+    "Y dos más que vas a ver seguido. El piqué es esa tela con relieve, la típica de la polera con cuello.",
+    "Y el polar es de poliéster, cepillado por los dos lados. Hay de distintos grosores: el cien es más delgado, y el trescientos más grueso.",
+    "Entonces, cuando tengas una prenda en la mano, haz tres pruebas.",
+    "Una: estírala. Si cede harto, probablemente es de punto. Si casi no cede, es tejido plano.",
+    "Dos: mírala de cerca. ¿Ves rayitas en diagonal? Es sarga. ¿Ves una cuadrícula pareja? Es tafetán.",
+    "Tres: lee la etiqueta, para saber la fibra. Tejido y fibra son dos cosas distintas.",
+    "Puedes tener una gabardina de algodón, o una de mezcla. El nombre te dice cómo está tejida, no de qué está hecha.",
+    "Con eso ya hablas de telas con cualquier proveedor.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿Qué familia estira más, el tejido plano o el de punto?",
+      "respuesta": "El de punto.",
+      "claves": [
+        "punto"
+      ]
+    },
+    {
+      "pregunta": "Si ves rayitas en diagonal, ¿qué tejido es?",
+      "respuesta": "Sarga, como el jeans o la gabardina.",
+      "claves": [
+        "sarga",
+        "gabardina"
+      ]
+    },
+    {
+      "pregunta": "¿Qué tela plana se usa mucho en camisas?",
+      "respuesta": "La popelina.",
+      "claves": [
+        "popelina"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Kwantlen Polytechnic University: cómo se construyen las telas (en inglés)",
+      "url": "https://wordpress.kpu.ca/stitched/fabric/fibers-and-fabrics/constructing-fabrics"
+    },
+    {
+      "nombre": "Instituto Politécnico Nacional de México: léxico de telas",
+      "url": "https://repositoriodigital.ipn.mx/bitstream/123456789/16528/1/lexico%20telas.pdf"
+    },
+    {
+      "nombre": "Segundo Enfoque: tafetán, sarga y satén",
+      "url": "https://segundoenfoque.com/ligamentos-basicos-del-tejido-plano"
+    }
+  ]
+}

@@ -15,12 +15,55 @@
       ],
       "proximas": [
         "Certificados: cómo leerlos y mostrarlos al cliente",
-        "Telas: algodón, poliéster y mezclas según el trabajo",
         "Bordado o estampado: cuál conviene y cuándo",
         "Preguntas que abren una venta a empresas",
         "Cómo responder cuando te dicen que está caro",
         "Reposición: convertir una venta en un cliente fijo",
         "Venderle al Estado: compra ágil y licitaciones"
+      ]
+    },
+    {
+      "id": "telas",
+      "titulo": "Telas",
+      "lecciones": [
+        {
+          "id": "telas-algodon-poliester-y-mezclas",
+          "titulo": "Telas: algodón, poliéster y mezclas",
+          "minutos": 3,
+          "archivo": "telas-algodon-poliester-y-mezclas.json"
+        },
+        {
+          "id": "telas-popelina-gabardina-y-punto",
+          "titulo": "Telas: popelina, gabardina y punto",
+          "minutos": 3,
+          "archivo": "telas-popelina-gabardina-y-punto.json"
+        }
+      ],
+      "proximas": [
+        "Gramaje: qué tan gruesa es una tela",
+        "Telas para alta visibilidad y para fuego"
+      ]
+    },
+    {
+      "id": "agua",
+      "titulo": "Cloro y tratamiento de agua",
+      "lecciones": [
+        {
+          "id": "cloro-sodio-o-calcio",
+          "titulo": "Cloro: hipoclorito de sodio o de calcio",
+          "minutos": 3,
+          "archivo": "cloro-sodio-o-calcio.json"
+        },
+        {
+          "id": "por-que-el-ph-manda-en-el-cloro",
+          "titulo": "Por qué el pH manda en el cloro",
+          "minutos": 2,
+          "archivo": "por-que-el-ph-manda-en-el-cloro.json"
+        }
+      ],
+      "proximas": [
+        "Cloro libre, combinado y total",
+        "Qué es la dureza del agua y cómo se trata"
       ]
     },
     {
@@ -75,7 +118,11 @@
   "orden": [
     "quien-paga-la-ropa",
     "la-hazana-del-rinihue",
+    "telas-algodon-poliester-y-mezclas",
+    "cloro-sodio-o-calcio",
     "que-es-la-uf",
-    "por-que-atacama-es-tan-seco"
+    "telas-popelina-gabardina-y-punto",
+    "por-que-atacama-es-tan-seco",
+    "por-que-el-ph-manda-en-el-cloro"
   ]
 }
