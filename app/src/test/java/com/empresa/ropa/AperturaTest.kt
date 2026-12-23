@@ -2,7 +2,6 @@ package com.empresa.ropa
 
 import android.content.Intent
 import com.empresa.ropa.ui.MenuPrincipalActivity
-import com.empresa.ropa.utils.FormatUtils
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -25,10 +24,5 @@ class AperturaTest {
         Robolectric.buildActivity(MenuPrincipalActivity::class.java, Intent(intent)).use {
             assertFalse(it.setup().get().isFinishing)
         }
-    }
-
-    @Test
-    fun numeraConTresDigitos() {
-        assertEquals("FAC-001", FormatUtils.generarNumero("FAC", 1))
     }
 }

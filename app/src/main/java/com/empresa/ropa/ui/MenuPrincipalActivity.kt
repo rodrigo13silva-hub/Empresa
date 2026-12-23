@@ -7,6 +7,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.empresa.ropa.databinding.ActivityMenuPrincipalBinding
+import com.empresa.ropa.resumen.ResumenActivity
 
 class MenuPrincipalActivity : AppCompatActivity() {
 
@@ -18,6 +19,9 @@ class MenuPrincipalActivity : AppCompatActivity() {
 
         ajustarABarrasDelSistema(binding.raiz, binding.contenido)
 
+        binding.botonResumen.setOnClickListener {
+            startActivity(Intent(this, ResumenActivity::class.java))
+        }
         binding.botonPermisos.setOnClickListener {
             startActivity(Intent(this, PermisosActivity::class.java))
         }
