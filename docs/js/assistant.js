@@ -161,6 +161,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let lastSong = ''; // De qué fue la última recomendación, para «otra».
   let songs = null; // Las canciones que está ofreciendo: { batch, where }.
   let videos = null; // Los videos que está ofreciendo.
+  let typed = false; // La orden se escribió: no se abre el micrófono para seguir conversando.
   let queue = []; // Órdenes que esperan a que termine una lectura.
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips, songs, videos }; onState(state); };
@@ -1007,7 +1008,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     show('', text);
     if (!quiet) { told.set(kind, Date.now()); await speak(`${pick(['Puedes decir', 'Si quieres, di', 'También puedes pedirme'])}: ${orList(list.slice(0, 2).map((t) => t.label))}.`, stop.signal); }
     if (!stop || stop.signal.aborted) return false;
-    show('Te escucho', text);
+    show(typed ? 'Listo' : 'Te escucho', text);
     return true;
   }
   // Traduce la respuesta a una orden: «sí» es la primera sugerencia. Devuelve '' si no quiere nada.
@@ -1041,7 +1042,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       if (!next || mine.signal.aborted || signal.aborted || state?.action || isReading()) break;
       open = await suggest(next);
       if (stop !== mine) return;
-      if (!open || byEar || !canListen || !navigator.onLine) break;
+      if (!open || typed || byEar || !canListen || !navigator.onLine) break;
       const said = await dictate(mine.signal).catch(() => '');
       if (stop !== mine) return;
       const order = said && reply(afterName(said, settings().name) || said);
@@ -1252,7 +1253,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
 
   return {
     // Botón Hablar: para quien no usa manos libres.
-    talk: () => listenFreely(''),
+    talk: () => { typed = false; listenFreely(''); },
+    write: (text) => { stop?.abort(); typed = true; run(() => obey(text)).finally(() => { typed = false; }); },
     tellItem: (item) => { stop?.abort(); run(async () => tellItem(item)); },
     // Se llama al partir desde la pantalla de inicio.
     depart: () => run(async () => {

@@ -1,9 +1,10 @@
-// El viaje en curso: a dónde va, cuánto lleva y qué pasó en el camino. Todo queda en el teléfono.
+// El viaje en curso: a dónde va, cuánto lleva y qué pasó en el camino.
 import { weatherHere } from './clima.js';
 import { agendaText } from './data.js';
 import { all, get, put } from './db.js';
 import { openTasks } from './diario.js';
 import { company, comunaNames, inComuna } from './empresa.js';
+import { kept } from './equipo.js';
 import { comunas, distanceTo, nearest, quietPlace } from './lugares.js';
 import { goBack, h, icon } from './ui.js';
 import { plain } from './voice.js';
@@ -154,5 +155,5 @@ export async function tripsView() {
     done.length
       ? [h('p', { class: 'meta' }, `Este mes llevas ${lasting(total, true)} en ruta.`),
         h('ul', { class: 'rows' }, done.map((t) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, t.place || 'Sin destino'), h('span', { class: 'when' }, `${when(t)}, ${lasting(minutes(t), true)}`)))))]
-      : h('p', { class: 'hint' }, 'Aquí quedan tus viajes al decir «llegamos». Se guardan solo en este teléfono.'));
+      : h('p', { class: 'hint' }, `Aquí quedan tus viajes al decir «llegamos». ${kept()}`));
 }

@@ -1,5 +1,6 @@
 import { addTrack, all, askPersistence, get, patchCollection, put, removeCollection, removeTrack, tracksOf, uid } from './db.js';
 import { openUrl } from './apps.js';
+import { kept, place } from './equipo.js';
 import * as player from './player.js';
 import { navUrl } from './settings.js';
 import { parseLink } from './youtube.js';
@@ -38,7 +39,7 @@ async function addFiles(collection, files) {
   }
   await player.refresh(collection.id);
   if (skipped.length) toast(`Estos archivos no son audio compatible: ${skipped.join(', ')}`);
-  else if (added) toast(added === 1 ? 'Audio guardado en tu teléfono.' : `${added} audios guardados en tu teléfono.`);
+  else if (added) toast(added === 1 ? `Audio guardado en tu ${place}.` : `${added} audios guardados en tu ${place}.`);
 }
 
 async function chooseAndAdd(collection, done) {
@@ -105,7 +106,7 @@ export async function listenView() {
     group('Accesos directos', 'enlace'),
     !items.length && h('div', { class: 'empty' },
       h('h2', {}, 'Agrega tu primera playlist'),
-      h('p', {}, 'Elige canciones o audiolibros que tengas en el teléfono. Quedan guardados aquí y suenan sin internet.'),
+      h('p', {}, 'Elige canciones o audiolibros que tengas guardados. Quedan guardados aquí y suenan sin internet.'),
       h('button', { class: 'btn', onclick: create }, 'Agregar')));
 }
 
@@ -220,6 +221,6 @@ export async function linkView({ id, arg }) {
   };
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('h1', {}, `¿Guardar «${name}» en Informes?`)),
-    h('p', {}, `Abrirá una página de ${new URL(arg).hostname}. El enlace se guarda solo en este teléfono.`),
+    h('p', {}, `Abrirá una página de ${new URL(arg).hostname}. ${kept()}`),
     h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: save }, 'Guardar'), h('a', { class: 'btn quiet', href: '#escuchar' }, 'Cancelar')));
 }

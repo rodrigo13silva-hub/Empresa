@@ -1,4 +1,4 @@
-// La ruta del día: lo que toca visitar, por dónde se pasó cerca y qué se hizo en cada lugar. Queda solo en este teléfono.
+// La ruta del día: lo que toca visitar, por dónde se pasó cerca y qué se hizo en cada lugar.
 import { addEntry, clock, entries, patchEntry, removeEntry } from './bitacora.js';
 import { askPersistence, get, put, uid } from './db.js';
 import { addTask } from './diario.js';

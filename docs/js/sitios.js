@@ -1,5 +1,6 @@
-// Lugares y clientes guardados: se traen de un archivo privado o se agregan en el camino. Quedan solo en este teléfono.
+// Lugares y clientes guardados: se traen de un archivo privado o se agregan en el camino.
 import { all, askPersistence, get, put, uid } from './db.js';
+import { kept, place } from './equipo.js';
 import { comunas } from './lugares.js';
 import { importProducts } from './productos.js';
 import { navUrl } from './settings.js';
@@ -195,13 +196,13 @@ export async function sitesView({ rerender }) {
   const load = async () => {
     const [file] = await pickFiles('.json,application/json', false);
     if (!file) return;
-    try { toast(`Quedaron ${await importSites(file)} lugares en tu teléfono.`); rerender(); } catch (err) { toast(err.name === 'QuotaExceededError' ? 'No queda espacio en el teléfono.' : 'Ese archivo no es el de tus lugares.'); }
+    try { toast(`Quedaron ${await importSites(file)} lugares en tu ${place}.`); rerender(); } catch (err) { toast(err.name === 'QuotaExceededError' ? `No queda espacio en el ${place}.` : 'Ese archivo no es el de tus lugares.'); }
   };
   const top = h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Mis lugares'));
   const list = [...sites].sort((a, b) => rankOf(b) - rankOf(a) || a.nombre.localeCompare(b.nombre, 'es'));
   if (!list.length) {
     return h('div', { class: 'page' }, top, h('div', { class: 'empty' }, h('h2', {}, 'Trae las ubicaciones de tus clientes'),
-      h('p', {}, 'Descarga el archivo privado que te dejó Claude y ábrelo aquí. Queda guardado solo en este teléfono, y con él Nexus nota a quién visitas.'),
+      h('p', {}, `Descarga el archivo privado que te dejó Claude y ábrelo aquí. Con él, Nexus nota a quién visitas. ${kept()}`),
       h('button', { class: 'btn', onclick: load }, 'Abrir archivo')));
   }
   const box = h('input', { type: 'search', class: 'search', placeholder: 'Nombre o comuna', 'aria-label': 'Buscar un lugar' });

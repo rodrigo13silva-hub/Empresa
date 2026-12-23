@@ -42,6 +42,7 @@ const PATHS = {
   money: '<rect x="3" y="6" width="18" height="12" rx="1.500"/><circle cx="12" cy="12" r="2.600"/><path d="M6.500 12h.01M17.500 12h.01"/>',
   chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
   video: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M10.500 9.300v5.400l4.500-2.700z"/>',
+  desk: '<rect x="3" y="4.5" width="18" height="12" rx="1.500"/><path d="M9 20h6M12 16.500V20"/>',
   link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5.5H4.5V6H10"/>',
 };
 
@@ -158,7 +159,7 @@ export function goBack(fallback) {
 }
 
 export const errorText = (err) => (err?.name === 'QuotaExceededError'
-  ? 'No queda espacio en el teléfono para guardar esto. Borra algún audio e inténtalo de nuevo.'
+  ? 'No queda espacio en este equipo para guardar esto. Borra algún audio e inténtalo de nuevo.'
   : 'No se pudo guardar. Inténtalo de nuevo.');
 
 export const clock = (s) => {

@@ -1,4 +1,4 @@
-// Busca en lo que la persona ya guardó: notas, visitas, tareas y empresas. Todo dentro del teléfono.
+// Busca en lo que la persona ya guardó: notas, visitas, tareas y empresas. Todo dentro del equipo.
 import { all } from './db.js';
 import { company, findCompany } from './empresa.js';
 import { plain } from './voice.js';

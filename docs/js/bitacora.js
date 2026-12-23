@@ -1,4 +1,4 @@
-// La bitácora: dónde se detuvo la persona, a quién visitó y qué hizo, por día y hora. Queda solo en este teléfono.
+// La bitácora: dónde se detuvo la persona, a quién visitó y qué hizo, por día y hora.
 import { all, askPersistence, get, put, uid } from './db.js';
 import { comunaAt, kmBetween, locationReady } from './lugares.js';
 import { allSites, rankOf } from './sitios.js';

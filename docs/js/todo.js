@@ -1,6 +1,7 @@
 // Todo lo demás, junto en una sola pantalla.
 import { openTasks } from './diario.js';
 import { company } from './empresa.js';
+import { linked, place } from './equipo.js';
 import { canInstall } from './instalar.js';
 import { settings } from './settings.js';
 import { allSites } from './sitios.js';
@@ -13,6 +14,7 @@ export async function allView() {
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('h1', {}, 'Todo')),
     group('Tu día', [
+      ['#oficina', 'desk', 'Oficina', 'Tu empresa, sin lo demás'],
       ['#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'],
       ['#notas', 'note', 'Notas', 'Con fotos y fechas'],
       ['#calendario', 'calendar', 'Calendario', 'Lo agendado'],
@@ -37,7 +39,8 @@ export async function allView() {
       ['#ayuda', 'chat', 'Qué decirle', 'Frases que entiende'],
       ['#rutinas', 'play', 'Rutinas', 'Varias cosas en una frase'],
       ['#ensenar', 'learn', 'Enseñarle', 'Lo que no supo'],
+      ['#equipos', 'link', 'Mis equipos', linked() ? 'Vinculados' : 'Celular y computador'],
       ['#ajustes', 'gear', 'Ajustes', 'Voz, mapa y avisos'],
-      canInstall && ['#instalar', 'phone', 'Instalar', 'En tu Android'],
+      canInstall && ['#instalar', place === 'computador' ? 'desk' : 'phone', 'Instalar', `En tu ${place}`],
     ]));
 }
