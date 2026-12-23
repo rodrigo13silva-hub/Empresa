@@ -8,11 +8,13 @@ Uso: python3 noticias.py salida.json
 """
 import datetime as dt
 import email.utils
+import gzip
 import hashlib
 import html
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -51,7 +53,9 @@ _robots = {}
 def abrir(url, segundos=20):
     pedido = urllib.request.Request(url, headers={"User-Agent": AGENTE})
     with urllib.request.urlopen(pedido, timeout=segundos) as r:
-        return r.read(3_000_000)
+        datos = r.read(3_000_000)
+    # Algunos sitios comprimen la respuesta aunque no se les pida.
+    return gzip.decompress(datos) if datos[:2] == b"\x1f\x8b" else datos
 
 
 def permitido(url):
@@ -197,13 +201,19 @@ def clima(ciudad, d, ahora):
 
 
 def intentar(nombre, f):
-    try:
-        r = f()
-        print(f"ok     {nombre}: {len(r)}")
-        return r
-    except Exception as e:  # una fuente caída no detiene al resto
-        print(f"FALLA  {nombre}: {type(e).__name__} {str(e)[:120]}")
-        return []
+    for intento in range(3):
+        try:
+            r = f()
+            print(f"ok     {nombre}: {len(r)}")
+            return r
+        except PermissionError as e:
+            print(f"FALLA  {nombre}: {e}")
+            return []
+        except Exception as e:  # una fuente caída no detiene al resto
+            print(f"FALLA  {nombre}: {type(e).__name__} {str(e)[:120]}")
+            if intento < 2:
+                time.sleep(5 * (intento + 1))
+    return []
 
 
 def pedir(url, api=False):
