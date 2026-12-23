@@ -73,7 +73,17 @@ public sealed class Mente(HttpClient web, string url)
     static JsonObject M(string rol, string texto) => new() { ["role"] = rol, ["content"] = texto };
 
     public async Task<Decision?> Pensar(string dicho, string contexto, CancellationToken fin) =>
-        await Pedir(dicho, contexto, false, fin) ?? await Pedir(dicho, contexto, true, fin); // Si no supo qué hacer ni qué decir, que al menos converse.
+        Honesta(dicho, await Pedir(dicho, contexto, false, fin)) ?? Honesta(dicho, await Pedir(dicho, contexto, true, fin)); // Si no supo qué hacer ni qué decir, que al menos converse.
+
+    /// <summary>Lo que el modelo no puede hacer: cerrar algo sin que se lo pidan, ni decir que hizo lo que no hizo.</summary>
+    public static Decision? Honesta(string dicho, Decision? d)
+    {
+        if (d == null) return null;
+        if (d.Pasos.Any(p => Regex.IsMatch(Texto.Plano(p), "^(?:cierra|apaga|borra|elimina)")) && !Regex.IsMatch(Texto.Plano(dicho), @"\b(?:cierr|cierra|cerr|ciera|apag|borr|elimin|sal\b|sale|salte|quita|saca|termin|mata)")) return null;
+        if (d.Pasos.Count > 0) return d with { Decir = "" }; // Cada orden avisa su propio resultado.
+        return Regex.IsMatch(Texto.Plano(d.Decir), @"^(?:(?:listo|hecho|ok|ya)\b.{0,3})?(?:ya )?(?:(?:te|lo|la|le|se|los|las) )*(?!que\b|se\b|de\b)[a-z]{2,}e\b(?: |$)") && Regex.IsMatch(Texto.Plano(d.Decir), "^(?:listo|hecho|ya )")
+            ? d with { Decir = "Eso todavía no lo sé hacer. Lo dejé anotado para aprenderlo." } : d;
+    }
 
     async Task<Decision?> Pedir(string dicho, string contexto, bool conversar, CancellationToken fin)
     {
