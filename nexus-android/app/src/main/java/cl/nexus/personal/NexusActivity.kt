@@ -26,6 +26,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.provider.MediaStore
 import android.speech.SpeechRecognizer
 import android.util.Base64
@@ -151,7 +152,7 @@ class NexusActivity : Activity() {
                 try { atender(JSONObject(datos)) } catch (e: Exception) { Log.e("Nexus", "Mensaje no atendido", e) }
             }
         }
-        val config = JSONObject().put("version", BuildConfig.VERSION_CODE).put("dictado", SpeechRecognizer.isRecognitionAvailable(this))
+        val config = JSONObject().put("version", BuildConfig.VERSION_CODE).put("vozPropia", Process.is64Bit()).put("dictado", SpeechRecognizer.isRecognitionAvailable(this))
         val guion = assets.open("puente.js").bufferedReader().use { it.readText() }.replace("'__CONFIG__'", config.toString())
         WebViewCompat.addDocumentStartJavaScript(web, guion, setOf(origen))
         web.setDownloadListener { url, _, _, _, _ -> abrir(Uri.parse(url)) }
@@ -209,6 +210,10 @@ class NexusActivity : Activity() {
             }
             "hablar" -> voz.hablar(m)
             "callar" -> voz.callar()
+            "voz-adelantar" -> voz.adelantar(m)
+            "voz-cargar" -> voz.cargarPropia()
+            "voz-descargar" -> voz.descargarPropia(m.getInt("id"))
+            "voz-borrar" -> voz.borrarPropia()
             "dictar" -> oido.soltar { hilo.post { dictado.empezar(m.getInt("id"), m.getString("lengua"), m.getBoolean("parcial")) } }
             "dictar-fin" -> dictado.cancelar()
             "motor" -> oido.preparar(m.getInt("id"))

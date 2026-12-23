@@ -6,6 +6,7 @@ import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.SystemClock
 import android.util.Log
@@ -135,6 +136,27 @@ class NexusTest {
         Log.i("NexusPrueba", "Voces: " + js("speechSynthesis.getVoices().map((v) => v.name + ' ' + v.lang).join('|')"))
     }
 
+    @Test fun hablaConLaVozPropia() {
+        js("localStorage.removeItem('ajustes'); window.__voz = null; NexusApp.voz.descargar((p) => { window.__parte = p; }).then((r) => { __voz = 'razón ' + r; }, (e) => { __voz = 'error ' + e.message; })")
+        esperar("descarga la voz", 240, { "Avance: " + js("window.__parte") }) { js("__voz") != "null" }
+        Log.i("NexusPrueba", "Voz propia: " + js("__voz"))
+        assertTrue(js("__voz"), js("__voz").contains("razón"))
+        js("location.hash = 'ajustes'")
+        esperar("muestra las voces") { js("[...document.querySelectorAll('option')].some((o) => o.text.startsWith('Vicente'))") == "true" }
+        foto("voces")
+        val audio = app.getSystemService(AudioManager::class.java)
+        js("window.__fin = 0; __dicho = []; import(new URL('js/voice.js', document.baseURI).href).then((m) => m.speak('Hoy la UF está en $39.728. ¿Vamos a las 16:30?', new AbortController().signal)).then(() => { __fin = 1; })")
+        esperar("suena", 60) { audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANT } }
+        esperar("termina de hablar con la voz propia", 60) { js("__fin") == "1" }
+        val dicho = js("__dicho.join(' ')")
+        assertTrue(dicho, dicho.contains("unidad de fomento está en treinta y nueve mil") && dicho.contains("cuatro y media de la tarde"))
+        // Callarla a mitad de frase la corta de inmediato.
+        js("window.__corte = new AbortController(); window.__fin = 0; import(new URL('js/voice.js', document.baseURI).href).then((m) => m.speak('Esta es una frase bastante larga que nadie va a alcanzar a escuchar completa', __corte.signal)).then(() => { __fin = 1; })")
+        esperar("suena otra vez", 60) { audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANT } }
+        js("__corte.abort()")
+        esperar("se calla", 3) { js("__fin") == "1" && audio.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANT } }
+    }
+
     @Test fun lasOtrasPaginasSeAbrenAfuera() {
         val filtro = IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("https") }
         val vigia = ins.addMonitor(filtro, Instrumentation.ActivityResult(0, null), true)
@@ -185,7 +207,7 @@ class NexusTest {
         assertEquals("\"true false\"", js("NexusApp.fondo + ' ' + document.hidden"))
         js("__dicho = []")
         grabacion.hablar()
-        esperar("dice la hora con la pantalla apagada", 30) { js("__dicho.join(' ')").contains(Regex("(son las|es la|tengo las?) \\d", RegexOption.IGNORE_CASE)) }
+        esperar("dice la hora con la pantalla apagada", 30) { js("__dicho.join(' ')").contains(Regex("(son las|es la|tengo las?) [a-záéíóú]+", RegexOption.IGNORE_CASE)) }
         Log.i("NexusPrueba", "Dijo: " + js("__dicho.join(' / ')"))
         // Sin salir a buscar la app, un segundo llamado también funciona.
         SystemClock.sleep(9000)

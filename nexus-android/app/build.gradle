@@ -16,8 +16,8 @@ android {
         applicationId 'cl.nexus.personal'
         minSdk 26
         targetSdk 36
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         buildConfigField 'String', 'PAGINA', '"https://rodrigo13silva-hub.github.io/Empresa/"'
@@ -48,7 +48,10 @@ android {
 
     buildFeatures { buildConfig true }
     // Comprime el motor de voz dentro del APK: la descarga pesa menos de la mitad.
-    packaging { jniLibs { useLegacyPackaging true } }
+    packaging { jniLibs {
+        useLegacyPackaging true
+        excludes += 'lib/armeabi-v7a/libsherpa-onnx-jni.so' // Un teléfono de 32 bits no alcanza a calcular la voz a tiempo.
+    } }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -62,6 +65,8 @@ dependencies {
     implementation 'androidx.core:core-ktx:1.17.0'
     implementation 'androidx.webkit:webkit:1.14.0'
     implementation 'com.alphacephei:vosk-android:0.3.75'
+    implementation 'k2fsa:sherpa-onnx-static-link-onnxruntime:2.0.4@aar'
+    implementation 'org.apache.commons:commons-compress:1.28.0'
 
     androidTestImplementation 'androidx.test:runner:1.7.0'
     androidTestImplementation 'androidx.test:core:1.7.0'

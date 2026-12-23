@@ -24,7 +24,7 @@ import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './se
 import { errorText, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
-import { afterName, canListen, findAmount, findByName, findWhen, hear, onlyName, phrasesFor, plain, sentences, speak, understand } from './voice.js';
+import { afterName, canListen, findAmount, findByName, findWhen, hear, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
@@ -813,6 +813,7 @@ export function createAssistant({ items, signal, onState }) {
 
   signal.addEventListener('abort', () => { clearInterval(timer); clearInterval(clockwork); clearTimeout(armed); stop?.abort(); stopReading(); });
   loadApps();
+  warmVoice();
   onReader(() => onState(state), signal);
   listen();
 

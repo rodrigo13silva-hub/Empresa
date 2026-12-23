@@ -10,11 +10,12 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
-/** La voz del teléfono. Baja el volumen de lo demás (mapa, Spotify) mientras habla. */
+/** La voz de Nexus: la propia, si está descargada, o la del teléfono. Baja el volumen de lo demás (mapa, Spotify) mientras habla. */
 class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
     private val hilo = Handler(Looper.getMainLooper())
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -25,6 +26,7 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
     private val foco = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
         .setAudioAttributes(atributos).build()
     private val soltarFoco = Runnable { audio.abandonAudioFocusRequest(foco) }
+    private val propia = VozPropia(context.applicationContext, atributos)
     private val pendientes = LinkedHashSet<Int>()
     private val antesDeEstarLista = mutableListOf<JSONObject>()
     private var lista = false
@@ -51,18 +53,22 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
 
     private fun fallar() {
         rota = true
+        contarVoces()
         antesDeEstarLista.forEach { termino(it.getInt("id").toString()) }
         antesDeEstarLista.clear()
     }
 
     /** Le cuenta a la página qué voces en español hay instaladas. */
     fun contarVoces() {
-        if (!lista) return
-        val espanol = runCatching { tts.voices }.getOrNull().orEmpty().filter {
+        if (!lista && !rota) return
+        val espanol = (if (rota) null else runCatching { tts.voices }.getOrNull()).orEmpty().filter {
             it.locale.language == "es" && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
         }.sortedBy { it.name }
         voces = espanol.associateBy { it.name }
-        val filas = espanol.map {
+        val propias = if (!propia.lista()) emptyList() else VozPropia.VOCES.map { (numero, nombre, estilo) ->
+            JSONObject().put("voiceURI", "${VozPropia.PREFIJO}$numero").put("name", "$nombre, $estilo").put("lang", "es-419").put("localService", true)
+        }
+        val filas = propias + espanol.map {
             val clave = Regex("-x-([a-z]+)").find(it.name)?.groupValues?.get(1) ?: it.name
             val detalle = if (it.quality >= Voice.QUALITY_VERY_HIGH) " mejorada" else ""
             val red = if (it.isNetworkConnectionRequired) ", con internet" else ""
@@ -74,14 +80,54 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
 
     fun hablar(m: JSONObject) {
         val id = m.getInt("id")
+        val numero = numeroPropio(m)
+        if (numero != null && propia.lista()) {
+            tomarFoco()
+            pendientes += id
+            propia.hablar(m.getString("texto"), numero, ritmo(m), { termino(id.toString()) }, { hilo.post { hablarTelefono(m) } })
+            return
+        }
+        hablarTelefono(m)
+    }
+
+    private fun numeroPropio(m: JSONObject) = m.optString("voz").takeIf { it.startsWith(VozPropia.PREFIJO) }?.substringAfter(':')?.toIntOrNull()
+    private fun ritmo(m: JSONObject) = m.optDouble("ritmo", 1.0).toFloat()
+
+    /** Calcula desde ya la frase que viene, para que no haya silencio entre una y otra. */
+    fun adelantar(m: JSONObject) { numeroPropio(m)?.let { if (propia.lista()) propia.adelantar(m.getString("texto"), it, ritmo(m)) } }
+
+    fun cargarPropia() = propia.cargar()
+    fun borrarPropia() { propia.borrar { hilo.post { contarVoces() } } }
+
+    /** Descarga las voces naturales. La página recibe el avance y, al final, cuánto demora este teléfono. */
+    fun descargarPropia(id: Int) {
+        Thread({
+            val r = JSONObject().put("t", "respuesta").put("id", id)
+            try {
+                val razon = propia.preparar { avisar(JSONObject().put("t", "voz-avance").put("parte", it)) }
+                r.put("valor", razon.toDouble())
+            } catch (e: Exception) {
+                Log.w("NexusVoz", "No se pudo preparar la voz", e)
+                r.put("error", "No se pudo descargar la voz. Revisa tu conexión y que quede espacio, y vuelve a intentarlo.")
+            }
+            hilo.post { contarVoces(); avisar(r) }
+        }, "voz-descarga").start()
+    }
+
+    private fun tomarFoco() {
+        hilo.removeCallbacks(soltarFoco)
+        audio.requestAudioFocus(foco)
+    }
+
+    private fun hablarTelefono(m: JSONObject) {
+        val id = m.getInt("id")
         if (rota) { termino(id.toString()); return }
         if (!lista) { antesDeEstarLista += m; return }
         val voz = voces[m.optString("voz")]
         if (voz != null) tts.voice = voz else tts.language = Locale.forLanguageTag(m.optString("lengua", "es-CL"))
-        tts.setSpeechRate(m.optDouble("ritmo", 1.0).toFloat())
+        tts.setSpeechRate(ritmo(m))
         tts.setPitch(m.optDouble("tono", 1.0).toFloat())
-        hilo.removeCallbacks(soltarFoco)
-        audio.requestAudioFocus(foco)
+        tomarFoco()
         pendientes += id
         if (tts.speak(m.getString("texto"), TextToSpeech.QUEUE_ADD, Bundle(), id.toString()) != TextToSpeech.SUCCESS) termino(id.toString())
     }
@@ -89,6 +135,7 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
     fun callar() {
         antesDeEstarLista.clear()
         pendientes.clear()
+        propia.callar()
         if (lista) tts.stop()
         hilo.removeCallbacks(soltarFoco)
         hilo.post(soltarFoco)
@@ -103,5 +150,5 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
         }
     }
 
-    fun cerrar() { callar(); tts.shutdown() }
+    fun cerrar() { callar(); propia.cerrar(); tts.shutdown() }
 }

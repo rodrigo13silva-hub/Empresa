@@ -4,7 +4,7 @@ import { forgetHabits } from './costumbres.js';
 import { APK, inApp } from './instalar.js';
 import { comunas, locationReady, whereAmI } from './lugares.js';
 import { goBack, h, icon, toast } from './ui.js';
-import { listVoices, speak } from './voice.js';
+import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
@@ -48,6 +48,20 @@ export async function enableHandsFree() {
   }
 }
 
+// Descarga las voces naturales. Si el teléfono demora demasiado en calcularlas, se queda con la suya.
+async function getOwnVoice(show) {
+  try {
+    const cost = await window.NexusApp.voz.descargar((part) => show(part < 100 ? `Descargando, ${part}%` : 'Preparando la voz…'));
+    if (cost > 0.85) {
+      window.NexusApp.voz.borrar();
+      toast('Tu celular demora mucho en calcular esta voz, así que sigo con la del teléfono.');
+      return false;
+    }
+    setSetting('voice', '');
+    return true;
+  } catch (err) { toast(err.message); return false; }
+}
+
 // Se pide con el auto detenido; en el camino solo se usa.
 export async function allowLocation() {
   try { await whereAmI(); toast('Listo. Ya puedo decirte dónde vamos y cuánto falta.'); return true; } catch (err) { toast(err.message); return false; }
@@ -63,7 +77,7 @@ export async function settingsView({ signal, rerender }) {
   const select = (key, label, options, after) => h('label', { class: 'field' }, h('span', {}, label),
     h('select', { onchange: (e) => { const o = options[e.target.selectedIndex]; setSetting(key, o[0]); after?.(); } },
       options.map(([value, text]) => h('option', { selected: s[key] === value }, text))));
-  const sample = () => speak(`¡Hola! Soy ${settings().name}. Yo te acompaño en el camino. ¿Vamos?`, signal);
+  const sample = () => speak(`¡Hola! Soy ${settings().name}. Yo te acompaño en el camino. Son las 16:30 y quedan 85 km. ¿Vamos?`, signal);
   const place = (v) => new Intl.DisplayNames('es', { type: 'region' }).of(v.lang.split(/[-_]/)[1] ?? 'ES');
 
   return h('div', { class: 'page' },
@@ -77,8 +91,11 @@ export async function settingsView({ signal, rerender }) {
           ? h('button', { class: 'btn quiet', onclick: () => { setSetting('handsFree', false); rerender(); } }, 'Desactivar')
           : h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; await enableHandsFree(); rerender(); } }, ready ? 'Activar' : 'Activar (descarga 34 MB)'))),
     h('section', {}, h('h2', {}, 'Voz'),
+      window.NexusApp?.voz && !voices.some(isOwn) && h('div', { class: 'field' }, h('span', {}, 'Voces naturales'),
+        h('p', { class: 'hint' }, 'Diez voces que suenan más a persona. Se descargan una sola vez, 129 MB, mejor con wifi, y después hablan sin internet y sin costo.'),
+        h('button', { class: 'btn', onclick: async (e) => { const b = e.target; b.disabled = true; if (await getOwnVoice((t) => { b.textContent = t; })) sample(); rerender(); } }, 'Descargar')),
       voices.length
-        ? select('voice', 'Quién te habla', [['', 'La mejor disponible'], ...voices.map((v) => [v.voiceURI, `${v.name.replace(/^(Microsoft|Google) /, '')} (${place(v)})`])], sample)
+        ? select('voice', 'Quién te habla', [['', 'La mejor disponible'], ...voices.map((v) => [v.voiceURI, isOwn(v) ? v.name : `${v.name.replace(/^(Microsoft|Google) /, '')} (${place(v)})`])], sample)
         : h('p', { class: 'hint' }, 'Este teléfono no tiene voces en español instaladas. Agrégalas en los ajustes de «Texto a voz» del teléfono.'),
       select('rate', 'Velocidad', [[0.9, 'Pausada'], [1.05, 'Normal'], [1.2, 'Rápida']], sample),
       select('expressive', 'Entonación', [[true, 'Variada: cambia al preguntar, saludar o avisar'], [false, 'Pareja']], sample),

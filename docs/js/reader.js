@@ -17,7 +17,7 @@ async function loop() {
   while (reading.at < reading.segments.length) {
     reading.onIndex?.(reading.at);
     emit();
-    await speak(reading.segments[reading.at], mine.signal);
+    await speak(reading.segments[reading.at], mine.signal, reading.segments[reading.at + 1]);
     if (mine.signal.aborted) return;
     reading.at++;
   }

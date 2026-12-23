@@ -2,6 +2,7 @@ import { APP_PHRASES, findApp, searchApp } from './apps.js';
 import { askTimer } from './avisos.js';
 import { bareCalc, calculate } from './calculo.js';
 import { takeNumber, value } from './numeros.js';
+import { decir } from './decir.js';
 import { comunas } from './lugares.js';
 import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
@@ -44,9 +45,13 @@ const voicesReady = new Promise((resolve) => {
   setTimeout(resolve, 1500);
 });
 
-// Prefiere una voz chilena, después latinoamericana, y dentro de esas las que suenan más naturales.
+// Las voces naturales que la app de Android calcula en el teléfono.
+const OWN_FIRST = 'nexus:9'; // Vicente, mientras la persona no elija otra en Ajustes.
+export const isOwn = (v) => !!v?.voiceURI.startsWith('nexus:');
+// Prefiere las propias; si no hay, una voz chilena, después latinoamericana, y dentro de esas las que suenan más naturales.
 function rank(v) {
   const lang = v.lang.replace('_', '-');
+  if (isOwn(v)) return v.voiceURI === OWN_FIRST ? 101 : 100;
   const near = lang === 'es-CL' ? 10 : lang === 'es-ES' || lang === 'es' ? 1 : 5;
   return near + (/natural|neural|premium|enhanced|mejorada/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
 }
@@ -55,6 +60,10 @@ export async function listVoices() {
   return (window.speechSynthesis?.getVoices() ?? []).filter((v) => /^es\b/i.test(v.lang.replace('_', '-'))).sort((a, b) => rank(b) - rank(a));
 }
 
+const choose = (voices) => voices.find((v) => v.voiceURI === settings().voice) ?? voices[0];
+// Deja cargada la voz propia, para que la primera respuesta no se demore.
+export async function warmVoice() { if (isOwn(choose(await listVoices()))) window.NexusApp?.voz?.cargar(); }
+
 // Algunos teléfonos cortan los textos largos, así que se habla por frases.
 const split = (text, join) => (text.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|[.](?=\S)|$)+|[.!?…]+/g) ?? []).reduce((out, part) => {
   const last = out.length - 1;
@@ -62,6 +71,12 @@ const split = (text, join) => (text.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|[.](?=
   else out.push(part);
   return out;
 }, []).map((x) => x.trim()).filter(Boolean);
+// La voz propia se calcula antes de sonar: con frases cortas parte antes. Solo la primera se corta en una coma.
+function shortParts(text) {
+  const parts = split(text, (a) => a.length < 25);
+  const cut = parts[0]?.length > 90 ? parts[0].slice(0, 90).search(/[,;:](?=\s[^,;:]*$)/) : -1;
+  return cut > 20 ? [parts[0].slice(0, cut + 1), parts[0].slice(cut + 1).trim(), ...parts.slice(1)] : parts;
+}
 export const sentences = (text) => split(text, () => true);
 
 // Tono y ritmo según lo que se dice. Los cambios son chicos para que no suene artificial.
@@ -91,7 +106,7 @@ function utter(text, voice, rate, pitch, signal) {
     const end = () => { clearTimeout(limit); signal.removeEventListener('abort', cut); resolve(); };
     const cut = () => { synth.cancel(); end(); };
     // Algunos teléfonos nunca avisan que terminaron: se pone un tope según el largo del texto.
-    const limit = setTimeout(end, 3000 + (text.length * 110) / rate);
+    const limit = setTimeout(end, (isOwn(voice) ? 12000 : 3000) + (text.length * 110) / rate);
     u.onend = u.onerror = end;
     signal.addEventListener('abort', cut, { once: true });
     synth.speak(u);
@@ -99,19 +114,28 @@ function utter(text, voice, rate, pitch, signal) {
 }
 
 // Lee un texto en voz alta. Se resuelve al terminar, o de inmediato si el teléfono no tiene voz.
-export async function speak(text, signal) {
+// after: lo que se leerá enseguida, para ir adelantándolo.
+export async function speak(text, signal, after = '') {
   if (!window.speechSynthesis) return;
-  const { voice: wanted, rate, expressive } = settings();
+  const { rate, expressive } = settings();
   const voices = await listVoices();
   if (signal.aborted) return;
-  const voice = voices.find((v) => v.voiceURI === wanted) ?? voices[0];
+  const voice = choose(voices);
+  const own = isOwn(voice);
   window.speechSynthesis.cancel();
+  const cut = (t) => (own ? shortParts(t) : expressive ? split(t, (a, b) => mood(a) === mood(b)) : sentences(t));
   // Con entonación, cada cambio de ánimo se dice por separado.
-  for (const part of expressive ? split(text, (a, b) => mood(a) === mood(b)) : sentences(text)) {
+  const tone = (part) => (expressive ? MOODS[mood(part)] : MOODS.dato);
+  const speed = (part) => Math.round(rate * tone(part).rate * 100) / 100;
+  const parts = cut(decir(text));
+  const later = own && after ? cut(decir(after))[0] : '';
+  for (const [i, part] of parts.entries()) {
     if (signal.aborted) return;
-    const tone = expressive ? MOODS[mood(part)] : MOODS.dato;
     const drift = expressive ? 1 + (Math.random() - 0.5) * 0.05 : 1; // Nadie dice dos frases exactamente igual.
-    await utter(part, voice, rate * tone.rate, tone.pitch * drift, signal);
+    const said = utter(part, voice, speed(part), tone(part).pitch * drift, signal);
+    const next = parts[i + 1] ?? later;
+    if (own && next) window.NexusApp?.voz?.adelantar(next, voice.voiceURI, speed(next));
+    await said;
   }
 }
 
