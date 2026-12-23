@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-23T16:44:58+00:00",
+ "actualizado": "2026-12-23T18:10:10+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "910a47c2c59c4950",
-     "titulo": "Ministro Campos: El sector agrícola es una víctima de las actuaciones de Anglo American",
-     "texto": "El ministro de Agricultura, Jaime Campos, afirmó en Cooperativa que el sector productivo que su cartera representa es \"víctima\" de Anglo American, considerando que múltiples cultivos fueron regados con el agua del Río…",
+     "id": "2a16c776f6940a92",
+     "titulo": "Tribunal Ambiental admite a trámite demanda contra Enaex por derrame de ácido en Mejillones",
+     "texto": "El Primer Tribunal Ambiental admitió a trámite la demanda de reparación por daño ambiental interpuesta por la Municipalidad de Mejillones contra Enaex S.A., tras el derrame de ácido nítrico ocurrido el 9 de octubre en…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/ministro-campos-el-sector-agricola-es-una-victima-de-las-actuaciones-de/2026-12-23/125745.html",
-     "fecha": "2026-12-23T15:57:45+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-antofagasta/tribunal-ambiental-admite-a-tramite-demanda-contra-enaex-por-derrame-de/2026-12-23/143827.html",
+     "fecha": "2026-12-23T17:38:27+00:00"
     },
     {
      "id": "c38e698be2015c81",
@@ -28,12 +28,12 @@
      "fecha": "2026-12-23T15:01:56+00:00"
     },
     {
-     "id": "c66d1a2cd302ede5",
-     "titulo": "Kast pidió renuncia a presidente de ENAP por sumarse a defensa de Anglo American",
-     "texto": "El presidente del directorio de Empresa Nacional del Petróleo (ENAP), Cristián Muga, se sumó esta mañana al equipo de defensa del CEO global de Anglo American, Duncan Wanblad, quien declaró como imputado ante el…",
+     "id": "e938da24bd448cc5",
+     "titulo": "Senador Mirosevic prometió despachar proyecto de seguridad este 24 de diciembre",
+     "texto": "El senador liberal y presidente de la Comisión de Constitución, Vlado Mirosevic, ratificó su intención de convocar a sesión y despachar a ley el proyecto que exime a las policías de realizar notificaciones judiciales de…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/judicial/ministerio-publico/kast-pidio-renuncia-a-presidente-de-enap-por-sumarse-a-defensa-de-anglo/2026-12-23/123916.html",
-     "fecha": "2026-12-23T15:39:16+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/politica/senado/senador-mirosevic-prometio-despachar-proyecto-de-seguridad-este-24-de/2026-12-23/143328.html",
+     "fecha": "2026-12-23T17:33:28+00:00"
     },
     {
      "id": "3069d7f54b66e6d5",
@@ -44,12 +44,12 @@
      "fecha": "2026-12-23T14:17:18+00:00"
     },
     {
-     "id": "948afcd2bd80eaa1",
-     "titulo": "Dos detenidos por agresión y una tonelada de decomisos dejó operativo en el centro de Antofagasta",
-     "texto": "Dos adultos fueron detenidos por agredir a funcionarios municipales durante una fiscalización al comercio ambulante realizada en el centro de Antofagasta, en el marco del plan de ordenamiento comunal.",
+     "id": "72020ba8baf50502",
+     "titulo": "Suprema rechazó recursos de nulidad de 14 condenados por caso Grollmus",
+     "texto": "La Corte Suprem a rechazó este miércoles los recursos de nulidad presentados por la Defensoría Penal Pública (DPP) en favor de 14 de los 18 condenados por el atentado al Molino Grollmus, ocurrido en agosto de 2022 en…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-antofagasta/dos-detenidos-por-agresion-y-una-tonelada-de-decomisos-dejo-operativo-en/2026-12-23/123317.html",
-     "fecha": "2026-12-23T15:33:17+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/judicial/casos-emblematicos/suprema-rechazo-recursos-de-nulidad-de-14-condenados-por-caso-grollmus/2026-12-23/143032.html",
+     "fecha": "2026-12-23T17:30:32+00:00"
     },
     {
      "id": "def7ff4dee6922e3",
@@ -70,6 +70,14 @@
     "ohiggins"
    ],
    "items": [
+    {
+     "id": "b50e5a99fa9c7e2c",
+     "titulo": "Histórico fallo del TDLC: Condenan a la ANFP a pagar 23.000 UF a Deportes Santa Cruz por cobro ilícito de cuota de incorporación",
+     "texto": "El Tribunal de Defensa de la Libre Competencia acogió parcialmente la demanda del club colchagüino, determinando que la cuota exigida tras su ascenso en 2019 constituyó una barrera anticompetitiva que generó un…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/23/historico-fallo-del-tdlc-condenan-a-la-anfp-a-pagar-23-000-uf-a-deportes-santa-cruz-por-cobro-ilicito-de-cuota-de-incorporacion/",
+     "fecha": "2026-12-23T17:30:30+00:00"
+    },
     {
      "id": "9cdd88422ccc0d5a",
      "titulo": "Lucas Bovaglio sigue al mando de O’Higgins para 2027",
@@ -109,14 +117,6 @@
      "fuente": "El Rancagüino",
      "url": "https://www.elrancaguino.cl/2026/12/23/se-esfuman-las-opciones-de-ascenso-para-deportes-rancagua/",
      "fecha": "2026-12-23T14:28:15+00:00"
-    },
-    {
-     "id": "468518ccda416ad3",
-     "titulo": "Carabineros instaló retén temporal fronterizo en el sector cordillerano de Vegas del Flaco",
-     "texto": "El jefe de Zona de Carabineros O’Higgins, general Guillermo Bohle Guichacoi, encabezó la ceremonia de instalación del retén temporal fronterizo Vegas del Flaco, ubicado en el sector cordillerano de la comuna de San…",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/23/carabineros-instalo-reten-temporal-fronterizo-en-el-sector-cordillerano-de-vegas-del-flaco/",
-     "fecha": "2026-12-23T14:15:00+00:00"
     }
    ]
   },
@@ -129,20 +129,20 @@
    ],
    "items": [
     {
-     "id": "2b8dd908ba653256",
-     "titulo": "La nueva represa para salvar el Canal de Panamá que desplazará a cientos de familias",
-     "texto": "Las sequías amenazan las operaciones del Canal de Panamá, clave para el comercio mundial.",
+     "id": "afa4229d0f5b3d43",
+     "titulo": "\"Million Dollar Baby\" y otras 5 películas emblemáticas de Clint Eastwood",
+     "texto": "La desaparecida estrella no solo demostró ser un actor polifacético y versátil, sino también un director singular.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/watch/crd66qd5xp35o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-23T16:00:43+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cqwyy90ddew4o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-23T16:49:21+00:00"
     },
     {
-     "id": "eb933bca1e4a1c34",
-     "titulo": "Dejan Soskic, candidato a primer ministro en Serbia",
-     "texto": "El economista y exgobernador del Banco Central Dejan Soskic es el elegido para encabezar el nuevo Gobierno serbio, tras la histórica victoria electoral del movimiento estudiantil contra la corrupción.",
+     "id": "b483e46a75103353",
+     "titulo": "Asilo y ciudadanía: cómo ha cambiado Europa para los migrantes",
+     "texto": "Las normas de asilo, retorno y acceso a la ciudadanía se endurecen en varios países europeos.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/dejan-soskic-candidato-a-primer-ministro-en-serbia/a-80288045?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T14:12:00+00:00"
+     "url": "https://www.dw.com/es/asilo-y-ciudadanía-cómo-ha-cambiado-europa-para-los-migrantes/a-80288764?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T17:59:00+00:00"
     },
     {
      "id": "e13153c15b56223f",
@@ -153,20 +153,20 @@
      "fecha": "2026-12-23T12:00:00+00:00"
     },
     {
-     "id": "4f0f1958f2c77ba2",
-     "titulo": "Cerca de 60 muertos en Perú por dos deslizamientos de tierra en 5 días tras fuertes lluvias vinculadas con El Niño",
-     "texto": "Solo hubo cinco días de diferencia entre los dos desplazamientos y el país se encuentra en estado de emergencia.",
+     "id": "2b8dd908ba653256",
+     "titulo": "La nueva represa para salvar el Canal de Panamá que desplazará a cientos de familias",
+     "texto": "Las sequías amenazan las operaciones del Canal de Panamá, clave para el comercio mundial.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c9e88vzlk72go?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-23T15:08:05+00:00"
+     "url": "https://www.bbc.com/mundo/watch/crd66qd5xp35o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-23T16:00:43+00:00"
     },
     {
-     "id": "33d8f4c5385ad539",
-     "titulo": "España mantiene su boicot a Eurovisión y tampoco participará en 2027",
-     "texto": "RTVE confirma que España volverá a ausentarse del festival por segundo año consecutivo.",
+     "id": "c46034cba2f5acb0",
+     "titulo": "Francia adelanta una semana las elecciones para evitar el 1º de Mayo",
+     "texto": "Las presidenciales tendrán lugar el 11 de abril la primera vuelta y el 25 del mismo mes el balotaje, en lugar de los previstos 18 de abril y 2 de mayo, con el que se pretendía fomentar la participación por el feriado.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/españa-mantiene-su-boicot-a-eurovisión-y-tampoco-participará-en-2027/a-80287958?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T13:55:00+00:00"
+     "url": "https://www.dw.com/es/francia-adelanta-una-semana-las-elecciones-para-evitar-el-1º-de-mayo/a-80289693?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T17:39:00+00:00"
     },
     {
      "id": "633f65cfa87563cf",
@@ -222,14 +222,6 @@
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-endurecer-las-medidas-contra-la-colusion-y-garantizar-el-pago-de",
      "fecha": "2026-12-23T08:15:12+00:00"
-    },
-    {
-     "id": "45b5a15ba9cbd610",
-     "titulo": "Proyecto de ley busca agilizar la reconstitución de inscripciones conservatorias destruidas y limitar observaciones sucesivas",
-     "texto": "La iniciativa modifica la Ley N° 16.665 para establecer que los conservadores comuniquen conjuntamente los defectos subsanables de las solicitudes y fundamenten específicamente sus negativas.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-agilizar-la-reconstitucion-de-inscripciones-conservatorias-destruidas-y",
-     "fecha": "2026-12-22T11:45:12+00:00"
     }
    ]
   },
@@ -248,7 +240,7 @@
      "texto": "Hoy en Rancagua, entre doce y veintidós grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T16:44:58+00:00"
+     "fecha": "2026-12-23T18:10:10+00:00"
     },
     {
      "id": "clima-santiago-20261223",
@@ -256,7 +248,7 @@
      "texto": "Hoy en Santiago, entre quince y veinticinco grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T16:44:58+00:00"
+     "fecha": "2026-12-23T18:10:10+00:00"
     }
    ]
   }
