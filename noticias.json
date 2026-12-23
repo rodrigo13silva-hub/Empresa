@@ -1,0 +1,265 @@
+{
+ "version": 1,
+ "actualizado": "2026-12-23T02:45:33+00:00",
+ "secciones": [
+  {
+   "id": "chile",
+   "titulo": "Chile",
+   "claves": [
+    "chile",
+    "país",
+    "nacional"
+   ],
+   "items": [
+    {
+     "id": "33e618ee3e6690cd",
+     "titulo": "Lobos marinos, pingüinos y otras aves aparecen muertos en una playa de Toltén",
+     "texto": "El director regional de Senapred en La Araucanía, Ian Gorayeb, informó este martes que \"Sernapesca dio cuenta de 15 pingüinos y dos lobos marinos\" hallados muertos en la playa Nigue de la comuna de Toltén (Provincia de…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-la-araucania/lobos-marinos-pinguinos-y-otras-aves-aparecen-muertos-en-una-playa-de/2026-12-22/231949.html",
+     "fecha": "2026-12-23T02:19:49+00:00"
+    },
+    {
+     "id": "def7ff4dee6922e3",
+     "titulo": "Ministro Campos confirma riego con agua contaminada del Mapocho; fiscalía prepara citación a CEO mundial de Anglo American, y Congreso despacha a ley reforma al mercado de capitales",
+     "texto": "Ministro Campos confirma riego con agua contaminada del Mapocho; fiscalía prepara citación a CEO mundial de Anglo American, y Congreso despacha a ley reforma al mercado de capitales",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/22/radar-22-12-2026/?utm_source=rss&utm_medium=rss&utm_campaign=radar-22-12-2026",
+     "fecha": "2026-12-22T23:01:08+00:00"
+    },
+    {
+     "id": "e4679368bc9c688c",
+     "titulo": "Fiscalización migratoria nacional controló a más de mil extranjeros y detuvo a 179",
+     "texto": "La Subsecretaría del Interior informó que un operativo de fiscalización desarrollado simultáneamente en distintas regiones del país permitió controlar a un total de 1.036 personas extranjeras y detener a 179: 84…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/poblacion/inmigrantes/fiscalizacion-migratoria-nacional-controlo-a-mas-de-mil-extranjeros-y/2026-12-22/230701.html",
+     "fecha": "2026-12-23T02:07:01+00:00"
+    },
+    {
+     "id": "6b4ad753b81c240e",
+     "titulo": "Mientras todos miran el Mapocho, Mostazal sigue esperando respirar",
+     "texto": "Mientras todos miran el Mapocho, Mostazal sigue esperando respirar",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/22/mientras-todos-miran-el-mapocho-mostazal-sigue-esperando-respirar/?utm_source=rss&utm_medium=rss&utm_campaign=mientras-todos-miran-el-mapocho-mostazal-sigue-esperando-respirar",
+     "fecha": "2026-12-22T21:49:40+00:00"
+    },
+    {
+     "id": "34285a9f5de25f1d",
+     "titulo": "El Bosque: Hombre fue asesinado en la vía pública con un tiro en la cabeza",
+     "texto": "Un hombre de 45 años, chileno y con antecedentes penales, fue asesinado este martes mientras caminaba en la vía pública, en la intersección de Pasaje 8 con Pasaje 40, en la comuna de El Bosque.",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/policial/homicidios/el-bosque-hombre-fue-asesinado-en-la-via-publica-con-un-tiro-en-la/2026-12-22/224852.html",
+     "fecha": "2026-12-23T01:48:52+00:00"
+    },
+    {
+     "id": "feaa6978de3036d0",
+     "titulo": "Flavia Liberona de Fundación Terram: “Actuar dubitativo del Gobierno tiene que ver con muchas cosas”, entre ellas “el acuerdo con Codelco”",
+     "texto": "Flavia Liberona de Fundación Terram: “Actuar dubitativo del Gobierno tiene que ver con muchas cosas”, entre ellas “el acuerdo con Codelco”",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/22/flavia-liberona-de-fundacion-terram-actuar-dubitativo-del-gobierno-tiene-que-ver-con-muchas-cosas-entre-ellas-el-acuerdo-con-codelco/?utm_source=rss&utm_medium=rss&utm_campaign=flavia-liberona-de-fundacion-terram-actuar-dubitativo-del-gobierno-tiene-que-ver-con-muchas-cosas-entre-ellas-el-acuerdo-con-codelco",
+     "fecha": "2026-12-22T21:39:10+00:00"
+    }
+   ]
+  },
+  {
+   "id": "finanzas",
+   "titulo": "Finanzas",
+   "claves": [
+    "finanzas",
+    "dólar",
+    "uf",
+    "cobre"
+   ],
+   "items": [
+    {
+     "id": "dolar-20261222",
+     "titulo": "Dólar observado",
+     "texto": "El dólar observado está en mil seis pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-22T03:00:00+00:00"
+    },
+    {
+     "id": "uf-20261222",
+     "titulo": "UF",
+     "texto": "La UF está en cuarenta y un mil seiscientos seis pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-22T03:00:00+00:00"
+    },
+    {
+     "id": "euro-20261222",
+     "titulo": "Euro",
+     "texto": "El euro está en mil setenta y seis pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-22T03:00:00+00:00"
+    },
+    {
+     "id": "libra_cobre-20261222",
+     "titulo": "Cobre",
+     "texto": "La libra de cobre está en cinco coma cuarenta dólares.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-22T03:00:00+00:00"
+    },
+    {
+     "id": "tpm-20261222",
+     "titulo": "Tasa del Banco Central",
+     "texto": "La tasa del Banco Central es de cuatro coma setenta y cinco por ciento.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-22T03:00:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "mundo",
+   "titulo": "Mundo",
+   "claves": [
+    "mundo",
+    "internacional"
+   ],
+   "items": [
+    {
+     "id": "7db0b8691cc5bfc0",
+     "titulo": "Muere a los 96 años el icónico actor y director Clint Eastwood, legendario \"hombre duro\" de Hollywood",
+     "texto": "La trayectoria de Eastwood abarcó siete décadas, desde su primer papel acreditado en 1955 hasta su labor como director e intérprete en películas realizadas ya pasados ​​los 90 años.",
+     "fuente": "BBC Mundo",
+     "url": "https://www.bbc.com/mundo/articles/cmvggd29wee7o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-23T01:51:56+00:00"
+    },
+    {
+     "id": "c29fb501bed318a5",
+     "titulo": "El gigante de Hollywood, Clint Eastwood, muere a los 96 años",
+     "texto": "El ganador de cuatro premios Oscar, recordado por cientos de películas, murió en su residencia en California.",
+     "fuente": "DW Español",
+     "url": "https://www.dw.com/es/el-gigante-de-hollywood-clint-eastwood-muere-a-los-96-años/a-80282741?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T02:07:00+00:00"
+    },
+    {
+     "id": "d100bff1aa0ee1ce",
+     "titulo": "4 claves para entender la creciente tensión entre EE.UU. y Cuba mientras Washington realiza ejercicios militares cerca de la isla",
+     "texto": "Las reiteradas amenazas de Trump hacia el gobierno de Díaz-Canel en la isla vuelven a captar la atención mundial.",
+     "fuente": "BBC Mundo",
+     "url": "https://www.bbc.com/mundo/articles/cm0llw9yl1zyo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-22T23:49:28+00:00"
+    },
+    {
+     "id": "5ce76ffd86b393da",
+     "titulo": "Trump y Eisenkot sin plan inmediato de acciones militares contra Irán",
+     "texto": "Ambos sostuvieron un encuentro en Florida y Trump aseguró que Israel ya \"no espera dinero\" de Estados Unidos.",
+     "fuente": "DW Español",
+     "url": "https://www.dw.com/es/trump-y-eisenkot-sin-plan-inmediato-de-acciones-militares-contra-irán/a-80282707?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T01:35:00+00:00"
+    },
+    {
+     "id": "4f0f1958f2c77ba2",
+     "titulo": "Al menos 48 muertos en Perú por dos deslizamientos de tierra en 5 días tras fuertes lluvias vinculadas con El Niño",
+     "texto": "Solo hubo cinco días de diferencia entre los dos desplazamientos y el país se encuentra en estado de emergencia.",
+     "fuente": "BBC Mundo",
+     "url": "https://www.bbc.com/mundo/articles/c9e88vzlk72go?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-22T21:29:49+00:00"
+    },
+    {
+     "id": "a8ed86501126c7f0",
+     "titulo": "Rusia ataca Kiev con misiles balísticos y bombardea Zaporiyia",
+     "texto": "El presidente Volodímir Zelenski denunció que el Kremlin quiere destruir todos los puentes y \"dividir Zaporiyia en dos\".",
+     "fuente": "DW Español",
+     "url": "https://www.dw.com/es/rusia-ataca-kiev-con-misiles-balísticos-y-bombardea-zaporiyia/a-80282699?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T01:14:00+00:00"
+    }
+   ]
+  },
+  {
+   "id": "rubro",
+   "titulo": "Ropa y textil",
+   "claves": [
+    "ropa",
+    "textil",
+    "moda",
+    "rubro"
+   ],
+   "items": [
+    {
+     "id": "7adf58decfae79ee",
+     "titulo": "Falabella y Cencosud renuevan sus programas de fidelización y modifican sus sistemas de puntos",
+     "texto": "Falabella y Cencosud renuevan sus programas de fidelización y modifican sus sistemas de puntos Los programas de fidelización de Falabella y Cencosud están adquiriendo mayor protagonismo en sus estrategias comerciales…",
+     "fuente": "Perú Retail",
+     "url": "https://www.peru-retail.com/falabella-y-cencosud-renuevan-sus-programas-de-fidelizacion-y-modifican-sus-sistemas-de-puntos/",
+     "fecha": "2026-12-22T21:35:54+00:00"
+    },
+    {
+     "id": "096447869a44cbdc",
+     "titulo": "Falabella: S&P Global Ratings eleva su clasificación internacional a BBB tras mejorar resultados",
+     "texto": "Falabella: S&P Global Ratings eleva su clasificación internacional a BBB tras mejorar resultados Grupo Falabella obtuvo una mejora en su evaluación financiera internacional, luego de que S&P Global Ratings decidiera…",
+     "fuente": "Perú Retail",
+     "url": "https://www.peru-retail.com/falabella-sp-global-ratings-eleva-su-clasificacion-internacional-a-bbb-tras-mejorar-resultados/",
+     "fecha": "2026-12-22T13:00:52+00:00"
+    }
+   ]
+  },
+  {
+   "id": "leyes",
+   "titulo": "Leyes y normas",
+   "claves": [
+    "leyes",
+    "normas",
+    "diario oficial"
+   ],
+   "items": [
+    {
+     "id": "45b5a15ba9cbd610",
+     "titulo": "Proyecto de ley busca agilizar la reconstitución de inscripciones conservatorias destruidas y limitar observaciones sucesivas",
+     "texto": "La iniciativa modifica la Ley N° 16.665 para establecer que los conservadores comuniquen conjuntamente los defectos subsanables de las solicitudes y fundamenten específicamente sus negativas.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-agilizar-la-reconstitucion-de-inscripciones-conservatorias-destruidas-y",
+     "fecha": "2026-12-22T11:45:12+00:00"
+    },
+    {
+     "id": "20b04a8dc6f92e1a",
+     "titulo": "El Mapocho y el máximo rigor de la ley",
+     "texto": "La crisis del Mapocho exige una respuesta estatal que trascienda las sanciones.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/cartas-al-director/el-mapocho-y-el-maximo-rigor-de-la-ley",
+     "fecha": "2026-12-22T00:01:03+00:00"
+    },
+    {
+     "id": "73092740bbc50871",
+     "titulo": "Proyecto de ley busca garantizar plena visibilidad y derecho a acompañante de personas con discapacidad en espectáculos públicos",
+     "texto": "La iniciativa propone modificar la Ley N°20.422 para obligar a los organizadores de eventos artísticos, culturales y deportivos a disponer de ubicaciones accesibles, libres de obstáculos y que permitan el desplazamiento…",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-garantizar-plena-visibilidad-y-derecho-a-acompanante-de-personas-con",
+     "fecha": "2026-12-21T23:38:15+00:00"
+    }
+   ]
+  },
+  {
+   "id": "clima",
+   "titulo": "Clima",
+   "claves": [
+    "clima",
+    "tiempo",
+    "lluvia"
+   ],
+   "items": [
+    {
+     "id": "clima-rancagua-20261222",
+     "titulo": "Clima en Rancagua",
+     "texto": "Hoy en Rancagua, entre catorce y veinticuatro grados. Hay veintidós por ciento de probabilidad de lluvia.",
+     "fuente": "Open-Meteo",
+     "url": "https://open-meteo.com/",
+     "fecha": "2026-12-23T02:45:33+00:00"
+    },
+    {
+     "id": "clima-santiago-20261222",
+     "titulo": "Clima en Santiago",
+     "texto": "Hoy en Santiago, entre dieciséis y veintinueve grados.",
+     "fuente": "Open-Meteo",
+     "url": "https://open-meteo.com/",
+     "fecha": "2026-12-23T02:45:33+00:00"
+    }
+   ]
+  }
+ ]
+}
