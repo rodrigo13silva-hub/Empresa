@@ -184,8 +184,10 @@ class NexusTest {
             pedidos.clear()
             equipo.pressHome()
             SystemClock.sleep(3000)
+            js("__oido = []")
             grabacion.hablar("nexus.wav")
-            esperar("escucha la orden", 20) { js("document.querySelector('.talk')?.innerText.includes('Te escucho') ?? false") == "true" }
+            // Oído el nombre, la orden puede venir enseguida.
+            esperar("oye su nombre", 20) { js("__oido.join(' ')").contains("nexo") }
             grabacion.hablar("siguiente.wav")
             esperar("cambia la canción por voz, con Nexus oculto", 30) { "siguiente" in pedidos }
             pista.pause()
