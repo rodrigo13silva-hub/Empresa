@@ -1,5 +1,6 @@
 package cl.nexus.personal
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.media.MediaMetadata
 import android.media.session.MediaSession
@@ -67,8 +69,11 @@ class CompaniaService : Service() {
 
     private fun mostrar() {
         val e = estado
+        // Con el permiso dado, la ubicación sigue llegando con otra app encima: así la bitácora nota dónde se detuvo.
+        val ubica = e.oye && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val quiere = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK or
-            if (e.oye && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
+            (if (e.oye && Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0) or
+            (if (ubica) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0)
         // El permiso de micrófono se conserva con el tipo ya concedido: solo se vuelve a pedir si cambia.
         if (tipos != quiere) {
             try {

@@ -3,6 +3,7 @@ import { openTasks } from './diario.js';
 import { company } from './empresa.js';
 import { canInstall } from './instalar.js';
 import { settings } from './settings.js';
+import { allSites } from './sitios.js';
 import { h, icon } from './ui.js';
 
 export async function allView() {
@@ -18,6 +19,10 @@ export async function allView() {
       ['#transcribir', 'mic', 'Transcribir', 'Dicta y copia'],
     ]),
     group('En ruta', [
+      ['#jornada', 'drive', 'Mi ruta de hoy', 'Paradas, ✓ y ✕'],
+      ['#bitacora', 'calendar', 'Bitácora', 'Visitas por día y hora'],
+      ['#lugares', 'pin', 'Mis lugares', allSites().length ? `${allSites().length.toLocaleString('es-CL')} guardados` : 'Trae tus clientes'],
+      ['#copec', 'pin', 'Copec', 'O’Higgins y Santiago'],
       ['#viajes', 'drive', 'Mis viajes', 'Horas y destinos'],
       ['#gastos', 'money', 'Gastos', 'Peajes, bencina y más'],
       ['#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Visitas y cotizaciones' : 'Trae tus datos'],

@@ -1,0 +1,231 @@
+package cl.nexus.personal
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import java.io.File
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.DigestInputStream
+import java.security.MessageDigest
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.Future
+import kotlin.math.abs
+import kotlin.math.sqrt
+
+/**
+ * Voces naturales que se calculan dentro del teléfono, sin internet ni costo una vez descargadas.
+ * El modelo es Supertonic 3 (licencia OpenRAIL-M) y corre con sherpa-onnx (Apache 2.0).
+ */
+class VozPropia(private val context: Context, private val atributos: AudioAttributes) {
+    private class Audio(val muestras: ShortArray, val hertz: Int)
+
+    private val calculo = Executors.newSingleThreadExecutor()
+    private val parlante = Executors.newSingleThreadExecutor()
+    // Lo que ya se calculó o se está calculando. Pocas frases: solo sirve para adelantar la que sigue.
+    private val hechas = object : LinkedHashMap<String, Future<Audio>>() {
+        override fun removeEldestEntry(e: Map.Entry<String, Future<Audio>>) = size > 4
+    }
+    private var motor: OfflineTts? = null // Solo se toca desde el hilo de cálculo.
+    @Volatile private var turno = 0
+    @Volatile private var pasos = PASOS
+
+    /** Las de 32 bits son demasiado lentas, y el APK no trae el motor para ellas. */
+    val sirve = Process.is64Bit()
+    // Si la app se cerró de golpe mientras cargaba el motor, no se vuelve a intentar: Nexus sigue con la voz del teléfono.
+    private val cargando = File(context.filesDir, "voz-cargando")
+    private val fallida = cargando.exists()
+    @Volatile private var probada = false
+    fun lista() = sirve && carpeta().exists() && (!fallida || probada)
+
+    /** Deja el motor cargado, para que la primera frase no espere. */
+    fun cargar() { if (lista()) calculo.execute { runCatching { motor() }.onFailure { Log.w(TAG, "No cargó", it) } } }
+
+    fun adelantar(texto: String, voz: Int, ritmo: Float) { pedir(texto, voz, ritmo) }
+
+    /** Dice la frase y avisa al terminar. Si algo falla, lo informa para que hable la voz del teléfono. */
+    fun hablar(texto: String, voz: Int, ritmo: Float, termino: () -> Unit, fallo: () -> Unit) {
+        val mio = turno
+        val audio = pedir(texto, voz, ritmo)
+        parlante.execute {
+            if (mio != turno) return@execute
+            try {
+                sonar(audio.get(), mio)
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo hablar", e)
+                synchronized(hechas) { hechas.clear() }
+                if (mio == turno) fallo()
+                return@execute
+            }
+            if (mio == turno) termino()
+        }
+    }
+
+    fun callar() { turno++ }
+
+    fun cerrar() {
+        callar()
+        parlante.shutdown()
+        calculo.execute { motor?.release(); motor = null }
+        calculo.shutdown()
+    }
+
+    private fun pedir(texto: String, voz: Int, ritmo: Float) = synchronized(hechas) {
+        hechas.getOrPut("$voz|$ritmo|$texto") { calculo.submit(Callable { calcular(texto, voz, ritmo) }) }
+    }
+
+    private fun calcular(texto: String, voz: Int, ritmo: Float): Audio {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val m = motor()
+        val antes = SystemClock.elapsedRealtime()
+        val r = m.generateWithConfig(texto, GenerationConfig(speed = ritmo, sid = voz, numSteps = pasos, extra = mapOf("lang" to "es")))
+        if (r.samples.isEmpty()) throw IOException("La voz salió vacía")
+        val duro = r.samples.size * 1000f / r.sampleRate
+        val razon = (SystemClock.elapsedRealtime() - antes) / duro
+        // Con menos pasos suena casi igual y demora la mitad.
+        if (razon > LENTA) pasos = PASOS_RAPIDOS
+        Log.i(TAG, "Voz $voz: %.1f s de audio, razón %.2f, %d pasos".format(duro / 1000, razon, pasos))
+        return Audio(nivelar(r.samples), r.sampleRate)
+    }
+
+    /** Todas las frases al mismo volumen, sin saturar. */
+    private fun nivelar(x: FloatArray): ShortArray {
+        var suma = 0.0
+        var tope = 1e-4f
+        for (v in x) { suma += v * v; tope = maxOf(tope, abs(v)) }
+        val fuerza = minOf(0.95f / tope, 0.13f / maxOf(sqrt(suma / x.size).toFloat(), 1e-4f))
+        return ShortArray(x.size) { (x[it] * fuerza * Short.MAX_VALUE).toInt().toShort() }
+    }
+
+    private fun sonar(a: Audio, mio: Int) {
+        val minimo = AudioTrack.getMinBufferSize(a.hertz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val pista = AudioTrack.Builder()
+            .setAudioAttributes(atributos)
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(a.hertz).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+            .setBufferSizeInBytes(maxOf(minimo, a.hertz / 5 * 2))
+            .build()
+        try {
+            pista.play()
+            var en = 0
+            while (en < a.muestras.size && mio == turno) {
+                val n = pista.write(a.muestras, en, minOf(a.hertz / 20, a.muestras.size - en))
+                if (n < 0) throw IOException("El parlante respondió $n")
+                en += n
+            }
+            if (mio != turno) { pista.pause(); pista.flush(); return }
+            pista.stop() // Suena lo que queda en la fila antes de detenerse.
+            val hasta = SystemClock.elapsedRealtime() + 1500
+            while (mio == turno && pista.playbackHeadPosition < a.muestras.size && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
+            if (mio != turno) { pista.pause(); pista.flush() }
+        } finally {
+            pista.release()
+        }
+    }
+
+    // --- Descarga ---
+
+    private fun carpeta() = File(context.filesDir, "voz-propia")
+
+    private fun motor(): OfflineTts = motor ?: run {
+        if (!lista()) throw IOException("Falta descargar la voz")
+        val c = carpeta().path
+        cargando.createNewFile()
+        val nuevo = OfflineTts(config = OfflineTtsConfig(model = OfflineTtsModelConfig(
+            supertonic = OfflineTtsSupertonicModelConfig(
+                durationPredictor = "$c/duration_predictor.int8.onnx", textEncoder = "$c/text_encoder.int8.onnx",
+                vectorEstimator = "$c/vector_estimator.int8.onnx", vocoder = "$c/vocoder.int8.onnx",
+                ttsJson = "$c/tts.json", unicodeIndexer = "$c/unicode_indexer.bin", voiceStyle = "$c/voice.bin",
+            ),
+            numThreads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4),
+        )))
+        cargando.delete()
+        motor = nuevo
+        nuevo
+    }
+
+    /**
+     * Descarga las voces si faltan y mide cuánto demora este teléfono: segundos de cálculo por cada segundo hablado.
+     * Se llama fuera del hilo principal.
+     */
+    fun preparar(avance: (Int) -> Unit): Float {
+        if (!sirve) throw IOException("Teléfono de 32 bits")
+        if (!carpeta().exists()) descargar(avance)
+        probada = true // La persona lo pidió: vale la pena probar de nuevo.
+        return try { calculo.submit(Callable { medir() }).get() } catch (e: Exception) { carpeta().deleteRecursively(); throw e }
+    }
+
+    private fun medir(): Float {
+        calcular("Hola.", 9, 1f) // La primera vez siempre demora más.
+        val antes = SystemClock.elapsedRealtime()
+        val a = calcular("Todo listo. Desde ahora te acompaño con esta voz.", 9, 1f)
+        return (SystemClock.elapsedRealtime() - antes) * a.hertz / 1000f / a.muestras.size
+    }
+
+    fun borrar(despues: () -> Unit) { callar(); calculo.execute { motor?.release(); motor = null; carpeta().deleteRecursively(); despues() } }
+
+    private fun descargar(avance: (Int) -> Unit) {
+        val nueva = File(context.filesDir, "voz-nueva")
+        nueva.deleteRecursively()
+        val conexion = URL(MODELO).openConnection() as HttpURLConnection
+        conexion.connectTimeout = 15_000
+        conexion.readTimeout = 30_000
+        try {
+            if (conexion.responseCode != 200) throw IOException("Respuesta ${conexion.responseCode}")
+            val huella = MessageDigest.getInstance("SHA-256")
+            val contada = Contada(DigestInputStream(conexion.inputStream, huella), conexion.contentLengthLong, avance).buffered(1 shl 16)
+            BZip2CompressorInputStream(contada).use { voz ->
+                Tar.extraer(voz, nueva)
+                val resto = ByteArray(1 shl 16)
+                while (contada.read(resto) >= 0) { /* La huella es de todo el archivo. */ }
+            }
+            if (huella.digest().joinToString("") { "%02x".format(it) } != HUELLA) throw IOException("La voz llegó dañada")
+            if (!nueva.renameTo(carpeta())) throw IOException("No se pudo guardar la voz")
+        } finally {
+            conexion.disconnect()
+            nueva.deleteRecursively()
+        }
+    }
+
+    private class Contada(entrada: InputStream, private val total: Long, private val avance: (Int) -> Unit) : FilterInputStream(entrada) {
+        private var van = 0L
+        private var dicho = -1
+        override fun read(): Int = super.read().also { if (it >= 0) sumar(1) }
+        override fun read(b: ByteArray, desde: Int, largo: Int): Int = super.read(b, desde, largo).also { if (it > 0) sumar(it) }
+        private fun sumar(n: Int) {
+            van += n
+            val parte = if (total > 0) (van * 100 / total).toInt() else 0
+            if (parte != dicho) { dicho = parte; avance(parte) }
+        }
+    }
+
+    companion object {
+        private const val TAG = "NexusVoz"
+        private const val PASOS = 8
+        private const val PASOS_RAPIDOS = 5
+        private const val LENTA = 0.5f
+        private const val MODELO = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2"
+        private const val HUELLA = "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"
+        const val PREFIJO = "nexus:"
+
+        /** Número en el modelo, nombre y cómo suena según quienes lo hicieron. */
+        val VOCES = listOf(
+            Triple(9, "Vicente", "cálida y tranquila"), Triple(6, "Ramiro", "grave y serena"), Triple(7, "Julián", "segura y formal"),
+            Triple(8, "Tomás", "suave y amistosa"), Triple(5, "Bruno", "animada"), Triple(0, "Elena", "serena"),
+            Triple(4, "Isidora", "amable y suave"), Triple(2, "Carolina", "de locutora"), Triple(3, "Antonia", "nítida y decidida"), Triple(1, "Javiera", "alegre"),
+        )
+    }
+}

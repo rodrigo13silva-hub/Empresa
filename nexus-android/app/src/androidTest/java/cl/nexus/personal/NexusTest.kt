@@ -1,12 +1,18 @@
 package cl.nexus.personal
 
+import android.Manifest.permission.ACCESS_COARSE_LOCATION
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
+import android.content.pm.ServiceInfo
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -129,10 +135,68 @@ class NexusTest {
         ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = false }
     }
 
+    @Test fun muestraYManejaLoQueSuenaEnOtraApp() {
+        val quien = "${app.packageName}/${Avisos::class.java.name}"
+        val pedidos = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val antes = Otra.sirve
+        lateinit var sesion: MediaSession
+        try {
+            assertTrue(js("NexusApp.otra()"), js("NexusApp.otra().permiso") == "false")
+            equipo.executeShellCommand("cmd notification allow_listener $quien")
+            ins.runOnMainSync {
+                sesion = MediaSession(app, "Prueba")
+                sesion.setCallback(object : MediaSession.Callback() {
+                    override fun onSkipToNext() { pedidos += "siguiente" }
+                    override fun onPause() { pedidos += "pausar" }
+                })
+                sesion.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Gasolina").putString(MediaMetadata.METADATA_KEY_ARTIST, "Daddy Yankee").build())
+                sesion.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_PAUSE).setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+                sesion.isActive = true
+            }
+            val token = sesion.sessionToken
+            Otra.sirve = { it.sessionToken == token }
+            // Volver a la app es lo que hace la persona después de dar el permiso.
+            equipo.pressHome()
+            SystemClock.sleep(2000)
+            app.startActivity(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            esperar("cuenta lo que suena") { js("NexusApp.otra().titulo + '/' + NexusApp.otra().suena") == "\"Gasolina/true\"" }
+            js("location.hash = 'conducir'")
+            esperar("muestra el recuadro") { js("document.querySelector('.sounding')?.innerText.includes('Gasolina')") == "true" }
+            foto("recuadro")
+            js("NexusApp.mandarOtra('siguiente'); NexusApp.mandarOtra('pausar')")
+            esperar("maneja la otra app") { pedidos.toList() == listOf("siguiente", "pausar") }
+        } finally {
+            Otra.sirve = antes
+            equipo.executeShellCommand("cmd notification disallow_listener $quien")
+            ins.runOnMainSync { sesion.release() }
+        }
+    }
+
     @Test fun hablaYAvisaCuandoTermina() {
         js("window.__fin = 0; { const u = new SpeechSynthesisUtterance('Hola'); u.onend = () => { __fin = 1; }; speechSynthesis.speak(u); }")
         esperar("termina de hablar", 30) { js("__fin") == "1" }
         Log.i("NexusPrueba", "Voces: " + js("speechSynthesis.getVoices().map((v) => v.name + ' ' + v.lang).join('|')"))
+    }
+
+    @Test fun hablaConLaVozPropia() {
+        js("localStorage.removeItem('ajustes'); window.__voz = null; NexusApp.voz.descargar((p) => { window.__parte = p; }).then((r) => { __voz = 'razón ' + r; }, (e) => { __voz = 'error ' + e.message; })")
+        esperar("descarga la voz", 240, { "Avance: " + js("window.__parte") }) { js("__voz") != "null" }
+        Log.i("NexusPrueba", "Voz propia: " + js("__voz"))
+        assertTrue(js("__voz"), js("__voz").contains("razón"))
+        js("location.hash = 'ajustes'")
+        esperar("muestra las voces") { js("[...document.querySelectorAll('option')].some((o) => o.text.startsWith('Vicente'))") == "true" }
+        foto("voces")
+        val audio = app.getSystemService(AudioManager::class.java)
+        js("window.__fin = 0; __dicho = []; import(new URL('js/voice.js', document.baseURI).href).then((m) => m.speak('Hoy la UF está en $39.728. ¿Vamos a las 16:30?', new AbortController().signal)).then(() => { __fin = 1; })")
+        esperar("suena", 60) { audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANT } }
+        esperar("termina de hablar con la voz propia", 60) { js("__fin") == "1" }
+        val dicho = js("__dicho.join(' ')")
+        assertTrue(dicho, dicho.contains("unidad de fomento está en treinta y nueve mil") && dicho.contains("cuatro y media de la tarde"))
+        // Callarla a mitad de frase la corta de inmediato.
+        js("window.__corte = new AbortController(); window.__fin = 0; import(new URL('js/voice.js', document.baseURI).href).then((m) => m.speak('Esta es una frase bastante larga que nadie va a alcanzar a escuchar completa', __corte.signal)).then(() => { __fin = 1; })")
+        esperar("suena otra vez", 60) { audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANT } }
+        js("__corte.abort()")
+        esperar("se calla", 3) { js("__fin") == "1" && audio.activePlaybackConfigurations.none { it.audioAttributes.usage == AudioAttributes.USAGE_ASSISTANT } }
     }
 
     @Test fun lasOtrasPaginasSeAbrenAfuera() {
@@ -185,7 +249,7 @@ class NexusTest {
         assertEquals("\"true false\"", js("NexusApp.fondo + ' ' + document.hidden"))
         js("__dicho = []")
         grabacion.hablar()
-        esperar("dice la hora con la pantalla apagada", 30) { js("__dicho.join(' ')").contains(Regex("(son las|es la|tengo las?) \\d", RegexOption.IGNORE_CASE)) }
+        esperar("dice la hora con la pantalla apagada", 30) { js("__dicho.join(' ')").contains(Regex("(son las|es la|tengo las?) [a-záéíóú]+", RegexOption.IGNORE_CASE)) }
         Log.i("NexusPrueba", "Dijo: " + js("__dicho.join(' / ')"))
         // Sin salir a buscar la app, un segundo llamado también funciona.
         SystemClock.sleep(9000)
@@ -195,6 +259,16 @@ class NexusTest {
         js("window.__n = 0; window.__t = setInterval(() => { __n++; }, 100)")
         SystemClock.sleep(5000)
         assertTrue("La página quedó dormida", js("__n").toInt() > 30)
+    }
+
+    @Test fun conservaLaUbicacionConOtraAppEncima() {
+        ins.uiAutomation.grantRuntimePermission(app.packageName, ACCESS_COARSE_LOCATION)
+        activarManosLibres()
+        esperar("parte la compañía con ubicación", 30) { (CompaniaService.activo?.foregroundServiceType ?: 0) and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0 }
+        equipo.pressHome()
+        SystemClock.sleep(3000)
+        val tipos = CompaniaService.activo?.foregroundServiceType ?: 0
+        assertTrue("Tipos en segundo plano: $tipos", tipos and ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION != 0 && tipos and ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE != 0)
     }
 
     @Test fun androidNoSilenciaElMicrofono() {

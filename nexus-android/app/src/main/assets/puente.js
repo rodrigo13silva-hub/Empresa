@@ -100,6 +100,10 @@
   recibir.temperatura = (m) => { grados = m.grados; };
   window.nexusTemperatura = () => grados;
 
+  // Lo que suena en otra app: { permiso, app, titulo, artista, suena, foto }. Sin titulo ni app, no hay nada.
+  let otra = null;
+  recibir.otra = (m) => { otra = m; window.dispatchEvent(new Event('nexusotra')); };
+
   // --- Motor de voz nativo ---
   let oyente = null;
   recibir.oido = ({ id, texto, parcial }) => { if (oyente?.id === id) (parcial ? oyente.onPartial : oyente.onText)?.(texto); };
@@ -109,12 +113,25 @@
   const acompanar = (si) => { if (acompana !== si) { acompana = si; enviar('acompanar', { si }); } };
   window.addEventListener('hashchange', () => { if (!enConducir()) acompanar(false); });
 
+  let alAvanzar = null;
+  recibir['voz-avance'] = ({ parte }) => alAvanzar?.(parte);
+
   window.NexusApp = {
     version: CONFIG.version,
     fondo: false, // La app no está a la vista, aunque siga oyendo.
     abrir: (url, app = '') => enviar('abrir', { url, app }), // Con la app a la vista abre de inmediato; si no, deja un aviso para tocar.
     apps: () => pedir('apps', {}), // Las instaladas que se pueden abrir: [{ id, name }].
     abrirApp: (id, nombre) => enviar('abrir-app', { id, nombre }),
+    otra: () => otra,
+    mandarOtra: (accion) => enviar('otra-mando', { accion }), // seguir, pausar, siguiente o anterior
+    permitirOtra: () => enviar('otra-permiso'),
+    // Voces naturales que se calculan en el teléfono. null si no tiene con qué.
+    voz: CONFIG.vozPropia ? {
+      descargar: (avance) => { alAvanzar = avance; return pedir('voz-descargar', {}).finally(() => { alAvanzar = null; }); }, // Entrega segundos de cálculo por segundo hablado.
+      cargar: () => enviar('voz-cargar'),
+      adelantar: (texto, voz, ritmo) => enviar('voz-adelantar', { texto, voz, ritmo }),
+      borrar: () => enviar('voz-borrar'),
+    } : null,
     motor: {
       cargar: () => pedir('motor', {}),
       async escuchar({ phrases, onText, onPartial, signal }) {

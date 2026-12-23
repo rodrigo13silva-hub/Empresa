@@ -41,13 +41,13 @@ export function travel() {
   return trip;
 }
 // Un destino nuevo parte un viaje nuevo, salvo que el que hay recién empiece y no tenga destino.
-export function startTrip(place = '', address = place) {
+export function startTrip(place = '', address = place, comuna = '') {
   const old = currentTrip();
   const now = Date.now();
   if (old && (!place || plain(old.place ?? '') === plain(place))) return travel();
   const fresh = old && !old.place && now - old.from < 10 * MIN;
   if (old?.place) archive({ ...old, last: now }).catch(() => {});
-  const trip = { from: fresh ? old.from : now, last: now, place, address, comuna: comunaIn(address) || comunaIn(place), follow: old?.follow ?? false };
+  const trip = { from: fresh ? old.from : now, last: now, place, address, comuna: comuna || comunaIn(address) || comunaIn(place), follow: old?.follow ?? false };
   save(trip);
   return trip;
 }
@@ -108,10 +108,10 @@ export async function dayText() {
     free && !tasks.length && 'Hoy no hay nada agendado ni tareas pendientes.'].filter(Boolean).join(' ').replace('Quedan una', 'Queda una');
 }
 
-export function travelText(trip, restEvery) {
+// left: minutos para la próxima parada, o null si no se recuerda.
+export function travelText(trip, left) {
   const minutes = minutesOf(trip);
-  const left = restEvery - (minutes % restEvery);
-  return `Llevamos ${lasting(minutes)}${trip.place ? ` camino a ${trip.place}` : ' de viaje'}. ${minutes >= restEvery && left > restEvery - 20 ? 'Ya toca parar un rato.' : `En ${lasting(left)} toca descansar.`}`;
+  return `Llevamos ${lasting(minutes)}${trip.place ? ` camino a ${trip.place}` : ' de viaje'}. ${left === null ? '' : left < 1 ? 'Ya toca parar un rato.' : `En ${lasting(left)} toca descansar.`}`;
 }
 export async function howFar(trip) {
   if (!trip?.place) return 'No me has dicho a dónde vamos. Di «vamos a», y el lugar.';

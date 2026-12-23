@@ -1,4 +1,6 @@
 import { importLearned, privateLearned } from './aprendizaje.js';
+import { entries, importEntries } from './bitacora.js';
+import { exportDays, importDays } from './jornada.js';
 import { all, getBlob, put, putBlob } from './db.js';
 import { allRoutines, importRoutines } from './rutinas.js';
 import { isoDay } from './ui.js';
@@ -17,11 +19,11 @@ function fromDataUrl(url) {
 }
 
 export async function exportNotes() {
-  const [notes, tareas, gastos, aprendido] = await Promise.all([all('notes'), all('tareas'), all('gastos'), privateLearned()]);
+  const [notes, tareas, gastos, aprendido, bitacora] = await Promise.all([all('notes'), all('tareas'), all('gastos'), privateLearned(), entries()]);
   for (const note of notes) {
     for (const img of note.images) img.data = await toDataUrl(await getBlob(img.id));
   }
-  return { name: `nexo-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length + aprendido.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, notes, tareas, gastos, aprendido, rutinas: allRoutines() })], { type: 'application/json' }) };
+  return { name: `nexo-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length + aprendido.length + bitacora.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, jornadas: await exportDays(), notes, tareas, gastos, aprendido, bitacora, rutinas: allRoutines() })], { type: 'application/json' }) };
 }
 
 const text = (v) => (typeof v === 'string' ? v : '');
@@ -63,5 +65,5 @@ export async function importNotes(file) {
     await put('gastos', { id: g.id, amount: Number(g.amount), what: text(g.what), day: g.day, created: Number(g.created) || Date.now() });
     count++;
   }
-  return count + await importLearned(data.aprendido) + await importRoutines(data.rutinas);
+  return count + await importLearned(data.aprendido) + await importRoutines(data.rutinas) + await importEntries(data.bitacora) + await importDays(data.jornadas);
 }

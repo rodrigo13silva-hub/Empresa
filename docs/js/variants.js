@@ -100,7 +100,19 @@ export function closest(t, plain) {
   const [first, second] = [...best].sort((a, b) => b[1] - a[1]);
   return first?.[1] >= 0.68 && first[1] - (second?.[1] ?? 0) >= 0.06 ? first[0] : '';
 }
+// Cómo se pide algo en una conversación: «quiero que me pongas», «me gustaría escuchar», «necesito saber cuánto».
+const WISH = {
+  pongas: 'pon', coloques: 'pon', recuerdes: 'recuérdame', acuerdes: 'recuérdame', digas: 'dime', cuentes: 'cuéntame', busques: 'busca', encuentres: 'busca', lleves: 'llévame',
+  muestres: 'muestra', cambies: 'cambia', anotes: 'anota', apuntes: 'anota', abras: 'abre', avises: 'avísame', recomiendes: 'recomiéndame', agregues: 'agrega', sumes: 'suma',
+  quites: 'quita', saques: 'saca', borres: 'borra', leas: 'lee', expliques: 'explícame', pares: 'para', pauses: 'pausa', repitas: 'repite', llames: 'llama', termines: 'termina', prepares: 'prepárame', ordenes: 'ordena',
+};
+const ASK = '(?=(?:a |de |en |por |para )?(?:qu[eé]|qui[eé]n(?:es)?|cu[aá]l(?:es)?|cu[aá]ndo|cu[aá]nt[oa]s?|c[oó]mo|d[oó]nde|si) )';
+const loosen = (t) => t
+  .replace(/^(?:quiero|necesito|quisiera|me gustar[ií]a|me encantar[ií]a) que (?:(?:me|le|nos|lo|la) )*(\p{L}+)(?=\s|$)/iu, (all, verb) => WISH[verb.toLowerCase()] ?? all)
+  .replace(new RegExp(`^(?:(?:(?:quiero|quisiera|necesito|me gustar[ií]a) (?:saber|que me digas)|(?:me )?(?:dices|dec[ií]s|decir(?:me)?|dir[ií]as)|sabes|(?:tienes|ten[ií]s) idea(?: de)?) )${ASK}`, 'i'), '')
+  .replace(/^(?:me gustar[ií]a|me encantar[ií]a|quisiera|tengo ganas de|dan ganas de) (?=\p{L}*[aeií]r\b)/iu, 'quiero ')
+  .replace(/^(?:quiero|necesito) saber (?=(?:las )?noticias)/i, '');
 // «¿Me puedes poner rock, por favor?» → «poner rock»
-export const direct = (said) => said.trim().replace(/^[¿¡\s]+/, '')
+export const direct = (said) => loosen(said.trim().replace(/^[¿¡\s]+/, '')
   .replace(/^(?:(?:oye|por favor|porfa|a ver|mira|y)[\s,]+)*(?:(?:me |te )?(?:puedes|podr[ií]as|pod[ií]s|podr[ií]ai|pod[eé]s)\s+)?/i, '')
-  .replace(/[\s,]+(?:por favor|porfa|porfis|po|pues)[\s.!?]*$/i, '');
+  .replace(/[\s,]+(?:por favor|porfa|porfis|po|pues)[\s.!?]*$/i, ''));

@@ -1,22 +1,25 @@
 import { choices, loadApps } from './apps.js';
+import { CARE, everyOf } from './cuidados.js';
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { forgetHabits } from './costumbres.js';
 import { APK, inApp } from './instalar.js';
 import { comunas, locationReady, whereAmI } from './lugares.js';
+import { allowed, askAccess, canSee } from './otra.js';
 import { goBack, h, icon, toast } from './ui.js';
-import { listVoices, speak } from './voice.js';
+import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', visits: true, around: 'clientes', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
 }
 export const setSetting = (key, value) => localStorage.setItem('ajustes', JSON.stringify({ ...settings(), [key]: value }));
 
+const isPoint = (place) => /^-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?$/.test(place);
 export const navUrl = (place) => (settings().maps === 'waze'
-  ? `https://waze.com/ul?${new URLSearchParams({ q: place, navigate: 'yes' })}`
+  ? `https://waze.com/ul?${new URLSearchParams({ [isPoint(place) ? 'll' : 'q']: place, navigate: 'yes' })}`
   : `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: place, travelmode: 'driving', dir_action: 'navigate' })}`);
 
 // Muestra un lugar o una búsqueda en el mapa, sin partir.
@@ -48,6 +51,20 @@ export async function enableHandsFree() {
   }
 }
 
+// Descarga las voces naturales. Si el teléfono demora demasiado en calcularlas, se queda con la suya.
+async function getOwnVoice(show) {
+  try {
+    const cost = await window.NexusApp.voz.descargar((part) => show(part < 100 ? `Descargando, ${part}%` : 'Preparando la voz…'));
+    if (cost > 0.85) {
+      window.NexusApp.voz.borrar();
+      toast('Tu celular demora mucho en calcular esta voz, así que sigo con la del teléfono.');
+      return false;
+    }
+    setSetting('voice', '');
+    return true;
+  } catch (err) { toast(err.message); return false; }
+}
+
 // Se pide con el auto detenido; en el camino solo se usa.
 export async function allowLocation() {
   try { await whereAmI(); toast('Listo. Ya puedo decirte dónde vamos y cuánto falta.'); return true; } catch (err) { toast(err.message); return false; }
@@ -63,7 +80,7 @@ export async function settingsView({ signal, rerender }) {
   const select = (key, label, options, after) => h('label', { class: 'field' }, h('span', {}, label),
     h('select', { onchange: (e) => { const o = options[e.target.selectedIndex]; setSetting(key, o[0]); after?.(); } },
       options.map(([value, text]) => h('option', { selected: s[key] === value }, text))));
-  const sample = () => speak(`¡Hola! Soy ${settings().name}. Yo te acompaño en el camino. ¿Vamos?`, signal);
+  const sample = () => speak(`¡Hola! Soy ${settings().name}. Yo te acompaño en el camino. Son las 16:30 y quedan 85 km. ¿Vamos?`, signal);
   const place = (v) => new Intl.DisplayNames('es', { type: 'region' }).of(v.lang.split(/[-_]/)[1] ?? 'ES');
 
   return h('div', { class: 'page' },
@@ -71,19 +88,29 @@ export async function settingsView({ signal, rerender }) {
     inApp && window.NexusApp.version < APK.version && h('a', { class: 'sign', href: APK.url }, icon('phone'), h('span', {}, h('strong', {}, 'Hay una versión nueva'), h('span', {}, 'Descárgala e instálala encima: no pierdes nada'))),
     h('section', {}, h('h2', {}, 'Tu asistente'),
       select('name', 'Nombre', NAMES.map((n) => [n, n]), rerender),
+      h('label', { class: 'field' }, h('span', {}, 'Cómo te digo'), h('input', { value: s.person, maxLength: 30, placeholder: 'Tu nombre', onchange: (e) => setSetting('person', e.target.value.trim()) })),
       canHandsFree && h('div', { class: 'field' }, h('span', {}, 'Manos libres'),
         h('p', { class: 'hint' }, `${inApp ? `Con Conducir abierto, responde a «oye ${s.name}» también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Tu nombre y las órdenes se reconocen dentro del celular, sin costo. Los dictados y las frases libres usan el servicio de voz del teléfono.`),
         s.handsFree && ready
           ? h('button', { class: 'btn quiet', onclick: () => { setSetting('handsFree', false); rerender(); } }, 'Desactivar')
           : h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; await enableHandsFree(); rerender(); } }, ready ? 'Activar' : 'Activar (descarga 34 MB)'))),
     h('section', {}, h('h2', {}, 'Voz'),
+      window.NexusApp?.voz && !voices.some(isOwn) && h('div', { class: 'field' }, h('span', {}, 'Voces naturales'),
+        h('p', { class: 'hint' }, 'Diez voces que suenan más a persona. Se descargan una sola vez, 129 MB, mejor con wifi, y después hablan sin internet y sin costo.'),
+        h('button', { class: 'btn', onclick: async (e) => { const b = e.target; b.disabled = true; if (await getOwnVoice((t) => { b.textContent = t; })) sample(); rerender(); } }, 'Descargar')),
       voices.length
-        ? select('voice', 'Quién te habla', [['', 'La mejor disponible'], ...voices.map((v) => [v.voiceURI, `${v.name.replace(/^(Microsoft|Google) /, '')} (${place(v)})`])], sample)
+        ? select('voice', 'Quién te habla', [['', 'La mejor disponible'], ...voices.map((v) => [v.voiceURI, isOwn(v) ? v.name : `${v.name.replace(/^(Microsoft|Google) /, '')} (${place(v)})`])], sample)
         : h('p', { class: 'hint' }, 'Este teléfono no tiene voces en español instaladas. Agrégalas en los ajustes de «Texto a voz» del teléfono.'),
       select('rate', 'Velocidad', [[0.9, 'Pausada'], [1.05, 'Normal'], [1.2, 'Rápida']], sample),
       select('expressive', 'Entonación', [[true, 'Variada: cambia al preguntar, saludar o avisar'], [false, 'Pareja']], sample),
       h('button', { class: 'btn quiet', onclick: sample }, icon('play'), 'Probar voz')),
+    h('section', {}, h('h2', {}, 'Recordarme en el camino'),
+      CARE.map((c) => h('label', { class: 'field' }, h('span', {}, c.name), h('select', { onchange: (e) => setSetting('care', { ...settings().care, [c.id]: Number(e.target.value) }) },
+        [...new Set([0, 30, 45, 60, 90, 120, 150, 180, everyOf(c.id)])].sort((a, b) => a - b).map((n) => h('option', { value: String(n), selected: everyOf(c.id) === n }, n ? `Cada ${n} minutos` : 'No recordar'))))),
+      h('p', { class: 'hint' }, 'Suenan con Conducir abierto. Responde «ya lo hice» o «aplázalo diez minutos».')),
     h('section', {}, h('h2', {}, 'En el camino'),
+      select('visits', 'Al irme de un cliente', [[true, 'Preguntarme si fue una visita'], [false, 'Solo dejar la parada en la bitácora']]),
+      select('around', 'Al pasar cerca de un APR o cliente', [['clientes', 'Decirme solo los clientes'], ['todos', 'Decirme todos'], ['nada', 'Solo sumarlos a mi ruta']]),
       h('div', { class: 'field' }, h('span', {}, 'Ubicación'),
         h('p', { class: 'hint' }, `${located ? 'Permitida. ' : ''}Sirve para decirte dónde vamos, cuánto falta y el clima de la zona. No se guarda ni sale del teléfono.`),
         !located && h('button', { class: 'btn', onclick: async () => { if (await allowLocation()) rerender(); } }, 'Permitir')),
@@ -97,5 +124,9 @@ export async function settingsView({ signal, rerender }) {
       apps
         ? select('youtubeApp', 'Cuando pida YouTube, abrir', [['', 'YouTube'], ...apps], () => { if (settings().youtubeApp) setSetting('music', 'tube'); rerender(); })
         : h('div', { class: 'field' }, h('span', {}, 'Cuando pida YouTube, abrir'), h('p', { class: 'hint' }, inApp ? 'Para elegir otra app, instala la versión nueva de Nexus.' : 'Se elige en la app de Android.')),
+      canSee && h('div', { class: 'field' }, h('span', {}, 'Ver arriba lo que suena en otras apps'),
+        h('p', { class: 'hint' }, allowed() ? 'Permitido. En Conducir aparece la canción de YouTube o Spotify, para pausarla o cambiarla.' : 'Android lo permite solo con «Acceso a notificaciones». Nexus lo usa para la música y no recibe tus notificaciones.'),
+        !allowed() && [h('button', { class: 'btn', onclick: () => { askAccess(); window.addEventListener('nexusotra', () => { if (allowed()) rerender(); }, { signal }); } }, 'Permitir'),
+          h('p', { class: 'hint' }, 'Si dice «Configuración restringida»: abre la información de la app Nexus en los ajustes del teléfono, toca los tres puntos de arriba, elige «Permitir configuración restringida» y vuelve aquí.')]),
       select('music', 'Buscar música en', [['tube', s.youtubeApp ? 'La app que elegí para YouTube' : 'YouTube'], ['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
 }
