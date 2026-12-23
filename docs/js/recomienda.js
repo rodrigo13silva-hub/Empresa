@@ -133,12 +133,15 @@ export function suggestText({ songs }) {
   return `Te recomiendo ${end(first.say)} También ${end(names.length > 1 ? `${names.slice(0, -1).join(', ')} o ${names.at(-1)}` : names[0])} ¿Cuál pongo?`;
 }
 // Qué eligió: { song }, { more: true }, { none: true }, { about } si pidió otro estilo, o null si habló de otra cosa.
-const NUMBER = [['uno', 'una', 'primera', 'primero', '1'], ['dos', 'segunda', 'segundo', '2'], ['tres', 'tercera', 'tercero', '3'], ['cuatro', 'cuarta', 'cuarto', '4']];
+const NUMBER = [['uno', 'una', 'primera', 'primero', '1'], ['dos', 'segunda', 'segundo', '2'], ['tres', 'tercera', 'tercero', '3'], ['cuatro', 'cuarta', 'cuarto', '4'], ['cinco', 'quinta', 'quinto', '5']];
+const bare = (said) => plain(said).replace(/^(?:(?:ya|bueno|dale|ok|si|mejor|quiero|pon|ponme|poneme|abre|abreme|elijo|la|el|numero|cancion|video|opcion)(?: |$))+/, '').replace(/ (?:por favor|nomas|no mas)$/, '');
+// «La dos», «número dos» → 1. Devuelve -1 si no es un número solo.
+export const numberIn = (said) => { const t = bare(said); return NUMBER.findIndex((n) => n.includes(t)); };
 export function pickSong(said, { songs, list }) {
-  const t = plain(said).replace(/^(?:(?:ya|bueno|dale|ok|si|mejor|quiero|pon|ponme|poneme|abre|abreme|elijo|la|el|numero|cancion|opcion)(?: |$))+/, '').replace(/ (?:por favor|nomas|no mas)$/, '');
+  const t = bare(said);
   if (/^(?:no|nada|ninguna|cancela|cancelar|dejalo)\b/.test(t)) return { none: true };
   if (/^(?:otras?|mas|cambia|cambialas|siguientes?)(?: (?:canciones|cancion|opciones))?$/.test(t)) return { more: true };
-  const i = /^ultima$/.test(t) ? songs.length - 1 : NUMBER.findIndex((n) => n.includes(t));
+  const i = /^ultima$/.test(t) ? songs.length - 1 : numberIn(said);
   if (songs[i]) return { song: songs[i] };
   if (!t && /^(?:ya|bueno|dale|ok|si|pon)/.test(plain(said))) return { song: songs[0] };
   if (list && /^(?:mix|lista|todas|playlist)\b/.test(t)) return { song: list };

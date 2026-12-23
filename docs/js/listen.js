@@ -50,7 +50,7 @@ async function chooseAndAdd(collection, done) {
 
 // YouTube exige mostrar sus condiciones a quien usa su reproductor.
 const outside = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text);
-const youtubeTerms = () => h('p', { class: 'hint terms' }, 'En YouTube, deja la lista como «Pública» o «No listada», toca Compartir y copia el enlace. Suena solo con el video a la vista, en Conducir, y con sus anuncios. Al agregarla aceptas las ',
+const youtubeTerms = () => h('p', { class: 'hint terms' }, 'En YouTube, deja la lista como «Pública» o «No listada», toca Compartir y copia el enlace. Suena solo con el video a la vista, y con sus anuncios. Al agregarla aceptas las ',
   outside('https://www.youtube.com/t/terms', 'Condiciones de YouTube'), ' y la ', outside('https://policies.google.com/privacy', 'Política de Privacidad de Google'), ': YouTube sabrá qué videos reproduces.');
 
 async function create() {
@@ -95,7 +95,7 @@ export async function listenView() {
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('h1', {}, 'Escuchar'),
       h('button', { class: 'btn', onclick: create }, icon('plus'), 'Agregar')),
-    h('ul', { class: 'rows' }, [['#canciones', 'play', 'Canciones para ti', 'Elige una y se abre en tu YouTube'], ['#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'], ['#aprender', 'learn', 'Lecciones', 'Aprende mientras manejas']].map(([href, ic, title, detail]) => h('li', { class: 'row' },
+    h('ul', { class: 'rows' }, [['#canciones', 'play', 'Canciones para ti', 'Elige una y se abre en tu YouTube'], ['#videos', 'video', 'Videos y podcasts', 'Se ven aquí mismo, por tema'], ['#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'], ['#aprender', 'learn', 'Lecciones', 'Aprende mientras manejas']].map(([href, ic, title, detail]) => h('li', { class: 'row' },
       h('a', { class: 'row-main with-icon', href }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail)))))),
     group('Informes', 'informe'),
     group('Lugares', 'lugar'),
@@ -197,7 +197,7 @@ export async function playerView({ signal }) {
         btn(book ? 'Capítulo siguiente' : 'Canción siguiente', icon('next'), () => player.step(1))),
       h('div', { class: 'actions center' }, book
         ? h('button', { class: 'btn quiet', onclick: player.nextSpeed }, `Velocidad ${String(player.state.collection.speed ?? 1).replace('.', ',')}×`)
-        : h('button', { class: 'btn quiet', 'aria-pressed': String(player.state.shuffle), onclick: player.toggleShuffle }, icon('shuffle'), player.state.shuffle ? 'Aleatorio activado' : 'Aleatorio')));
+        : !player.isVideo() && h('button', { class: 'btn quiet', 'aria-pressed': String(player.state.shuffle), onclick: player.toggleShuffle }, icon('shuffle'), player.state.shuffle ? 'Aleatorio activado' : 'Aleatorio')));
     tick();
   };
   player.onChange(draw, signal);

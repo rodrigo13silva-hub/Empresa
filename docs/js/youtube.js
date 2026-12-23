@@ -118,6 +118,8 @@ export function createVideo(slot, { onChange, signal }) {
     seek(to) { yt?.seekTo(Math.max(0, to), true); },
     time: () => ({ now: yt?.getCurrentTime?.() ?? 0, total: yt?.getDuration?.() ?? 0 }),
     where: () => (started && yt ? { index: index(), time: yt.getCurrentTime() } : kept),
+    title: () => (started && yt?.getVideoData?.()?.title) || '',
     label: () => (source?.list && count() ? `Video ${index() + 1} de ${count()}` : 'YouTube'),
+    link: () => { const id = started && yt?.getVideoData?.()?.video_id; return id ? `https://www.youtube.com/watch?${new URLSearchParams({ v: id, t: `${Math.floor(yt.getCurrentTime())}s` })}` : ''; },
   };
 }

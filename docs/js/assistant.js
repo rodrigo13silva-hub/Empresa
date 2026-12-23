@@ -26,7 +26,9 @@ import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
 import { openSong, placeName } from './canciones.js';
-import { pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
+import { numberIn, pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
+import { SCREENS } from './pantallas.js';
+import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VIDEO_PHRASES, videosText } from './videos.js';
 import { allRoutines } from './rutinas.js';
 import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
@@ -52,6 +54,8 @@ function pick(list) {
 const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones' };
 const OUTSIDE = ['go', 'plan', 'nextStop', 'search', 'near', 'map', 'app', 'call', 'recommend', 'copec', 'claude']; // Terminan en otra app.
 const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana'];
+// Los números van pegados al nombre: sueltos, el motor propio dejaba de oír «en diez minutos».
+const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
 const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites'];
@@ -136,8 +140,9 @@ function timeText() {
 }
 
 // idle: solo está atento a que lo llamen, fuera de Conducir. No toma la palabra por su cuenta.
-// offered: las canciones que ya están en pantalla, o null.
-export function createAssistant({ items, signal, onState, idle = false, offered = () => null }) {
+// offered: las canciones que ya están en pantalla, o null. numbered: lo demás que está numerado, cada cosa con say o run.
+// goScreen: entra a una pantalla por su lugar en SCREENS; -1 es el inicio.
+export function createAssistant({ items, signal, onState, idle = false, offered = () => null, numbered = () => null, goScreen = () => {} }) {
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
   let stop = null;
@@ -155,10 +160,11 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let caring = { ids: [], at: 0 }; // Lo último que recordó, para entender «aplázalo».
   let lastSong = ''; // De qué fue la última recomendación, para «otra».
   let songs = null; // Las canciones que está ofreciendo: { batch, where }.
+  let videos = null; // Los videos que está ofreciendo.
   let queue = []; // Órdenes que esperan a que termine una lectura.
 
-  const show = (status, text = '', action = null) => { state = { status, text, action, tips, songs }; onState(state); };
-  const clear = () => { state = null; songs = null; onState(null); };
+  const show = (status, text = '', action = null) => { state = { status, text, action, tips, songs, videos }; onState(state); };
+  const clear = () => { state = null; songs = null; videos = null; onState(null); };
   const say = async (text) => { show('', text); await speak(text, stop.signal); };
 
   const joking = () => Date.now() - serious > QUIET_MS;
@@ -473,7 +479,16 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   }
 
   // Lo que se pidió. Recién recordado un cuidado, «ya» o «en diez minutos» son la respuesta a eso.
-  const grasp = (said) => (Date.now() - caring.at < 3 * 60000 && careReply(said, caring.ids)) || understand(said, items);
+  const grasp = (said) => (Date.now() - caring.at < 3 * 60000 && careReply(said, caring.ids)) || onScreen(said) || understand(said, items);
+  // «Dos» elige lo que está numerado a la vista. «Pantalla dos» entra ahí desde cualquier parte.
+  function onScreen(said) {
+    const t = plain(said);
+    const to = t.match(/^(?:(?:abre|ve a|anda a|entra a|entra en|muestra(?:me)?|pon) )?(?:(?:la|a la) )?(?:pantalla|carpeta) (.+)$/)?.[1];
+    if (/^(?:inicio|menu|(?:ve al?|vuelve al?|volver al?|vamos al?) (?:inicio|menu))$/.test(t) || /^(?:de inicio|principal|inicial)$/.test(to ?? '')) return { do: 'screen', n: -1 };
+    if (to) { const n = numberIn(to); return SCREENS[n] ? { do: 'screen', n } : null; }
+    const item = numbered()?.[numberIn(said)];
+    return item ? { do: 'pick', item } : null;
+  }
   // inner: la orden viene de una rutina, no de la persona.
   async function obey(said, inner = false) {
     // Con las canciones a la vista, «la dos» elige una.
@@ -486,6 +501,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       const habit = order.routine ?? (order.do === 'open' && order.item.kind !== 'lugar' ? `pon ${order.item.name}` : order.topic || order.place || order.tomorrow ? '' : HABITS[order.do]);
       if (habit && settings().habits) record(habit);
     }
+    if (!inner && ['unknown', 'claude', 'news', 'note', 'recall', 'whatSaid'].includes(order.do)) likeTopic(topicOf(said));
     const lecture = isReading();
     next = tipsAfter(order.do, said);
     if (idle && PRIVATE.includes(order.do) && await window.NexusApp?.bloqueado?.()) {
@@ -567,6 +583,40 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         // Con Nexus oculto no se ven las canciones: va directo con una.
         if (document.hidden || window.NexusApp?.fondo) { const one = recommend(about, order.many); await open(one, hello + one.text); return; }
         await chooseSong(about, order, hello, open);
+        return;
+      }
+      case 'screen': {
+        if (SCREENS[order.n]?.mode === 'videos') { await chooseVideo(''); return; }
+        goScreen(order.n);
+        await say(SCREENS[order.n]?.hello ?? 'Listo, al inicio.');
+        return;
+      }
+      case 'pick': {
+        if (order.item.screen !== undefined) { await obey(`pantalla ${order.item.screen + 1}`, true); return; }
+        if (order.item.say) { await obey(order.item.say, true); return; }
+        calm();
+        order.item.run();
+        return;
+      }
+      case 'videos': {
+        if (order.about) {
+          await offer('Toca para buscar', `De ${order.about} no tengo un canal elegido. Lo busco en tu YouTube`, () => openUrl(musicSearch(`${order.about} en español`, 'tube').url));
+          return;
+        }
+        await chooseVideo(order.topic);
+        return;
+      }
+      case 'whatSaid': {
+        const who = order.who.replace(/(?<!\p{L})\p{L}(?=\p{L}{3})/gu, (x) => x.toUpperCase());
+        const found = await newsAbout(who);
+        if (stop.signal.aborted) return;
+        if (found.length) {
+          readAloud({ title: 'Noticias', segments: [`Esto encontré sobre ${who}.`, ...found.slice(0, 3).map((i) => `${i.titulo.replace(/[.\s]+$/, '')}. ${i.texto && i.texto !== i.titulo ? i.texto : ''} Según ${i.fuente}.`), `Si quieres verlo, di: busca ${who} en YouTube.`], onIndex: (i) => { if (found[i - 1]) markHeard([found[i - 1].id]); } }, 'news');
+          return;
+        }
+        const known = await recall(said, { strict: true });
+        if (known) { await say(known); return; }
+        await offer('Toca para buscar', `En las noticias de hoy no sale ${who}. Lo busco en tu YouTube`, () => openUrl(musicSearch(`${who} noticias en español`, 'tube').url));
         return;
       }
       case 'copec': {
@@ -927,6 +977,27 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     }
   }
 
+  // Lo mismo con los videos, que se ven aquí adentro.
+  async function chooseVideo(topic) {
+    if (document.hidden || player.videoBlocked()) { await say('Los videos se ven con Nexus en pantalla. Ábreme y te los muestro.'); return; }
+    likeTopic(topic);
+    for (let page = 0; ; page++) {
+      show('Un momento', 'Buscando lo último');
+      const batch = await suggestVideos(topic, page);
+      if (stop.signal.aborted) return;
+      videos = batch;
+      goScreen(SCREENS.findIndex((s) => s.mode === 'videos'), batch);
+      const said = await ask(videosText(batch));
+      if (stop.signal.aborted) return;
+      const got = said ? pickVideo(said, batch) : { none: true }; // Sin respuesta quedan a la vista: un video no parte solo.
+      if (got?.none) { videos = null; if (said) await say('Ya, los dejo a la vista.'); return; }
+      if (got?.card) { videos = null; await say(`${pick(['Va', 'Ahí va', 'Sale'])} ${got.card.by}.`); if (!stop.signal.aborted) { calm(); playVideo(got.card); } return; }
+      if (got?.news) { videos = null; if (batch.news) tellItem(batch.news); else await tellNews(''); return; }
+      if (got?.topic) { topic = got.topic; page = -1; } else if (!got?.more) { videos = null; await obey(said); return; }
+    }
+  }
+  const tellItem = (i) => readAloud({ title: 'Noticias', segments: [`${i.titulo}. ${i.texto && i.texto !== i.titulo ? i.texto : ''} Según ${i.fuente}.`], onIndex: () => markHeard([i.id]) }, 'news');
+
   // Propone qué decir después de una respuesta. Devuelve si quedan a la vista.
   async function suggest({ kind, tips: list, asked = false }) {
     const quiet = asked || !settings().tips || Date.now() - (told.get(kind) ?? -Infinity) < REPEAT_MS;
@@ -1055,7 +1126,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site', 'videos', 'whatSaid', 'screen', 'pick'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -1067,7 +1138,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     ears = mine;
     try {
       const work = await company();
-      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...LOG, ...DAY, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
         // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
         onEnd: () => { if (ears === mine) { ears = null; again(); } } });
@@ -1182,7 +1253,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   return {
     // Botón Hablar: para quien no usa manos libres.
     talk: () => listenFreely(''),
-    news: () => run(() => tellNews('')),
+    tellItem: (item) => { stop?.abort(); run(async () => tellItem(item)); },
     // Se llama al partir desde la pantalla de inicio.
     depart: () => run(async () => {
       const trip = currentTrip();

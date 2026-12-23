@@ -14,7 +14,7 @@ export function openSong(song, where) {
 }
 
 // batch: lo que devuelve suggest. onPick, onMore y onStyle reciben lo elegido.
-export function songPane({ batch, onPick, onMore, onStyle }) {
+export function songPane({ batch, onPick, onMore, onStyle, onLists }) {
   const [first, ...rest] = batch.songs;
   const row = (song, i, cls = '') => h('button', { class: `song ${cls}`, 'aria-label': `${i + 1}. ${song.title}, ${song.artist}`, onclick: () => onPick(song) },
     h('b', {}, String(i + 1)), h('span', {}, h('strong', {}, song.title), h('span', {}, song.artist)), icon('play'));
@@ -25,7 +25,8 @@ export function songPane({ batch, onPick, onMore, onStyle }) {
     rest.map((s, i) => row(s, i + 1)),
     h('div', { class: 'song-more' },
       h('button', { onclick: onMore }, icon('shuffle'), 'Otras'),
-      batch.list && h('button', { 'aria-label': `Poner ${batch.list.say}`, onclick: () => onPick(batch.list) }, icon('listen'), batch.list.title)));
+      onLists && h('button', { onclick: onLists }, icon('listen'), 'Mis listas'),
+      batch.list && h('button', { 'aria-label': `Poner ${batch.list.say}`, onclick: () => onPick(batch.list) }, icon('play'), batch.list.title)));
   // El estilo elegido queda a la vista aunque esté al final de la fila.
   requestAnimationFrame(() => { const on = chips.querySelector('[aria-pressed=true]'); if (on) chips.scrollLeft = on.offsetLeft - chips.offsetLeft - 16; });
   return el;

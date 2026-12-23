@@ -7,7 +7,7 @@ let loadToken = 0;
 let failures = 0;
 let lastSaved = 0;
 let pendingSeek = 0;
-let video = null; // El reproductor de YouTube, que solo existe mientras Conducir lo muestra.
+let video = null; // El reproductor de YouTube, que vive en cine.js.
 
 export const state = { collection: null, tracks: [], urls: [], order: [], at: 0, shuffle: false };
 export const onChange = (fn, signal) => bus.addEventListener('change', fn, { signal });
@@ -18,10 +18,11 @@ const emit = (name) => bus.dispatchEvent(new Event(name));
 // YouTube solo puede sonar a la vista. En la app de Android, Nexus sigue despierto aunque no se vea.
 export const videoBlocked = () => !!window.NexusApp?.fondo;
 const onVideo = () => !!video && state.collection?.kind === 'youtube';
-export const current = () => (onVideo() ? { id: 'video', name: video.label() } : state.tracks[state.order[state.at]] ?? null);
+export const current = () => (onVideo() ? { id: 'video', name: video.title() || state.collection.title || video.label() } : state.tracks[state.order[state.at]] ?? null);
 export const isPlaying = () => (onVideo() ? video.playing() : !audio.paused);
 export const time = () => (onVideo() ? video.time() : { now: pendingSeek || audio.currentTime, total: audio.duration || current()?.duration || 0 });
 export const isVideo = onVideo;
+export const videoLink = () => (onVideo() ? video.link() : '');
 export const isBook = () => state.collection?.kind === 'audiolibro';
 
 function savePosition() {
@@ -80,29 +81,27 @@ function release() {
   if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
 }
 
-// Conducir presta su reproductor de YouTube mientras está abierto. Al salir se corta: YouTube no permite que suene sin verse.
-export function attachVideo(handle, signal) {
+// Con Nexus oculto se corta: YouTube no permite que suene sin verse.
+export function attachVideo(handle) {
   video = handle;
-  const timer = setInterval(() => { if (onVideo() && video.playing()) { if (Date.now() - lastSaved > 5000) savePosition(); emit('time'); } }, 500);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && onVideo()) video.pause(); }, { signal });
-  window.addEventListener('nexusfondo', () => { if (videoBlocked() && onVideo()) { savePosition(); video.pause(); } }, { signal });
-  signal.addEventListener('abort', () => {
-    clearInterval(timer);
-    if (onVideo()) { savePosition(); release(); }
-    if (video === handle) video = null;
-    emit('change');
-  });
+  setInterval(() => { if (onVideo() && video.playing()) { if (Date.now() - lastSaved > 5000) savePosition(); emit('time'); } }, 500);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && onVideo()) video.pause(); });
+  window.addEventListener('nexusfondo', () => { if (videoBlocked() && onVideo()) { savePosition(); video.pause(); } });
 }
 
 function loadVideo(collection, autoplay) {
-  if (!video) { location.hash = `conducir/${collection.id}`; return; }
   if (current()) savePosition();
   release();
   state.collection = collection;
-  localStorage.setItem('ultima', collection.id);
-  patchCollection(collection.id, { lastPlayed: Date.now() }).catch(() => {});
+  if (!collection.title) { // Los recomendados no quedan guardados entre las listas.
+    localStorage.setItem('ultima', collection.id);
+    patchCollection(collection.id, { lastPlayed: Date.now() }).catch(() => {});
+  }
   video.open(collection.youtube, { pos: collection.pos, autoplay: autoplay && !videoBlocked() });
 }
+
+// Un video recomendado: no está en la base de datos.
+export function watch(collection) { loadToken++; loadVideo(collection, true); }
 
 export async function load(collectionId, { trackId, autoplay = true } = {}) {
   if (state.collection?.id === collectionId && current()) {
