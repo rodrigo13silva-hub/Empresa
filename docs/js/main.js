@@ -3,6 +3,7 @@ import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
 import { clientView, companyView } from './empresa.js';
 import { futbolView } from './futbol.js';
+import { guideView } from './guide.js';
 import { learnView, todayView } from './today.js';
 import { settingsView } from './settings.js';
 import { transcribeView } from './transcribe.js';
@@ -20,6 +21,7 @@ const ROUTES = {
   empresa: { view: companyView, tab: 'hoy' },
   cliente: { view: clientView, tab: 'hoy' },
   futbol: { view: futbolView, tab: 'futbol' },
+  ayuda: { view: guideView, tab: 'hoy' },
   ajustes: { view: settingsView, tab: 'hoy' },
   escuchar: { view: listenView, tab: 'escuchar' },
   lista: { view: collectionView, tab: 'escuchar' },

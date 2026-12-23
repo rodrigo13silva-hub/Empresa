@@ -1,4 +1,5 @@
 import { settings } from './settings.js';
+import { canonical, direct, VARIANTS } from './variants.js';
 import { isoDay, pad } from './ui.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -48,20 +49,36 @@ export async function listVoices() {
 }
 
 // Algunos teléfonos cortan los textos largos, así que se habla por frases.
-export const sentences = (text) => (text.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|[.](?=\S)|$)+|[.!?…]+/g) ?? []).reduce((out, part) => {
+const split = (text, join) => (text.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|[.](?=\S)|$)+|[.!?…]+/g) ?? []).reduce((out, part) => {
   const last = out.length - 1;
-  if (last >= 0 && out[last].length + part.length < 180) out[last] += part;
+  if (last >= 0 && out[last].length + part.length < 180 && join(out[last], part)) out[last] += part;
   else out.push(part);
   return out;
 }, []).map((x) => x.trim()).filter(Boolean);
+export const sentences = (text) => split(text, () => true);
 
-function utter(text, voice, rate, signal) {
+// Tono y ritmo según lo que se dice. Los cambios son chicos para que no suene artificial.
+const MOODS = {
+  pregunta: { pitch: 1.1, rate: 0.98 },
+  animo: { pitch: 1.14, rate: 1.05 },
+  aviso: { pitch: 0.93, rate: 0.95 },
+  dato: { pitch: 1, rate: 1 },
+};
+export function mood(text) {
+  const t = text.trim();
+  if (/\?$/.test(t)) return 'pregunta';
+  if (/!$/.test(t)) return 'animo';
+  return /^(?:No (?:pude|tengo|te|entendí|encontré|hay)|Todavía no|Ojo|Mmm|Eso todavía)/.test(t) ? 'aviso' : 'dato';
+}
+
+function utter(text, voice, rate, pitch, signal) {
   const synth = window.speechSynthesis;
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
     u.lang = voice?.lang ?? 'es-CL';
     u.voice = voice ?? null;
     u.rate = rate;
+    u.pitch = pitch;
     const end = () => { clearTimeout(limit); signal.removeEventListener('abort', cut); resolve(); };
     const cut = () => { synth.cancel(); end(); };
     // Algunos teléfonos nunca avisan que terminaron: se pone un tope según el largo del texto.
@@ -75,14 +92,17 @@ function utter(text, voice, rate, signal) {
 // Lee un texto en voz alta. Se resuelve al terminar, o de inmediato si el teléfono no tiene voz.
 export async function speak(text, signal) {
   if (!window.speechSynthesis) return;
-  const { voice: wanted, rate } = settings();
+  const { voice: wanted, rate, expressive } = settings();
   const voices = await listVoices();
   if (signal.aborted) return;
   const voice = voices.find((v) => v.voiceURI === wanted) ?? voices[0];
   window.speechSynthesis.cancel();
-  for (const part of sentences(text)) {
+  // Con entonación, cada cambio de ánimo se dice por separado.
+  for (const part of expressive ? split(text, (a, b) => mood(a) === mood(b)) : sentences(text)) {
     if (signal.aborted) return;
-    await utter(part, voice, rate, signal);
+    const tone = expressive ? MOODS[mood(part)] : MOODS.dato;
+    const drift = expressive ? 1 + (Math.random() - 0.5) * 0.05 : 1; // Nadie dice dos frases exactamente igual.
+    await utter(part, voice, rate * tone.rate, tone.pitch * drift, signal);
   }
 }
 
@@ -177,20 +197,29 @@ export function findAmount(said) {
 }
 
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
-export function understand(said, items) {
+export function understand(text, items) {
+  const asked = plain(text);
+  if (!asked) return { do: 'nothing' };
+  const own = items.find((i) => plain(i.name) === asked);
+  if (own) return { do: 'open', item: own };
+  const clean = direct(text) || text;
+  const said = canonical(asked, plain) ?? canonical(plain(clean), plain) ?? clean;
   const t = plain(said);
-  if (!t) return { do: 'nothing' };
+  const ask = t.match(/^(?:ayuda(?:me)?|que (?:mas )?(?:te )?puedo (?:decir|pedir|preguntar)\w*|que sabes hacer)\b(?: (?:de|del|con|sobre))?\s*(.*)$/);
+  if (ask) return { do: 'help', topic: ask[1] };
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);
   if (rate && number(rate[1]) >= 1 && number(rate[1]) <= 7) return { do: 'rate', value: number(rate[1]) };
   if (/^(?:otra|cambia(?: de)?) (?:leccion|materia|tema)$/.test(t)) return { do: 'otherLesson' };
   if (/\bcotizacion(?:es)?\b/.test(t) && !/^(?:anota|apunta|recuerda|toma nota|nota)/.test(t)) return { do: 'quotes' };
   const visit = t.match(/^(?:(?:anota|registra|nueva) (?:una |la )?visita|visite)\b(?: (?:a|al|en|de|con))?\b\s*(.*)$/);
   if (visit) return { do: 'visit', name: visit[1] };
-  const spent = said.trim().match(/^(?:(?:an[oó]ta(?:me)?|agrega|registra|nuevo) (?:un |el )?gasto(?: de)?|gast[eé]|pagu[eé])(?=$|[\s:,])[\s:,]*(.*)$/is);
+  const spent = said.trim().match(/^(?:(?:an[oó]ta(?:me)?|agrega|registra|nuevo) (?:un |el )?gasto(?: de)?|(?:me )?gast[eé]|pagu[eé]|ech[eé](?= \d))(?=$|[\s:,])[\s:,]*(.*)$/is);
   if (spent) return { do: 'spend', text: spent[1] };
   if (/\b(?:gastos|cuanto (?:he gastado|gaste|llevo gastado))\b/.test(t)) return { do: 'spent' };
   const task = said.trim().match(/^(?:(?:agrega(?:r|me)?|an[oó]ta(?:me)?|crea(?:r)?|suma)(?: (?:una|la|como))?(?: nueva)?|nueva) tarea(?=$|[\s:,])[\s:,]*(?:de\s+|que\s+)?(.*)$/is);
   if (task) return { do: 'addTask', text: task[1].trim() };
+  const must = said.trim().match(/^(?:tengo que|hay que|me falta) (?!ir\b|hacer\b)(\S.*)$/is);
+  if (must) return { do: 'addTask', text: must[1] };
   const did = t.match(/^(?:termine|complete|ya hice|tarea lista|marca(?:r)?(?: como)? list[ao])(?: (?:la tarea|de|con))?\b\s*(.*)$/);
   if (did) return { do: 'finishTask', name: did[1] };
   if (/\btareas\b/.test(t)) return { do: 'tasks' };
@@ -201,14 +230,13 @@ export function understand(said, items) {
   }
   const call = t.match(/^(?:llama(?:r)?|telefonea) (?:a |al )(.+)$/);
   if (call) return { do: 'call', name: call[1] };
-  const note = said.trim().match(/^(?:toma(?:r)? nota(?: de)?|(?:nueva |crea(?:r)? (?:una )?)?nota|an[oó]ta(?:r|me)?|apunta(?:r|me)?|recu[eé]rda(?:me)?)(?=$|[\s,:.])[\s,:.]*(?:que\s+)?(.*)$/is);
+  const note = said.trim().match(/^(?:toma(?:r)? nota(?: de)?|(?:nueva |crea(?:r)? (?:una )?|guarda(?:r)? (?:una )?)?nota|an[oó]ta(?:r|me)?|apunta(?:r|me)?|recu[eé]rda(?:me)?|acu[eé]rda(?:me|te)|hazme acordar|que no se me olvide|no me dejes olvidar)(?=$|[\s,:.])[\s,:.]*(?:(?:que|de(?= \S+[aei]r\b))\s+)?(.*)$/is);
   if (note) return { do: 'note', text: note[1].trim() };
   if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };
   if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
-  if (/^que hora/.test(t)) return { do: 'time' };
+  if (/^que hora\b(?!.*\b(?:jueg|partido))/.test(t)) return { do: 'time' };
   if (/\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t) };
   if (/^que (esta sonando|suena|escucho)/.test(t)) return { do: 'what' };
-  if (/^(ayuda|que puedo decir|que sabes hacer)/.test(t)) return { do: 'help' };
   if (/^(gracias|muchas gracias)\b/.test(t)) return { do: 'thanks' };
   if (/^(como estas|quien eres|como te llamas)\b/.test(t)) return { do: 'hello' };
   if (/^como voy\b/.test(t)) return { do: 'progress' };
@@ -223,14 +251,14 @@ export function understand(said, items) {
   if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
   if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
   if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
-  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|vamos|como llego)(?: (?:a|al|hasta|hacia|para))?\b\s*(.*)$/);
+  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para))?\b\s*(.*)$/);
   if (go) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
   }
   const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*(?:en (?:spotify|youtube(?: music)?))$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
   if (search) return { do: 'search', text: search[1] };
-  const open = t.match(/^(?:pon|poner|ponme|reproduce|reproducir|escuchar|escucha|quiero escuchar|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
+  const open = t.match(/^(?:pon|poner|ponme|ponerme|pones|colocame|coloca|tirame|echale|quiero oir|reproduce|reproducir|quiero escuchar|escuchar|escucha|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
   const name = open ? open[1] : t;
   if (open && !name) return { do: 'play' };
   const item = findByName(name, items);
@@ -248,5 +276,5 @@ export function phrasesFor(items, name, extra = []) {
     const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     return [words.join(' '), ...words.filter((w) => w.length > 3)];
   });
-  return [...new Set([...calls, ...PHRASES, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
+  return [...new Set([...calls, ...PHRASES, ...VARIANTS, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
 }

@@ -38,6 +38,7 @@ const PATHS = {
   bag: '<path d="M3.500 8h17v11.500h-17zM8.500 8V5h7v3M3.500 13h17"/>',
   check: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="m8 12 3 3 5.500-6"/>',
   money: '<rect x="3" y="6" width="18" height="12" rx="1.500"/><circle cx="12" cy="12" r="2.600"/><path d="M6.500 12h.01M17.500 12h.01"/>',
+  chat: '<path d="M4 5h16v11H11l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
   link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5.5H4.5V6H10"/>',
 };
 

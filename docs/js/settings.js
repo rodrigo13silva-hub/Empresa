@@ -4,7 +4,7 @@ import { listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -42,7 +42,7 @@ export async function settingsView({ signal, rerender }) {
   const select = (key, label, options, after) => h('label', { class: 'field' }, h('span', {}, label),
     h('select', { onchange: (e) => { const o = options[e.target.selectedIndex]; setSetting(key, o[0]); after?.(); } },
       options.map(([value, text]) => h('option', { selected: s[key] === value }, text))));
-  const sample = () => speak(`¡Hola! Soy ${settings().name}. Vamos, yo te acompaño en el camino.`, signal);
+  const sample = () => speak(`¡Hola! Soy ${settings().name}. Yo te acompaño en el camino. ¿Vamos?`, signal);
   const place = (v) => new Intl.DisplayNames('es', { type: 'region' }).of(v.lang.split(/[-_]/)[1] ?? 'ES');
 
   return h('div', { class: 'page' },
@@ -59,9 +59,11 @@ export async function settingsView({ signal, rerender }) {
         ? select('voice', 'Quién te habla', [['', 'La mejor disponible'], ...voices.map((v) => [v.voiceURI, `${v.name.replace(/^(Microsoft|Google) /, '')} (${place(v)})`])], sample)
         : h('p', { class: 'hint' }, 'Este teléfono no tiene voces en español instaladas. Agrégalas en los ajustes de «Texto a voz» del teléfono.'),
       select('rate', 'Velocidad', [[0.9, 'Pausada'], [1.05, 'Normal'], [1.2, 'Rápida']], sample),
+      select('expressive', 'Entonación', [[true, 'Variada: cambia al preguntar, saludar o avisar'], [false, 'Pareja']], sample),
       h('button', { class: 'btn quiet', onclick: sample }, icon('play'), 'Probar voz')),
     h('section', {}, h('h2', {}, 'En el camino'),
       select('news', 'Contarme novedades', [[0, 'Solo cuando pregunte'], [30, 'Cada media hora'], [60, 'Cada hora'], [120, 'Cada dos horas']]),
+      select('tips', 'Al terminar de responder', [[true, 'Sugerir en voz alta qué decir'], [false, 'Mostrarlo solo en pantalla']]),
       select('maps', 'Navegar con', [['google', 'Google Maps'], ['waze', 'Waze']]),
       select('music', 'Buscar música en', [['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
 }

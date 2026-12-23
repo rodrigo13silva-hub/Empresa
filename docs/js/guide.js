@@ -1,0 +1,73 @@
+// Qué se le puede decir al asistente: la guía por temas y lo que sugiere al terminar de hablar.
+import { settings } from './settings.js';
+import { goBack, h, icon } from './ui.js';
+import { plain } from './voice.js';
+
+// spoken: cómo lo explica en voz alta. tips: frases completas, que se pueden decir o tocar tal cual.
+export const TOPICS = [
+  { name: 'Música', words: ['musica', 'lista', 'canciones', 'audiolibro', 'youtube'], spoken: 'Di «pon» y el nombre de tu lista. Con la música sonando di: siguiente, pausa, o qué está sonando.', tips: ['sigue', 'siguiente'],
+    phrases: ['pon rock', 'siguiente', 'anterior', 'pausa', 'sigue', 'adelanta un minuto', 'qué está sonando'] },
+  { name: 'Noticias', words: ['noticias', 'novedades'], spoken: 'Di «noticias» y te las leo. También puedes pedir un tema, como noticias de finanzas.', tips: ['noticias', 'noticias de finanzas'],
+    phrases: ['noticias', 'noticias de finanzas', 'noticias de chile', 'repite'] },
+  { name: 'Fútbol', words: ['futbol', 'partidos'], spoken: 'Pregúntame cuándo juega un equipo, cómo le fue, o cómo va la liga.', tips: ['cuándo juega el madrid', 'cómo va la liga'],
+    phrases: ['cuándo juega el madrid', 'cómo le fue a la u', 'cómo va la liga', 'noticias de fútbol'] },
+  { name: 'Mi día', words: ['dia', 'agenda', 'tareas', 'notas', 'gastos'], spoken: 'Pregúntame qué tienes hoy, o tus tareas. Di «anota» para guardar una nota, y «gasté» para un gasto.', tips: ['qué tengo hoy', 'mis tareas', 'anota'],
+    phrases: ['qué tengo hoy', 'qué tengo mañana', 'mis tareas', 'agrega la tarea comprar hilo', 'terminé la tarea', 'gasté cinco mil en peaje', 'cuánto he gastado', 'anota llamar mañana a las cinco', 'transcribe', 'qué hora es'] },
+  { name: 'Aprender', words: ['aprender', 'leccion', 'lecciones'], spoken: 'Di «quiero aprender» y seguimos con tu lección. Después puedes pedir las preguntas, u otra materia.', tips: ['quiero aprender', 'hazme las preguntas'],
+    phrases: ['quiero aprender', 'otra materia', 'ponle un seis', 'hazme las preguntas', 'cómo voy'] },
+  { name: 'Mi empresa', words: ['empresa', 'clientes', 'cotizaciones', 'visitas'], spoken: 'Pídeme clientes cerca, o tus cotizaciones. Al salir de una visita di «anota una visita».', tips: ['clientes cerca', 'cotizaciones'],
+    phrases: ['clientes cerca', 'clientes en rancagua', 'cotizaciones', 'anota una visita', 'llama a viña los robles', 'a quién visito'] },
+  { name: 'El camino', words: ['camino', 'destino', 'viaje', 'mapa'], spoken: 'Di «llévame a» y el lugar. Te dejo el mapa listo para partir.', tips: ['llévame a'],
+    phrases: ['llévame a rancagua', 'llévame a la casa'] },
+];
+export const findTopic = (said) => TOPICS.find((t) => plain(t.name) === said || t.words.some((w) => said.split(' ').includes(w)));
+
+const tip = (say, label = say) => ({ label, say });
+
+// Lo que tiene sentido decir después de cada respuesta. Lo que no aparece aquí, como «pausa», termina sin sugerencias.
+const AFTER = {
+  news: ['qué tengo hoy', 'cuándo juega el madrid', 'quiero aprender'],
+  football: ['cuándo juega el madrid', 'cómo va la liga', 'noticias'],
+  agenda: ['qué tengo mañana', 'mis tareas', 'noticias'],
+  time: ['qué tengo hoy', 'noticias'],
+  hello: ['noticias', 'qué tengo hoy', 'quiero aprender'],
+  note: ['qué tengo hoy', 'mis tareas'],
+  tasks: ['agrega la tarea', 'qué tengo hoy', 'terminé la tarea'],
+  addTask: ['mis tareas', 'agrega la tarea'],
+  finishTask: ['mis tareas', 'qué tengo hoy'],
+  spend: ['cuánto he gastado', 'mis tareas'],
+  spent: ['mis tareas', 'qué tengo hoy'],
+  learn: ['hazme las preguntas', 'cómo voy', 'otra materia'],
+  quiz: ['quiero aprender', 'otra materia', 'cómo voy'],
+  progress: ['quiero aprender', 'hazme las preguntas'],
+  rate: ['quiero aprender', 'otra materia'],
+  firms: ['cotizaciones', 'anota una visita'],
+  quotes: ['clientes cerca', 'anota una visita'],
+  visit: ['clientes cerca', 'cotizaciones'],
+  unknown: ['ayuda', 'noticias', 'qué tengo hoy'],
+  nothing: ['ayuda', 'noticias'],
+};
+export function tipsAfter(kind, said = '') {
+  const tips = (AFTER[kind] ?? []).filter((t) => plain(t) !== plain(said)).map((t) => tip(t));
+  return tips.length ? { kind, tips } : null;
+}
+
+// Respuesta a «qué puedo decirte»: primero los temas y, al elegir uno, sus frases.
+export function help(topic) {
+  if (topic) return { text: topic.spoken, tips: topic.tips.map((t) => tip(t)) };
+  return {
+    text: 'Te ayudo con música, noticias, fútbol, tu día, aprender, tu empresa y el camino. ¿De cuál te cuento?',
+    tips: TOPICS.map((t) => tip(`ayuda de ${t.name.toLowerCase()}`, t.name.toLowerCase())),
+  };
+}
+
+// Todo lo que se sugiere tiene que estar entre las frases que reconoce el motor propio.
+export const TIP_PHRASES = [...new Set([...Object.values(AFTER).flat(), ...TOPICS.flatMap((t) => [t.name.toLowerCase(), `ayuda de ${t.name.toLowerCase()}`, ...t.tips]), 'qué puedo decirte', 'no gracias'])];
+
+export function guideView() {
+  const { name } = settings();
+  return h('div', { class: 'page' },
+    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Qué puedes decirle')),
+    h('p', { class: 'meta' }, `En Conducir di «oye ${name}» y una de estas frases, o toca Hablar. Si se te olvida, di «ayuda». Cuando sugiera algo, responde «sí» para la primera opción o «no» para seguir con lo tuyo.`),
+    TOPICS.map((t) => h('section', {}, h('h2', {}, t.name), h('ul', { class: 'phrases' }, t.phrases.map((p) => h('li', {}, `«${p}»`))))));
+}
