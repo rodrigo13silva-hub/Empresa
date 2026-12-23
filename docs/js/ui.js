@@ -1,0 +1,160 @@
+// Crea elementos sin usar innerHTML, para que ningún texto guardado se interprete como código.
+export function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'class') el.className = v;
+    else if (k in el && k !== 'list') el[k] = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  el.append(...children.flat().filter((c) => c != null && c !== false));
+  return el;
+}
+
+const PATHS = {
+  play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" fill="currentColor" stroke="none"/>',
+  next: '<path d="M5 5v14l10-7z" fill="currentColor" stroke="none"/><path d="M18 5v14"/>',
+  prev: '<path d="M19 5v14L9 12z" fill="currentColor" stroke="none"/><path d="M6 5v14"/>',
+  shuffle: '<path d="M3 7h3.5l9 10H20M3 17h3.5l2.6-2.9M13 9.6 15.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/>',
+  listen: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.5"/>',
+  note: '<path d="M5 3.5h9.5L19 8v12.5H5z"/><path d="M8.5 11h7M8.5 15h5"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  drive: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.3 10.5 9.9 12M20.7 10.5 14.1 12M12 14.2V21"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  trash: '<path d="M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="m4 17 5-5 4 4 2.5-2.5L20 18"/><circle cx="15.5" cy="9" r="1.3"/>',
+  link: '<path d="M14 4h6v6M20 4l-9 9M18 14v5.5H4.5V6H10"/>',
+};
+
+export function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'icon');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = PATHS[name];
+  return svg;
+}
+
+let toastTimer;
+export function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('on'), 4500);
+}
+
+// Ventana de formulario. build recibe close(valor) y devuelve el contenido; se resuelve con ese valor.
+function dialog(build) {
+  return new Promise((resolve) => {
+    const dlg = h('dialog', { class: 'dialog' });
+    let result = null;
+    const leave = () => dlg.close();
+    const close = (value) => { result = value; dlg.close(); };
+    dlg.append(build(close));
+    dlg.addEventListener('close', () => {
+      window.removeEventListener('hashchange', leave);
+      dlg.remove();
+      resolve(result);
+    });
+    window.addEventListener('hashchange', leave);
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
+export const confirmBox = (title, detail, action) => dialog((close) => h('div', {},
+  h('h2', {}, title),
+  h('p', {}, detail),
+  h('div', { class: 'dialog-actions' },
+    h('button', { class: 'btn quiet', onclick: () => close(false) }, 'Cancelar'),
+    h('button', { class: 'btn danger', onclick: () => close(true) }, action))));
+
+export const formBox = (title, fields, action) => dialog((close) => {
+  const inputs = fields.map((f) => h('input', { name: f.name, type: f.type ?? 'text', value: f.value ?? '', placeholder: f.placeholder ?? '', required: true, maxLength: f.type === 'url' ? 2000 : 80 }));
+  return h('form', {
+    onsubmit: (e) => {
+      e.preventDefault();
+      close(Object.fromEntries(inputs.map((i) => [i.name, i.value.trim()])));
+    },
+  },
+  h('h2', {}, title),
+  fields.map((f, i) => h('label', { class: 'field' }, h('span', {}, f.label), inputs[i])),
+  h('div', { class: 'dialog-actions' },
+    h('button', { class: 'btn quiet', type: 'button', onclick: () => close(null) }, 'Cancelar'),
+    h('button', { class: 'btn' }, action)));
+});
+
+export const menuBox = (title, options) => dialog((close) => h('div', {},
+  h('h2', {}, title),
+  h('div', { class: 'menu' }, options.map((o) => h('button', { onclick: () => close(o.value) },
+    h('strong', {}, o.label), h('span', {}, o.detail)))),
+  h('div', { class: 'dialog-actions' }, h('button', { class: 'btn quiet', onclick: () => close(null) }, 'Cancelar'))));
+
+export function pickFiles(accept, multiple = true) {
+  return new Promise((resolve) => {
+    const input = h('input', { type: 'file', accept, multiple, class: 'offscreen' });
+    const done = (files) => { input.remove(); resolve(files); };
+    input.addEventListener('change', () => done([...input.files]));
+    input.addEventListener('cancel', () => done([]));
+    document.body.append(input); // Safari ignora el evento si el campo no está en la página.
+    input.click();
+  });
+}
+
+export function saveFile(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = h('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+// Abre el menú "Compartir" del teléfono; si no existe, descarga el archivo.
+export async function shareFile(blob, name) {
+  const file = new File([blob], name, { type: blob.type });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return 'shared';
+    } catch (err) {
+      if (err.name === 'AbortError') return 'cancelled';
+    }
+  }
+  saveFile(blob, name);
+  return 'saved';
+}
+
+let visited = 0;
+export function go(hash, replace = false) {
+  if (replace) { visited--; location.replace(`#${hash}`); } // Reemplazar no agrega una pantalla al historial.
+  else location.hash = hash;
+}
+
+window.addEventListener('hashchange', () => { visited++; });
+export function goBack(fallback) {
+  if (visited > 0) { visited -= 2; history.back(); } else go(fallback, true);
+}
+
+export const errorText = (err) => (err?.name === 'QuotaExceededError'
+  ? 'No queda espacio en el teléfono para guardar esto. Borra algún audio e inténtalo de nuevo.'
+  : 'No se pudo guardar. Inténtalo de nuevo.');
+
+export const clock = (s) => {
+  if (!Number.isFinite(s)) return '0:00';
+  const t = Math.floor(s);
+  const m = Math.floor(t / 60) % 60;
+  const hrs = Math.floor(t / 3600);
+  const ss = String(t % 60).padStart(2, '0');
+  return hrs ? `${hrs}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+};
+
+export const pad = (n) => String(n).padStart(2, '0');
+export const isoDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+export const dayDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
+export const longDay = (iso) => dayDate(iso).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });

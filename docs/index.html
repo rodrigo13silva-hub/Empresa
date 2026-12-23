@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<title>RUTA</title>
+<meta name="description" content="Música, audiolibros y notas para el camino.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00583f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RUTA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="view"></main>
+<div id="mini" class="mini" hidden></div>
+<nav id="tabs" class="tabs" aria-label="Secciones"></nav>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<audio id="audio" preload="metadata"></audio>
+<noscript>RUTA necesita JavaScript para funcionar.</noscript>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

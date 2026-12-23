@@ -1,0 +1,52 @@
+import { all, getBlob, put, putBlob } from './db.js';
+import { isoDay } from './ui.js';
+
+const toDataUrl = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(r.result);
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
+
+function fromDataUrl(url) {
+  const [, type, data] = /^data:(image\/[\w.+-]+);base64,(.*)$/s.exec(url) ?? [];
+  if (!type) throw new Error('Imagen no válida');
+  return new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type });
+}
+
+export async function exportNotes() {
+  const notes = await all('notes');
+  for (const note of notes) {
+    for (const img of note.images) img.data = await toDataUrl(await getBlob(img.id));
+  }
+  return { name: `ruta-notas-${isoDay(new Date())}.json`, count: notes.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 1, notes })], { type: 'application/json' }) };
+}
+
+const text = (v) => (typeof v === 'string' ? v : '');
+
+// Suma las notas del respaldo. Si una ya existe, queda la versión más reciente.
+export async function importNotes(file) {
+  const data = JSON.parse(await file.text());
+  if (data.app !== 'ruta' || !Array.isArray(data.notes)) throw new Error('No es un respaldo de RUTA');
+  const existing = new Map((await all('notes')).map((n) => [n.id, n]));
+  let count = 0;
+  for (const raw of data.notes) {
+    if (!text(raw.id) || (existing.get(raw.id)?.updated ?? 0) >= raw.updated) continue;
+    const images = [];
+    for (const img of raw.images ?? []) {
+      await putBlob(text(img.id), fromDataUrl(text(img.data)));
+      images.push({ id: img.id, caption: text(img.caption) });
+    }
+    await put('notes', {
+      id: raw.id,
+      title: text(raw.title),
+      text: text(raw.text),
+      date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '',
+      time: /^\d{2}:\d{2}$/.test(raw.time) ? raw.time : '',
+      images,
+      updated: Number(raw.updated) || Date.now(),
+    });
+    count++;
+  }
+  return count;
+}

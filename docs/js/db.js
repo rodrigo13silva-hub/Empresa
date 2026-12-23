@@ -1,0 +1,107 @@
+// Todo se guarda en el propio teléfono (IndexedDB). Nada sale a internet.
+let dbPromise;
+
+function open() {
+  dbPromise ??= new Promise((resolve, reject) => {
+    const req = indexedDB.open('ruta', 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      db.createObjectStore('collections', { keyPath: 'id' });
+      db.createObjectStore('tracks', { keyPath: 'id' }).createIndex('collectionId', 'collectionId');
+      db.createObjectStore('notes', { keyPath: 'id' });
+      db.createObjectStore('blobs');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+
+// Ejecuta fn dentro de una transacción; se resuelve cuando los datos quedaron escritos.
+async function tx(stores, mode, fn) {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(stores, mode);
+    const req = fn(t);
+    t.oncomplete = () => resolve(req?.result);
+    t.onerror = t.onabort = () => reject(t.error);
+  });
+}
+
+export const uid = () => crypto.randomUUID();
+export const get = (store, id) => tx([store], 'readonly', (t) => t.objectStore(store).get(id));
+export const all = (store) => tx([store], 'readonly', (t) => t.objectStore(store).getAll());
+export const put = (store, value) => tx([store], 'readwrite', (t) => t.objectStore(store).put(value));
+export const getBlob = (id) => get('blobs', id);
+
+export async function tracksOf(collection) {
+  const rows = await tx(['tracks'], 'readonly', (t) => t.objectStore('tracks').index('collectionId').getAll(collection.id));
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return collection.trackIds.map((id) => byId.get(id)).filter(Boolean);
+}
+
+export function addTrack(collection, track, blob) {
+  return tx(['collections', 'tracks', 'blobs'], 'readwrite', (t) => {
+    t.objectStore('blobs').put(blob, track.id);
+    t.objectStore('tracks').put(track);
+    // Se relee la colección para no pisar el progreso de escucha guardado entre medio.
+    const store = t.objectStore('collections');
+    store.get(collection.id).onsuccess = (e) => {
+      const row = e.target.result;
+      row.trackIds.push(track.id);
+      store.put(row);
+    };
+  });
+}
+
+export function patchCollection(id, patch) {
+  return tx(['collections'], 'readwrite', (t) => {
+    const store = t.objectStore('collections');
+    store.get(id).onsuccess = (e) => {
+      if (e.target.result) store.put({ ...e.target.result, ...patch });
+    };
+  });
+}
+
+export function removeTrack(collectionId, trackId) {
+  return tx(['collections', 'tracks', 'blobs'], 'readwrite', (t) => {
+    t.objectStore('blobs').delete(trackId);
+    t.objectStore('tracks').delete(trackId);
+    const store = t.objectStore('collections');
+    store.get(collectionId).onsuccess = (e) => {
+      const row = e.target.result;
+      row.trackIds = row.trackIds.filter((x) => x !== trackId);
+      if (row.pos?.trackId === trackId) row.pos = null;
+      store.put(row);
+    };
+  });
+}
+
+export function removeCollection(collection) {
+  return tx(['collections', 'tracks', 'blobs'], 'readwrite', (t) => {
+    for (const id of collection.trackIds) {
+      t.objectStore('blobs').delete(id);
+      t.objectStore('tracks').delete(id);
+    }
+    t.objectStore('collections').delete(collection.id);
+  });
+}
+
+export const putBlob = (id, blob) => tx(['blobs'], 'readwrite', (t) => t.objectStore('blobs').put(blob, id));
+
+export function removeNote(note) {
+  return tx(['notes', 'blobs'], 'readwrite', (t) => {
+    for (const img of note.images) t.objectStore('blobs').delete(img.id);
+    t.objectStore('notes').delete(note.id);
+  });
+}
+
+export function removeNoteImage(note, imageId) {
+  return tx(['notes', 'blobs'], 'readwrite', (t) => {
+    t.objectStore('blobs').delete(imageId);
+    t.objectStore('notes').put(note);
+  });
+}
+
+// Pide al teléfono que no borre los datos cuando le falte espacio.
+export const askPersistence = () => navigator.storage?.persist?.().catch(() => false);
