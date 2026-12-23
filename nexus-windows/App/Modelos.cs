@@ -18,7 +18,7 @@ static class Modelos
     ];
     // Para entender frases libres. El motor es llama.cpp (MIT) y los modelos son abiertos (Apache 2.0).
     public const string Grande = "mente-grande.gguf", Chica = "mente-chica.gguf";
-    static readonly Pieza Motor = new("mente", "https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-win-vulkan-x64.zip", "HUELLA_MOTOR");
+    static readonly Pieza Motor = new("mente", "https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-win-vulkan-x64.zip", "c12b1deb323c3ec7158d6c16184fcd701b7da2ec5ad1c7d929c50931d3c14edf");
     static readonly Pieza[] Mentes = [new(Grande, "URL_GRANDE", "HUELLA_GRANDE"), new(Chica, "URL_CHICA", "HUELLA_CHICA")];
     public static string Ruta(string pieza) => Path.Combine(Carpeta, pieza);
     static bool Suelta(Pieza p) => p.Nombre.EndsWith(".onnx") || p.Nombre.EndsWith(".gguf");

@@ -37,6 +37,7 @@ public sealed class Mente(HttpClient web, string url)
         - Si falta un dato para poder hacerlo, deja "pasos" vacío y pregúntalo en "decir".
         - Si pide algo que ninguna forma cubre, deja "pasos" vacío y di con franqueza que todavía no lo sabes hacer.
         - No inventes noticias, precios, resultados, clientes ni datos de la persona. No digas que hiciste algo.
+        - Cambia N, NOMBRE, LUGAR y las demás mayúsculas por lo que dijo. Lo que viene entre paréntesis es solo contexto: no lo uses si no hace falta.
         - No agregues pasos que no pidió. Usa la conversación anterior para entender «eso», «el otro» o «también».
         """;
 
@@ -45,6 +46,8 @@ public sealed class Mente(HttpClient web, string url)
         ("oye mira necesito que me abras el el steam y que pongas el civilization porfa", """{"pasos":["abre Steam","juega Civilization"],"decir":""}"""),
         ("eh la ruta de hoy día sería primero Rancagua después voy a pasar por Rengo y al final San Vicente", """{"pasos":["hoy me toca ir a Rancagua, Rengo y San Vicente"],"decir":""}"""),
         ("está muy fuerte esto", """{"pasos":["baja el volumen"],"decir":""}"""),
+        ("(son las 10:05; ventana al frente: Word)\nllévate esto a la pantalla tres", """{"pasos":["pasa esta ventana a la pantalla 3"],"decir":""}"""),
+        ("(son las 18:40; ventana al frente: Chrome)\npara un poco la canción y en el teléfono ponme un tango", """{"pasos":["pausa","en el celular, pon un tango en YouTube"],"decir":""}"""),
         ("por qué el cielo es azul", """{"pasos":[],"decir":"Porque el aire dispersa más la luz azul que la roja, y esa es la que nos llega de todos lados."}"""),
         ("mándale un correo a Pedro", """{"pasos":[],"decir":"Todavía no sé mandar correos. Puedo abrirte el correo y escribir lo que me dictes."}"""),
     ];

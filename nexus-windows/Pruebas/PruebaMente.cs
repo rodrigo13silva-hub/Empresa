@@ -6,12 +6,12 @@ namespace Nexus;
 /// <summary>Mide un modelo con frases como se dicen de verdad: dotnet run --project Pruebas -- --mente http://localhost:8080</summary>
 static class PruebaMente
 {
-    // Lo que se dijo, y cómo deben ser los pasos («|» separa pasos). Vacío: solo conversa.
+    // Lo que se dijo, y cómo deben ser los pasos («;;» separa pasos). Vacío: solo conversa.
     static readonly (string, string)[] Casos =
     [
         ("puedes abrirme el programa ese donde escribo planillas el excel", "^abre.*excel"),
         ("quiero jugar un rato civilization", "^(juega|abre).*civili"),
-        ("ábreme steam y después ponme música de Bruno Mars", "^abre.*steam|bruno mars.*youtube"),
+        ("ábreme steam y después ponme música de Bruno Mars", "^abre.*steam;;bruno mars.*youtube"),
         ("a ver la ruta de hoy sería salir a Rancagua eh después voy a San Fernando y de ahí me voy a Santa Cruz", "me toca.*rancagua.*san fernando.*santa cruz"),
         ("hoy tengo que ver a tres clientes en Curicó en Talca y también en Linares", "me toca.*curico.*talca.*linares"),
         ("necesito que esta cosa la tires para la otra pantalla la dos", "pasa.*pantalla (2|dos)"),
@@ -53,7 +53,7 @@ static class PruebaMente
             try { d = await new Mente(web, url).Pensar(dicho, "ventana al frente: Civilization VII", default); } catch (Exception e) { Console.WriteLine(e.Message); }
             tiempos.Add(r.ElapsedMilliseconds);
             var salio = (d?.Pasos ?? []).Select(Texto.Plano).ToList();
-            var quiere = espera.Split('|');
+            var quiere = espera.Split(";;");
             var ok = d != null && (espera == "*" || (espera == "" ? salio.Count == 0 && d.Decir.Length > 0
                 : Regex.IsMatch(string.Join(" ; ", salio), espera) || salio.Count == quiere.Length && quiere.Zip(salio).All(x => Regex.IsMatch(x.Second, x.First))));
             if (ok) bien++;

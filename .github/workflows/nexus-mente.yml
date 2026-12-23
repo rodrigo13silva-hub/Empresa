@@ -14,7 +14,6 @@ jobs:
       matrix:
         url:
           - https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
-          - https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf
           - https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf
           - https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf
     steps:
@@ -25,6 +24,7 @@ jobs:
           mkdir m; cd m
           curl -sSfL -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-ubuntu-x64.tar.gz && tar xzf l.tgz
           curl -sSfL -o modelo.gguf "${{ matrix.url }}"
+          curl -sI "${{ matrix.url }}" | grep -i x-repo-commit
           ls -l modelo.gguf; sha256sum modelo.gguf
           curl -sSfL -o w.zip https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-win-vulkan-x64.zip && ls -l w.zip && sha256sum w.zip && unzip -l w.zip | tail -40
           S=$(find . -name llama-server | head -1)
