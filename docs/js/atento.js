@@ -1,6 +1,7 @@
 // Nexus atento fuera de Conducir: oye su nombre, responde encima de cualquier pantalla y vuelve a quedar callado.
 import { createAssistant, loadItems } from './assistant.js';
 import { createAvatar } from './avatar.js';
+import { openSong, songPane } from './canciones.js';
 import { isReading, reading, stopReading } from './reader.js';
 import { settings } from './settings.js';
 import { h } from './ui.js';
@@ -13,16 +14,33 @@ export const talkView = (assistant, avatar, state) => [
     h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text)),
   state.tips.length > 0 && h('div', { class: `tips${state.tips.length > 3 ? ' many' : ''}`, role: 'group', 'aria-label': 'Puedes decir' }, state.tips.map((t) => h('button', { onclick: () => assistant.choose(t) }, `«${t.label}»`)))];
 
+// Las canciones recomendadas, con lo que dice Nexus arriba si está conversando. onStyle: muestra otras, de ese estilo.
+export const songTalk = (assistant, avatar, state, { batch, where }, onStyle) => [
+  state && h('button', { class: 'song-talk', onclick: assistant.cancel }, avatar.show(FACE[state.status] ?? 'reposo'),
+    h('span', {}, h('strong', {}, state.status === 'Te escucho' ? 'Di «la uno», «la dos» u «otras»' : 'Estas te pueden gustar'), h('span', {}, 'Toca para cancelar'))),
+  songPane({
+    batch,
+    where,
+    onPick: (s) => { if (assistant.state) assistant.leave(); openSong(s, where); },
+    onMore: () => onStyle(batch.about),
+    onStyle,
+  }),
+];
+
 function start(items, signal) {
   const now = h('div', { class: 'drive-now single' });
   const root = h('div', { class: 'drive solo standby', hidden: true }, now);
   const avatar = createAvatar(signal);
   document.body.append(root);
   signal.addEventListener('abort', () => root.remove());
+  // Primero termina lo que estaba preguntando: si no, tomaría el silencio como un sí a la primera canción.
+  const otherSongs = (about) => { assistant.cancel(); setTimeout(() => assistant.choose({ say: about ? `recomiéndame canciones de ${about}` : 'recomiéndame una canción' })); };
   const assistant = createAssistant({ items, signal, idle: true, onState: (state) => {
     root.hidden = !state && !isReading();
     if (root.hidden) { now.replaceChildren(); return; }
-    now.replaceChildren(...(state ? talkView(assistant, avatar, state) : [
+    const picking = !!state?.songs && !state.action;
+    root.classList.toggle('picking', picking);
+    now.replaceChildren(...(picking ? songTalk(assistant, avatar, state, state.songs, otherSongs) : state ? talkView(assistant, avatar, state) : [
       h('div', { class: 'drive-title' }, h('span', {}, `${reading.title}, ${reading.at + 1} de ${reading.segments.length}`), h('strong', { class: 'lecture' }, reading.segments[reading.at])),
       h('button', { class: 'drive-btn', onclick: stopReading }, `Terminar ${reading.title.toLowerCase()}`),
     ]).filter(Boolean));
