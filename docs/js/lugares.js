@@ -15,17 +15,17 @@ const COMUNAS = {
 };
 
 const rad = (deg) => (deg * Math.PI) / 180;
-function km([lat1, lon1], [lat2, lon2]) {
+export function kmBetween([lat1, lon1], [lat2, lon2]) {
   const a = Math.sin(rad(lat2 - lat1) / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
 // Ordena comunas de la más cercana a la más lejana, en línea recta. Las que no están en la tabla se omiten.
 export const nearest = (here, names) => names.filter((n) => COMUNAS[n])
-  .map((name) => ({ name, km: Math.round(km(here, COMUNAS[name])) }))
+  .map((name) => ({ name, km: Math.round(kmBetween(here, COMUNAS[name])) }))
   .sort((a, b) => a.km - b.km);
 
-export const distanceTo = (here, comuna) => Math.round(km(here, COMUNAS[comuna]));
+export const distanceTo = (here, comuna) => Math.round(kmBetween(here, COMUNAS[comuna]));
 export const comunas = () => Object.keys(COMUNAS).sort((a, b) => a.localeCompare(b, 'es'));
 // La comuna de la tabla que queda más cerca, si está a menos de 80 kilómetros.
 export const comunaAt = (here) => { const near = nearest(here, comunas())[0]; return near.km < 80 ? near.name : ''; };

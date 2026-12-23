@@ -5,7 +5,7 @@ import { plain, understand } from './voice.js';
 
 const FIRST = [
   { id: 'inicio', name: 'Modo trabajo', steps: ['cómo está el clima', 'qué tengo hoy', 'mis tareas', 'noticias'] },
-  { id: 'cierre', name: 'Terminamos por hoy', steps: ['cuánto he gastado', 'mis tareas', 'qué tengo mañana'] },
+  { id: 'cierre', name: 'Terminamos por hoy', steps: ['terminar el día', 'cuánto he gastado', 'mis tareas', 'qué tengo mañana'] },
 ];
 const MAX_STEPS = 12;
 const clean = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');

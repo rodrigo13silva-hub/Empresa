@@ -2,8 +2,12 @@ import { APP_PHRASES, findApp, searchApp } from './apps.js';
 import { askTimer } from './avisos.js';
 import { bareCalc, calculate } from './calculo.js';
 import { takeNumber, value } from './numeros.js';
+import { careReply } from './cuidados.js';
+import { aboutProduct, findProducts } from './productos.js';
+import { search as findSite } from './sitios.js';
 import { decir } from './decir.js';
 import { comunas } from './lugares.js';
+import { askSong } from './recomienda.js';
 import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
@@ -222,7 +226,7 @@ export function findAmount(said) {
 }
 
 const TRAVEL = {
-  llegamos: 'arrive', 'preparame el viaje': 'prepare', 'cuanto falta': 'howFar', 'donde estamos': 'where', 'cuanto llevamos': 'travelled',
+  llegamos: 'arrive', 'donde estoy': 'where', 'donde voy': 'where', 'preparame el viaje': 'prepare', 'cuanto falta': 'howFar', 'donde estamos': 'where', 'cuanto llevamos': 'travelled',
   'que toca ahora': 'program', 'sigue mi programa': 'follow', 'deja el programa': 'unfollow', 'silencio un rato': 'quiet',
 };
 // Paradas del camino: cómo se piden y qué se busca en el mapa.
@@ -275,6 +279,69 @@ function several(text, items) {
   return { do: 'several', steps };
 }
 
+// Lo de la ruta del día. El motor propio suele oír «liga» por «día». raw conserva las comas, que separan un lugar de otro.
+const RANGE = [[/\bayer\b/, 'ayer'], [/\bsemana\b/, 'semana'], [/\bmes\b/, 'mes'], [/\bano\b/, 'ano']];
+function dayOrder(t, raw) {
+  if (/^(?:(?:ya |quiero |vamos a |hay que )?(?:terminar|termina|termine|terminemos|cierra|cerrar|cerremos|finaliza|finalizar) (?:el |mi |la )?(?:dia|liga|jornada|ruta|recorrido|visitas)(?: de hoy)?|terminar)$/.test(t)) return { do: 'closeDay' };
+  if (/^(?:(?:cual es |dime |como va |ordena(?:me)? |revisa(?:r)? |muestra(?:me)? )?(?:la |mi )ruta(?: de hoy)?|ruta de hoy|que (?:paradas|visitas|lugares|clientes) (?:me |nos )?(?:quedan|faltan|tengo)(?: hoy)?|(?:que|quien|a quien) me (?:queda|falta) por visitar|(?:que|a quien|quien) me (?:falta|queda|toca) (?:por )?visitar|a quien me falta visitar)(?: hoy| todavia)?$/.test(t)) return { do: 'route' };
+  if (/^(?:(?:cual es |llevame al? |vamos al? |ir al? |quien es )?(?:la |el |mi )?(?:siguiente|proxim[ao]) (?:parada|visita|cliente|lugar|apr)|quien sigue|a quien (?:le |me )?toca (?:ahora|visitar ahora|ver ahora)|a donde (?:sigo|voy ahora|vamos ahora))$/.test(t)) return { do: 'nextStop' };
+  const plan = raw.match(/^(?:hoy[\s,]+(?:d[ií]a[\s,]+)?(?:me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir|pasar|visitar|ver))?|(?:tengo que|voy a|vamos a|debo|hay que) (?:ir|pasar|visitar|ver))|me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir|pasar|visitar|ver))?|(?:tengo que|hay que|debo|voy a|vamos a) (?:pasar por|visitar)|mi ruta (?:de hoy )?(?:es|va por|parte por))\s+(.+)$/is)
+    ?? raw.match(/^(?:agrega|agr[eé]game|suma|s[uú]mame|anota|pon) (.+?) (?:a|en) (?:la|mi) ruta(?: de hoy)?[.\s]*$/is);
+  if (plan) return { do: 'plan', text: plan[1] };
+  if (/^(?:hoy )?(?:me toca|a quien me toca|voy a visitar|mis paradas)$/.test(t)) return { do: 'plan', text: '' };
+  const off = t.match(/^(?:quita|saca|borra|elimina) (.+?) de (?:la|mi) ruta$/) ?? t.match(/^(?:hoy )?no (?:fui|pase|visite|estuve|alcance a ir|alcance a pasar) (?:a|al|por|en|donde)?\s*(.+)$/);
+  if (off && findSite(off[1]).hits.length) return { do: 'notVisited', name: off[1] };
+  // Lo vendido, o lo anotado de un lugar.
+  const range = RANGE.find(([re]) => re.test(t))?.[1] ?? 'hoy';
+  const past = '(?:vendi|he vendido|llevo vendido|vendimos|entregue|he entregado|entregamos|deje|he dejado)';
+  const about = t.match(new RegExp(`^(?:que|cuanto|cuantos|cuantas)(?: .+?)?(?: le| les)? ${past} (?:a|al|en|donde) (.+?)(?: (?:hoy|ayer|esta semana|este mes))?$`))
+    ?? t.match(/^(?:cuando (?:fue la ultima vez que )?(?:fui|estuve|visite|pase)|que (?:hice|paso|anote)(?: la ultima vez)?|hace cuanto (?:que )?(?:no )?(?:voy|fui))(?: (?:a|al|en|por|donde))? (.+)$/)
+    ?? t.match(/^(?:hablame|cuentame|dime|informacion|datos|que sabes|que hay|que tengo|que tiene|que me pidio|que pidio|que debe|cuanto debe|cuanto me debe)(?: (?:de|del|sobre|en|con|para|pendiente (?:de|en|con)))? (.+)$/);
+  const there = t.match(/^(?:ya )?(?:llegue|llegamos|estoy|estamos|voy llegando|estoy llegando) (?:a|al|en|donde) (.+)$/)
+    ?? t.match(/^que (?:le |les )?(?:tengo que|debo|hay que|me falta|falta|queda|me queda|toca) (?:por )?(?:llevar(?:le|les)?|entregar(?:le|les)?|hacer(?:le|les)?|cobrar(?:le|les)?|ver|dejar(?:le|les)?) (?:a|al|en|donde) (.+)$/);
+  if (there && isSite(there[1])) return { do: 'site', name: there[1] };
+  if (/^(?:y )?(?:cuanto (?:me |nos )?deben?|que (?:me )?pidio|que (?:le |les )?(?:falta|debo|tengo que (?:llevar|hacer))(?: ahi| alli)?|que (?:hay|tengo) pendiente ahi|que (?:le |les )?deje la ultima vez|cuando fue la ultima vez|hablame de (?:el|ella|ellos|ese|ese lugar))$/.test(t)) return { do: 'site', name: '' };
+  if (/^(?:quien(?:es)? (?:me |nos )?(?:deben?|adeudan?)(?: (?:plata|dinero))?|(?:que )?clientes (?:que )?(?:me )?deben(?: plata)?|cuanto (?:me |nos )deben en total|(?:mis )?cobros pendientes|a quien (?:le )?tengo que cobrar(?:le)?)$/.test(t)) return { do: 'debts' };
+  const close = t.match(/^(?:(?:que|cuales|hay|dime|muestra(?:me)?|busca) )*(?:algun |alguna |un |los |las |otro )?(clientes?|apr|lugares?)(?: (?:hay|tengo|me quedan?))? (?:cerca(?:nos?)?|por (?:aqui|aca)|mas cercanos?|alrededor)(?: de (?:aqui|aca|mi))?$/);
+  if (close) return { do: 'nearSites', apr: close[1] === 'apr' };
+  if (about && findSite(about[1]).hits.length && !comunas().some((c) => plain(c) === about[1])) return { do: 'site', name: about[1] };
+  const sold = t.match(new RegExp(`^(?:que|cuanto|cuanta|cuantos|cuantas)\\b ?(.*?) ?\\b${past}\\b(.*)$`));
+  if (sold) return { do: 'sales', range, what: `${sold[1]} ${sold[2]}`.replace(/\b(?:de|del|hoy|ayer|esta|este|la|el|semana|mes|ano|en|productos?|cosas?|yo|ya|plata)\b/g, ' ').replace(/\s+/g, ' ').trim() };
+  if (/^(?:mis ventas|ventas|que se vendio)\b/.test(t)) return { do: 'sales', range, what: '' };
+  const thing = t.match(/^(?:que es|que son|para que (?:sirve|sirven|es)|hablame|cuentame|explicame(?: que es)?)(?: (?:de|del|sobre))?(?: (?:el|la|los|las|un|una))? (.+)$/);
+  if (thing && aboutProduct(thing[1])) return { do: 'product', name: thing[1] };
+  return null;
+}
+
+// Lo que se cuenta de una visita, dicho de corrido: «vengo saliendo de La Viña y les dejé dos tambores», «le vendí un reactivo a La Viña».
+const DID = '(?:les? |me |nos )?(?:dej[eé]|vend[ií]|entregu[eé]|cambi[eé]|instal[eé]|revis[eé]|cobr[eé]|cotic[eé]|arregl[eé]|repar[eé]|tom[eé]|llev[eé]|pidi[oó]|pidieron|encarg[oó]|encargaron|qued[eéoó]|qued[aá]mos|pag[oó]|pagaron|habl[eé]|hice|compr[oó]|compraron)';
+const WENT = /^(?:(?:ya|reci[eé]n|hoy|y)\s+)*(?:acabo de (?:salir|visitar|pasar)|vengo (?:saliendo |llegando )?|voy saliendo|sal[ií]|termin[eé]|visit[eé]|estuve|fui|pas[eé])\s*(?:de|a|al|en|con|por|donde|del)?\s+(.+)$/is;
+// «Casa» o «taller» también son parte del nombre de algún cliente, pero dichos solos no lo nombran.
+const COMMON = /^(?:(?:el|la|los|las|mi|un|una|de|del|al) )*(?:casa|taller|banco|cine|oficina|trabajo|bodega|camino|ruta|auto|camioneta|bencinera|copec|colegio|hospital|supermercado|centro|pueblo|campo|agua|aqui|aca|ahi|alla)$/;
+const isSite = (name) => {
+  if (COMMON.test(name)) return false;
+  const { hits, sure } = findSite(name);
+  if (sure) return true;
+  const words = name.split(' ').filter((w) => w.length > 3);
+  return words.length > 0 && hits.some((s) => { const own = plain(`${s.nombre} ${s.comuna}`).split(' '); return words.every((w) => own.includes(w)); });
+};
+function visitTold(raw) {
+  const went = raw.match(WENT);
+  if (went) {
+    const cut = went[1].match(new RegExp(`^(.+?)(?:\\s*[,.;]\\s*(?:y\\s+)?|\\s+y\\s+)(${DID}(?=\\s).+)$`, 'is'));
+    if (cut && isSite(plain(cut[1]))) return { do: 'visit', name: cut[1].trim(), text: cut[2].trim() };
+    if (/^(?:(?:ya|reci[eé]n)\s+)*(?:acabo|vengo|voy saliendo|sal[ií])/i.test(raw) && isSite(plain(went[1]))) return { do: 'visit', name: went[1].replace(/[.,!?\s]+$/, '') };
+    return null;
+  }
+  const words = raw.replace(/[.!?\s]+$/, '').split(/\s+/);
+  if (!new RegExp(`^(?:hoy |ya )?${DID}(?=\\s)`, 'i').test(raw)) return null;
+  // El lugar puede ir al final, después de «a» o «en». Se parte por el nombre más largo.
+  for (let i = 1; i < words.length - 1; i++) {
+    if (/^(?:a|al|en|donde|para)$/i.test(words[i]) && isSite(plain(words.slice(i + 1).join(' ')))) return { do: 'visit', name: words.slice(i + 1).join(' '), text: words.slice(0, i).join(' ') };
+  }
+  return findProducts(raw).length ? { do: 'addToVisit', text: raw } : null; // Sin lugar, es de la última visita.
+}
+
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(text, items) {
   const asked = plain(text);
@@ -288,6 +355,8 @@ export function understand(text, items) {
   if (routine) return { do: 'several', steps: routine.steps, routine: routine.name };
   const many = several(clean, items);
   if (many) return many;
+  const care = careReply(clean);
+  if (care) return care;
   const timer = askTimer(clean);
   if (timer) return timer;
   const sum = calculate(clean);
@@ -299,9 +368,24 @@ export function understand(text, items) {
   // Lo del viaje.
   const plainOrder = TRAVEL[t];
   if (plainOrder) return { do: plainOrder };
-  const near = t.match(/^(?:busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a)(?: (?:un|una|el|la|algun|alguna))? (.+)$/);
+  const named = said.trim().match(/^(?:me llamo|mi nombre es|ll[aá]mame)\s+(\p{L}+)[.!]?$/iu);
+  if (named && !/^(?:algo|todo|eso|la|el|ahora|despues|luego|noticias)$/i.test(plain(named[1]))) return { do: 'person', name: named[1] };
+  const claude = said.trim().match(/^(?:preg[uú]nta(?:le)?|consulta(?:le)?|dile) (?:a |al |con )?(?:claude|cloud|clod|clot)(?=$|[\s,:])[\s,:]*(?:que |si |sobre )?(.*)$/is);
+  if (claude) return { do: 'claude', text: claude[1] };
+  const told = visitTold(clean.trim());
+  if (told) return told;
+  const more = clean.trim().match(/^(?:(?:an[oó]ta|agr[eé]ga|ponle|s[uú]ma)le?|agrega) (?:tambi[eé]n )?que\s+(.+)$/is);
+  if (more) return { do: 'addToVisit', text: more[1] };
+  const today = dayOrder(t, said.trim());
+  if (today) return today;
+  const fuel = t.match(/^(?:(?:busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a|ubica(?:me)?|muestra(?:me)?)(?: (?:un|una|el|la|las|los|alguna))? )?(?:copec|estacion(?:es)? copec|bencineras? copec)\b(?: (?:mas )?(?:cerca(?:na|nas)?|por (?:aqui|aca)))?(?: (?:en|de) (.+))?$/);
+  if (fuel) return { do: 'copec', place: fuel[1] ?? '' };
+  const near = t.match(/^(?:recomienda(?:me)?|busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a)(?: (?:un|una|el|la|algun|alguna))? (.+)$/);
   const stop = near && NEARBY.find(([words]) => words.test(near[1]));
+  if (stop?.[1] === 'bencinera' && !elsewhere(near[1].replace(stop[0], '')) && !/shell|petrobras/.test(near[1])) return { do: 'copec', place: '' };
   if (stop && !(/^(?:busca|encuentra|donde)/.test(t) && elsewhere(near[1].replace(stop[0], '')))) return { do: 'near', what: stop[1] };
+  const song = askSong(t);
+  if (song && !(song.about && /^(?:pon|quiero|reproduce|dame|tira)/.test(t) && findByName(song.about, items))) return song;
   const spot = placeToFind(t) ?? (stop && { do: 'map', what: near[1], app: '' });
   if (spot) return spot;
   if (/^(?:busca|necesito) (?:un|una)$/.test(t)) return { do: 'near', what: '' }; // El motor propio no conoce todas las palabras, como «bencinera».
@@ -318,8 +402,9 @@ export function understand(text, items) {
   if (rate && number(rate[1]) >= 1 && number(rate[1]) <= 7) return { do: 'rate', value: number(rate[1]) };
   if (/^(?:otra|cambia(?: de)?) (?:leccion|materia|tema)$/.test(t)) return { do: 'otherLesson' };
   if (/\bcotizacion(?:es)?\b/.test(t) && !/^(?:anota|apunta|recuerda|toma nota|nota)/.test(t)) return { do: 'quotes' };
-  const visit = t.match(/^(?:(?:anota|registra|nueva) (?:una |la )?visita|visite)\b(?: (?:a|al|en|de|con))?\b\s*(.*)$/);
-  if (visit) return { do: 'visit', name: visit[1] };
+  if (/^(?:(?:dime |cuentame )?(?:que hice|que he hecho|donde estuve|a quien visite|que visite|a donde fui)|como (?:estuvo|me fue)(?: en)? (?:mi |el |hoy)|(?:mi |la )?bitacora|mis visitas|resumen del dia)\b/.test(t)) return { do: 'log', yesterday: /\bayer\b/.test(t) };
+  const visit = t.match(/^(?:(?:anota|registra|nueva) (?:una |la )?visita|(?:si |ya |hoy |recien )*(?:visite|vine a ver|estuve|fui|pase))\b(?: (?:a|al|en|de|con|por|donde))?\b\s*(.*)$/);
+  if (visit && (!/\b(?:fui|pase)\b/.test(t) || (visit[1] && isSite(visit[1])))) return { do: 'visit', name: said.trim().split(/\s+/).slice(visit[1] ? -visit[1].split(' ').length : Infinity).join(' ').replace(/[.,!?]+$/, '').replace(/ ?\b(?:hoy|recien|ahora|hace un rato)$/i, '') };
   const spent = said.trim().match(/^(?:(?:an[oó]ta(?:me)?|agrega|registra|nuevo) (?:un |el )?gasto(?: de)?|(?:me )?gast[eé]|pagu[eé]|ech[eé](?= \d))(?=$|[\s:,])[\s:,]*(.*)$/is);
   if (spent) return { do: 'spend', text: spent[1] };
   if (/\b(?:gastos|cuanto (?:he gastado|gaste|llevo gastado))\b/.test(t)) return { do: 'spent' };
@@ -355,6 +440,7 @@ export function understand(text, items) {
     const seconds = (number(jump[2] ?? '') ?? 30) * (jump[3] === 'minuto' ? 60 : 1);
     return { do: 'skip', by: /^(a[dv])/.test(jump[1]) ? seconds : -seconds };
   }
+  if (/^(?:quita|saca|salta(?:te)?|no me gusta) (?:esa|esta|la) (?:cancion|musica|tema)$|^no me gusta (?:esta|esa)$/.test(t)) return { do: 'step', by: 1 };
   if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
   if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
   if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
@@ -363,12 +449,14 @@ export function understand(text, items) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
   }
-  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^busca(?:r|me)?()(?: en)? (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  const search = t.match(/^(?:busca(?:me|r|rme)?|pon(?:me)?)\b\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^busca(?:r|me)?()(?: en)? (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| (?:la |el )?(?:cancion|tema)| canciones)?\b\s*(.*)$/);
   if (search?.[2]) {
     const [text, where] = /^abr/.test(t) ? [search[2], search[1]] : [search[1], search[2]];
     return { do: 'search', text: text.replace(/^(?:musica|canciones)$/, ''), where: { spotify: 'spotify', youtube: 'tube' }[where] ?? 'youtube' };
   }
   if (search) return { do: 'search', text: search[1], open: /^busca(?:r|me)?$/.test(t) };
+  const some = t.match(/^(?:pon(?:me|er|erme)?|dame|tirame|quiero (?:oir|escuchar)|escuchar) algo (?:de |para )?(.+)$/);
+  if (some) return { do: 'recommend', about: `música ${some[1].replace(/^(\w+)o\b/, '$1a')}`, many: true, open: false, where: '' };
   const open = t.match(/^(?:pon|poner|ponme|ponerme|pones|colocame|coloca|tirame|echale|quiero oir|reproduce|reproducir|quiero escuchar|escuchar|escucha|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
   const name = open ? open[1] : t;
   if (open && !name) return { do: 'play' };

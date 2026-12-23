@@ -1,6 +1,10 @@
 import { learningView, loadLearned } from './aprendizaje.js';
 import { startTimers } from './avisos.js';
+import { logView } from './bitacora.js';
 import { calendarView } from './calendar.js';
+import { copecView } from './copec.js';
+import { dayView } from './jornada.js';
+import { loadProducts } from './productos.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
 import { clientView, companyView } from './empresa.js';
@@ -11,6 +15,7 @@ import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
 import { loadRoutines, routinesView } from './rutinas.js';
+import { loadSites, sitesView } from './sitios.js';
 import { settingsView } from './settings.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
@@ -26,6 +31,10 @@ const ROUTES = {
   aprender: { view: learnView, tab: 'todo' },
   transcribir: { view: transcribeView, tab: 'todo' },
   tareas: { view: tasksView, tab: 'todo' },
+  bitacora: { view: logView, tab: 'todo' },
+  jornada: { view: dayView, tab: 'hoy' },
+  copec: { view: copecView, tab: 'todo' },
+  lugares: { view: sitesView, tab: 'todo' },
   gastos: { view: expensesView, tab: 'todo' },
   empresa: { view: companyView, tab: 'todo' },
   cliente: { view: clientView, tab: 'todo' },
@@ -90,7 +99,7 @@ player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
 loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
 // Sin las propias, quedan las que vienen escritas. Si el teléfono demora en entregarlas, la pantalla no espera en blanco.
-await Promise.race([loadRoutines().catch(() => {}), new Promise((r) => { setTimeout(r, 1500); })]);
+await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
 startTimers();
 render();
 

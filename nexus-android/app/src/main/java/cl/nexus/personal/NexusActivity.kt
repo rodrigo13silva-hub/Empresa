@@ -28,6 +28,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Process
 import android.provider.MediaStore
+import android.provider.Settings
 import android.speech.SpeechRecognizer
 import android.util.Base64
 import android.util.Log
@@ -80,6 +81,7 @@ class NexusActivity : Activity() {
     private lateinit var voz: Voz
     private lateinit var dictado: Dictado
     private lateinit var oido: Oido
+    private lateinit var otra: Otra
     private val hilo = Handler(Looper.getMainLooper())
     private val inicio = Uri.parse(BuildConfig.PAGINA)
     private val origen = "${inicio.scheme}://${inicio.encodedAuthority}"
@@ -123,6 +125,7 @@ class NexusActivity : Activity() {
         voz = Voz(this, avisar)
         dictado = Dictado(this, avisar)
         oido = Oido(this, avisar)
+        otra = Otra(this, hilo, avisar)
         pagina = Pagina(this)
         preparar(pagina)
         raiz.addView(pagina, FrameLayout.LayoutParams(-1, -1))
@@ -205,6 +208,7 @@ class NexusActivity : Activity() {
                 voz.callar()
                 voz.contarVoces()
                 contarTemperatura()
+                otra.mirar(deNuevo = true)
                 hilo.removeCallbacks(soltarMusica)
                 acompanar(Compania())
             }
@@ -230,8 +234,17 @@ class NexusActivity : Activity() {
                 else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             "copiar" -> getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Nexus", m.getString("texto")))
             "compartir" -> compartir(m)
+            "otra-mando" -> otra.mandar(m.getString("accion"))
+            "otra-permiso" -> pedirAccesoAOtras()
             "color" -> m.getJSONArray("rgb").let { pintar(Color.rgb(it.getInt(0), it.getInt(1), it.getInt(2))) }
         }
+    }
+
+    /** Android abre la lista de apps con acceso; ahí la persona activa Nexus. */
+    private fun pedirAccesoAOtras() {
+        val detalle = Intent("android.settings.NOTIFICATION_LISTENER_DETAIL_SETTINGS")
+            .putExtra("android.provider.extra.NOTIFICATION_LISTENER_COMPONENT_NAME", ComponentName(this, Avisos::class.java).flattenToString())
+        lanzar(if (Build.VERSION.SDK_INT >= 30 && detalle.resolveActivity(packageManager) != null) detalle else Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
     }
 
     private fun sonando(m: JSONObject) {
@@ -420,6 +433,7 @@ class NexusActivity : Activity() {
         super.onStart()
         aLaVista = true
         avisar(JSONObject().put("t", "fondo").put("si", false))
+        if (::otra.isInitialized) otra.mirar()
     }
 
     override fun onStop() {
@@ -442,6 +456,7 @@ class NexusActivity : Activity() {
             unregisterReceiver(bateria)
             hilo.removeCallbacksAndMessages(null)
             CompaniaService.terminar(this)
+            otra.soltar()
             dictado.cancelar()
             oido.cerrar()
             voz.cerrar()

@@ -326,3 +326,39 @@ button.row-main { width: 100%; }
   .copilot-face .avatar { width: min(34vw, 20dvh); }
   .copilot-pads button { min-height: 84px; }
 }
+/* Bitácora: la hora adelante, para seguir el día de un vistazo. */
+.hour { flex: none; width: 52px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+.sounding { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px; border-radius: 14px; background: #2b3335; }
+.sounding img, .sounding .cover { width: 56px; height: 56px; flex: none; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: #000; }
+.sounding .cover .icon { color: var(--yellow); }
+.sounding p { flex: 1; min-width: 0; margin: 0 4px 0 8px; line-height: 1.2; }
+.sounding strong, .sounding p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sounding strong { font-size: 18px; font-weight: 800; }
+.sounding p span { font-size: 15px; color: #b9c4be; }
+.sounding button { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 10px; }
+.sounding button .icon { width: 32px; height: 32px; }
+.mark { background: none; color: var(--soft); box-shadow: inset 0 0 0 1.5px var(--line); }
+.mark.yes[aria-pressed=true] { background: var(--green); color: var(--on-green); box-shadow: none; }
+.mark.no[aria-pressed=true] { background: var(--text); color: var(--surface); box-shadow: none; }
+.stop.no strong { color: var(--soft); }
+.sign.wide { width: 100%; text-align: left; margin-bottom: 18px; }
+.close-card { margin-bottom: 22px; }
+.close-card h2 { margin-bottom: 0; }
+.items { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.items em { color: var(--soft); font-style: normal; }
+.check.line { display: flex; margin: 6px 0; }
+.note-link { display: block; margin-bottom: 16px; font-weight: 700; }
+.day-line { margin: 16px 0; }
+@media (orientation: landscape) and (max-height: 520px) { .sounding { margin-top: 6px; padding: 4px; } .sounding img, .sounding .cover, .sounding button { width: 44px; height: 44px; } }
+/* Con el recuadro de la canción a la vista, la cara cede espacio para que los seis botones quepan. */
+@media (orientation: portrait) {
+  .copilot-face { padding: 10px 14px; }
+  .copilot-face .avatar { width: min(52vw, 24dvh); }
+  .drive:has(.sounding) .copilot-face .avatar { width: min(40vw, 17dvh); }
+}
+.copilot-pads { grid-template-columns: repeat(3, 1fr); }
+.copilot-pads button { flex-direction: column; justify-content: center; gap: 4px; padding: 10px 6px; text-align: center; }
+.copilot-pads strong { font-size: 18px; }
+.copilot-pads span span { font-size: 13px; -webkit-line-clamp: 1; }

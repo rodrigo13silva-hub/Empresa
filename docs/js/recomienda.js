@@ -1,0 +1,96 @@
+// Recomienda música: canciones conocidas por estilo y artista. Con eso arma la búsqueda; la que suena la elige la persona.
+import { plain } from './voice.js';
+
+// [canción, artista]. names: cómo se pide el estilo. list: qué se busca cuando se quiere una lista.
+const STYLES = [
+  { name: 'rock', names: ['rock', 'rock en espanol', 'rock latino', 'rock clasico', 'rocanrol'], list: 'rock en español clásicos', songs: [['De música ligera', 'Soda Stereo'], ['Persiana americana', 'Soda Stereo'], ['Tren al sur', 'Los Prisioneros'], ['Lamento boliviano', 'Enanitos Verdes'], ['La flaca', 'Jarabe de Palo'], ['Oye mi amor', 'Maná'], ['Rayando el sol', 'Maná'], ['Matador', 'Los Fabulosos Cadillacs'], ['Hotel California', 'Eagles'], ['Highway to Hell', 'AC/DC'], ['Bohemian Rhapsody', 'Queen']] },
+  { name: 'reguetón', names: ['regueton', 'reggaeton', 'reggeton', 'regaeton', 'perreo'], list: 'reggaeton clásico mix', songs: [['Gasolina', 'Daddy Yankee'], ['Lo que pasó, pasó', 'Daddy Yankee'], ['Rompe', 'Daddy Yankee'], ['Limbo', 'Daddy Yankee'], ['Tití me preguntó', 'Bad Bunny'], ['Callaíta', 'Bad Bunny'], ['Pobre diabla', 'Don Omar'], ['Dile', 'Don Omar'], ['Rakata', 'Wisin y Yandel']] },
+  { name: 'urbano chileno', names: ['urbano', 'urbano chileno', 'musica chilena', 'trap', 'trap chileno', 'chilenos', 'chilena'], list: 'urbano chileno mix', songs: [] },
+  { name: 'salsa', names: ['salsa', 'salsa romantica'], list: 'salsa clásicos mix', songs: [['Pedro Navaja', 'Rubén Blades'], ['El cantante', 'Héctor Lavoe'], ['Periódico de ayer', 'Héctor Lavoe'], ['Llorarás', 'Oscar D’León'], ['Vivir mi vida', 'Marc Anthony'], ['Valió la pena', 'Marc Anthony'], ['Rebelión', 'Joe Arroyo'], ['Oiga, mire, vea', 'Orquesta Guayacán'], ['La vida es un carnaval', 'Celia Cruz']] },
+  { name: 'bachata', names: ['bachata', 'bachatas'], list: 'bachata mix', songs: [['Obsesión', 'Aventura'], ['Un beso', 'Aventura'], ['Propuesta indecente', 'Romeo Santos'], ['Darte un beso', 'Prince Royce'], ['Bachata rosa', 'Juan Luis Guerra'], ['Burbujas de amor', 'Juan Luis Guerra']] },
+  { name: 'cumbia', names: ['cumbia', 'cumbias', 'cumbia villera', 'cumbia chilena'], list: 'cumbias para bailar mix', songs: [['Nunca me faltes', 'Antonio Ríos'], ['La pollera colorá', 'Juan Madera y Wilson Choperena'], ['La piragua', 'José Barros'], ['Un año más', 'Sonora Palacios'], ['Su florcita', 'Agrupación Marilyn'], ['Me enamoré', 'Agrupación Marilyn'], ['Amor entre sábanas', 'La Noche']] },
+  { name: 'romántica', names: ['romantica', 'romanticas', 'romantiqueo', 'baladas', 'balada', 'amor', 'romantico'], list: 'baladas románticas en español', songs: [['Si no te hubieras ido', 'Marco Antonio Solís'], ['¿Dónde estará mi primavera?', 'Marco Antonio Solís'], ['Querida', 'Juan Gabriel'], ['Hasta que te conocí', 'Juan Gabriel'], ['Abrázame muy fuerte', 'Juan Gabriel'], ['Te voy a amar', 'Axel'], ['Amo', 'Axel'], ['Just the Way You Are', 'Bruno Mars'], ['When I Was Your Man', 'Bruno Mars']] },
+  { name: 'rap', names: ['rap', 'hip hop', 'rap clasico'], list: 'rap clásico mix', songs: [['Es épico', 'Canserbero'], ['Maquiavélico', 'Canserbero'], ['Pensando en ti', 'Canserbero'], ['California Love', '2Pac'], ['Changes', '2Pac'], ['Juicy', 'The Notorious B.I.G.'], ['Hypnotize', 'The Notorious B.I.G.'], ['Drop It Like It’s Hot', 'Snoop Dogg'], ['Still D.R.E.', 'Dr. Dre y Snoop Dogg']] },
+  { name: 'boleros', names: ['bolero', 'boleros'], list: 'boleros inolvidables', songs: [['Bésame mucho', 'Consuelo Velázquez'], ['Sabor a mí', 'Eydie Gormé y Los Panchos'], ['El reloj', 'Lucho Gatica'], ['La barca', 'Lucho Gatica'], ['Contigo aprendí', 'Armando Manzanero']] },
+  { name: 'tango', names: ['tango', 'tangos'], list: 'tangos clásicos', songs: [['Por una cabeza', 'Carlos Gardel'], ['Volver', 'Carlos Gardel'], ['El día que me quieras', 'Carlos Gardel'], ['Naranjo en flor', 'Roberto Goyeneche'], ['Libertango', 'Astor Piazzolla']] },
+  { name: 'valses', names: ['vals', 'valses', 'vals peruano'], list: 'valses peruanos', songs: [['La flor de la canela', 'Chabuca Granda'], ['Fina estampa', 'Chabuca Granda'], ['Nuestro juramento', 'Julio Jaramillo'], ['Fatalidad', 'Julio Jaramillo']] },
+  { name: 'soul', names: ['soul', 'blues', 'jazz'], list: 'soul clásicos', songs: [['Hit the Road Jack', 'Ray Charles'], ['Georgia on My Mind', 'Ray Charles'], ['I Got a Woman', 'Ray Charles'], ['Stand by Me', 'Ben E. King']] },
+  { name: 'pop', names: ['pop', 'musica pop', 'ingles', 'musica en ingles'], list: 'pop hits mix', songs: [['Uptown Funk', 'Mark Ronson y Bruno Mars'], ['24K Magic', 'Bruno Mars'], ['Locked Out of Heaven', 'Bruno Mars'], ['Billie Jean', 'Michael Jackson'], ['Shape of You', 'Ed Sheeran']] },
+  { name: 'rancheras', names: ['rancheras', 'ranchera', 'mexicana', 'musica mexicana', 'corridos'], list: 'rancheras mix', songs: [['El rey', 'José Alfredo Jiménez'], ['Volver, volver', 'Vicente Fernández'], ['Por tu maldito amor', 'Vicente Fernández'], ['Amor eterno', 'Rocío Dúrcal']] },
+];
+// Lo que se oye distinto de como se escribe. Los que no tienen canciones aquí se buscan por su nombre: no se inventa un título.
+const ARTISTS = { 'dadi yanki': 'Daddy Yankee', 'dady yankee': 'Daddy Yankee', 'dadi yankee': 'Daddy Yankee', yankee: 'Daddy Yankee', 'tupac': '2Pac', 'dos pac': '2Pac', biggie: 'The Notorious B.I.G.', 'notorious big': 'The Notorious B.I.G.', 'snoop dog': 'Snoop Dogg', snoop: 'Snoop Dogg', 'marco antonio solis': 'Marco Antonio Solís', 'el buki': 'Marco Antonio Solís', 'los prisioneros': 'Los Prisioneros', marilyn: 'Agrupación Marilyn', 'kid voodoo': 'Kidd Voodoo', 'kidd voodoo': 'Kidd Voodoo', 'jere klein': 'Jere Klein', 'yere klein': 'Jere Klein', apache: 'Apache', bruno: 'Bruno Mars' };
+const TASTES = ['rock', 'reguetón', 'salsa', 'bachata', 'cumbia', 'romántica', 'rap'];
+
+const SONGS = STYLES.flatMap((s) => s.songs.map(([title, artist]) => ({ title, artist, style: s.name })));
+const artistOf = (about) => ARTISTS[about] ?? SONGS.flatMap((s) => [...s.artist.split(' y '), s.artist]).find((a) => plain(a) === about) ?? '';
+
+const NOUN = '(?:cancion(?:es)?|tema|temas|tematicas?|musica|playlist|play list|lista|listas|mix)';
+const THING = new RegExp(`^(?:(?:una?|unas|unos|alguna?s?|otra?s?|la|las|el|los|cualquier|mas|buena|mejor|mejores) )*(?:${NOUN}|algo)(?: buen[ao]s?| cualquiera| nuev[ao]s?)?(?: (?:de|del|para)(?: (?:el|la|los|las))?(?: ${NOUN}(?: de)?)?(?= |$))?\\s*`);
+const IN_APP = /\s*\b(?:en|por|de) (?:you ?tube|spotify)(?: music)?\b/;
+const OTHER = /^(?:una?|algun[ao]?|el|la)? ?(?:lugar|restaurante?|hotel|libro|audiolibro|leccion|ruta|pelicula|serie|app)\b/; // Se recomienda música, no esto.
+const RECOMMEND = /^(?:recomienda(?: ?me|nos)?|recomiendeme|recomendame|sugiere(?:me)?|sorprende(?:me)? con|que (?:cancion|musica|tema|canciones)? ?me (?:recomiendas|sugieres)|quiero que me recomiendes)\b\s*/;
+const SEARCH = /^(?:busca(?:me|r|rme)?|encuentra(?:me)?|pon(?:me|er|erme)?|dame|tira(?:me)?|quiero (?:escuchar|oir)|reproduce)\b\s*/;
+
+// «Recomiéndame una canción de Daddy Yankee», «búscame canciones de rock en YouTube». Devuelve null si no pide música así.
+// open: ya se dijo «de», pero no de quién.
+export function askSong(said) {
+  const t = said.replace(/^me (?=(?:una )?canci)/, 'recomienda me '); // El motor propio a veces pierde la primera palabra.
+  if (/^(?:otra recomendacion|recomienda ?me otra(?: cancion)?|recomienda otra|sorprendeme)$/.test(t)) return { do: 'recommend', about: '', again: t !== 'sorprendeme', many: false };
+  const both = t.match(/^(.+?) (?:y )?(?:que )?(?:me )?recomiend(?:es|ame)\b.*$/); // «Búscame una canción y que me recomiendes la que sea».
+  if (both && SEARCH.test(t)) return askSong(both[1].replace(SEARCH, 'recomiendame '));
+  const verb = t.match(RECOMMEND) ?? t.match(SEARCH);
+  if (!verb) return null;
+  const advice = RECOMMEND.test(t);
+  const where = /\bspotify\b/.test(t) ? 'spotify' : /\byou ?tube\b/.test(t) ? 'tube' : '';
+  const rest = t.slice(verb[0].length).replace(IN_APP, '').trim();
+  if (OTHER.test(rest)) return null;
+  const thing = rest.match(THING);
+  if (!advice && !thing) return null;
+  const noun = thing?.[0].trim() ?? '';
+  const about = rest.slice(thing?.[0].length ?? 0).replace(/^(?:de|del) /, '').trim();
+  const open = /\b(?:de|del|para)$/.test(noun);
+  // «Busca la canción Gasolina» trae el título: se busca tal cual. Y «busca música» pregunta cuál.
+  if (!advice && !open && (about || /^musica$/.test(noun))) return null;
+  if (!advice && /^algo\b/.test(noun) && !open) return null;
+  return { do: 'recommend', about, many: /\b(?:canciones|temas|musica|playlist|play list|listas?|mix|algo)\b/.test(noun) || (advice && !thing), open: open && !about, where };
+}
+
+const styleOf = (about) => STYLES.find((s) => s.names.includes(about));
+// Elige algo que no haya recomendado hace poco.
+function fresh(list) {
+  let said;
+  try { said = JSON.parse(localStorage.getItem('recomendadas') ?? '[]'); } catch { said = []; }
+  const unused = list.filter((s) => !said.includes(s.title));
+  const from = unused.length ? unused : list;
+  const chosen = from[Math.floor(Math.random() * from.length)];
+  localStorage.setItem('recomendadas', JSON.stringify([...said.filter((x) => x !== chosen.title), chosen.title].slice(-40)));
+  return chosen;
+}
+// Qué recomendar: { text, query }. text completa la frase «Te recomiendo…».
+export function recommend(said, many = false) {
+  const about = plain(said ?? '').replace(/^(?:musica|cancion|canciones) (?:de )?/, '');
+  const style = styleOf(about);
+  if (style) {
+    if (many || !style.songs.length) {
+      const first = style.songs.length ? fresh(style.songs.map(([title, artist]) => ({ title, artist }))) : null;
+      return { text: `Te dejo una lista de ${style.name}.${first ? ` Yo partiría por ${first.title}, de ${first.artist}.` : ''}`, query: style.list };
+    }
+    const song = fresh(style.songs.map(([title, artist]) => ({ title, artist })));
+    return { text: `Te recomiendo ${song.title}, de ${song.artist}.`, query: `${song.artist} ${song.title}` };
+  }
+  if (about) {
+    const artist = artistOf(about);
+    const songs = artist ? SONGS.filter((s) => plain(s.artist).includes(plain(artist))) : [];
+    const name = artist || said.trim();
+    if (!songs.length) return { text: `Te busco lo mejor de ${name}.`, query: `${name} mejores canciones` };
+    const song = fresh(songs);
+    return many ? { text: `Te dejo lo mejor de ${name}. Yo partiría por ${song.title}.`, query: `${name} mejores canciones` } : { text: `Te recomiendo ${song.title}, de ${song.artist}.`, query: `${song.artist} ${song.title}` };
+  }
+  const song = fresh(SONGS.filter((s) => TASTES.includes(s.style)));
+  return { text: `Te recomiendo ${song.title}, de ${song.artist}.`, query: `${song.artist} ${song.title}` };
+}
+
+// Para el motor propio, que no conoce «recomiéndame»: lo oye como «recomienda me». Los demás artistas llegan por el dictado.
+const HEARD = ['rock', 'salsa', 'bachata', 'cumbia', 'rap', 'boleros', 'tango', 'baladas', 'juan gabriel', 'marco antonio', 'bruno mars', 'daddy yankee'];
+export const SONG_PHRASES = ['recomienda me una canción', 'recomienda me música', 'recomienda me otra', 'búscame una canción', 'recomienda me una canción de', 'recomienda me canciones de', 'búscame canciones de', ...HEARD.map((x) => `recomienda me canciones de ${x}`)];

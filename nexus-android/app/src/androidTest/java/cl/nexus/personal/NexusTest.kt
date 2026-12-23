@@ -10,6 +10,9 @@ import android.graphics.Bitmap
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
 import android.os.SystemClock
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -130,6 +133,43 @@ class NexusTest {
         SystemClock.sleep(3000)
         esperar("carga sin red", 30) { js("!!document.querySelector('#view h1')") == "true" }
         ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = false }
+    }
+
+    @Test fun muestraYManejaLoQueSuenaEnOtraApp() {
+        val quien = "${app.packageName}/${Avisos::class.java.name}"
+        val pedidos = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val antes = Otra.sirve
+        lateinit var sesion: MediaSession
+        try {
+            assertTrue(js("NexusApp.otra()"), js("NexusApp.otra().permiso") == "false")
+            equipo.executeShellCommand("cmd notification allow_listener $quien")
+            ins.runOnMainSync {
+                sesion = MediaSession(app, "Prueba")
+                sesion.setCallback(object : MediaSession.Callback() {
+                    override fun onSkipToNext() { pedidos += "siguiente" }
+                    override fun onPause() { pedidos += "pausar" }
+                })
+                sesion.setMetadata(MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Gasolina").putString(MediaMetadata.METADATA_KEY_ARTIST, "Daddy Yankee").build())
+                sesion.setPlaybackState(PlaybackState.Builder().setActions(PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_PAUSE).setState(PlaybackState.STATE_PLAYING, 0, 1f).build())
+                sesion.isActive = true
+            }
+            val token = sesion.sessionToken
+            Otra.sirve = { it.sessionToken == token }
+            // Volver a la app es lo que hace la persona después de dar el permiso.
+            equipo.pressHome()
+            SystemClock.sleep(2000)
+            app.startActivity(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            esperar("cuenta lo que suena") { js("NexusApp.otra().titulo + '/' + NexusApp.otra().suena") == "\"Gasolina/true\"" }
+            js("location.hash = 'conducir'")
+            esperar("muestra el recuadro") { js("document.querySelector('.sounding')?.innerText.includes('Gasolina')") == "true" }
+            foto("recuadro")
+            js("NexusApp.mandarOtra('siguiente'); NexusApp.mandarOtra('pausar')")
+            esperar("maneja la otra app") { pedidos.toList() == listOf("siguiente", "pausar") }
+        } finally {
+            Otra.sirve = antes
+            equipo.executeShellCommand("cmd notification disallow_listener $quien")
+            ins.runOnMainSync { sesion.release() }
+        }
     }
 
     @Test fun hablaYAvisaCuandoTermina() {

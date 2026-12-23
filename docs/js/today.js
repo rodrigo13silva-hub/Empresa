@@ -4,6 +4,8 @@ import { createAvatar } from './avatar.js';
 import { all } from './db.js';
 import { openTasks } from './diario.js';
 import { locationReady } from './lugares.js';
+import { dayRows, pending, unsure } from './jornada.js';
+import { allowed, canSee } from './otra.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
@@ -51,6 +53,8 @@ async function destinations() {
 // La pantalla de inicio: todo lo que hace falta para salir, en orden.
 export async function todayView({ signal, rerender }) {
   const [places, items, study, tasks, located, ready] = await Promise.all([destinations(), loadItems(), progress(), openTasks(), locationReady(), engineReady()]);
+  const { rows, closed } = await dayRows();
+  const [left, doubt, seen] = [pending(rows).length, unsure(rows).filter((r) => !r.plan).length, rows.filter((r) => r.state === 'si').length];
   const trip = currentTrip();
   const going = !!trip?.place;
   const now = new Date();
@@ -91,6 +95,7 @@ export async function todayView({ signal, rerender }) {
   const missing = [
     canHandsFree && !(settings().handsFree && ready) && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
     !located && press('pin', 'Permitir tu ubicación', 'Para saber cuánto falta y qué hay cerca', async () => { if (await allowLocation()) rerender(); }),
+    canSee && !allowed() && link('#ajustes', 'listen', 'Ver la música arriba en Conducir', 'Para pausarla o cambiarla sin bajar el menú'),
     !items.some((i) => i.youtube || i.trackIds?.length) && link('#escuchar', 'listen', 'Agregar tu música', 'Listas de YouTube o audios del teléfono'),
   ].filter(Boolean);
 
@@ -103,6 +108,7 @@ export async function todayView({ signal, rerender }) {
         h('button', { class: 'btn quiet', onclick: async () => { toast(await endTrip()); rerender(); } }, icon('check'), 'Llegamos'))
       : h('form', { class: 'leave', onsubmit: leave }, input, places.length > 0 && chips,
         h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, `${settings().name} te acompaña en el camino`)))),
+    h('ul', { class: 'rows day-line' }, link('#jornada', 'pin', 'Mi ruta de hoy', closed ? 'Día cerrado' : [left && `${left} por visitar`, seen && `${seen} ${seen === 1 ? 'visitada' : 'visitadas'}`, doubt && `${doubt} por confirmar`].filter(Boolean).join(', ') || 'Anota a dónde vas y marca donde estuviste')),
     canInstall && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
     missing.length > 0 && h('section', {}, h('h2', {}, 'Déjalo listo antes de salir'), h('ul', { class: 'rows' }, missing)),
     h('section', {}, h('h2', {}, 'Para el camino'),
