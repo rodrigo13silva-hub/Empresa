@@ -83,6 +83,28 @@ Es("me duele la rodilla");
 Es("cómo está el clima mañana");
 Es("cuánto me debe el cliente");
 
+// Dicho a la chilena.
+Es("préndeme Steam altiro", "abrir:steam::");
+Es("Ya po, abre Steam.", "abrir:steam::");
+Es("hazme la paleteada de abrir Excel", "abrir:excel::");
+Es("oye compadre abre el Excel cachái", "abrir:excel::");
+Es("échale una mirada a la carpeta de facturas", "abrir:facturas:carpeta:");
+Es("mata Chrome al toque", "cerrar:chrome::");
+Es("bájale a la bulla", "volumen:baja::");
+Es("súbele", "volumen:sube::");
+Es("cámbiate pa la pantalla dos", "ir-a-pantalla:::2");
+Es("echemos una partida de Civilization", "abrir:civilization:juego:");
+Es("mándate un temazo de Bruno Mars en YouTube", "youtube:un temazo de bruno mars::");
+Es("escribe pucha la cuestión, cachái po", "escribir:pucha la cuestión, cachái po::");
+Es("apaga el compu", "equipo:apaga::");
+Es("¿Puedes ver lo que estoy haciendo en Civilization, en el juego?", "que-veo:::");
+Es("Puedes ver lo que estoy haciendo en Civilization.", "que-veo:::");
+Es("qué juego tengo abierto", "que-veo:::");
+Es("cómo estái po");
+Es("ando pato");
+Es("qué sabís hacer en la mañana tú");
+Si(Ordenes.EsSi("Sipo") && Ordenes.EsSi("Yapo") && !Ordenes.EsSi("Nopo"), "sí a la chilena");
+
 Si(Ordenes.TrasNombre("Oye, Nexus, abre Steam.") == "abre Steam.", "nombre con comas");
 Es("abres Team y en Biblioteca reproduce el juego civilización.", "abrir:steam::", "abrir:civilizacion:juego:");
 Es("abre Cloud y escribe lo siguiente, necesito una planilla de gastos.", "abrir:claude::", "escribir:necesito una planilla de gastos.:claude:");

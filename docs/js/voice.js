@@ -13,6 +13,7 @@ import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { canonical, direct, VARIANTS } from './variants.js';
+import { chilean, edges } from './modismos.js';
 import { isoDay, pad } from './ui.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -371,6 +372,17 @@ export const INTRO_PHRASES = ['preséntate', 'preséntate por favor', 'te presen
 
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(text, items) {
+  const order = grasp(text, items);
+  if (order.do !== 'unknown') return order;
+  // Dicho a la chilena. Lo que se dicta (una nota, una tarea) se guarda con sus palabras: ahí solo cambia el comienzo.
+  const near = edges(text);
+  const first = near && near !== text ? grasp(near, items) : order;
+  if (first.do !== 'unknown' && first.do !== 'nothing') return first;
+  const all = chilean(text);
+  const second = all && all !== near ? grasp(all, items) : order;
+  return second.do === 'unknown' || second.do === 'nothing' || FREE.has(second.do) ? order : second;
+}
+function grasp(text, items) {
   const asked = plain(text);
   if (!asked) return { do: 'nothing' };
   const own = items.find((i) => plain(i.name) === asked);
@@ -472,7 +484,7 @@ export function understand(text, items) {
   if (/^como voy\b/.test(t)) return { do: 'progress' };
   if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };
   if (/\b(aprender|leccion|clase)\b/.test(t)) return { do: 'learn' };
-  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/^abre(?:me)? /, '').replace(/\b(?:las )?(noticias|novedades|buenos dias|que ha pasado)\b/g, '').trim() };
+  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/^(?:abre|suelta|tira|canta|sopla)(?:me)? /, '').replace(/\b(?:las )?(noticias|novedades|buenos dias|que ha pasado)\b/g, '').replace(/\b(?:po|compadre|hermano|socio)$/, '').trim() };
   const jump = t.match(/^(adelanta|avanza|adelantar|avanzar|retrocede|retroceder|atrasa|devuelve)\w*(?: (\w+) (segundo|minuto)s?)?/);
   if (jump) {
     const seconds = (number(jump[2] ?? '') ?? 30) * (jump[3] === 'minuto' ? 60 : 1);
@@ -482,7 +494,7 @@ export function understand(text, items) {
   if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
   if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
   if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
-  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para))?\b\s*(.*)$/);
+  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para|pal?))?\b\s*(.*)$/);
   if (go) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };

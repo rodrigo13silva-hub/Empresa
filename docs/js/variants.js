@@ -2,7 +2,7 @@
 // La misma lista sirve para entender y para enseñarle las frases al motor propio.
 const ORDERS = {
   'qué hora es': ['[a|] qué hora [es|son|tienes|tenís|tiene|será|serán]', '[dime|dame|me dices|me das|decir|decirme] la hora', 'qué hora es [en este momento]', 'tienes hora', 'la hora', 'a qué hora estamos'],
-  'qué tengo hoy': ['qué [tengo|hay|me toca|tenemos] [para|] hoy', 'qué [tengo|me toca] que hacer hoy', 'cómo [viene|está|viene la mano] [el|mi] día', '[cuál es|dime|léeme] mi agenda', 'mi agenda', 'mi día', 'agenda de hoy', 'tengo algo hoy', 'qué hago hoy', 'qué hay en mi [calendario|agenda]', 'mi calendario'],
+  'qué tengo hoy': ['qué [tengo|hay|me toca|tenemos] [para|] hoy', 'qué [tengo|me toca] que hacer hoy', 'cómo [viene|está|viene la mano] [el|mi] día', '[cuál es|dime|léeme] mi agenda', 'mi agenda', 'mi día', 'agenda de hoy', 'tengo algo hoy', 'qué [tienes|hay] [para mí|] hoy', 'qué hago hoy', 'qué hay en mi [calendario|agenda]', 'mi calendario'],
   'qué tengo mañana': ['qué [hay|me toca|tenemos] [para|] mañana', 'qué [tengo|me toca] que hacer mañana', 'cómo viene mañana', 'agenda de mañana', 'tengo algo mañana', 'qué hago mañana'],
   noticias: ['[qué|cuáles son las|dame las|dime las|léeme las|cuéntame las|pon las] noticias', 'qué noticias [hay|tienes|me tienes]', 'qué [novedades hay|hay de nuevo|ha pasado|pasó hoy|está pasando]', 'qué [pasa|pasó] en [chile|el mundo]', 'ponme al día', 'cuéntame algo', 'las noticias'],
   'cómo está el clima': ['[qué|cómo está el] tiempo hace', 'cómo está el [clima|tiempo|día]', 'qué [clima|temperatura] hace', 'cuántos grados hay', 'qué temperatura hay', 'el clima', 'el pronóstico', 'está lloviendo'],

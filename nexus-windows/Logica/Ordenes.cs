@@ -21,10 +21,20 @@ public static partial class Ordenes
     }
 
     public static bool EsAlto(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:para|parale|callate|calla|cancela|cancelar|basta|detente|alto|silencio|stop|olvidalo|nada)(?: ya)?$");
-    public static bool EsSi(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:si|ya|dale|claro|confirmo|confirma|hazlo|correcto|eso|ok|obvio|por supuesto)\\b");
+    public static bool EsSi(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:si|sip|sipo|ya|yapo|dale|claro|confirmo|confirma|hazlo|correcto|eso|ok|obvio|por supuesto|hagale|de una(?! vez)|de todas maneras)\\b");
 
     /// <summary>Todas las órdenes de una frase, o una lista vacía si no se entiende completa.</summary>
     public static List<Orden> Entender(string dicho)
+    {
+        if (Directo(dicho) is { Count: > 0 } tal) return tal;
+        // Dicho a la chilena. Lo que se dicta o se manda al celular se queda con sus palabras: ahí solo cambian los bordes.
+        var bordes = Modismos.Bordes(dicho);
+        if (bordes != dicho && Directo(bordes) is { Count: > 0 } casi) return casi;
+        var todo = Modismos.Todo(dicho);
+        return todo != bordes && Directo(todo) is { Count: > 0 } o && !o.Any(x => x.Hacer is "escribir" or "ensenar") ? o : [];
+    }
+
+    static List<Orden> Directo(string dicho)
     {
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
@@ -40,7 +50,7 @@ public static partial class Ordenes
         {
             var antes = string.Join(" y ", partes[..corte]);
             if (Una(antes) is not { } primera) continue;
-            var resto = Entender(string.Join(" y ", partes[corte..]));
+            var resto = Directo(string.Join(" y ", partes[corte..]));
             if (resto.Count == 0) continue;
             // «Abre Claude y escribe hola»: se escribe en lo que se acaba de abrir.
             if (primera.Hacer == "abrir" && resto[0] is { Hacer: "escribir", En: "" }) resto[0] = resto[0] with { En = primera.Que };
@@ -145,6 +155,8 @@ public static partial class Ordenes
         F("reiniciate|cierrate y (?:vuelve a )?abre(?:te)?", "reiniciarse");
         F("(?:genera|haz|muestra(?:me)?|dame|abre|lee)(?:me)? (?:el |un )?informe(?: de la semana| semanal)?|que no (?:has |pudiste )?(?:entend\\w+|hacer)", "informe");
         F("(?:actualiza|vuelve a buscar|refresca) (?:los |mis )?(?:archivos|programas|juegos)", "reindexar");
+
+        F("(?:me )?(?:puedes|podrias|estas|logras)? ?(?:ver|viendo|mirando|mirar|ves|miras) (?:lo que (?:estoy|ando) (?:haciendo|jugando|viendo)|mi pantalla|la pantalla|el juego|mi juego|como (?:juego|voy))(?: .*)?|(?:que|cual) (?:ventana|programa|juego) (?:tengo|esta|hay) (?:abierto|abierta|al frente|adelante)|en que (?:programa|ventana) estoy|que estoy (?:haciendo|jugando)", "que-veo");
 
         // Hora y equipo
         F("(?:me (?:puedes decir|dices) |dime )?(?:que (?:h|ah)ora es|la hora|que hora tienes|que horas son|hora)(?: por favor)?", "hora");

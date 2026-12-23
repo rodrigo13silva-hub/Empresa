@@ -259,6 +259,10 @@ sealed class Nexus : ApplicationContext
             case "descansar": Descansar(true); return true;
             case "despertar": await Di("Aquí estoy, dime."); return true;
             case "presentarse": await Di("Soy Nexus. Manejo este computador con la voz. Abro programas, juegos y archivos, escribo lo que me dictan, y hago de mouse y de teclado para quien no puede o no quiere usar las manos."); return true;
+            case "que-veo":
+                var frente = Win.Titulo(Win.GetForegroundWindow()).Trim();
+                await Di(frente.Length == 0 ? "Ahora mismo no veo ninguna ventana al frente." : $"Veo que tienes al frente {frente}. Sé qué programa es y puedo apretar teclas o hacer clic por ti, pero todavía no entiendo la imagen, así que no sé cómo va la partida.");
+                return true;
             case "ayuda":
                 Indice.Abrir(Path.Combine(Datos.Raiz, "ayuda.html"));
                 await Di("Puedes decirme: abre, y el nombre de un programa, juego, carpeta o archivo. Dicta, para escribir. Números o cuadrícula, para usar el mouse. Cambia a la pantalla dos. Y en el celular, para mandarle una orden. Te dejé la lista completa a la vista.");
