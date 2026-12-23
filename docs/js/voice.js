@@ -5,7 +5,7 @@ const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 export const canListen = !!Recognition;
 
 const ERRORS = {
-  'not-allowed': 'Permite el micrófono para Nexo en los ajustes del teléfono.',
+  'not-allowed': 'Permite el micrófono para Nexus en los ajustes del teléfono.',
   'service-not-allowed': 'Este teléfono no permite dictar dentro de la app.',
   'audio-capture': 'No se pudo usar el micrófono.',
   network: 'Para entender tu voz necesito internet.',
@@ -140,12 +140,18 @@ export function findWhen(said, now = new Date()) {
   return { date, time };
 }
 
+// «Nexus» no está en el vocabulario del motor, así que se reconoce por palabras que suenan casi igual.
+const SOUNDS = { Nexus: ['nexos', 'nexo', 'lexus'] };
+// Frases parecidas al nombre: si el motor las conoce, no las confunde con un llamado.
+const SIMILAR = { Nexus: ['oye el anexo', 'oye los anexos', 'oye necesito eso', 'oye eso', 'oye esos', 'oye texto'] };
+
 // Quita el saludo con el nombre. Devuelve null si no se llamó al asistente.
 export function afterName(said, name) {
-  const m = plain(said).match(new RegExp(`(?:^|\\s)(?:oye|hola|hey|ok) ${plain(name)}(?=\\s|$)(.*)$`));
+  const own = `(?:${[plain(name), ...(SOUNDS[name] ?? [])].join('|')})`;
+  const m = plain(said).match(new RegExp(`(?:^|\\s)(?:oye|hola|hey|ok) ${own}(?=\\s|$)(.*)$`));
   if (m) return m[1].trim();
   // A veces se pierde el «oye». El nombre solo no basta, y «ruta» es muy común («ruta 5 sur») para aceptarla así.
-  const bare = name !== 'Ruta' && plain(said).match(new RegExp(`^${plain(name)} (.+)$`));
+  const bare = name !== 'Ruta' && plain(said).match(new RegExp(`^${own} (.+)$`));
   return bare ? bare[1] : null;
 }
 
@@ -236,13 +242,11 @@ export function understand(said, items) {
 
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
 const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo`.split('|');
-// Frases parecidas al nombre: si el motor las conoce, no las confunde con un llamado.
-const SIMILAR = { Nexo: ['oye el anexo', 'oye necesito eso', 'oye texto'] };
 export function phrasesFor(items, name, extra = []) {
-  const own = name.toLowerCase();
+  const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [`oye ${n}`, `hola ${n}`, `hey ${n}`]);
   const names = items.flatMap((i) => {
     const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     return [words.join(' '), ...words.filter((w) => w.length > 3)];
   });
-  return [...new Set([`oye ${own}`, `hola ${own}`, `hey ${own}`, ...PHRASES, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
+  return [...new Set([...calls, ...PHRASES, ...names, ...extra, ...(SIMILAR[name] ?? [])].filter(Boolean))];
 }

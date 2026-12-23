@@ -2,9 +2,9 @@ import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { goBack, h, icon, toast } from './ui.js';
 import { listVoices, speak } from './voice.js';
 
-// Nombres que el motor de voz conoce. Uno inventado no estaría en su vocabulario.
-export const NAMES = ['Nexo', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexo', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false };
+// Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
+export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -30,7 +30,7 @@ export async function enableHandsFree() {
     toast(`Listo. En Conducir di «oye ${settings().name}».`);
     return true;
   } catch (err) {
-    toast(err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexo en los ajustes del teléfono.' : 'No se pudo descargar el motor de voz. Revisa tu conexión y vuelve a intentarlo.');
+    toast(err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus en los ajustes del teléfono.' : 'No se pudo descargar el motor de voz. Revisa tu conexión y vuelve a intentarlo.');
     return false;
   }
 }

@@ -18,7 +18,7 @@ export function noteText(note) {
   return [note.text.trim(), ...captions].filter(Boolean).join('\n\n');
 }
 
-const titleOf = (note) => note.title.trim() || [...note.text.trim().split('\n')[0]].slice(0, 80).join('') || 'Nota de Nexo';
+const titleOf = (note) => note.title.trim() || [...note.text.trim().split('\n')[0]].slice(0, 80).join('') || 'Nota de Nexus';
 
 export function googleUrl(note) {
   const { start, end } = range(note);
@@ -62,7 +62,7 @@ function eventLines(note) {
 
 export function icsFile(notes) {
   const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nexo//Notas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nexus//Notas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
     ...notes.flatMap(eventLines), 'END:VCALENDAR',
   ];
   return new Blob([`${lines.map(fold).join('\r\n')}\r\n`], { type: 'text/calendar' });
