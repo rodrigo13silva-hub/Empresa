@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.isVisible
 import com.empresa.ropa.databinding.ActivityMenuPrincipalBinding
 import com.empresa.ropa.resumen.ResumenActivity
 
@@ -25,5 +26,10 @@ class MenuPrincipalActivity : AppCompatActivity() {
         binding.botonPermisos.setOnClickListener {
             startActivity(Intent(this, PermisosActivity::class.java))
         }
+
+        val mapa = AccesoMapa(this) { binding.botonCambiarMapa.isVisible = true }
+        binding.botonCambiarMapa.isVisible = mapa.enlace != null
+        binding.botonMapa.setOnClickListener { mapa.abrir() }
+        binding.botonCambiarMapa.setOnClickListener { mapa.pedirEnlace() }
     }
 }

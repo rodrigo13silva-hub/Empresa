@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="20dp">
+
+    <EditText
+        android:id="@+id/campoEnlaceMapa"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="@string/mapa_enlace"
+        android:importantForAutofill="no"
+        android:inputType="textUri"
+        android:minHeight="48dp" />
+</FrameLayout>
