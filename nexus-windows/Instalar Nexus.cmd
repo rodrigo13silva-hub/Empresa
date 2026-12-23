@@ -1,13 +1,16 @@
 @echo off
 rem Une las partes del paquete, revisa que lleguen sanas y deja Nexus andando. Todo queda en esta misma carpeta.
 setlocal
+set "PSModulePath="
 chcp 65001 >nul
 title Instalar Nexus
 cd /d "%~dp0"
 echo Instalando Nexus. No cierres esta ventana.
 if not exist "instalador\huella.txt" goto falta
 copy /b /y "instalador\nexus.zip.0*" "instalador\nexus.zip" >nul || goto falta
-powershell -NoProfile -Command "if ((Get-FileHash 'instalador\nexus.zip' -Algorithm SHA256).Hash -ne (Get-Content 'instalador\huella.txt' -Raw).Trim()) { exit 1 }" || goto dano
+set "H="
+for /f %%h in (instalador\huella.txt) do set "H=%%h"
+"%SystemRoot%\System32\certutil.exe" -hashfile "instalador\nexus.zip" SHA256 | "%SystemRoot%\System32\findstr.exe" /i /c:"%H%" >nul || goto dano
 if exist programa.nuevo rmdir /s /q programa.nuevo
 mkdir programa.nuevo
 "%SystemRoot%\System32\tar.exe" -xf "instalador\nexus.zip" -C programa.nuevo || goto dano

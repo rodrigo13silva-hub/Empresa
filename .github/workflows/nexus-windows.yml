@@ -34,7 +34,16 @@ jobs:
           Get-Content -Encoding utf8 salida/datos/registro.txt
           'FOTO ' + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/salida/datos/prueba.jpg"))
           if ($p.ExitCode -ne 0) { exit 1 }
-      - name: Instalar como lo haría la persona, y dejarlo andando
+  instalador:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults: { run: { working-directory: nexus-windows, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet publish App -c Release -o salida/programa
+      - name: Instalar como lo haría la persona, con la descarga de la primera vez
         run: |
           cd salida
           mkdir instalador | Out-Null
@@ -43,11 +52,12 @@ jobs:
           $b = [IO.File]::ReadAllBytes("$pwd/paquete.zip"); $m = [int]($b.Length / 2)
           $f = [IO.File]::Create("$pwd/instalador/nexus.zip.001"); $f.Write($b, 0, $m); $f.Close()
           $f = [IO.File]::Create("$pwd/instalador/nexus.zip.002"); $f.Write($b, $m, $b.Length - $m); $f.Close()
+          Remove-Item programa -Recurse
           Copy-Item '../Instalar Nexus.cmd' .
           cmd /c '"Instalar Nexus.cmd" solo < nul'
-          Start-Sleep 45
+          for ($i = 0; $i -lt 60 -and -not (Select-String -Quiet 'Micrófono|Partida:' datos/registro.txt -ErrorAction SilentlyContinue); $i++) { Start-Sleep 5 }
           Get-Content -Encoding utf8 datos/registro.txt -Tail 6
           $n = Get-Process Nexus -ErrorAction SilentlyContinue
           if (-not $n) { 'Nexus no quedó andando'; exit 1 }
           "Memoria: $([int]($n.WorkingSet64 / 1MB)) MB"
-          if (Select-String -Quiet 'Partida:|Error' datos/registro.txt) { exit 1 }
+          if (-not (Select-String -Quiet 'Micrófono' datos/registro.txt) -or (Select-String -Quiet 'Partida:|Error' datos/registro.txt)) { exit 1 }
