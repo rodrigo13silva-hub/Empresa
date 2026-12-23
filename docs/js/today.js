@@ -49,6 +49,7 @@ export async function todayView({ signal }) {
     h('ul', { class: 'rows' },
       !handsFree && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
       link('#ayuda', 'chat', `Qué decirle a ${settings().name}`, 'Todas las frases que entiende'),
+      link('#ensenar', 'learn', `Enseñarle a ${settings().name}`, 'Lo que no supo responder'),
       link('#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Empresas cercanas y cotizaciones' : 'Trae tus empresas y cotizaciones'),
       link('#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length === 1 ? '1 pendiente' : `${tasks.length} pendientes`}: ${tasks[0].text}` : 'Nada pendiente'),
       link('#gastos', 'money', 'Gastos', 'Anota lo que gastas en el camino'),
