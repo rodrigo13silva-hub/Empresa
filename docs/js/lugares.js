@@ -25,6 +25,7 @@ export const nearest = (here, names) => names.filter((n) => COMUNAS[n])
   .map((name) => ({ name, km: Math.round(km(here, COMUNAS[name])) }))
   .sort((a, b) => a.km - b.km);
 
+export const distanceTo = (here, comuna) => Math.round(km(here, COMUNAS[comuna]));
 export const comunas = () => Object.keys(COMUNAS).sort((a, b) => a.localeCompare(b, 'es'));
 // La comuna de la tabla que queda más cerca, si está a menos de 80 kilómetros.
 export const comunaAt = (here) => { const near = nearest(here, comunas())[0]; return near.km < 80 ? near.name : ''; };
@@ -34,9 +35,19 @@ export function whereAmI() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) { reject(new Error('Este teléfono no entrega la ubicación.')); return; }
     navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve([coords.latitude, coords.longitude]),
+      ({ coords }) => { localStorage.setItem('ubicacion', '1'); resolve([coords.latitude, coords.longitude]); },
       (err) => reject(new Error(err.code === 1 ? 'Permite la ubicación para Nexus en los ajustes del teléfono.' : 'No pude saber dónde estás. Prueba de nuevo con mejor señal.')),
       { timeout: 10000, maximumAge: 120000 },
     );
   });
 }
+
+// Si el permiso ya está dado. La app de Android no lo informa, así que ahí se recuerda si alguna vez funcionó.
+export async function locationReady() {
+  try {
+    const { state } = await navigator.permissions.query({ name: 'geolocation' });
+    return state === 'granted' || (!!window.NexusApp && localStorage.getItem('ubicacion') === '1');
+  } catch { return false; }
+}
+// La ubicación sin preguntar nada: no es momento de pedir permisos mientras se conduce. Sin permiso o sin señal, null.
+export const quietPlace = async () => (await locationReady() ? whereAmI().catch(() => null) : null);

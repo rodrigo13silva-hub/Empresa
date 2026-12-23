@@ -6,7 +6,9 @@ import { clientView, companyView } from './empresa.js';
 import { futbolView } from './futbol.js';
 import { guideView } from './guide.js';
 import { installView } from './instalar.js';
-import { learnView, todayView } from './today.js';
+import { learnView, newsView, todayView } from './today.js';
+import { allView } from './todo.js';
+import { tripsView } from './viaje.js';
 import { settingsView } from './settings.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
@@ -16,27 +18,30 @@ import { h, icon, toast } from './ui.js';
 
 const ROUTES = {
   hoy: { view: todayView, tab: 'hoy' },
-  aprender: { view: learnView, tab: 'hoy' },
-  transcribir: { view: transcribeView, tab: 'hoy' },
-  tareas: { view: tasksView, tab: 'hoy' },
-  gastos: { view: expensesView, tab: 'hoy' },
-  empresa: { view: companyView, tab: 'hoy' },
-  cliente: { view: clientView, tab: 'hoy' },
-  futbol: { view: futbolView, tab: 'futbol' },
-  ensenar: { view: learningView, tab: 'hoy' },
-  ayuda: { view: guideView, tab: 'hoy' },
+  todo: { view: allView, tab: 'todo' },
+  noticias: { view: newsView, tab: 'todo' },
+  viajes: { view: tripsView, tab: 'todo' },
+  aprender: { view: learnView, tab: 'todo' },
+  transcribir: { view: transcribeView, tab: 'todo' },
+  tareas: { view: tasksView, tab: 'todo' },
+  gastos: { view: expensesView, tab: 'todo' },
+  empresa: { view: companyView, tab: 'todo' },
+  cliente: { view: clientView, tab: 'todo' },
+  futbol: { view: futbolView, tab: 'todo' },
+  ensenar: { view: learningView, tab: 'todo' },
+  ayuda: { view: guideView, tab: 'todo' },
   instalar: { view: installView, tab: 'hoy' },
-  ajustes: { view: settingsView, tab: 'hoy' },
+  ajustes: { view: settingsView, tab: 'todo' },
   escuchar: { view: listenView, tab: 'escuchar' },
   lista: { view: collectionView, tab: 'escuchar' },
   sonando: { view: playerView, tab: 'escuchar', noMini: true },
   vincular: { view: linkView, tab: 'escuchar' },
   conducir: { view: driveView, full: true },
-  notas: { view: notesView, tab: 'notas' },
-  nota: { view: noteView, tab: 'notas' },
-  calendario: { view: calendarView, tab: 'calendario' },
+  notas: { view: notesView, tab: 'todo' },
+  nota: { view: noteView, tab: 'todo' },
+  calendario: { view: calendarView, tab: 'todo' },
 };
-const TABS = [['hoy', 'Hoy', 'today'], ['escuchar', 'Escuchar', 'listen'], ['futbol', 'Fútbol', 'ball'], ['notas', 'Notas', 'note'], ['calendario', 'Calendario', 'calendar']];
+const TABS = [['hoy', 'Viaje', 'drive'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
 
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');
@@ -84,5 +89,14 @@ loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que tr
 render();
 
 if ('serviceWorker' in navigator) {
+  // Si al abrir llega una versión nueva, se muestra de inmediato, sin cortar lo que la persona ya empezó.
+  const opened = Date.now();
+  let touched = false;
+  document.addEventListener('pointerdown', () => { touched = true; }, { once: true });
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!touched && !route.full && !player.isPlaying() && Date.now() - opened < 15000) location.reload();
+    }, { once: true });
+  }
   navigator.serviceWorker.register('sw.js').catch(() => toast('La app funciona, pero todavía no quedó disponible sin internet.'));
 }

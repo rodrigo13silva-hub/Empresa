@@ -44,7 +44,7 @@ jobs:
           adb install -r debug/app-debug.apk && adb install -r androidTest/debug/app-debug-androidTest.apk
           adb shell am instrument -w cl.nexus.personal.prueba.test/androidx.test.runner.AndroidJUnitRunner | tee ~/pruebas.txt
           adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
-          grep NexusPrueba $GITHUB_WORKSPACE/logcat.txt || true
+          grep 'NexusPrueba\|NexusOido\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
           grep -q '^OK (' ~/pruebas.txt
           # El APK publicado, tal como lo recibe la persona. Es para ARM, que este simulador traduce.
           adb install $GITHUB_WORKSPACE/docs/nexus.apk

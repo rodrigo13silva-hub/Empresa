@@ -199,6 +199,19 @@ export function findAmount(said) {
   return amount > 0 ? { amount, what: rest } : null;
 }
 
+const TRAVEL = {
+  llegamos: 'arrive', 'preparame el viaje': 'prepare', 'cuanto falta': 'howFar', 'donde estamos': 'where', 'cuanto llevamos': 'travelled',
+  'que toca ahora': 'program', 'sigue mi programa': 'follow', 'deja el programa': 'unfollow', 'silencio un rato': 'quiet',
+};
+// Paradas del camino: cómo se piden y qué se busca en el mapa.
+const NEARBY = [
+  [/^(?:donde parar|servicentros?)\b/, 'servicentro'], [/^(?:bencineras?|bencina|gasolineras?|copec|shell|petrobras)\b/, 'bencinera'],
+  [/^(?:donde comer|restaurantes?|picadas?|donde almorzar)\b/, 'restaurante'], [/^(?:cafe|cafeterias?|cafecito)\b/, 'cafetería'], [/^banos?\b/, 'baño público'],
+  [/^farmacias?\b/, 'farmacia'], [/^(?:vulcanizacion|vulca|gomeria)\b/, 'vulcanización'], [/^(?:talleres|taller|mecanicos?)\b/, 'taller mecánico'],
+  [/^(?:hotel|hoteles|hostal|donde dormir)\b/, 'hotel'], [/^(?:cajeros?|cajero automatico)\b/, 'cajero automático'], [/^(?:hospital|urgencias?|clinica)\b/, 'urgencia hospital'],
+  [/^(?:estacionamientos?)\b/, 'estacionamiento'], [/^(?:supermercados?)\b/, 'supermercado'], [/^(?:carabineros|comisaria)\b/, 'comisaría'],
+];
+
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(text, items) {
   const asked = plain(text);
@@ -212,6 +225,13 @@ export function understand(text, items) {
   const t = plain(said);
   const ask = t.match(/^(?:ayuda(?:me)?|que (?:mas )?(?:te )?puedo (?:decir|pedir|preguntar)\w*|que sabes hacer)\b(?: (?:de|del|con|sobre))?\s*(.*)$/);
   if (ask) return { do: 'help', topic: ask[1] };
+  // Lo del viaje.
+  const plainOrder = TRAVEL[t];
+  if (plainOrder) return { do: plainOrder };
+  const near = t.match(/^(?:busca(?:me)?|encuentra(?:me)?|donde (?:hay|queda|esta)|hay|necesito|quiero|llevame a|vamos a)(?: (?:un|una|el|la|algun|alguna))? (.+)$/);
+  const stop = near && NEARBY.find(([words]) => words.test(near[1]));
+  if (stop) return { do: 'near', what: stop[1] };
+  if (/^(?:busca|necesito) (?:un|una)$/.test(t)) return { do: 'near', what: '' }; // El motor propio no conoce todas las palabras, como «bencinera».
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);
   if (rate && number(rate[1]) >= 1 && number(rate[1]) <= 7) return { do: 'rate', value: number(rate[1]) };
   if (/^(?:otra|cambia(?: de)?) (?:leccion|materia|tema)$/.test(t)) return { do: 'otherLesson' };
@@ -274,7 +294,7 @@ export function understand(text, items) {
 }
 
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
-const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo`.split('|');
+const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento`.split('|');
 export function phrasesFor(items, name, extra = []) {
   const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [`oye ${n}`, `hola ${n}`, `hey ${n}`]);
   const names = items.flatMap((i) => {

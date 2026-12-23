@@ -5,6 +5,8 @@ import { plain } from './voice.js';
 
 // spoken: cómo lo explica en voz alta. tips: frases completas, que se pueden decir o tocar tal cual.
 export const TOPICS = [
+  { name: 'El viaje', words: ['camino', 'destino', 'viaje', 'mapa', 'ruta', 'parar', 'programa'], spoken: 'Di «vamos a» y el lugar, y te cuento qué hay allá. En el camino pregúntame cuánto falta, o dime que necesitas bencina. Al terminar di «llegamos».', tips: ['cuánto falta', 'necesito bencina', 'sigue mi programa'],
+    phrases: ['vamos a rancagua', 'prepárame el viaje', 'cuánto falta', 'dónde estamos', 'cuánto llevamos', 'necesito bencina', 'busca dónde comer', 'necesito un baño', 'sigue mi programa', 'silencio un rato', 'va a llover', 'llegamos'] },
   { name: 'Conversar', words: ['conversar', 'conversacion', 'chistes', 'personalidad'], spoken: 'Pregúntame cómo estoy, pídeme un chiste, una historia o un consejo. Soy buena compañía, y además gratis…', tips: ['cuéntame un chiste', 'cómo estás', 'cuéntame una historia'],
     phrases: ['cómo estás', 'cuéntame un chiste', 'cuéntame una historia', 'estoy aburrido', 'dame un consejo', 'quién eres'] },
   { name: 'Música', words: ['musica', 'lista', 'canciones', 'audiolibro', 'youtube'], spoken: 'Di «pon» y el nombre de tu lista. Con la música sonando di: siguiente, pausa, o qué está sonando.', tips: ['sigue', 'siguiente'],
@@ -19,9 +21,7 @@ export const TOPICS = [
     phrases: ['quiero aprender', 'otra materia', 'ponle un seis', 'hazme las preguntas', 'cómo voy'] },
   { name: 'Mi empresa', words: ['empresa', 'clientes', 'cotizaciones', 'visitas'], spoken: 'Pídeme clientes cerca, o tus cotizaciones. Al salir de una visita di «anota una visita».', tips: ['clientes cerca', 'cotizaciones'],
     phrases: ['clientes cerca', 'clientes en rancagua', 'cotizaciones', 'anota una visita', 'llama a viña los robles', 'a quién visito'] },
-  { name: 'El camino', words: ['camino', 'destino', 'viaje', 'mapa'], spoken: 'Di «llévame a» y el lugar. Te dejo el mapa listo para partir.', tips: ['llévame a'],
-    phrases: ['llévame a rancagua', 'llévame a la casa', 'cómo está el clima', 'va a llover mañana'] },
-];
+  ];
 export const findTopic = (said) => TOPICS.find((t) => plain(t.name) === said || t.words.some((w) => said.split(' ').includes(w)));
 
 const tip = (say, label = say) => ({ label, say });
@@ -47,6 +47,13 @@ const AFTER = {
   firms: ['cotizaciones', 'anota una visita'],
   quotes: ['clientes cerca', 'anota una visita'],
   visit: ['clientes cerca', 'cotizaciones'],
+  go: ['sigue mi programa', 'noticias', 'cuánto falta'],
+  prepare: ['mis tareas', 'qué tengo hoy'],
+  arrive: ['anota', 'gasté', 'mis tareas'],
+  howFar: ['dónde estamos', 'cuánto llevamos', 'necesito bencina'],
+  where: ['cuánto falta', 'necesito bencina'],
+  travelled: ['cuánto falta', 'busca dónde parar'],
+  sleepy: ['busca dónde parar'],
   nothing: ['ayuda', 'noticias'],
 };
 export function tipsAfter(kind, said = '') {
@@ -58,7 +65,7 @@ export function tipsAfter(kind, said = '') {
 export function help(topic) {
   if (topic) return { text: topic.spoken, tips: topic.tips.map((t) => tip(t)) };
   return {
-    text: 'Te ayudo a conversar, con música, noticias, fútbol, tu día, aprender, tu empresa y el camino. ¿De cuál te cuento?',
+    text: 'Te acompaño en el viaje, y además converso, pongo música, noticias y fútbol, llevo tu día, tus lecciones y tu empresa. ¿De cuál te cuento?',
     tips: TOPICS.map((t) => tip(`ayuda de ${t.name.toLowerCase()}`, t.name.toLowerCase())),
   };
 }
@@ -69,7 +76,7 @@ export const TIP_PHRASES = [...new Set([...Object.values(AFTER).flat(), ...TOPIC
 export function guideView() {
   const { name } = settings();
   return h('div', { class: 'page' },
-    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Qué puedes decirle')),
+    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Qué puedes decirle')),
     h('p', { class: 'meta' }, `En Conducir di «oye ${name}» y una de estas frases, o toca Hablar. Si se te olvida, di «ayuda». Cuando sugiera algo, responde «sí» para la primera opción o «no» para seguir con lo tuyo.`),
     TOPICS.map((t) => h('section', {}, h('h2', {}, t.name), h('ul', { class: 'phrases' }, t.phrases.map((p) => h('li', {}, `«${p}»`))))));
 }

@@ -100,7 +100,7 @@ export async function learningView({ rerender }) {
   };
   const line = (title, detail, ...buttons) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, title), h('span', {}, detail)), buttons);
   return h('div', { class: 'page' },
-    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Enseñarle')),
+    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Enseñarle')),
     h('p', { class: 'meta' }, 'Lo que no entiende queda aquí, solo en este teléfono. Enséñale tú, o cópialo y pégalo en tu proyecto de Claude. Antes de copiar, borra lo que no quieras compartir.'),
     h('section', {}, h('h2', {}, 'No supo responder'),
       pending.length ? h('ul', { class: 'rows' }, [...pending].reverse().map((p) => line(p.text, p.count > 1 ? `${p.count} veces` : 'Una vez',

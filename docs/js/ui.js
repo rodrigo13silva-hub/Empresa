@@ -26,6 +26,7 @@ const PATHS = {
   news: '<path d="M4 5h13v14.5H6A2 2 0 0 1 4 17.5zM17 9h3v8.5a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h3.5"/>',
   today: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.400M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   ball: '<circle cx="12" cy="12" r="9"/><path d="m12 8 3.8 2.8-1.4 4.4H9.600L8.2 10.800zM12 8V3.200M15.8 10.800l4.6-1.500M14.4 15.200l2.8 4M9.6 15.200l-2.8 4M8.2 10.8 3.6 9.3"/>',
+  all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   learn: '<path d="M3 9l9-4.500L21 9l-9 4.500zM7 11v5c3 2.5 7 2.5 10 0v-5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',

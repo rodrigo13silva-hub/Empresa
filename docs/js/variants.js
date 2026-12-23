@@ -22,6 +22,20 @@ const ORDERS = {
   'cómo voy': ['cómo voy [con las lecciones|en las lecciones|aprendiendo]', 'cuántas lecciones llevo', 'cuánto llevo'],
   cotizaciones: ['[mis|qué|dime las|cómo van las] cotizaciones', 'qué cotizaciones [tengo|hay|faltan|hay pendientes]', 'qué he cotizado', 'qué me falta cotizar'],
   'clientes cerca': ['[qué|hay|tengo|cuáles] [clientes|empresas] [cerca|hay cerca|tengo cerca|por aquí|por acá]', 'a quién [visito|puedo visitar|veo] [por aquí|por acá|cerca|]', 'dónde puedo vender'],
+  llegamos: ['[llegué|llegamos] [al fin|por fin|a la casa|]', 'fin del viaje', '[termina|terminar|cierra] el viaje', 'terminó el viaje', 'aquí me bajo'],
+  'prepárame el viaje': ['[prepárame|prepara|preparemos] [el viaje|la salida]', 'vamos a salir', 'voy a salir', '[partamos|salgamos|nos vamos]', '[empieza|inicia|comienza] el viaje', 'qué necesito saber antes de salir'],
+  'cuánto falta': ['cuánto [falta|queda|nos falta|nos queda] [para llegar|de viaje|de camino|]', '[cuándo|a qué hora] llegamos', 'estamos lejos', 'falta mucho', 'queda mucho'],
+  'dónde estamos': ['[dónde|por dónde] [vamos|andamos|voy]', 'en qué comuna [estamos|vamos|ando]', 'qué comuna es esta'],
+  'cuánto llevamos': ['cuánto [llevamos|llevo] [de viaje|manejando|en ruta]', 'cómo va el viaje', '[para|a] dónde vamos', 'cuánto rato llevamos', 'cuándo [descansamos|descanso|toca descansar]'],
+  'qué toca ahora': ['qué [me toca|toca] [escuchar|escuchar ahora|]', 'pon lo que toca', 'qué viene ahora'],
+  'sigue mi programa': ['[sigue|pon|empieza|activa] [el|mi] programa', 'programa del día', 'encárgate [tú|de la música]'],
+  'deja el programa': ['[deja|termina|corta|quita|desactiva] [el|mi] programa', 'sin programa'],
+  'silencio un rato': ['[déjame|quiero estar] tranquilo [un rato|]', 'no me hables [un rato|por un rato]', 'modo silencio', 'necesito silencio'],
+  'busca dónde parar': ['[necesito|quiero|quisiera] [parar|descansar|dormir un rato]', '[paremos|descansemos] [un rato|]', 'dónde [paro|paramos|puedo parar|podemos parar|descanso]', 'busca un lugar para [parar|descansar]'],
+  'busca una bencinera': ['[necesito|me falta|dónde hay|dónde cargo|dónde echo|hay que echar] bencina', 'dónde hay una bencinera', 'me queda poca bencina', '[necesito|busca] [petróleo|combustible]'],
+  'busca dónde comer': ['dónde [como|comemos|almuerzo|almorzamos|puedo comer|hay para comer]', 'paremos a comer', 'busca un restaurante', 'quiero comer'],
+  'busca una vulcanización': ['[pinché|se pinchó|se me pinchó] una rueda', 'tengo un pinchazo', 'quedé en pana de neumático'],
+  'busca un baño': ['necesito [un baño|ir al baño|pasar al baño]', 'dónde hay un baño'],
   ayuda: ['qué [puedo|te puedo|más puedo] [decir|decirte|pedir|pedirte|preguntar|preguntarte]', 'qué [sabes|puedes|sabís|podís] hacer', 'en qué me [ayudas|puedes ayudar]', 'cómo [funcionas|te uso]', '[ayúdame|necesito ayuda]', 'dame ideas'],
 };
 // Preguntas de fútbol que el motor propio debe conocer; las responde futbol-datos.js.
@@ -32,7 +46,8 @@ export const expand = (template) => {
   return m ? m[2].split('|').flatMap((o) => expand(`${m[1]}${o}${m[3]}`)) : [template.replace(/\s+/g, ' ').trim()];
 };
 const EXPANDED = Object.entries(ORDERS).map(([order, forms]) => [order, [...new Set([order, ...forms.flatMap(expand)])]]);
-export const VARIANTS = [...new Set(EXPANDED.flatMap(([, forms]) => forms))];
+// «hago» queda fuera de lo que se le enseña: el motor lo metía en «qué hora es» y dejaba de entenderla.
+export const VARIANTS = [...new Set(EXPANDED.flatMap(([, forms]) => forms))].filter((f) => !/\bhago\b/.test(f));
 
 // Muletillas que no cambian lo que se pide.
 const FILLER = new Set(['que', 'oye', 'ya', 'po', 'pues', 'porfa', 'porfis', 'favor', 'por', 'ahora', 'compadre', 'amigo', 'eh', 'mira', 'entonces', 'ahi', 'cachai', 'sabes', 'puedes', 'podrias', 'podis', 'podi']);

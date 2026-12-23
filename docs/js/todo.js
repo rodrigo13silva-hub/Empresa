@@ -1,0 +1,36 @@
+// Todo lo demás, junto en una sola pantalla.
+import { openTasks } from './diario.js';
+import { company } from './empresa.js';
+import { canInstall } from './instalar.js';
+import { settings } from './settings.js';
+import { h, icon } from './ui.js';
+
+export async function allView() {
+  const [tasks, work] = await Promise.all([openTasks(), company()]);
+  const { name } = settings();
+  const group = (title, tiles) => h('section', {}, h('h2', {}, title), h('ul', { class: 'tiles' }, tiles.filter(Boolean).map(([href, ic, label, detail]) => h('li', {}, h('a', { href }, icon(ic), h('strong', {}, label), h('span', {}, detail))))));
+  return h('div', { class: 'page' },
+    h('header', { class: 'top' }, h('h1', {}, 'Todo')),
+    group('Tu día', [
+      ['#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'],
+      ['#notas', 'note', 'Notas', 'Con fotos y fechas'],
+      ['#calendario', 'calendar', 'Calendario', 'Lo agendado'],
+      ['#transcribir', 'mic', 'Transcribir', 'Dicta y copia'],
+    ]),
+    group('En ruta', [
+      ['#viajes', 'drive', 'Mis viajes', 'Horas y destinos'],
+      ['#gastos', 'money', 'Gastos', 'Peajes, bencina y más'],
+      ['#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Visitas y cotizaciones' : 'Trae tus datos'],
+    ]),
+    group('Al día', [
+      ['#noticias', 'news', 'Noticias', 'Leer o escuchar'],
+      ['#futbol', 'ball', 'Fútbol', 'Partidos y tablas'],
+      ['#aprender', 'learn', 'Aprender', 'Lecciones para oír'],
+    ]),
+    group(name, [
+      ['#ayuda', 'chat', 'Qué decirle', 'Frases que entiende'],
+      ['#ensenar', 'learn', 'Enseñarle', 'Lo que no supo'],
+      ['#ajustes', 'gear', 'Ajustes', 'Voz, mapa y avisos'],
+      canInstall && ['#instalar', 'phone', 'Instalar', 'En tu Android'],
+    ]));
+}

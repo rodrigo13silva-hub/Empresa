@@ -13,9 +13,11 @@ import { comunas } from './lugares.js';
 import { chat, chatPhrases, LIKES, LOST, options, quip } from './personaje.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
-import { musicUrl, navUrl, setSetting, settings } from './settings.js';
+import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
+import { musicUrl, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { errorText, longDay } from './ui.js';
 import { FOOTBALL_ASKS } from './variants.js';
+import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
 import { afterName, canListen, findAmount, findByName, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
@@ -32,7 +34,8 @@ function pick(list) {
 }
 const WAIT_MS = 8000;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
-const REST_MIN = 120;
+export const REST_MIN = 120;
+const HUSH_MIN = 20; // Lo que dura «silencio un rato».
 const REPEAT_MS = 10 * 60000; // Las mismas sugerencias no se dicen en voz alta más de una vez en este rato.
 const orList = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')}, o ${list.at(-1)}` : list[0]);
 
@@ -108,15 +111,6 @@ function timeText() {
   return `${pick(lead)} ${hour % 12 || 12}${minutes ? ` con ${minutes}` : ''} ${part}.`;
 }
 
-// Un viaje sigue siendo el mismo si Conducir se cierra por menos de veinte minutos.
-function trip() {
-  const { from = 0, last = 0 } = JSON.parse(localStorage.getItem('viaje') ?? '{}');
-  const now = Date.now();
-  const start = now - last < 20 * 60000 ? from : now;
-  localStorage.setItem('viaje', JSON.stringify({ from: start, last: now }));
-  return Math.floor((now - start) / 60000);
-}
-
 export function createAssistant({ items, signal, onState }) {
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
@@ -128,6 +122,7 @@ export function createAssistant({ items, signal, onState }) {
   let next = null; // Sugerencias para cuando termine la orden en curso.
   const told = new Map();
   let serious = 0; // Cuándo se habló de algo delicado.
+  let quietUntil = 0; // Hasta cuándo no toma la palabra por su cuenta.
   let lost = ''; // Lo último que no entendió.
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips }; onState(state); };
@@ -137,7 +132,7 @@ export function createAssistant({ items, signal, onState }) {
   const joking = () => Date.now() - serious > QUIET_MS;
   function context(w = null) {
     const now = new Date();
-    return { w, phone: window.nexusTemperatura?.() ?? null, hour: now.getHours(), day: now.getDay(), minutes: trip(), name: settings().name };
+    return { w, phone: window.nexusTemperatura?.() ?? null, hour: now.getHours(), day: now.getDay(), minutes: minutesOf(travel()), name: settings().name };
   }
   // El dato siempre va completo; el comentario se agrega a veces, para que no canse.
   function withQuip(text, kind) {
@@ -148,6 +143,7 @@ export function createAssistant({ items, signal, onState }) {
     if (entry.serious) {
       serious = Date.now();
       calm();
+      next = entry.id === 'dormido' ? tipsAfter('sleepy') : null;
       await say(freshest(entry.say));
       return;
     }
@@ -261,7 +257,7 @@ export function createAssistant({ items, signal, onState }) {
   async function withCompany(work) {
     const data = await company();
     if (data) await work(data);
-    else await say('Todavía no traes los datos de tu empresa. Se cargan en Hoy, en Mi empresa.');
+    else await say('Todavía no traes los datos de tu empresa. Se cargan en Todo, en Mi empresa.');
   }
   async function tellAll(title, parts, kind) {
     if (parts.length > 2) readAloud({ title, segments: parts }, kind);
@@ -270,9 +266,9 @@ export function createAssistant({ items, signal, onState }) {
 
   // En la web, un toque es lo único con que el teléfono deja abrir otra app. La app de Android abre sola,
   // o deja un aviso para tocar si no está a la vista.
-  async function offer(status, text, run, { sure = true } = {}) {
+  async function offer(status, text, run, { sure = true, more = '' } = {}) {
     const app = sure && window.NexusApp;
-    await say(app?.fondo ? `${text}. Toca el aviso que te dejé.` : text);
+    await say([text, more, app?.fondo && 'Toca el aviso que te dejé.'].filter(Boolean).map((x) => (/[.!?…]$/.test(x) ? x : `${x}.`)).join(' '));
     if (app) { if (!stop.signal.aborted) { clear(); run(); } return; }
     if (!stop.signal.aborted) show(status, text, () => { clear(); run(); });
   }
@@ -285,11 +281,71 @@ export function createAssistant({ items, signal, onState }) {
     return dictate(stop.signal, (p) => show('Te escucho', p));
   }
 
+  // Parte el viaje: cuenta lo que importa del destino y deja el mapa listo.
+  async function goTo(place, address = place) {
+    const trip = startTrip(place, address);
+    show('Un momento', `Vamos a ${place}`);
+    const more = await destinationText(trip);
+    if (stop.signal.aborted) return;
+    await offer('Toca para abrir el mapa', `Vamos a ${place}`, () => openUrl(navUrl(address)), { more });
+  }
+
+  // Pone lo que corresponde a esta hora. Lo que falte se reemplaza por una lección, para no dejar el rato vacío.
+  async function playBlock(b, asked = false) {
+    if (currentTrip()?.follow) patchTrip({ block: b.key });
+    const was = resume;
+    calm();
+    if (b.kind === 'silencio') {
+      if (asked) { resume = was; await say(`Ahora toca silencio, hasta las ${b.until}.${blockAfter() ? ` Después viene ${spoken(blockAfter())}.` : ''}`); return; }
+      if (isReading()) stopReading();
+      quietUntil = Date.now() + HUSH_MIN * 60000;
+      await say(b.last ? 'Hasta aquí llega el programa de hoy. Te dejo tranquilo.' : `Silencio hasta las ${b.until}. Si me necesitas, aquí estoy.`);
+      return;
+    }
+    quietUntil = 0;
+    if (isReading()) stopReading();
+    const item = b.kind === 'aprender' ? null : itemFor(b, items);
+    if (item && !(item.kind === 'youtube' && player.videoBlocked())) {
+      await say(`Toca ${spoken(b)}. Te pongo ${item.name}.`);
+      if (!stop.signal.aborted) await player.load(item.id);
+      return;
+    }
+    if (b.kind !== 'aprender') await say(item ? `Toca ${spoken(b)}, pero YouTube solo suena con Nexus en pantalla. Mientras, sigamos con una lección.` : `Toca ${spoken(b)}, pero no tienes nada de eso guardado. Mientras, sigamos con una lección.`);
+    if (!stop.signal.aborted) await learn();
+  }
+
   async function obey(said) {
     const order = understand(said, items);
     const lecture = isReading();
     next = tipsAfter(order.do, said);
     switch (order.do) {
+      case 'prepare': {
+        await say(await dayText());
+        const place = stop.signal.aborted ? '' : currentTrip()?.place || await ask('¿A dónde vamos?');
+        if (!stop.signal.aborted && place) await obey(`llévame a ${place}`);
+        return;
+      }
+      case 'arrive': calm(); if (lecture) stopReading(); player.pause(); await say(await endTrip()); return;
+      case 'howFar': await say(await howFar(currentTrip())); return;
+      case 'where': await say(await whereText()); return;
+      case 'travelled': await say(travelText(travel(), REST_MIN)); return;
+      case 'near': {
+        const wanted = order.what || await ask('¿Qué lugar busco?');
+        if (!wanted || stop.signal.aborted) return;
+        const what = understand(`busca ${wanted}`, []).what || wanted;
+        await offer('Toca para buscar', `Busco ${what} cerca`, () => openUrl(nearUrl(what)));
+        return;
+      }
+      case 'quiet': calm(); if (lecture) stopReading(); quietUntil = Date.now() + HUSH_MIN * 60000; await say('Me callo veinte minutos. Si me necesitas, llámame.'); return;
+      case 'program':
+      case 'follow': {
+        const b = blockAt();
+        if (order.do === 'follow') patchTrip({ follow: true, block: b?.key ?? '' });
+        if (b) await playBlock(b, true);
+        else { const later = blockAfter(); await say(`El programa va de ocho de la mañana a seis de la tarde.${later ? ` Primero viene ${spoken(later)}.` : ''} ${order.do === 'follow' ? 'Me encargo cuando empiece.' : 'Ahora elige tú.'}`); }
+        return;
+      }
+      case 'unfollow': patchTrip({ follow: false, block: '' }); quietUntil = 0; await say('Listo, dejo el programa. Ahora mandas tú.'); return;
       case 'pause': calm(); if (lecture) stopReading(); return;
       case 'play':
         if (lecture) resume = { lecture: true };
@@ -429,7 +485,7 @@ export function createAssistant({ items, signal, onState }) {
       case 'go': {
         const place = order.place || await ask('¿A dónde vamos?');
         if (!place || stop.signal.aborted) return;
-        await offer('Toca para partir', `Vamos a ${place}`, () => openUrl(navUrl(place)));
+        await goTo(place);
         return;
       }
       case 'search': {
@@ -440,7 +496,7 @@ export function createAssistant({ items, signal, onState }) {
       }
       case 'open': {
         const { item } = order;
-        if (item.kind === 'lugar') await offer('Toca para partir', `Vamos a ${item.name}`, () => openUrl(navUrl(item.place)));
+        if (item.kind === 'lugar') await goTo(item.name, item.place);
         else if (item.url) await offer('Toca para abrir', item.name, () => openUrl(item.url));
         else if (item.kind === 'youtube' && player.videoBlocked()) await say('YouTube solo puede sonar con Nexus en pantalla. Ábreme y te la pongo.');
         else { if (lecture) stopReading(); calm(); await player.load(item.id); }
@@ -571,7 +627,7 @@ export function createAssistant({ items, signal, onState }) {
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'teach', 'weather'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'teach', 'weather', 'prepare', 'near', 'arrive'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -591,19 +647,31 @@ export function createAssistant({ items, signal, onState }) {
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) deafen(); else listen(); }, { signal });
 
-  // Cada dos horas de viaje recuerda descansar, sin interrumpir una conversación.
-  let rests = Math.floor(trip() / REST_MIN);
-  const clockwork = setInterval(() => {
-    const due = Math.floor(trip() / REST_MIN);
-    if (due <= rests || state || armed || stop || isReading() || document.hidden) return;
-    rests = due;
-    run(async () => { await say(`Llevamos ${(due * REST_MIN) / 60} horas de viaje. Toca parar, estirar las piernas y tomar agua. Esto va en serio.`); });
-  }, 60000);
+  // Cada dos horas de viaje recuerda descansar, sin interrumpir una conversación. De paso sigue el programa y avisa por dónde va.
+  let rests = Math.floor(minutesOf(travel()) / REST_MIN);
+  let ticks = 0;
+  const clockwork = setInterval(async () => {
+    const trip = travel();
+    const busy = () => state || armed || stop || document.hidden || signal.aborted;
+    const due = Math.floor(minutesOf(trip) / REST_MIN);
+    if (due < rests) rests = due; // Partió otro viaje.
+    if (busy()) return;
+    if (due > rests && !isReading()) {
+      rests = due;
+      run(async () => { next = tipsAfter('sleepy'); await say(`Llevamos ${(due * REST_MIN) / 60} horas de viaje. Toca parar, estirar las piernas y tomar agua. Esto va en serio.`); });
+      return;
+    }
+    const b = trip.follow && blockAt();
+    if (b && b.key !== trip.block) { run(() => playBlock(b)); return; }
+    if (++ticks % 8 || !settings().passing || Date.now() < quietUntil || isReading()) return;
+    const text = await passing(trip).catch(() => '');
+    if (text && !busy() && !isReading()) run(() => say(text));
+  }, 30000);
 
   // Novedades cada cierto rato, sin repetir lo ya contado y sin interrumpir una conversación.
   const every = settings().news * 60000;
   const timer = every && setInterval(async () => {
-    if (state || armed || isReading()) return;
+    if (state || armed || isReading() || Date.now() < quietUntil) return;
     const fresh = newsSegments(await news(), { limit: 3, fresh: true });
     if (!fresh.length || state || isReading() || signal.aborted) return;
     readAloud({ title: 'Novedades', segments: [pick(['Te cuento algo.', 'Ojo con esto.', 'Novedades.']), ...fresh.map((f) => f.text)], onIndex: (i) => { if (i) markHeard([fresh[i - 1].id]); } }, null);
@@ -617,6 +685,13 @@ export function createAssistant({ items, signal, onState }) {
     // Botón Hablar: para quien no usa manos libres.
     talk: () => listenFreely(''),
     news: () => run(() => tellNews('')),
+    // Se llama al partir desde la pantalla de inicio.
+    depart: () => run(async () => {
+      const trip = currentTrip();
+      if (trip?.place) { await goTo(trip.place, trip.address); return; }
+      next = tipsAfter('go');
+      await say(`${pick(['¡Partimos!', '¡En marcha!', '¡Vamos!'])} Aquí voy contigo.`);
+    }),
     cancel: () => { if (stop) { const s = stop; s.abort(); } else disarm(); },
     choose: (tip) => { stop?.abort(); run(() => obey(tip.say)); },
     act: () => state?.action?.(),
