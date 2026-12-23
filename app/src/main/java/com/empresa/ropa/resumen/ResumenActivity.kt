@@ -22,22 +22,13 @@ import com.empresa.ropa.models.Tarea
 import com.empresa.ropa.utils.FormatUtils
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 class ResumenActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityResumenBinding
     private lateinit var db: AppDatabase
-    private var gastos: List<Gasto> = emptyList()
-    private val formatoFecha = SimpleDateFormat("dd-MM-yyyy", Locale.ROOT)
-
-    private val facturasAdapter = MovimientoAdapter()
-    private val gastosAdapter = MovimientoAdapter { fila ->
-        gastos.find { it.id == fila.id }?.let(::confirmarEliminar)
-    }
+    private val gastosAdapter = GastoAdapter(::confirmarEliminar)
     private val tareasAdapter = TareaAdapter(::terminar)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,7 +37,6 @@ class ResumenActivity : AppCompatActivity() {
         binding = ActivityResumenBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.barra.setNavigationOnClickListener { finish() }
-        binding.listaPendientes.adapter = facturasAdapter
         binding.listaGastos.adapter = gastosAdapter
         binding.listaTareas.adapter = tareasAdapter
         binding.agregarGasto.setOnClickListener { pedirGasto() }
@@ -65,34 +55,22 @@ class ResumenActivity : AppCompatActivity() {
         db = AppDatabase.obtener(this)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                db.observarResumen().collect(::mostrar)
+                launch { db.gastoDao().obtenerTodos().collect(::mostrarGastos) }
+                launch { db.tareaDao().obtenerPendientes().collect(::mostrarTareas) }
             }
         }
     }
 
-    private fun mostrar(resumen: ResumenFinanciero) {
-        binding.ingresosTotales.text = FormatUtils.formatearPesos(resumen.ingresosTotales)
-        binding.montoPendiente.text = FormatUtils.formatearPesos(resumen.montoPendiente)
-        binding.cantidadPendiente.text = resources.getQuantityString(
-            R.plurals.resumen_cantidad_pendiente, resumen.cantidadPendiente, resumen.cantidadPendiente
-        )
-        binding.sinPendientes.isVisible = resumen.facturasPendientes.isEmpty()
-        facturasAdapter.submitList(resumen.facturasPendientes.map {
-            Movimiento(it.id, it.numero, getString(R.string.resumen_emitida, fecha(it.fechaEmision)), it.total)
-        })
-
-        gastos = resumen.gastos
-        binding.gastosTotales.text = FormatUtils.formatearPesos(resumen.gastosTotales)
+    private fun mostrarGastos(gastos: List<Gasto>) {
+        binding.gastosTotales.text = FormatUtils.formatearPesos(gastos.sumOf { it.monto })
         binding.sinGastos.isVisible = gastos.isEmpty()
-        gastosAdapter.submitList(gastos.map {
-            Movimiento(it.id, it.descripcion, fecha(it.fecha), it.monto)
-        })
-
-        binding.sinTareas.isVisible = resumen.tareas.isEmpty()
-        tareasAdapter.submitList(resumen.tareas)
+        gastosAdapter.submitList(gastos)
     }
 
-    private fun fecha(milisegundos: Long): String = formatoFecha.format(Date(milisegundos))
+    private fun mostrarTareas(tareas: List<Tarea>) {
+        binding.sinTareas.isVisible = tareas.isEmpty()
+        tareasAdapter.submitList(tareas)
+    }
 
     private fun pedirGasto() = pedirRegistro(R.string.resumen_agregar_gasto, conMonto = true) { texto, monto ->
         db.gastoDao().insertar(Gasto(descripcion = texto, monto = monto))
