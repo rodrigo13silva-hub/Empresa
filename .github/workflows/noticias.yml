@@ -1,0 +1,44 @@
+name: Noticias para RUTA
+# Publica noticias.json en la rama "datos", para no llenar main de cambios automáticos.
+on:
+  schedule:
+    - cron: "23 1,9-23/2 * * *" # cada dos horas, de 6:23 a 22:23 en el horario de verano de Chile
+  workflow_dispatch:
+  pull_request:
+    paths: ["herramientas/noticias/**", ".github/workflows/noticias.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: noticias-${{ github.ref }}
+jobs:
+  noticias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v
+        working-directory: herramientas/noticias
+      - run: python3 herramientas/noticias/noticias.py "$RUNNER_TEMP/noticias.json"
+      - run: cat "$RUNNER_TEMP/noticias.json"
+      - name: Publicar en la rama datos
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3; do
+            if git fetch origin datos; then
+              git checkout -B datos FETCH_HEAD
+            else
+              git checkout --orphan datos
+              git rm -rfq .
+            fi
+            cp "$RUNNER_TEMP/noticias.json" noticias.json
+            git add noticias.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "Actualizar noticias"
+            git push origin datos && exit 0
+            sleep 5
+          done
+          exit 1
