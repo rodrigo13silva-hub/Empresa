@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-23T02:45:49+00:00",
+ "actualizado": "2026-12-23T16:44:58+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,44 @@
    ],
    "items": [
     {
-     "id": "33e618ee3e6690cd",
-     "titulo": "Lobos marinos, pingüinos y otras aves aparecen muertos en una playa de Toltén",
-     "texto": "El director regional de Senapred en La Araucanía, Ian Gorayeb, informó este martes que \"Sernapesca dio cuenta de 15 pingüinos y dos lobos marinos\" hallados muertos en la playa Nigue de la comuna de Toltén (Provincia de…",
+     "id": "910a47c2c59c4950",
+     "titulo": "Ministro Campos: El sector agrícola es una víctima de las actuaciones de Anglo American",
+     "texto": "El ministro de Agricultura, Jaime Campos, afirmó en Cooperativa que el sector productivo que su cartera representa es \"víctima\" de Anglo American, considerando que múltiples cultivos fueron regados con el agua del Río…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-la-araucania/lobos-marinos-pinguinos-y-otras-aves-aparecen-muertos-en-una-playa-de/2026-12-22/231949.html",
-     "fecha": "2026-12-23T02:19:49+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/ministro-campos-el-sector-agricola-es-una-victima-de-las-actuaciones-de/2026-12-23/125745.html",
+     "fecha": "2026-12-23T15:57:45+00:00"
+    },
+    {
+     "id": "c38e698be2015c81",
+     "titulo": "Consejo de Defensa del Estado decide no querellarse contra Andrés Chadwick en la arista donde se indaga a Manuel Guerra",
+     "texto": "Consejo de Defensa del Estado decide no querellarse contra Andrés Chadwick en la arista donde se indaga a Manuel Guerra",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/23/consejo-de-defensa-del-estado-decide-no-querellarse-contra-andres-chadwick-en-la-arista-donde-se-indaga-a-manuel-guerra/?utm_source=rss&utm_medium=rss&utm_campaign=consejo-de-defensa-del-estado-decide-no-querellarse-contra-andres-chadwick-en-la-arista-donde-se-indaga-a-manuel-guerra",
+     "fecha": "2026-12-23T15:01:56+00:00"
+    },
+    {
+     "id": "c66d1a2cd302ede5",
+     "titulo": "Kast pidió renuncia a presidente de ENAP por sumarse a defensa de Anglo American",
+     "texto": "El presidente del directorio de Empresa Nacional del Petróleo (ENAP), Cristián Muga, se sumó esta mañana al equipo de defensa del CEO global de Anglo American, Duncan Wanblad, quien declaró como imputado ante el…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/judicial/ministerio-publico/kast-pidio-renuncia-a-presidente-de-enap-por-sumarse-a-defensa-de-anglo/2026-12-23/123916.html",
+     "fecha": "2026-12-23T15:39:16+00:00"
+    },
+    {
+     "id": "3069d7f54b66e6d5",
+     "titulo": "SMA confirma que investiga a Anglo American por contaminación de agua con arsénico y manganeso en 2025",
+     "texto": "SMA confirma que investiga a Anglo American por contaminación de agua con arsénico y manganeso en 2025",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/23/sma-confirma-que-investiga-a-anglo-american-por-contaminacion-de-agua-con-arsenico-y-manganeso-en-2025/?utm_source=rss&utm_medium=rss&utm_campaign=sma-confirma-que-investiga-a-anglo-american-por-contaminacion-de-agua-con-arsenico-y-manganeso-en-2025",
+     "fecha": "2026-12-23T14:17:18+00:00"
+    },
+    {
+     "id": "948afcd2bd80eaa1",
+     "titulo": "Dos detenidos por agresión y una tonelada de decomisos dejó operativo en el centro de Antofagasta",
+     "texto": "Dos adultos fueron detenidos por agredir a funcionarios municipales durante una fiscalización al comercio ambulante realizada en el centro de Antofagasta, en el marco del plan de ordenamiento comunal.",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-antofagasta/dos-detenidos-por-agresion-y-una-tonelada-de-decomisos-dejo-operativo-en/2026-12-23/123317.html",
+     "fecha": "2026-12-23T15:33:17+00:00"
     },
     {
      "id": "def7ff4dee6922e3",
@@ -26,90 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/22/radar-22-12-2026/?utm_source=rss&utm_medium=rss&utm_campaign=radar-22-12-2026",
      "fecha": "2026-12-22T23:01:08+00:00"
-    },
-    {
-     "id": "e4679368bc9c688c",
-     "titulo": "Fiscalización migratoria nacional controló a más de mil extranjeros y detuvo a 179",
-     "texto": "La Subsecretaría del Interior informó que un operativo de fiscalización desarrollado simultáneamente en distintas regiones del país permitió controlar a un total de 1.036 personas extranjeras y detener a 179: 84…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/poblacion/inmigrantes/fiscalizacion-migratoria-nacional-controlo-a-mas-de-mil-extranjeros-y/2026-12-22/230701.html",
-     "fecha": "2026-12-23T02:07:01+00:00"
-    },
-    {
-     "id": "6b4ad753b81c240e",
-     "titulo": "Mientras todos miran el Mapocho, Mostazal sigue esperando respirar",
-     "texto": "Mientras todos miran el Mapocho, Mostazal sigue esperando respirar",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/22/mientras-todos-miran-el-mapocho-mostazal-sigue-esperando-respirar/?utm_source=rss&utm_medium=rss&utm_campaign=mientras-todos-miran-el-mapocho-mostazal-sigue-esperando-respirar",
-     "fecha": "2026-12-22T21:49:40+00:00"
-    },
-    {
-     "id": "34285a9f5de25f1d",
-     "titulo": "El Bosque: Hombre fue asesinado en la vía pública con un tiro en la cabeza",
-     "texto": "Un hombre de 45 años, chileno y con antecedentes penales, fue asesinado este martes mientras caminaba en la vía pública, en la intersección de Pasaje 8 con Pasaje 40, en la comuna de El Bosque.",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/homicidios/el-bosque-hombre-fue-asesinado-en-la-via-publica-con-un-tiro-en-la/2026-12-22/224852.html",
-     "fecha": "2026-12-23T01:48:52+00:00"
-    },
-    {
-     "id": "feaa6978de3036d0",
-     "titulo": "Flavia Liberona de Fundación Terram: “Actuar dubitativo del Gobierno tiene que ver con muchas cosas”, entre ellas “el acuerdo con Codelco”",
-     "texto": "Flavia Liberona de Fundación Terram: “Actuar dubitativo del Gobierno tiene que ver con muchas cosas”, entre ellas “el acuerdo con Codelco”",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/22/flavia-liberona-de-fundacion-terram-actuar-dubitativo-del-gobierno-tiene-que-ver-con-muchas-cosas-entre-ellas-el-acuerdo-con-codelco/?utm_source=rss&utm_medium=rss&utm_campaign=flavia-liberona-de-fundacion-terram-actuar-dubitativo-del-gobierno-tiene-que-ver-con-muchas-cosas-entre-ellas-el-acuerdo-con-codelco",
-     "fecha": "2026-12-22T21:39:10+00:00"
-    }
-   ]
-  },
-  {
-   "id": "finanzas",
-   "titulo": "Finanzas",
-   "claves": [
-    "finanzas",
-    "dólar",
-    "uf",
-    "cobre"
-   ],
-   "items": [
-    {
-     "id": "dolar-20261222",
-     "titulo": "Dólar observado",
-     "texto": "El dólar observado está en mil seis pesos.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-22T03:00:00+00:00"
-    },
-    {
-     "id": "uf-20261222",
-     "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos seis pesos.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-22T03:00:00+00:00"
-    },
-    {
-     "id": "euro-20261222",
-     "titulo": "Euro",
-     "texto": "El euro está en mil setenta y seis pesos.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-22T03:00:00+00:00"
-    },
-    {
-     "id": "libra_cobre-20261222",
-     "titulo": "Cobre",
-     "texto": "La libra de cobre está en cinco coma cuarenta dólares.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-22T03:00:00+00:00"
-    },
-    {
-     "id": "tpm-20261222",
-     "titulo": "Tasa del Banco Central",
-     "texto": "La tasa del Banco Central es de cuatro coma setenta y cinco por ciento.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-22T03:00:00+00:00"
     }
    ]
   },
@@ -123,52 +71,52 @@
    ],
    "items": [
     {
-     "id": "e05030f52bb9932f",
-     "titulo": "Incendio destruyó una vivienda en el sector Cruce Llavería de Las Cabras",
-     "texto": "Una emergencia estructural se registró durante la mañana de este martes en la comuna de Las Cabras, específicamente en el sector Cruce Llavería, donde un incendio afectó a dos viviendas.",
+     "id": "9cdd88422ccc0d5a",
+     "titulo": "Lucas Bovaglio sigue al mando de O’Higgins para 2027",
+     "texto": "La renovación del vínculo fue oficializada este miércoles por la institución.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/22/incendio-destruyo-una-vivienda-en-el-sector-cruce-llaveria-de-las-cabras/",
-     "fecha": "2026-12-23T01:47:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/lucas-bovaglio-sigue-al-mando-de-ohiggins-para-2027/",
+     "fecha": "2026-12-23T16:39:27+00:00"
     },
     {
-     "id": "46a383f2a01ec805",
-     "titulo": "CEAF: 17 años generando ciencia, innovación y conocimiento al servicio de O’Higgins y de Chile",
-     "texto": "Desde su creación en 2009, el Centro de Estudios Avanzados en Fruticultura ha contribuido al desarrollo de una agricultura más competitiva, sustentable y preparada para enfrentar los desafíos del cambio climático…",
+     "id": "0b66663645a6596b",
+     "titulo": "Diez años sin Don Héctor y una historia que sigue escribiéndose",
+     "texto": "El 23 de diciembre de 2016 falleció Héctor González Valenzuela, periodista, historiador, escritor y director durante medio siglo de El Rancagüino.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/22/ceaf-17-anos-generando-ciencia-innovacion-y-conocimiento-al-servicio-de-ohiggins-y-de-chile/",
-     "fecha": "2026-12-22T23:14:35+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/diez-anos-sin-don-hector-y-una-historia-que-sigue-escribiendose/",
+     "fecha": "2026-12-23T15:48:00+00:00"
     },
     {
-     "id": "70ca8da84009a0c7",
-     "titulo": "IdeaPaís O’Higgins reconoce a 20 jóvenes líderes de la región",
-     "texto": "Los Premios Jóvenes Líderes \"Jóvenes que dejan Huella\" distinguieron a escolares y universitarios de diez comunas que impulsan iniciativas en beneficio de sus comunidades.",
+     "id": "2bbf6893727b2e36",
+     "titulo": "Muere el legendario actor y director estadounidense Clint Eastwood a los 96 años",
+     "texto": "(EUROPA PRESS) – El célebre actor y director de cine estadounidense Clint Eastwood ha fallecido este martes a los 96 años de edad en su rancho de Carmel, California, según ha indicado la portavoz de su familia Susie…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/22/ideapais-ohiggins-reconoce-a-20-jovenes-lideres-de-la-region-2/",
-     "fecha": "2026-12-22T23:11:31+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/muere-el-legendario-actor-y-director-estadounidense-clint-eastwood-a-los-96-anos/",
+     "fecha": "2026-12-23T15:11:14+00:00"
     },
     {
-     "id": "01a9369c9bb91494",
-     "titulo": "Impulso Lector supera el 98% de rendición: Chile da un paso clave para que todos los niños aprendan a leer a tiempo",
-     "texto": "La inédita evaluación censal de habilidades lectoras, aplicada a más de 278.000 estudiantes de 2° básico, incorpora por primera vez en el país una medición individual de fluidez lectora con el apoyo tecnológico de la…",
+     "id": "4a17261dcc7cf4e5",
+     "titulo": "Corea del Sur trasladará 174 instituciones públicas fuera de Seúl para impulsar el desarrollo regional",
+     "texto": "El plan contempla reubicar al Banco Central y a las principales entidades financieras del país, en una medida que enfrenta la oposición de sus trabajadores y directivos.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/22/impulso-lector-supera-el-98-de-rendicion-chile-da-un-paso-clave-para-que-todos-los-ninos-aprendan-a-leer-a-tiempo/",
-     "fecha": "2026-12-22T23:09:54+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/corea-del-sur-trasladara-174-instituciones-publicas-fuera-de-seul-para-impulsar-el-desarrollo-regional/",
+     "fecha": "2026-12-23T15:08:02+00:00"
     },
     {
-     "id": "f88a53831b900873",
-     "titulo": "Joven deportista de 14 años destaca en el tiro al aire comprimido a nivel nacional e internacional",
-     "texto": "Con esfuerzo, constancia y pasión por el deporte, Máximo Farías Guzmán ha conseguido importantes resultados en competencias, llevando su talento más allá de las fronteras de Chile.",
+     "id": "5e84798e11f36226",
+     "titulo": "¿Se esfuman las opciones de ascenso para Deportes Rancagua?",
+     "texto": "La ANFP habría determinado ocupar la plaza que dejó el desafiliado Santiago City manteniendo en Segunda División a Santiago Morning, pasando por encima de la ANFA que quería jugar un partido definitorio entre los…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/22/joven-deportista-de-14-anos-destaca-en-el-tiro-al-aire-comprimido-a-nivel-nacional-e-internacional/",
-     "fecha": "2026-12-22T23:07:55+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/se-esfuman-las-opciones-de-ascenso-para-deportes-rancagua/",
+     "fecha": "2026-12-23T14:28:15+00:00"
     },
     {
-     "id": "27f3598fead2deab",
-     "titulo": "SERNAC llama a evitar compras inseguras y el sobreendeudamiento en Navidad",
-     "texto": "El director regional del organismo, Ignacio Tello Cardone, abordó en entrevista con El Rancagüino TV las fiscalizaciones realizadas en diciembre, las irregularidades detectadas en la venta de juguetes y las…",
+     "id": "468518ccda416ad3",
+     "titulo": "Carabineros instaló retén temporal fronterizo en el sector cordillerano de Vegas del Flaco",
+     "texto": "El jefe de Zona de Carabineros O’Higgins, general Guillermo Bohle Guichacoi, encabezó la ceremonia de instalación del retén temporal fronterizo Vegas del Flaco, ubicado en el sector cordillerano de la comuna de San…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/22/sernac-llama-a-evitar-compras-inseguras-y-el-sobreendeudamiento-en-navidad/",
-     "fecha": "2026-12-22T23:02:45+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/23/carabineros-instalo-reten-temporal-fronterizo-en-el-sector-cordillerano-de-vegas-del-flaco/",
+     "fecha": "2026-12-23T14:15:00+00:00"
     }
    ]
   },
@@ -181,20 +129,44 @@
    ],
    "items": [
     {
-     "id": "7db0b8691cc5bfc0",
-     "titulo": "Muere a los 96 años el icónico actor y director Clint Eastwood, legendario \"hombre duro\" de Hollywood",
-     "texto": "La trayectoria de Eastwood abarcó siete décadas, desde su primer papel acreditado en 1955 hasta su labor como director e intérprete en películas realizadas ya pasados ​​los 90 años.",
+     "id": "2b8dd908ba653256",
+     "titulo": "La nueva represa para salvar el Canal de Panamá que desplazará a cientos de familias",
+     "texto": "Las sequías amenazan las operaciones del Canal de Panamá, clave para el comercio mundial.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cmvggd29wee7o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-23T01:51:56+00:00"
+     "url": "https://www.bbc.com/mundo/watch/crd66qd5xp35o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-23T16:00:43+00:00"
     },
     {
-     "id": "c29fb501bed318a5",
-     "titulo": "El gigante de Hollywood, Clint Eastwood, muere a los 96 años",
-     "texto": "El ganador de cuatro premios Oscar, recordado por cientos de películas, murió en su residencia en California.",
+     "id": "eb933bca1e4a1c34",
+     "titulo": "Dejan Soskic, candidato a primer ministro en Serbia",
+     "texto": "El economista y exgobernador del Banco Central Dejan Soskic es el elegido para encabezar el nuevo Gobierno serbio, tras la histórica victoria electoral del movimiento estudiantil contra la corrupción.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/el-gigante-de-hollywood-clint-eastwood-muere-a-los-96-años/a-80282741?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T02:07:00+00:00"
+     "url": "https://www.dw.com/es/dejan-soskic-candidato-a-primer-ministro-en-serbia/a-80288045?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T14:12:00+00:00"
+    },
+    {
+     "id": "e13153c15b56223f",
+     "titulo": "Kenya supera el brote de ébola, mientras los combates en RD Congo comprometen la respuesta",
+     "texto": "Kenya alcanza los 42 días sin registrar nuevos casos del virus de Bundibugyo.",
+     "fuente": "Noticias ONU",
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542329",
+     "fecha": "2026-12-23T12:00:00+00:00"
+    },
+    {
+     "id": "4f0f1958f2c77ba2",
+     "titulo": "Cerca de 60 muertos en Perú por dos deslizamientos de tierra en 5 días tras fuertes lluvias vinculadas con El Niño",
+     "texto": "Solo hubo cinco días de diferencia entre los dos desplazamientos y el país se encuentra en estado de emergencia.",
+     "fuente": "BBC Mundo",
+     "url": "https://www.bbc.com/mundo/articles/c9e88vzlk72go?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-23T15:08:05+00:00"
+    },
+    {
+     "id": "33d8f4c5385ad539",
+     "titulo": "España mantiene su boicot a Eurovisión y tampoco participará en 2027",
+     "texto": "RTVE confirma que España volverá a ausentarse del festival por segundo año consecutivo.",
+     "fuente": "DW Español",
+     "url": "https://www.dw.com/es/españa-mantiene-su-boicot-a-eurovisión-y-tampoco-participará-en-2027/a-80287958?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-23T13:55:00+00:00"
     },
     {
      "id": "633f65cfa87563cf",
@@ -202,30 +174,6 @@
      "texto": "La veterana funcionaria con décadas de experiencia en la Organización, ha sido recomendada por el Consejo de Seguridad para ejercer como Secretaria General interina.",
      "fuente": "Noticias ONU",
      "url": "https://news.un.org/feed/view/es/story/2026/12/1542328",
-     "fecha": "2026-12-22T12:00:00+00:00"
-    },
-    {
-     "id": "d100bff1aa0ee1ce",
-     "titulo": "4 claves para entender la creciente tensión entre EE.UU. y Cuba mientras Washington realiza ejercicios militares cerca de la isla",
-     "texto": "Las reiteradas amenazas de Trump hacia el gobierno de Díaz-Canel en la isla vuelven a captar la atención mundial.",
-     "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cm0llw9yl1zyo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-22T23:49:28+00:00"
-    },
-    {
-     "id": "5ce76ffd86b393da",
-     "titulo": "Trump y Eisenkot sin plan inmediato de acciones militares contra Irán",
-     "texto": "Ambos sostuvieron un encuentro en Florida y Trump aseguró que Israel ya \"no espera dinero\" de Estados Unidos.",
-     "fuente": "DW Español",
-     "url": "https://www.dw.com/es/trump-y-eisenkot-sin-plan-inmediato-de-acciones-militares-contra-irán/a-80282707?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-23T01:35:00+00:00"
-    },
-    {
-     "id": "26c4966914ea7fe5",
-     "titulo": "Ucrania: cientos de miles de niños se ven obligados a vivir su infancia bajo tierra",
-     "texto": "Los ataques incesantes obligan a cientos de miles de niños de todo el país a pasar cada vez más tiempo de su infancia bajo tierra, alerta UNICEF.",
-     "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542327",
      "fecha": "2026-12-22T12:00:00+00:00"
     }
    ]
@@ -268,28 +216,20 @@
    ],
    "items": [
     {
+     "id": "7df94c5a078a5a9e",
+     "titulo": "Proyecto de ley busca endurecer las medidas contra la colusión y garantizar el pago de indemnizaciones a sus víctimas",
+     "texto": "La iniciativa, ingresada al Senado, propone presumir la existencia de perjuicios derivados de acuerdos colusorios, facilitar su acreditación, decomisar las ganancias ilícitas y otorgar prioridad al pago de las…",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-endurecer-las-medidas-contra-la-colusion-y-garantizar-el-pago-de",
+     "fecha": "2026-12-23T08:15:12+00:00"
+    },
+    {
      "id": "45b5a15ba9cbd610",
      "titulo": "Proyecto de ley busca agilizar la reconstitución de inscripciones conservatorias destruidas y limitar observaciones sucesivas",
      "texto": "La iniciativa modifica la Ley N° 16.665 para establecer que los conservadores comuniquen conjuntamente los defectos subsanables de las solicitudes y fundamenten específicamente sus negativas.",
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-agilizar-la-reconstitucion-de-inscripciones-conservatorias-destruidas-y",
      "fecha": "2026-12-22T11:45:12+00:00"
-    },
-    {
-     "id": "20b04a8dc6f92e1a",
-     "titulo": "El Mapocho y el máximo rigor de la ley",
-     "texto": "La crisis del Mapocho exige una respuesta estatal que trascienda las sanciones.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/cartas-al-director/el-mapocho-y-el-maximo-rigor-de-la-ley",
-     "fecha": "2026-12-22T00:01:03+00:00"
-    },
-    {
-     "id": "73092740bbc50871",
-     "titulo": "Proyecto de ley busca garantizar plena visibilidad y derecho a acompañante de personas con discapacidad en espectáculos públicos",
-     "texto": "La iniciativa propone modificar la Ley N°20.422 para obligar a los organizadores de eventos artísticos, culturales y deportivos a disponer de ubicaciones accesibles, libres de obstáculos y que permitan el desplazamiento…",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-garantizar-plena-visibilidad-y-derecho-a-acompanante-de-personas-con",
-     "fecha": "2026-12-21T23:38:15+00:00"
     }
    ]
   },
@@ -303,20 +243,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261222",
+     "id": "clima-rancagua-20261223",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre catorce y veinticuatro grados. Hay veintidós por ciento de probabilidad de lluvia.",
+     "texto": "Hoy en Rancagua, entre doce y veintidós grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T02:45:49+00:00"
+     "fecha": "2026-12-23T16:44:58+00:00"
     },
     {
-     "id": "clima-santiago-20261222",
+     "id": "clima-santiago-20261223",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre dieciséis y veintinueve grados.",
+     "texto": "Hoy en Santiago, entre quince y veinticinco grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-23T02:45:49+00:00"
+     "fecha": "2026-12-23T16:44:58+00:00"
     }
    ]
   }
