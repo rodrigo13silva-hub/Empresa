@@ -12,4 +12,22 @@
         <item quantity="many">%d de facturas por cobrar</item>
         <item quantity="other">%d facturas por cobrar</item>
     </plurals>
+    <string name="resumen_gastos">Gastos totales</string>
+    <string name="resumen_gastos_detalle">Gastos registrados, todas las fechas</string>
+    <string name="resumen_gastos_lista">Gastos registrados</string>
+    <string name="resumen_sin_gastos">No hay gastos registrados</string>
+    <string name="resumen_agregar_gasto">Agregar gasto</string>
+    <string name="resumen_eliminar_gasto">¿Eliminar este gasto?</string>
+    <string name="resumen_tareas">Tareas por hacer</string>
+    <string name="resumen_sin_tareas">No hay tareas por hacer</string>
+    <string name="resumen_agregar_tarea">Agregar tarea</string>
+    <string name="resumen_tarea_hecha">Tarea terminada</string>
+    <string name="resumen_descripcion">Descripción</string>
+    <string name="resumen_monto">Monto en pesos</string>
+    <string name="resumen_falta_descripcion">Escribe una descripción</string>
+    <string name="resumen_falta_monto">Escribe un monto mayor que cero</string>
+    <string name="resumen_guardar">Guardar</string>
+    <string name="resumen_cancelar">Cancelar</string>
+    <string name="resumen_eliminar">Eliminar</string>
+    <string name="resumen_deshacer">Deshacer</string>
 </resources>

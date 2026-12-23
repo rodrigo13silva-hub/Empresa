@@ -102,3 +102,21 @@ data class Cliente(
     val creditoDisponible: Double = 0.0,
     val fechaRegistro: Long = System.currentTimeMillis()
 )
+
+@Entity(tableName = "gastos")
+data class Gasto(
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
+    val descripcion: String,
+    val monto: Double,
+    val fecha: Long = System.currentTimeMillis()
+)
+
+@Entity(tableName = "tareas")
+data class Tarea(
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
+    val descripcion: String,
+    val hecha: Boolean = false,
+    val fechaCreacion: Long = System.currentTimeMillis()
+)
