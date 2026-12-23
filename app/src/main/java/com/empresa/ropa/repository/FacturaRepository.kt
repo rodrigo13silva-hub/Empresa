@@ -37,8 +37,8 @@ class FacturaRepository(private val facturaDao: FacturaDao) {
         return facturaDao.obtenerPorCotizacion(cotizacionId)
     }
 
-    fun obtenerFacturasPorCliente(usuarioId: Int): Flow<List<Factura>> {
-        return facturaDao.obtenerPorCliente(usuarioId)
+    fun obtenerFacturasPorCliente(clienteId: Int): Flow<List<Factura>> {
+        return facturaDao.obtenerPorCliente(clienteId)
     }
 
     fun obtenerFacturasPorEstado(estado: String): Flow<List<Factura>> {

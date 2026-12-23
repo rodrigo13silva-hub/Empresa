@@ -1,6 +1,7 @@
 package com.empresa.ropa.models
 
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(tableName = "usuarios")
@@ -36,7 +37,7 @@ data class Producto(
     val estado: String = "activo"
 )
 
-@Entity(tableName = "cotizaciones")
+@Entity(tableName = "cotizaciones", indices = [Index("numero", unique = true)])
 data class Cotizacion(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
@@ -66,7 +67,7 @@ data class CotizacionDetalle(
     val subtotal: Double
 )
 
-@Entity(tableName = "facturas")
+@Entity(tableName = "facturas", indices = [Index("numero", unique = true)])
 data class Factura(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
