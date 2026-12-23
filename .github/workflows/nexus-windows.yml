@@ -55,7 +55,7 @@ jobs:
           Remove-Item programa -Recurse
           Copy-Item '../Instalar Nexus.cmd' .
           cmd /c '"Instalar Nexus.cmd" solo < nul'
-          for ($i = 0; $i -lt 60 -and -not (Select-String -Quiet 'Micrófono|Partida:' datos/registro.txt -ErrorAction SilentlyContinue); $i++) { Start-Sleep 5 }
+          for ($i = 0; $i -lt 60 -and -not ((Test-Path datos/registro.txt) -and (Select-String -Quiet 'Micrófono|Partida:' datos/registro.txt)); $i++) { Start-Sleep 5 }
           Get-Content -Encoding utf8 datos/registro.txt -Tail 6
           $n = Get-Process Nexus -ErrorAction SilentlyContinue
           if (-not $n) { 'Nexus no quedó andando'; exit 1 }
