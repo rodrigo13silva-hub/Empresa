@@ -336,7 +336,7 @@ export function understand(text, items) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
   }
-  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^busca(?:r|me)?()(?: en)? (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
   if (search?.[2]) {
     const [text, where] = /^abr/.test(t) ? [search[2], search[1]] : [search[1], search[2]];
     return { do: 'search', text: text.replace(/^(?:musica|canciones)$/, ''), where: { spotify: 'spotify', youtube: 'tube' }[where] ?? 'youtube' };
