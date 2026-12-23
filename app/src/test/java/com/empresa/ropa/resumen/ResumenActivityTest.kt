@@ -17,6 +17,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 
+@org.robolectric.annotation.Config(qualifiers = "es-rCL-w360dp-h640dp-xhdpi")
 @RunWith(RobolectricTestRunner::class)
 class ResumenActivityTest {
 
@@ -37,6 +38,12 @@ class ResumenActivityTest {
 
         esperarTexto(pantalla, R.id.ingresos_totales, "$1.000.000")
         esperarTexto(pantalla, R.id.monto_pendiente, "$142.800")
+        pantalla.window.decorView.let { v ->
+            val b = android.graphics.Bitmap.createBitmap(v.width, v.height, android.graphics.Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(b))
+            java.io.File("build/reports/tests/resumen.png").apply { parentFile!!.mkdirs() }
+                .outputStream().use { b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
         assertEquals(2, pantalla.findViewById<RecyclerView>(R.id.lista_pendientes).adapter?.itemCount)
 
         runBlocking { repositorio.marcarComoPagada(porPagar) }
