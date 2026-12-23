@@ -1,4 +1,4 @@
-// Empresas y cotizaciones traídas de un archivo privado. Quedan solo en este teléfono y Nexo no cambia el original.
+// Empresas y cotizaciones traídas de un archivo privado. Quedan solo en este teléfono y Nexus no cambia el original.
 import { all, askPersistence, get, put, uid } from './db.js';
 import { nearest, whereAmI } from './lugares.js';
 import { navUrl } from './settings.js';

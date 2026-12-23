@@ -1,4 +1,5 @@
 import { createAssistant, loadItems } from './assistant.js';
+import { createAvatar } from './avatar.js';
 import { engineReady } from './engine.js';
 import { byName, isLink, KIND, openLink } from './listen.js';
 import * as player from './player.js';
@@ -30,6 +31,7 @@ export async function driveView({ signal }) {
 
   const handsFree = settings().handsFree && await engineReady();
   const root = h('div', { class: 'drive' });
+  const avatar = createAvatar(signal);
   let choosing = !player.current();
   const assistant = createAssistant({ items, signal, onState: (state) => { if (state === null && player.current()) choosing = false; draw(); } });
 
@@ -64,7 +66,9 @@ export async function driveView({ signal }) {
     items.length ? items.map((c) => h('button', { onclick: () => openItem(c) }, h('strong', {}, c.name), h('span', {}, KIND[c.kind])))
       : h('p', {}, 'Todavía no hay nada para escuchar. Agrega música o audiolibros antes de salir.'));
 
+  const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
   const talking = (state) => h('button', { class: `talk${state.action ? ' open' : ''}`, onclick: () => (state.action ? assistant.act() : assistant.cancel()) },
+    !state.action && avatar.show(FACE[state.status] ?? 'reposo'),
     h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text));
 
   const pads = (back, playing, toggle, forward) => {

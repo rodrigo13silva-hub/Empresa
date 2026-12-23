@@ -415,7 +415,7 @@ export function createAssistant({ items, signal, onState }) {
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
     } catch (err) {
       if (ears === mine) ears = null;
-      if (!mine.signal.aborted && !signal.aborted) show('Manos libres no disponible', err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexo' : 'No se pudo usar el micrófono', clear);
+      if (!mine.signal.aborted && !signal.aborted) show('Manos libres no disponible', err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus' : 'No se pudo usar el micrófono', clear);
     }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) deafen(); else listen(); }, { signal });
