@@ -20,7 +20,7 @@ import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
 import { allRoutines } from './rutinas.js';
-import { mapUrl, musicUrl, navUrl, nearUrl, setSetting, settings } from './settings.js';
+import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { errorText, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
@@ -286,7 +286,8 @@ export function createAssistant({ items, signal, onState }) {
     if (app) { if (!stop.signal.aborted) { clear(); run(); } return; }
     if (!stop.signal.aborted) show(status, text, () => { clear(); run(); });
   }
-  const openUrl = (url) => (window.NexusApp ? window.NexusApp.abrir(url) : window.open(url, '_blank', 'noopener'));
+  // app: con cuál abrirla, si la persona eligió una.
+  const openUrl = (url, app) => (window.NexusApp ? window.NexusApp.abrir(url, app) : window.open(url, '_blank', 'noopener'));
 
   async function ask(question) {
     await say(question);
@@ -583,9 +584,10 @@ export function createAssistant({ items, signal, onState }) {
           if (what && !stop.signal.aborted) await obey(/^\s*busca/i.test(what) ? what : `busca ${what}`, true);
           return;
         }
-        const what = order.text || await ask('¿Qué música busco?');
+        const what = order.text || await ask(order.where ? `¿Qué busco en ${musicSearch('', order.where).name}?` : '¿Qué música busco?');
         if (!what || stop.signal.aborted) return;
-        await offer('Toca para buscar', what, () => openUrl(musicUrl(what)));
+        const found = musicSearch(what, order.where);
+        await offer('Toca para buscar', `Busco ${what} en ${found.name}`, () => openUrl(found.url, found.app));
         return;
       }
       case 'open': {
@@ -600,7 +602,7 @@ export function createAssistant({ items, signal, onState }) {
       default: {
         if (!order.name && await tellFootball(said)) { next = tipsAfter('football', said); return; }
         if (order.launch) await say(whyNot(order.name));
-        else if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => openUrl(musicUrl(order.name)), { sure: false });
+        else if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => { const found = musicSearch(order.name); openUrl(found.url, found.app); }, { sure: false });
         else {
           const talk = chat(said, true);
           if (talk) { await converse(talk); return; }

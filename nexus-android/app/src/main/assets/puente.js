@@ -112,7 +112,7 @@
   window.NexusApp = {
     version: CONFIG.version,
     fondo: false, // La app no está a la vista, aunque siga oyendo.
-    abrir: (url) => enviar('abrir', { url }), // Con la app a la vista abre de inmediato; si no, deja un aviso para tocar.
+    abrir: (url, app = '') => enviar('abrir', { url, app }), // Con la app a la vista abre de inmediato; si no, deja un aviso para tocar.
     apps: () => pedir('apps', {}), // Las instaladas que se pueden abrir: [{ id, name }].
     abrirApp: (id, nombre) => enviar('abrir-app', { id, nombre }),
     motor: {

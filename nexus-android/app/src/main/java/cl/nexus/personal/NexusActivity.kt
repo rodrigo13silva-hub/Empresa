@@ -218,7 +218,7 @@ class NexusActivity : Activity() {
             "pista" -> if (m.getString("titulo").isEmpty()) hilo.post(soltarMusica)
                 else { hilo.removeCallbacks(soltarMusica); compania = compania.copy(titulo = m.getString("titulo"), lista = m.getString("lista")) }
             "sonando" -> sonando(m)
-            "abrir" -> abrir(Uri.parse(m.getString("url")))
+            "abrir" -> abrir(Uri.parse(m.getString("url")), m.optString("app"))
             "apps" -> contarApps(m.getInt("id"))
             "abrir-app" -> abrirApp(m.getString("id"), m.getString("nombre"))
             "despierta" -> if (m.getBoolean("si")) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -261,10 +261,16 @@ class NexusActivity : Activity() {
 
     // --- Otras apps ---
 
-    private fun abrir(uri: Uri) {
+    private fun abrir(uri: Uri, app: String = "") {
         if (uri.scheme !in setOf("https", "http", "tel", "mailto", "geo")) return
         val intent = Intent(if (uri.scheme == "tel") Intent.ACTION_DIAL else Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        intentar(intent, uri.getQueryParameterSafe("destination") ?: uri.getQueryParameterSafe("query") ?: uri.host ?: uri.schemeSpecificPart)
+        val cual = ComponentName.unflattenFromString(app)
+        if (cual != null) {
+            intent.setPackage(cual.packageName)
+            // La app elegida no sabe abrir ese enlace: al menos se abre la app.
+            if (intent.resolveActivity(packageManager) == null) { abrirApp(app, uri.host.orEmpty()); return }
+        }
+        intentar(intent, uri.getQueryParameterSafe("destination") ?: uri.getQueryParameterSafe("query") ?: uri.getQueryParameterSafe("search_query") ?: uri.host ?: uri.schemeSpecificPart)
     }
 
     /** Las apps con ícono propio. La lista solo la recibe la página de Nexus, dentro del teléfono. */

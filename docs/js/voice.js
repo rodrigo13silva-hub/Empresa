@@ -279,7 +279,7 @@ export function understand(text, items) {
   if (spot) return spot;
   if (/^(?:busca|necesito) (?:un|una)$/.test(t)) return { do: 'near', what: '' }; // El motor propio no conoce todas las palabras, como «bencinera».
   // «Abre WhatsApp». Lo que la persona guardó con ese mismo nombre va primero.
-  const launch = t.match(/^(?:abre(?:me)?|abrir|quiero abrir|entra(?:r)? (?:a|al|en)|lanza|inicia|ejecuta|muestra(?:me)?(?= el mapa$))\b\s*(.*)$/);
+  const launch = t.match(/^(?:pon(?:me)?(?= (?:youtube|spotify|netflix)(?: music)?$)|abre(?:me)?|abrir|quiero abrir|entra(?:r)? (?:a|al|en)|lanza|inicia|ejecuta|muestra(?:me)?(?= el mapa$))\b\s*(.*)$/);
   if (launch && /^(?:(?:(?:una|la) )?(?:app|aplicacion))?$/.test(launch[1])) return { do: 'app', app: null };
   const app = launch && !items.some((i) => plain(i.name) === launch[1]) && findApp(launch[1]);
   if (app) return { do: 'app', app };
@@ -336,7 +336,11 @@ export function understand(text, items) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
     return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
   }
-  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*(?:en (?:spotify|youtube(?: music)?))$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  if (search?.[2]) {
+    const [text, where] = /^abr/.test(t) ? [search[2], search[1]] : [search[1], search[2]];
+    return { do: 'search', text: text.replace(/^(?:musica|canciones)$/, ''), where: { spotify: 'spotify', youtube: 'tube' }[where] ?? 'youtube' };
+  }
   if (search) return { do: 'search', text: search[1], open: /^busca(?:r|me)?$/.test(t) };
   const open = t.match(/^(?:pon|poner|ponme|ponerme|pones|colocame|coloca|tirame|echale|quiero oir|reproduce|reproducir|quiero escuchar|escuchar|escucha|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
   const name = open ? open[1] : t;
@@ -351,7 +355,7 @@ export function understand(text, items) {
 }
 
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
-const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento|avísame en|avísame en diez minutos|avísame en quince minutos|avísame en veinte minutos|avísame en treinta minutos|avísame en media hora|avísame en una hora|despiértame en veinte minutos|alarma|saca una cuenta|cuánto es|revisa mis notas|busca en el mapa|busca un lugar|busca dirección|llévame ahí`.split('|');
+const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento|avísame en|avísame en diez minutos|avísame en quince minutos|avísame en veinte minutos|avísame en treinta minutos|avísame en media hora|avísame en una hora|despiértame en veinte minutos|alarma|saca una cuenta|cuánto es|revisa mis notas|busca en el mapa|busca en youtube|busca un lugar|busca dirección|llévame ahí`.split('|');
 export function phrasesFor(items, name, extra = []) {
   const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [`oye ${n}`, `hola ${n}`, `hey ${n}`]);
   const names = items.flatMap((i) => {

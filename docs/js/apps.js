@@ -1,5 +1,6 @@
 // Las otras apps del teléfono. La app de Android sabe cuáles hay instaladas y las abre directo.
 // En la web, o con una versión anterior de la app, las más conocidas se abren por su enlace.
+import { settings } from './settings.js';
 import { plain } from './voice.js';
 
 // say: cómo se piden, y también cómo pueden llamarse en el teléfono. ids: paquetes de Android.
@@ -45,6 +46,15 @@ export async function loadApps() {
   try { installed = await window.NexusApp?.apps?.() ?? null; } catch { installed = null; }
 }
 
+// Las que se pueden elegir en Ajustes: [id, nombre], o null si no se sabe cuáles hay. Dos apps pueden llamarse
+// igual, así que ahí se agrega el paquete. Las que hacen lo mismo van primero.
+export function choices(like) {
+  if (!installed) return null;
+  const twin = (a) => installed.some((b) => b !== a && plain(b.name) === plain(a.name));
+  const near = (a) => (new RegExp(like, 'i').test(`${a.name} ${a.id}`) ? 0 : 1);
+  return [...installed].sort((a, b) => near(a) - near(b) || a.name.localeCompare(b.name, 'es')).map((a) => [a.id, twin(a) ? `${a.name} (${packageOf(a)})` : a.name]);
+}
+
 const bare = (said) => plain(said).replace(/^(?:(?:la|el|mi|una|un) )?(?:app|aplicacion)(?: (?:de|del))?(?= )/, '').trim().replace(/^(?:el|la|los|las|mi|mis) /, '');
 const packageOf = (app) => app.id.split('/')[0];
 
@@ -53,6 +63,9 @@ export function findApp(said) {
   const want = bare(said);
   const known = KNOWN.find((k) => k.say.includes(want));
   if (!known) return null;
+  // La que la persona eligió para YouTube reemplaza a la oficial. Si ya no está, se avisa en vez de abrir otra.
+  const chosen = known.name === 'YouTube' && installed && settings().youtubeApp;
+  if (chosen) return installed.some((a) => a.id === chosen) ? { name: known.name, id: chosen } : { name: 'la app que elegiste para YouTube', missing: true };
   if (!installed) return known.url ? { name: known.name, url: known.url } : { name: known.name, missing: true };
   const mine = known.ids?.map((id) => installed.find((a) => packageOf(a) === id)).find(Boolean)
     ?? known.say.map((s) => installed.find((a) => plain(a.name) === s)).find(Boolean);

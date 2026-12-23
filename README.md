@@ -80,7 +80,7 @@ En `docs/` hay una app web instalable, publicada con GitHub Pages: música y aud
 - Los audios y las notas se guardan solo en el teléfono (IndexedDB); no hay servidor.
 - Para probarla: `python3 -m http.server -d docs` y abrir `http://localhost:8000`.
 - El asistente reconoce su nombre y las órdenes con Vosk dentro del celular (`docs/voz/`) y las interpreta con reglas propias (`docs/js/voice.js`); no usa servicios pagados.
-- «Abre WhatsApp» (`docs/js/apps.js`) usa la lista de apps instaladas que entrega la app de Android desde la versión 1.1. En la web, o con la 1.0, abre las más conocidas por su enlace.
+- «Abre WhatsApp» (`docs/js/apps.js`) usa la lista de apps instaladas que entrega la app de Android desde la versión 1.1. En la web, o con la 1.0, abre las más conocidas por su enlace. La app que se abre al pedir YouTube se elige en Ajustes (`youtubeApp`).
 - «Mi empresa» (`docs/js/empresa.js`) lee un archivo privado que la persona abre en su teléfono (`{app: 'ruta-empresa', nombre, fecha, mapa, empresas, cotizaciones}`). Ese archivo nunca va en el repositorio, y Nexus no modifica el sistema de origen.
 - «Nexus» no está en el vocabulario del motor de voz: se reconoce por palabras que suenan igual (`SOUNDS` en `docs/js/voice.js`). Por eso también responde a «oye Nexo».
 - Avisos (`avisos.js`), cuentas (`calculo.js`), búsqueda en lo guardado (`memoria.js`), rutinas (`rutinas.js`) y costumbres (`costumbres.js`) funcionan sin internet ni modelos de lenguaje. Las ideas vienen de OpenJarvis, Dicio, Home Assistant y Leon; el código es propio.

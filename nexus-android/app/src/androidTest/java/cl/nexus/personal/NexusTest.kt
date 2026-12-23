@@ -154,6 +154,19 @@ class NexusTest {
         esperar("abre al tocar el aviso") { equipo.currentPackageName == "com.android.settings" }
     }
 
+    @Test fun youtubeUsaLaAppElegida() {
+        js("location.hash = 'ajustes'")
+        val menu = "[...document.querySelectorAll('.field')].find((f) => f.textContent.startsWith('Cuando pida YouTube'))?.querySelector('select')"
+        esperar("lista las apps") { js("$menu?.options.length > 3") == "true" }
+        foto("elegir-youtube")
+        // Se elige una app que no sabe abrir enlaces de YouTube: igual debe abrirse esa y no la oficial.
+        js("{ const s = $menu; s.selectedIndex = [...s.options].findIndex((o) => o.text === 'Settings'); s.dispatchEvent(new Event('change')); }")
+        esperar("guarda la elección") { js("JSON.parse(localStorage.ajustes).youtubeApp ?? ''").contains("com.android.settings") }
+        js("import('./js/settings.js').then((m) => { const f = m.musicSearch('bachata'); NexusApp.abrir(f.url, f.app); })")
+        esperar("abre la elegida") { equipo.currentPackageName == "com.android.settings" }
+        js("localStorage.removeItem('ajustes')")
+    }
+
     @Test fun oyeYRespondeConLaPantallaApagada() {
         val grabacion = Grabacion()
         Oido.abrirFuente = { grabacion }
