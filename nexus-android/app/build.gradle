@@ -1,0 +1,70 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+// La clave de firma nunca va en el repositorio, que es público. Sin ella solo se compila la versión de prueba.
+def firma = new Properties()
+def archivoFirma = file(System.getenv('NEXUS_FIRMA') ?: "$rootDir/firma.properties")
+if (archivoFirma.exists()) archivoFirma.withInputStream { firma.load(it) }
+
+android {
+    namespace 'cl.nexus.personal'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'cl.nexus.personal'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+        buildConfigField 'String', 'PAGINA', '"https://rodrigo13silva-hub.github.io/Empresa/"'
+    }
+
+    signingConfigs {
+        if (firma) {
+            nexus {
+                storeFile new File(archivoFirma.parentFile, firma.archivo)
+                storePassword firma.clave
+                keyAlias firma.alias
+                keyPassword firma.clave
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.prueba'
+            // Abre docs/ servido en el computador: python3 -m http.server 8000 -d docs, y adb reverse tcp:8000 tcp:8000
+            buildConfigField 'String', 'PAGINA', '"http://localhost:8000/"'
+            ndk { abiFilters 'x86_64' }
+        }
+        release {
+            if (firma) signingConfig signingConfigs.nexus
+        }
+    }
+
+    buildFeatures { buildConfig true }
+    // Comprime el motor de voz dentro del APK: la descarga pesa menos de la mitad.
+    packaging { jniLibs { useLegacyPackaging true } }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin { compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 } }
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.17.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    implementation 'com.alphacephei:vosk-android:0.3.75'
+
+    androidTestImplementation 'androidx.test:runner:1.7.0'
+    androidTestImplementation 'androidx.test:core:1.7.0'
+    androidTestImplementation 'androidx.test.ext:junit:1.3.0'
+    androidTestImplementation 'androidx.test.uiautomator:uiautomator:2.3.0'
+}

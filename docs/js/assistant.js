@@ -201,12 +201,15 @@ export function createAssistant({ items, signal, onState }) {
     else await say(parts.join(' '));
   }
 
-  // Un toque es lo único con que el teléfono deja abrir otra app o copiar.
-  async function offer(status, text, run) {
-    await say(text);
+  // En la web, un toque es lo único con que el teléfono deja abrir otra app. La app de Android abre sola,
+  // o deja un aviso para tocar si no está a la vista.
+  async function offer(status, text, run, { sure = true } = {}) {
+    const app = sure && window.NexusApp;
+    await say(app?.fondo ? `${text}. Toca el aviso que te dejé.` : text);
+    if (app) { if (!stop.signal.aborted) { clear(); run(); } return; }
     if (!stop.signal.aborted) show(status, text, () => { clear(); run(); });
   }
-  const openUrl = (url) => window.open(url, '_blank', 'noopener');
+  const openUrl = (url) => (window.NexusApp ? window.NexusApp.abrir(url) : window.open(url, '_blank', 'noopener'));
 
   async function ask(question) {
     await say(question);
@@ -282,7 +285,7 @@ export function createAssistant({ items, signal, onState }) {
         await withCompany(async (data) => {
           const who = findCompany(data, order.name);
           if (!who || !callUrl(who) || who.estado === 'baja') { await say(!who ? `No encontré ${order.name} entre tus empresas.` : who.estado === 'baja' ? `${who.nombre} pidió no recibir más contactos.` : `No tengo teléfono de ${who.nombre}.`); return; }
-          await offer('Toca para llamar', `Llamar a ${who.nombre}`, () => { location.href = callUrl(who); });
+          await offer('Toca para llamar', `Llamar a ${who.nombre}`, () => (window.NexusApp ? window.NexusApp.abrir(callUrl(who)) : (location.href = callUrl(who))));
         });
         return;
       case 'visit':
@@ -353,13 +356,14 @@ export function createAssistant({ items, signal, onState }) {
         const { item } = order;
         if (item.kind === 'lugar') await offer('Toca para partir', `Vamos a ${item.name}`, () => openUrl(navUrl(item.place)));
         else if (item.url) await offer('Toca para abrir', item.name, () => openUrl(item.url));
+        else if (item.kind === 'youtube' && player.videoBlocked()) await say('YouTube solo puede sonar con Nexus en pantalla. Ábreme y te la pongo.');
         else { if (lecture) stopReading(); calm(); await player.load(item.id); }
         return;
       }
       case 'nothing': await say(pick(['No te escuché.', 'No te alcancé a oír.', 'No te oí bien.'])); return;
       default: {
         if (!order.name && await tellFootball(said)) { next = tipsAfter('football', said); return; }
-        if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => openUrl(musicUrl(order.name)));
+        if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => openUrl(musicUrl(order.name)), { sure: false });
         else await say(pick(['Eso todavía no lo sé hacer.', 'No te caché bien. ¿Me lo dices de nuevo?', 'No entendí eso. ¿Me lo dices de otra forma?']));
       }
     }

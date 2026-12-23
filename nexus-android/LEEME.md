@@ -1,0 +1,18 @@
+# Nexus para Android
+
+App propia que abre la página publicada de Nexus (`docs/`) y le agrega lo que un navegador no puede: oír «oye Nexus» con el mapa encima o la pantalla apagada, abrir el mapa por voz y controles de música en la notificación. No comparte nada con la app de la empresa de ropa (`app/`).
+
+- Los cambios de `docs/` llegan solos. Solo hay que publicar un APK nuevo cuando cambia algo de esta carpeta.
+- La escucha en segundo plano usa un servicio con aviso permanente. Android exige que parta con la app a la vista, por eso empieza al abrir Conducir y termina al salir.
+- `puente.js` se inyecta antes de cargar la página y completa la voz, el dictado, compartir y los controles de música. La página detecta la app con `window.NexusApp`.
+- YouTube solo puede sonar a la vista: al ocultarse la app, la página lo pausa (evento `nexusfondo`).
+
+## Compilar
+
+Requiere el SDK de Android (plataforma 36) y JDK 21.
+
+- Prueba: `./gradlew assembleDebug`. Abre la página desde el computador: `python3 -m http.server 8000 -d docs` y `adb reverse tcp:8000 tcp:8000`.
+- Pruebas en un Android simulado: `./gradlew connectedDebugAndroidTest` con lo anterior andando. También corren en GitHub en cada pull request.
+- Publicar: `NEXUS_FIRMA=/ruta/firma.properties ./gradlew assembleRelease` y copiar el resultado a `docs/nexus.apk`.
+
+Al publicar, sube `versionCode` en `app/build.gradle` y `APK.version` en `docs/js/instalar.js`. Hay que firmar siempre con la misma clave: con otra, Android rechaza la actualización y habría que desinstalar, perdiendo lo guardado. La clave es privada y no va en este repositorio.

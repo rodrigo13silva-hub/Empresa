@@ -1,4 +1,5 @@
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
+import { APK, inApp } from './instalar.js';
 import { goBack, h, icon, toast } from './ui.js';
 import { listVoices, speak } from './voice.js';
 
@@ -47,10 +48,11 @@ export async function settingsView({ signal, rerender }) {
 
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Ajustes')),
+    inApp && window.NexusApp.version < APK.version && h('a', { class: 'sign', href: APK.url }, icon('phone'), h('span', {}, h('strong', {}, 'Hay una versión nueva'), h('span', {}, 'Descárgala e instálala encima: no pierdes nada'))),
     h('section', {}, h('h2', {}, 'Tu asistente'),
       select('name', 'Nombre', NAMES.map((n) => [n, n]), rerender),
       canHandsFree && h('div', { class: 'field' }, h('span', {}, 'Manos libres'),
-        h('p', { class: 'hint' }, `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}». Tu nombre y las órdenes se reconocen dentro del celular, sin costo. Los dictados y las frases libres usan el servicio de voz del teléfono.`),
+        h('p', { class: 'hint' }, `${inApp ? `Con Conducir abierto, responde a «oye ${s.name}» también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Tu nombre y las órdenes se reconocen dentro del celular, sin costo. Los dictados y las frases libres usan el servicio de voz del teléfono.`),
         s.handsFree && ready
           ? h('button', { class: 'btn quiet', onclick: () => { setSetting('handsFree', false); rerender(); } }, 'Desactivar')
           : h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; await enableHandsFree(); rerender(); } }, ready ? 'Activar' : 'Activar (descarga 34 MB)'))),

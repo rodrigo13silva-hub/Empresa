@@ -267,3 +267,11 @@ body.full:has(.drive.video) .toast { top: auto; bottom: calc(16px + var(--safe-b
   .drive-now:has(.tips) .talk strong { grid-column: 2; font-size: 20px; }
   .drive-now:has(.tips) .talk:not(.open) { padding: 12px; }
 }
+
+/* Instalar en Android */
+.install { width: 100%; margin-top: 12px; background: var(--yellow); color: #17211d; }
+.steps { counter-reset: paso; margin: 18px 0; }
+.steps li { counter-increment: paso; position: relative; padding: 0 0 18px 48px; }
+.steps li::before { content: counter(paso); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--green); color: var(--on-green); font-weight: 800; }
+.steps strong { display: block; }
+.qr { display: block; width: 240px; max-width: 100%; margin: 18px 0; border-radius: 12px; }

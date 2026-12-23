@@ -15,6 +15,8 @@ export const onTime = (fn, signal) => bus.addEventListener('time', fn, { signal 
 export const changed = () => emit('change');
 const emit = (name) => bus.dispatchEvent(new Event(name));
 
+// YouTube solo puede sonar a la vista. En la app de Android, Nexus sigue despierto aunque no se vea.
+export const videoBlocked = () => !!window.NexusApp?.fondo;
 const onVideo = () => !!video && state.collection?.kind === 'youtube';
 export const current = () => (onVideo() ? { id: 'video', name: video.label() } : state.tracks[state.order[state.at]] ?? null);
 export const isPlaying = () => (onVideo() ? video.playing() : !audio.paused);
@@ -83,6 +85,7 @@ export function attachVideo(handle, signal) {
   video = handle;
   const timer = setInterval(() => { if (onVideo() && video.playing()) { if (Date.now() - lastSaved > 5000) savePosition(); emit('time'); } }, 500);
   document.addEventListener('visibilitychange', () => { if (document.hidden && onVideo()) video.pause(); }, { signal });
+  window.addEventListener('nexusfondo', () => { if (videoBlocked() && onVideo()) { savePosition(); video.pause(); } }, { signal });
   signal.addEventListener('abort', () => {
     clearInterval(timer);
     if (onVideo()) { savePosition(); release(); }
@@ -98,7 +101,7 @@ function loadVideo(collection, autoplay) {
   state.collection = collection;
   localStorage.setItem('ultima', collection.id);
   patchCollection(collection.id, { lastPlayed: Date.now() }).catch(() => {});
-  video.open(collection.youtube, { pos: collection.pos, autoplay });
+  video.open(collection.youtube, { pos: collection.pos, autoplay: autoplay && !videoBlocked() });
 }
 
 export async function load(collectionId, { trackId, autoplay = true } = {}) {
@@ -132,7 +135,7 @@ export async function load(collectionId, { trackId, autoplay = true } = {}) {
 }
 
 export const pause = () => { if (onVideo()) { savePosition(); video.pause(); } else audio.pause(); };
-export const play = () => { if (onVideo()) video.play(); else if (current()) audio.play().catch(() => toast('No se pudo reproducir este audio.')); };
+export const play = () => { if (onVideo()) { if (!videoBlocked()) video.play(); } else if (current()) audio.play().catch(() => toast('No se pudo reproducir este audio.')); };
 
 export function toggle() {
   if (!current()) return;
@@ -142,7 +145,7 @@ export function toggle() {
 
 export function step(delta) {
   if (!current()) return;
-  if (onVideo()) { video.step(delta); return; }
+  if (onVideo()) { if (!videoBlocked()) video.step(delta); return; }
   if (delta < 0 && audio.currentTime > 5) { seek(0); return; }
   let at = state.at + delta;
   if (isBook()) at = Math.min(Math.max(at, 0), state.order.length - 1);

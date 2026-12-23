@@ -1,0 +1,220 @@
+package cl.nexus.personal
+
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.Manifest.permission.RECORD_AUDIO
+import android.app.Instrumentation
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
+import android.media.AudioManager
+import android.os.SystemClock
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+/** Usa la página de docs/ servida en localhost:8000 (ver nexus-android/LEEME.md). */
+@RunWith(AndroidJUnit4::class)
+class NexusTest {
+    private val ins: Instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val app = ins.targetContext
+    private val equipo = UiDevice.getInstance(ins)
+    private lateinit var nexus: NexusActivity
+
+    /** Silencio hasta que la prueba «habla». */
+    private inner class Grabacion : Fuente {
+        private val voz = ins.context.assets.open("oye.wav").use { it.readBytes() }.drop(44).toByteArray()
+        @Volatile private var en = -1
+        fun hablar() { en = 0 }
+        override fun leer(bloque: ShortArray): Int {
+            SystemClock.sleep(bloque.size * 1000L / Oido.HERTZ)
+            bloque.fill(0)
+            if (en >= 0) for (i in bloque.indices) {
+                if (en + 1 >= voz.size) { en = -1; break }
+                bloque[i] = ((voz[en].toInt() and 0xff) or (voz[en + 1].toInt() shl 8)).toShort()
+                en += 2
+            }
+            return bloque.size
+        }
+        override fun cerrar() = Unit
+    }
+    private val microfonoReal = Oido.abrirFuente
+
+    @Before fun abrir() {
+        equipo.wakeUp()
+        equipo.executeShellCommand("wm dismiss-keyguard")
+        ins.uiAutomation.grantRuntimePermission(app.packageName, RECORD_AUDIO)
+        ins.uiAutomation.grantRuntimePermission(app.packageName, POST_NOTIFICATIONS)
+        nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
+        esperar("carga la página", 60) { js("!!document.querySelector('#view h1')") == "true" }
+        js("window.__dicho = []; const h = speechSynthesis.speak; speechSynthesis.speak = (u) => { __dicho.push(u.text); h.call(speechSynthesis, u); }")
+    }
+
+    @After fun cerrar() {
+        Oido.abrirFuente = microfonoReal
+        equipo.wakeUp()
+        ins.runOnMainSync { nexus.finish() }
+        ins.waitForIdleSync()
+        esperar("se cierra") { NexusActivity.actual == null }
+    }
+
+    private fun js(codigo: String): String {
+        val listo = CountDownLatch(1)
+        var valor = ""
+        ins.runOnMainSync { nexus.pagina.evaluateJavascript(codigo) { valor = it; listo.countDown() } }
+        assertTrue("La página no respondió: $codigo", listo.await(15, TimeUnit.SECONDS))
+        return valor
+    }
+
+    private fun esperar(que: String, segundos: Int = 15, cumple: () -> Boolean) {
+        val hasta = SystemClock.uptimeMillis() + segundos * 1000
+        while (!cumple()) {
+            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")}") }
+            SystemClock.sleep(200)
+        }
+    }
+
+    private fun foto(nombre: String) {
+        val imagen = ins.uiAutomation.takeScreenshot() ?: return
+        File(app.getExternalFilesDir(null), "$nombre.png").outputStream().use { imagen.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun activarManosLibres() {
+        js("location.hash = 'ajustes'")
+        esperar("abre ajustes") { js("location.hash + !!document.querySelector('select')") == "\"#ajustestrue\"" }
+        if (js("localStorage.getItem('motor') === '1' && JSON.parse(localStorage.getItem('ajustes') ?? '{}').handsFree === true") != "true") {
+            js("[...document.querySelectorAll('button')].find((b) => b.textContent.startsWith('Activar')).click()")
+            esperar("descarga y carga el motor", 120) { js("JSON.parse(localStorage.getItem('ajustes') ?? '{}').handsFree === true") == "true" }
+        }
+        foto("ajustes")
+        js("location.hash = 'conducir'")
+    }
+
+    private fun apagarPantalla() {
+        equipo.pressHome()
+        SystemClock.sleep(1000)
+        equipo.sleep()
+        esperar("se apaga la pantalla") { !equipo.isScreenOn }
+        SystemClock.sleep(8000) // Más que la espera de Android antes de quitarle el micrófono a una app oculta.
+    }
+
+    @Test fun abreYFuncionaSinInternet() {
+        foto("inicio")
+        assertEquals("true", js("!!window.NexusApp && !document.querySelector('.install')"))
+        esperar("queda guardada", 60) { js("!!navigator.serviceWorker.controller") == "true" }
+        ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = true; nexus.pagina.reload() }
+        SystemClock.sleep(3000)
+        esperar("carga sin red", 30) { js("!!document.querySelector('#view h1')") == "true" }
+        ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = false }
+    }
+
+    @Test fun hablaYAvisaCuandoTermina() {
+        js("window.__fin = 0; { const u = new SpeechSynthesisUtterance('Hola'); u.onend = () => { __fin = 1; }; speechSynthesis.speak(u); }")
+        esperar("termina de hablar", 30) { js("__fin") == "1" }
+        Log.i("NexusPrueba", "Voces: " + js("speechSynthesis.getVoices().map((v) => v.name + ' ' + v.lang).join('|')"))
+    }
+
+    @Test fun lasOtrasPaginasSeAbrenAfuera() {
+        val filtro = IntentFilter(Intent.ACTION_VIEW).apply { addDataScheme("https") }
+        val vigia = ins.addMonitor(filtro, Instrumentation.ActivityResult(0, null), true)
+        js("window.open('https://www.google.com/maps/dir/?api=1&destination=Rancagua', '_blank', 'noopener')")
+        esperar("abre el mapa") { vigia.hits == 1 }
+        js("NexusApp.abrir('https://waze.com/ul?q=Rancagua')")
+        esperar("abre desde el puente") { vigia.hits == 2 }
+        ins.removeMonitor(vigia)
+        assertEquals("true", js("!!document.querySelector('#view h1')"))
+    }
+
+    @Test fun oyeYRespondeConLaPantallaApagada() {
+        val grabacion = Grabacion()
+        Oido.abrirFuente = { grabacion }
+        activarManosLibres()
+        esperar("parte la compañía", 30) { CompaniaService.activo != null }
+        SystemClock.sleep(4000)
+        foto("conducir")
+        apagarPantalla()
+        assertEquals("\"true false\"", js("NexusApp.fondo + ' ' + document.hidden"))
+        js("__dicho = []")
+        grabacion.hablar()
+        esperar("dice la hora con la pantalla apagada", 30) { js("__dicho.join(' ')").contains(Regex("(son las|es la|tengo las?) \\d", RegexOption.IGNORE_CASE)) }
+        Log.i("NexusPrueba", "Dijo: " + js("__dicho.join(' / ')"))
+        // Sin salir a buscar la app, un segundo llamado también funciona.
+        SystemClock.sleep(9000)
+        js("__dicho = []")
+        grabacion.hablar()
+        esperar("responde otra vez", 30) { js("__dicho.length > 0") == "true" }
+        js("window.__n = 0; window.__t = setInterval(() => { __n++; }, 100)")
+        SystemClock.sleep(5000)
+        assertTrue("La página quedó dormida", js("__n").toInt() > 30)
+    }
+
+    @Test fun androidNoSilenciaElMicrofono() {
+        activarManosLibres()
+        esperar("parte la compañía", 30) { CompaniaService.activo != null }
+        val audio = app.getSystemService(AudioManager::class.java)
+        esperar("toma el micrófono", 30) { audio.activeRecordingConfigurations.isNotEmpty() }
+        apagarPantalla()
+        val activas = audio.activeRecordingConfigurations
+        assertTrue("Soltó el micrófono", activas.isNotEmpty())
+        assertFalse("Android silenció el micrófono", activas.any { it.isClientSilenced })
+        equipo.wakeUp()
+        ins.runOnMainSync { app.startActivity(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        js("location.hash = 'hoy'")
+        esperar("suelta el micrófono al salir") { audio.activeRecordingConfigurations.isEmpty() && CompaniaService.activo == null }
+    }
+
+    @Test fun terminarDesdeElAvisoApagaTodo() {
+        Oido.abrirFuente = { Grabacion() }
+        activarManosLibres()
+        esperar("parte la compañía", 30) { CompaniaService.activo != null }
+        apagarPantalla()
+        ins.runOnMainSync { nexus.terminarCompania() }
+        esperar("termina") { CompaniaService.activo == null }
+        assertEquals("true", js("document.hidden && location.hash === '#hoy'"))
+    }
+
+    @Test fun laMusicaSigueConLaPantallaApagada() {
+        js("""{
+            const n = 8000 * 120, b = new DataView(new ArrayBuffer(44 + n)), t = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt()));
+            t(0, 'RIFF'); b.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+            b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); t(36, 'data'); b.setUint32(40, n, true);
+            for (let i = 0; i < n; i++) b.setUint8(44 + i, 128 + 20 * Math.sin(i / 5));
+            const a = document.getElementById('audio');
+            navigator.mediaSession.metadata = new MediaMetadata({ title: 'Prueba', artist: 'Lista' });
+            navigator.mediaSession.setActionHandler('pause', () => a.pause());
+            a.src = URL.createObjectURL(new Blob([b.buffer], { type: 'audio/wav' })); a.play();
+        }""")
+        esperar("suena con aviso") { CompaniaService.activo != null && js("document.getElementById('audio').currentTime > 0.5") == "true" }
+        apagarPantalla()
+        val antes = js("document.getElementById('audio').currentTime").toDouble()
+        SystemClock.sleep(3000)
+        assertTrue("La música se detuvo", js("document.getElementById('audio').currentTime").toDouble() > antes + 2)
+        ins.runOnMainSync { nexus.accion("pause", null) }
+        esperar("los controles pausan") { js("document.getElementById('audio').paused") == "true" }
+    }
+
+    @Test fun youtubeReconoceLaApp() {
+        js("""{
+            const d = document.createElement('div'); document.body.append(d); window.__yt = '';
+            window.onYouTubeIframeAPIReady = () => new YT.Player(d, { width: 300, height: 300, videoId: 'M7lc1UVf-VE', playerVars: { origin: location.origin, playsinline: 1 },
+                events: { onReady: (e) => { __yt += 'listo '; e.target.mute(); e.target.playVideo(); }, onError: (e) => { __yt += 'error' + e.data + ' '; }, onStateChange: (e) => { __yt += 'estado' + e.data + ' '; } } });
+            const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.append(s);
+        }""")
+        esperar("carga YouTube", 40) { js("__yt").contains("listo") }
+        SystemClock.sleep(8000)
+        val paso = js("__yt")
+        Log.i("NexusPrueba", "YouTube: $paso")
+        foto("youtube")
+        assertFalse("YouTube no reconoce la app: $paso", paso.contains("error153"))
+    }
+}
