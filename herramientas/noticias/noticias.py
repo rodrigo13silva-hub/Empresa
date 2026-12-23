@@ -28,22 +28,26 @@ HORAS = 48
 SECCIONES = [
     ("chile", "Chile", ["chile", "país", "nacional"], [
         ("Cooperativa", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss_3___1.xml"),
-        ("El Mostrador", "https://www.elmostrador.cl/feed/"),
         ("CIPER", "https://www.ciperchile.cl/feed/")], None),
     ("region", "Región de O'Higgins", ["región", "rancagua", "ohiggins"], [
-        ("El Tipógrafo", "https://eltipografo.cl/feed"),
+        ("Radio Rancagua", "https://radiorancagua.cl/feed/"),
         ("El Rancagüino", "https://www.elrancaguino.cl/feed/")], None),
     ("mundo", "Mundo", ["mundo", "internacional"], [
         ("BBC Mundo", "https://feeds.bbci.co.uk/mundo/rss.xml"),
         ("DW Español", "https://rss.dw.com/xml/rss-sp-all"),
         ("Noticias ONU", "https://news.un.org/feed/subscribe/es/news/all/rss.xml")], None),
     ("rubro", "Ropa y textil", ["ropa", "textil", "moda", "rubro"], [
-        ("FashionUnited", "https://fashionunited.cl/rss/news"),
-        ("FashionUnited", "https://fashionunited.es/rss/news"),
-        ("Pinker Moda", "https://pinkermoda.com/feed/")], None),
+        ("America Retail", "https://america-retail.com/feed/"),
+        ("Textiles Panamericanos", "https://textilespanamericanos.com/feed/"),
+        ("Modaes", "https://www.modaes.com/rss"),
+        ("Perú Retail", "https://www.peru-retail.com/feed/")],
+        r"\bropa\b|\bmodas?\b|textil|vestuario|vestir|calzado|uniforme|algod[oó]n|confecci[oó]n|prendas?\b|indumentaria|fibra|\btelas?\b|falabella|ripley|shein|temu|h&m|zara|inditex"),
+    ("empresas", "Economía y empresas", ["economía", "empresas", "negocios"], [
+        ("Diario Estrategia", "https://www.diarioestrategia.cl/rss/"),
+        ("El Economista América", "https://www.eleconomista.es/rss/rss-chile.php"),
+        ("Portal Innova", "https://portalinnova.cl/feed/")], None),
     ("leyes", "Leyes y normas", ["leyes", "normas", "diario oficial"], [
         ("Diario Constitucional", "https://www.diarioconstitucional.cl/feed/"),
-        ("El Mostrador", "https://www.elmostrador.cl/feed/"),
         ("Cooperativa", "https://www.cooperativa.cl/noticias/site/tax/port/all/rss_3___1.xml")],
         r"\bley(es)?\b|decreto|diario oficial|reglamento|promulg|proyecto de ley|normativa"),
 ]
@@ -77,7 +81,7 @@ def permitido(url):
 
 def limpiar(texto):
     texto = re.sub(r"<[^>]+>", " ", html.unescape(texto or ""))
-    return re.sub(r"\s+", " ", html.unescape(texto)).strip()
+    return re.sub(r"\s+([,.;:])", r"\1", re.sub(r"\s+", " ", html.unescape(texto))).strip()
 
 
 def primera_frase(texto, tope=220):
@@ -210,8 +214,9 @@ def intentar(nombre, f):
         return []
 
 
-def pedir(url):
-    if not permitido(url):
+def pedir(url, api=False):
+    """Las API abiertas están hechas para programas: robots.txt solo rige para los sitios."""
+    if not api and not permitido(url):
         raise PermissionError("robots.txt no lo permite")
     return abrir(url)
 
@@ -233,12 +238,12 @@ def main(salida):
         agregar(i, titulo, claves, intercalar(listas))
         if i == "chile":
             agregar("finanzas", "Finanzas", ["finanzas", "dólar", "uf", "cobre"], intentar(
-                "finanzas", lambda: finanzas(json.loads(pedir("https://mindicador.cl/api")))))
+                "finanzas", lambda: finanzas(json.loads(pedir("https://mindicador.cl/api", api=True)))))
     tiempo = []
     for ciudad, lat, lon in (("Rancagua", -34.17, -70.74), ("Santiago", -33.45, -70.66)):
         u = (f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_min,"
              "temperature_2m_max,precipitation_probability_max&timezone=America%2FSantiago&forecast_days=1")
-        tiempo += intentar("clima " + ciudad, lambda: [clima(ciudad, json.loads(pedir(u)), ahora)])
+        tiempo += intentar("clima " + ciudad, lambda: [clima(ciudad, json.loads(pedir(u, api=True)), ahora)])
     agregar("clima", "Clima", ["clima", "tiempo", "lluvia"], tiempo)
     if len(secciones) < 3:
         sys.exit("Muy pocas fuentes respondieron: se conserva el archivo anterior.")
