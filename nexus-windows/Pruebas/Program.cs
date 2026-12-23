@@ -1,6 +1,8 @@
 // Frases de ejemplo y lo que Nexus tiene que entender. Se corre con: dotnet run --project Pruebas
 using Nexus;
 
+if (args is ["--mente", var url]) return await PruebaMente.Correr(url);
+
 var malas = 0;
 var total = 0;
 void Es(string dicho, params string[] espera)
@@ -130,6 +132,14 @@ Si(Ordenes.TrasNombre("no sé, oye Nexus qué hora es") == "qué hora es", "llam
 Si(Ordenes.EsAlto("para") && Ordenes.EsAlto("Cancela.") && !Ordenes.EsAlto("para mañana"), "alto");
 Si(Ordenes.EnDictado("Nueva línea.")?.Que == "shift+enter" && Ordenes.EnDictado("Envía saludos a todos") == null, "dictado");
 Si(Ordenes.Delicado("Pagar ahora") && Ordenes.Delicado("Eliminar") && !Ordenes.Delicado("Guardar"), "delicado");
+
+// Cuánto esperar antes de dar por terminada una frase.
+Si(Turno.Espera("abre Steam.") == 0 && Turno.Espera("sube el volumen") == 0 && Turno.Espera("qué hora es") == 0, "lo corto se cumple de inmediato");
+Si(Turno.Espera("hoy me toca ir a Rancagua.") >= 2500 && Turno.Espera("hoy me toca ir a Rancagua y a") >= 3000 && Turno.Espera("la ruta de hoy es,") >= 3000, "la ruta espera");
+Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and < 1500, "a medias");
+Si(Turno.EsperaRespuesta("Sí.") == 0 && Turno.EsperaRespuesta("La dos") == 0 && Turno.EsperaRespuesta("No") == 0 && Turno.EsperaRespuesta("Viña San Pedro y") >= 3000, "respuestas");
+Si(Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]) is "hoy me toca ir a Rancagua, después a San Fernando y a Santa Cruz.", "unir: " + Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]));
+Si(Turno.Continua("y pon música") == "pon música" && Turno.Continua("ya veremos") == null, "continúa");
 
 string[] cosas = ["Steam", "Steam Support Center", "Google Chrome", "Sid Meier's Civilization VI", "Sid Meier's Civilization V", "WhatsApp", "Visual Studio Code", "Excel", "Bloc de notas", "Cotización RYS mayo 2026.pdf", "Claude", "Calculadora", "Calendario", "Discord", "PowerPoint"];
 void Halla(string dicho, params string[] espera)

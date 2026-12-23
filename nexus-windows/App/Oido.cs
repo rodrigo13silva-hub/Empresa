@@ -13,8 +13,8 @@ sealed class Oido : IDisposable
     readonly OfflineRecognizer motor;
     WaveInEvent? mic;
     volatile bool cerrado;
-    /// <summary>El texto y cuándo empezó a decirse.</summary>
-    public event Action<string, DateTime>? Frase;
+    /// <summary>El texto, cuándo empezó a decirse y con qué fuerza llegó.</summary>
+    public event Action<string, DateTime, float>? Frase;
     public event Action<bool>? Hablando;
     public event Action<string>? Problema;
 
@@ -97,7 +97,7 @@ sealed class Oido : IDisposable
                     resto.RemoveRange(0, 512);
                 }
                 var habla = vad.IsSpeechDetected();
-                if (habla != hablaba) { hablaba = habla; Hablando?.Invoke(habla); }
+                if (habla && !hablaba) { hablaba = true; Hablando?.Invoke(true); }
                 while (!vad.IsEmpty())
                 {
                     var muestras = vad.Front().Samples;
@@ -106,13 +106,22 @@ sealed class Oido : IDisposable
                     try
                     {
                         var texto = Transcribir(muestras);
-                        if (texto.Length > 0) Frase?.Invoke(texto, empezo);
+                        if (texto.Length > 0) Frase?.Invoke(texto, empezo, Fuerza(muestras));
                     }
                     catch (Exception e) { Datos.Registro($"Oído: {e}"); }
                 }
+                // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
+                if (!habla && hablaba) { hablaba = false; Hablando?.Invoke(false); }
             }
         }
         catch (ObjectDisposedException) { }
+    }
+
+    // La fuerza de los tramos con voz, sin que cuenten las pausas.
+    static float Fuerza(float[] x)
+    {
+        var tramos = x.Chunk(800).Select(c => MathF.Sqrt(c.Sum(v => v * v) / c.Length)).OrderDescending().ToArray();
+        return tramos.Length == 0 ? 0 : tramos[tramos.Length / 4];
     }
 
     public void Dispose()

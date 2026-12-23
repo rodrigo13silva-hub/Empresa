@@ -42,6 +42,11 @@
       try { await detail.done; } catch { /* la página ya lo dijo */ }
       enviar('respondida', { id, tomada: true, ver: location.hash !== antes });
     },
+    conocer({ id, texto }) {
+      const detail = { text: texto, que: '' };
+      window.dispatchEvent(new CustomEvent('nexusconoce', { detail }));
+      enviar('conoce', { id, que: detail.que });
+    },
     async celular({ id, texto }) {
       const detail = { text: texto };
       const e = new CustomEvent('nexuscelular', { detail, cancelable: true });

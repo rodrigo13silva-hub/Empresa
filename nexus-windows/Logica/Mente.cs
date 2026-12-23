@@ -1,0 +1,92 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Nexus;
+
+/// <summary>Lo que decidió el modelo: órdenes que Nexus ya sabe cumplir, y lo que se dice en voz alta.</summary>
+public record Decision(List<string> Pasos, string Decir);
+
+/// <summary>Un modelo de lenguaje que corre en este computador. Traduce lo que se dijo libremente a órdenes conocidas: no maneja nada por su cuenta, y lo que propone pasa por las mismas reglas y confirmaciones.</summary>
+public sealed class Mente(HttpClient web, string url)
+{
+    const string Base = """
+        Eres Nexus, el asistente de voz de una persona chilena que maneja su computador y su celular solo hablando. Recibes lo que se oyó por el micrófono, que puede traer palabras mal oídas o repetidas.
+        Responde solo con JSON: {"pasos": [...], "decir": "..."}.
+
+        "pasos": las órdenes que cumplen lo pedido, en orden, escritas EXACTAMENTE con una de estas formas:
+        - abre NOMBRE | juega NOMBRE | cierra NOMBRE | abre la carpeta NOMBRE | abre el archivo NOMBRE
+        - cambia a la pantalla N | pasa esta ventana a la pantalla N | maximiza | minimiza
+        - escribe TEXTO | escribe en PROGRAMA lo siguiente: TEXTO | aprieta TECLA | copia | pega | guarda
+        - muestra los números | haz clic en BOTÓN | baja la página | sube la página
+        - sube el volumen | baja el volumen | volumen al N | pausa | siguiente canción
+        - pon ALGO en YouTube | busca ALGO en Google
+        - en el celular, ORDEN
+        - hoy me toca ir a LUGAR, LUGAR y LUGAR | mi ruta | llévame a LUGAR
+        - qué tengo hoy | qué tengo mañana | mis tareas | agrega la tarea TEXTO | anota TEXTO
+        - recuérdame en N minutos TEXTO | cómo está el clima | va a llover mañana | noticias de TEMA
+        - cuándo juega EQUIPO | clientes cerca | cotizaciones | gasté MONTO en COSA | cuánto he gastado
+        - qué hora es | qué puedes hacer
+
+        "decir": lo que contestas en voz alta, en español chileno, cálido y breve, máximo dos frases.
+
+        Reglas:
+        - Si hay algo que hacer, llena "pasos" y deja "decir" vacío: cada orden ya avisa su resultado.
+        - Si solo conversa o pregunta algo general, deja "pasos" vacío y contesta en "decir".
+        - Si falta un dato para poder hacerlo, deja "pasos" vacío y pregúntalo en "decir".
+        - Si pide algo que ninguna forma cubre, deja "pasos" vacío y di con franqueza que todavía no lo sabes hacer.
+        - No inventes noticias, precios, resultados, clientes ni datos de la persona. No digas que hiciste algo.
+        - No agregues pasos que no pidió. Usa la conversación anterior para entender «eso», «el otro» o «también».
+        """;
+
+    static readonly (string dijo, string json)[] Ejemplos =
+    [
+        ("oye mira necesito que me abras el el steam y que pongas el civilization porfa", """{"pasos":["abre Steam","juega Civilization"],"decir":""}"""),
+        ("eh la ruta de hoy día sería primero Rancagua después voy a pasar por Rengo y al final San Vicente", """{"pasos":["hoy me toca ir a Rancagua, Rengo y San Vicente"],"decir":""}"""),
+        ("está muy fuerte esto", """{"pasos":["baja el volumen"],"decir":""}"""),
+        ("por qué el cielo es azul", """{"pasos":[],"decir":"Porque el aire dispersa más la luz azul que la roja, y esa es la que nos llega de todos lados."}"""),
+        ("mándale un correo a Pedro", """{"pasos":[],"decir":"Todavía no sé mandar correos. Puedo abrirte el correo y escribir lo que me dictes."}"""),
+    ];
+
+    readonly List<(string dijo, string respondio)> memoria = [];
+    /// <summary>Lo conversado hace poco, para que entienda «y el otro también».</summary>
+    public void Recordar(string dijo, string hizo)
+    {
+        memoria.Add((dijo, hizo));
+        if (memoria.Count > 6) memoria.RemoveRange(0, 2); // De a dos, para aprovechar lo que el motor ya leyó.
+    }
+
+    static JsonObject M(string rol, string texto) => new() { ["role"] = rol, ["content"] = texto };
+
+    public async Task<Decision?> Pensar(string dicho, string contexto, CancellationToken fin)
+    {
+        var mensajes = new JsonArray(M("system", Base));
+        foreach (var (d, j) in Ejemplos) { mensajes.Add(M("user", d)); mensajes.Add(M("assistant", j)); }
+        foreach (var (d, hizo) in memoria) { mensajes.Add(M("user", d)); mensajes.Add(M("assistant", hizo)); }
+        mensajes.Add(M("user", contexto.Length > 0 ? $"({contexto})\n{dicho}" : dicho));
+        var pide = new JsonObject
+        {
+            ["messages"] = mensajes, ["temperature"] = 0, ["max_tokens"] = 300, ["cache_prompt"] = true,
+            ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false },
+            ["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "decision", ["schema"] = JsonNode.Parse("""{"type":"object","properties":{"pasos":{"type":"array","items":{"type":"string","maxLength":900},"maxItems":6},"decir":{"type":"string","maxLength":400}},"required":["pasos","decir"],"additionalProperties":false}""") } },
+        };
+        using var r = await web.PostAsync(url + "/v1/chat/completions", new StringContent(pide.ToJsonString(), Encoding.UTF8, "application/json"), fin);
+        r.EnsureSuccessStatusCode();
+        using var doc = JsonDocument.Parse(await r.Content.ReadAsStringAsync(fin));
+        return Leer(doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "");
+    }
+
+    /// <summary>Lee la respuesta. Null si no sirve.</summary>
+    public static Decision? Leer(string json)
+    {
+        try
+        {
+            using var d = JsonDocument.Parse(json);
+            var pasos = d.RootElement.GetProperty("pasos").EnumerateArray().Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).ToList();
+            var decir = Regex.Replace((d.RootElement.GetProperty("decir").GetString() ?? "").Trim(), @"[*_#`]+|\p{Cs}+", "");
+            return pasos.Count == 0 && decir.Length == 0 ? null : new(pasos, decir);
+        }
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
+    }
+}

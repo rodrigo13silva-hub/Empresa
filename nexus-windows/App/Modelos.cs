@@ -16,18 +16,32 @@ static class Modelos
         new("voz", Base + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"),
         new("silencio.onnx", Base + "asr-models/silero_vad.onnx", "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
     ];
+    // Para entender frases libres. El motor es llama.cpp (MIT) y los modelos son abiertos (Apache 2.0).
+    public const string Grande = "mente-grande.gguf", Chica = "mente-chica.gguf";
+    static readonly Pieza Motor = new("mente", "https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-win-vulkan-x64.zip", "HUELLA_MOTOR");
+    static readonly Pieza[] Mentes = [new(Grande, "URL_GRANDE", "HUELLA_GRANDE"), new(Chica, "URL_CHICA", "HUELLA_CHICA")];
     public static string Ruta(string pieza) => Path.Combine(Carpeta, pieza);
-    static bool Esta(Pieza p) => p.Nombre.EndsWith(".onnx") ? File.Exists(Ruta(p.Nombre)) : Directory.Exists(Ruta(p.Nombre));
+    static bool Suelta(Pieza p) => p.Nombre.EndsWith(".onnx") || p.Nombre.EndsWith(".gguf");
+    static bool Esta(Pieza p) => Suelta(p) ? File.Exists(Ruta(p.Nombre)) : Directory.Exists(Ruta(p.Nombre));
     public static bool Listos => Piezas.All(Esta);
 
-    public static async Task Preparar(Action<string> avisa)
+    public static Task Preparar(Action<string> avisa) => Traer(Piezas, avisa);
+    public static async Task PrepararMente(string modelo, Action<string> avisa)
+    {
+        Pieza[] faltan = [.. new[] { Motor, Mentes.First(m => m.Nombre == modelo) }.Where(p => !Esta(p))];
+        if (faltan.Length == 0) return;
+        var libre = new DriveInfo(Path.GetPathRoot(Carpeta)!).AvailableFreeSpace;
+        if (libre < 8_000_000_000) throw new IOException($"Faltan {(8_000_000_000 - libre) / 1_000_000_000.0:0.0} GB libres para bajar el modelo");
+        await Traer(faltan, avisa);
+    }
+    static async Task Traer(Pieza[] piezas, Action<string> avisa)
     {
         using var web = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
         web.DefaultRequestHeaders.UserAgent.ParseAdd("Nexus/1.0");
-        foreach (var p in Piezas.Where(p => !Esta(p)))
+        foreach (var p in piezas.Where(p => !Esta(p)))
         {
             var archivo = Ruta(p.Nombre + ".bajando");
-            var que = p.Nombre switch { "oido" => "el oído", "voz" => "la voz", _ => "el detector de voz" };
+            var que = p.Nombre switch { "oido" => "el oído", "voz" => "la voz", "mente" => "el motor para pensar", Grande or Chica => "el cerebro", _ => "el detector de voz" };
             for (var intento = 1; ; intento++)
             {
                 try { await Bajar(web, p, archivo, n => avisa($"Bajando {que}: {n}")); break; }
@@ -42,7 +56,7 @@ static class Modelos
             string huella;
             await using (var f = File.OpenRead(archivo)) huella = Convert.ToHexStringLower(await SHA256.HashDataAsync(f));
             if (huella != p.Huella) { File.Delete(archivo); throw new InvalidDataException($"La descarga de {que} llegó dañada."); }
-            if (p.Nombre.EndsWith(".onnx")) { File.Move(archivo, Ruta(p.Nombre), true); continue; }
+            if (Suelta(p)) { File.Move(archivo, Ruta(p.Nombre), true); continue; }
             avisa($"Instalando {que}");
             await Task.Run(() => Abrir(archivo, Ruta(p.Nombre)));
             File.Delete(archivo);

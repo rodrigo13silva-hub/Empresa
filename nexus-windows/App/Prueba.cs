@@ -58,7 +58,7 @@ static class Prueba
         Es(falladas <= 1, $"Entiende lo que se le dice ({falladas} falladas)");
         // La cadena completa: audio corrido, con silencios, como llega del micrófono.
         var frases = new List<string>();
-        oido.Frase += (t, _) => { lock (frases) frases.Add(t); };
+        oido.Frase += (t, _, _) => { lock (frases) frases.Add(t); };
         var (a, ha) = boca.Calcular("Oye Nexus, abre la calculadora.");
         var pcm = new List<byte>(new byte[32000]);
         for (var i = 0.0; i < a.Length; i += ha / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(Math.Clamp(a[(int)i], -1, 1) * 30000)));
@@ -66,6 +66,26 @@ static class Prueba
         for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(5); }
         for (var i = 0; i < 100 && frases.Count == 0; i++) await Task.Delay(100);
         Es(frases.Any(f => Ordenes.TrasNombre(f) != null), $"Audio corrido: {string.Join(" / ", frases)}");
+        // La ruta del día dictada con pausas: llega en pedazos, y tiene que esperar lo que falta.
+        lock (frases) frases.Clear();
+        var fin = false;
+        oido.Hablando += si => fin = !si;
+        pcm.Clear();
+        foreach (var parte in new[] { "Oye Nexus, hoy me toca ir a Rancagua", "después a San Fernando y a", "Santa Cruz, y en la tarde a Curicó." })
+        {
+            var (b, hb) = boca.Calcular(parte);
+            pcm.AddRange(new byte[pcm.Count == 0 ? 32000 : 41600]); // 1,3 segundos pensando.
+            for (var i = 0.0; i < b.Length; i += hb / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(Math.Clamp(b[(int)i], -1, 1) * 30000)));
+        }
+        pcm.AddRange(new byte[64000]);
+        for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(10); }
+        for (var i = 0; i < 150 && !(fin && frases.Count >= 3); i++) await Task.Delay(100);
+        List<string> trozos;
+        lock (frases) trozos = [.. frases];
+        Anota($"Ruta con pausas: {string.Join(" / ", trozos)}");
+        var ultima = "";
+        var esperas = trozos.Select((_, i) => { ultima = Turno.Unir(trozos.Take(i + 1).Select((x, n) => n == 0 ? Ordenes.TrasNombre(x) ?? x : x)); return Turno.Espera(ultima); }).ToList();
+        Es(trozos.Count >= 2 && esperas.Take(trozos.Count - 1).All(e => e >= 1300) && new[] { "rancagua", "fernando", "cruz", "curico" }.All(l => Texto.Plano(ultima).Contains(l)), $"Junta la ruta completa: {ultima} (esperas {string.Join(", ", esperas)} ms)");
 
         // Programas, juegos y archivos
         var docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);

@@ -1,0 +1,36 @@
+# Compara modelos de lenguaje gratuitos con frases reales, para elegir el que usa Nexus en el computador.
+name: Nexus Mente
+on:
+  push:
+    paths: ['nexus-windows/Logica/Mente.cs', 'nexus-windows/Pruebas/PruebaMente.cs', '.github/workflows/nexus-mente.yml']
+permissions:
+  contents: read
+jobs:
+  modelo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        url:
+          - https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/main/Qwen3.5-4B-Q4_K_M.gguf
+          - https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/Qwen3.5-2B-Q4_K_M.gguf
+          - https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q4_K_M.gguf
+          - https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/main/gemma-4-E4B-it-Q4_K_M.gguf
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with: { dotnet-version: 10.0.x }
+      - run: |
+          mkdir m; cd m
+          curl -sSfL -o l.tgz https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-ubuntu-x64.tar.gz && tar xzf l.tgz
+          curl -sSfL -o modelo.gguf "${{ matrix.url }}"
+          ls -l modelo.gguf; sha256sum modelo.gguf
+          curl -sSfL -o w.zip https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-win-vulkan-x64.zip && ls -l w.zip && sha256sum w.zip && unzip -l w.zip | tail -40
+          S=$(find . -name llama-server | head -1)
+          $S -m modelo.gguf --port 8080 -c 6144 --parallel 1 --jinja --reasoning-budget 0 > s.log 2>&1 &
+          for i in $(seq 90); do curl -sf localhost:8080/health && break; sleep 2; done
+          ps -o rss,cmd -C llama-server || true
+      - run: dotnet run --project nexus-windows/Pruebas -c Release -- --mente http://localhost:8080
+      - if: always()
+        run: tail -30 m/s.log

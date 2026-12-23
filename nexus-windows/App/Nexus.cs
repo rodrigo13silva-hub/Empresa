@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Net.Http;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using NAudio.CoreAudioApi;
 
 namespace Nexus;
@@ -12,6 +15,7 @@ sealed class Nexus : ApplicationContext
     readonly Panel panel = new();
     readonly NotifyIcon icono;
     readonly Cerebro cerebro = new();
+    readonly Cabeza cabeza = new();
     Oido? oido;
     Boca? boca;
 
@@ -73,7 +77,7 @@ sealed class Nexus : ApplicationContext
             _ = cerebro.Partir();
             _ = Indice.Leer();
             (oido, boca) = await Task.Run(() => (new Oido(), new Boca()));
-            oido.Frase += (t, cuando) => hilo.Post(_ => Oyo(t, cuando), null);
+            oido.Frase += (t, cuando, fuerza) => hilo.Post(_ => Oyo(t, cuando, fuerza), null);
             oido.Hablando += si => hilo.Post(_ => { habla = si; if (si && espera == null && !dicta && !descansa && !boca.Sonando) Muestra("Oigo una voz", "Di «Nexus» y lo que necesitas", Verde); else if (!si && panel.Estado == "Oigo una voz") Reposo(); }, null);
             oido.Problema += t => hilo.Post(_ => { if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);
             var reloj = new System.Windows.Forms.Timer { Interval = 5000, Enabled = true };
@@ -86,6 +90,7 @@ sealed class Nexus : ApplicationContext
             await Di(primera
                 ? "Hola, soy Nexus. Ya vivo en tu computador, y voy a partir solo cada vez que lo enciendas. Di mi nombre y lo que necesitas. Por ejemplo, abre Steam. O pregúntame qué puedes hacer."
                 : $"{(h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches")}{(Datos.Ajustes.Nombre is { Length: > 0 } n ? $", {n}" : "")}. Te escucho.");
+            _ = cabeza.Partir(t => hilo.Post(_ => { if (panel.Estado == "Nexus" || panel.Estado == "Aprendiendo a pensar") Muestra("Aprendiendo a pensar", t, Verde); }, null));
             if (HayNueva()) await Di("Hay una versión nueva de mí. Pídeme que me actualice cuando quieras.");
         }
         catch (Exception e)
@@ -107,6 +112,7 @@ sealed class Nexus : ApplicationContext
         icono.Visible = false;
         oido?.Dispose();
         cerebro.Terminar();
+        cabeza.Dispose();
         ExitThread();
         Environment.Exit(0);
     }
@@ -131,7 +137,7 @@ sealed class Nexus : ApplicationContext
         Boca.Tono(true);
         await Task.WhenAny(mia.Task, Task.Delay(segundos * 1000));
         // Si justo está hablando, se le deja terminar.
-        for (var i = 0; i < 15 && !mia.Task.IsCompleted && habla; i++) await Task.Delay(1000);
+        for (var i = 0; i < 300 && !mia.Task.IsCompleted && (habla || junta != null); i++) await Task.Delay(200);
         if (espera == mia) espera = null;
         mia.TrySetResult("");
         Reposo();
@@ -147,7 +153,44 @@ sealed class Nexus : ApplicationContext
         return false;
     }
 
+    // --- Juntar lo que se dice con pausas ---
+    List<string>? junta; // Los trozos de una frase que todavía no termina.
+    DateTime hasta;
+    Func<string, int> cuanto = Turno.Espera;
+    float fuerzaMia; // Con qué fuerza habla quien lo llamó: lo que suena mucho más bajo es el juego o la tele.
+    bool EsLaMisma(float fuerza) => fuerza >= fuerzaMia * 0.4f;
+
+    /// <summary>Espera a que la persona termine de verdad. Null si la frase se canceló o empezó otra.</summary>
+    async Task<string?> Completar(string primero, Func<string, int> espera)
+    {
+        var mia = junta = [primero];
+        cuanto = espera;
+        hasta = DateTime.UtcNow.AddMilliseconds(espera(primero));
+        var tope = DateTime.UtcNow.AddSeconds(90);
+        if (hasta > DateTime.UtcNow) Muestra("Te sigo escuchando", primero, Amarillo);
+        var desde = DateTime.MaxValue; // Desde cuándo se oye algo sin que llegue ninguna palabra.
+        while (junta == mia && DateTime.UtcNow < tope && (DateTime.UtcNow < hasta || habla))
+        {
+            if (!habla) desde = DateTime.MaxValue; else if (desde == DateTime.MaxValue) desde = DateTime.UtcNow;
+            // Un juego con voces puede sonar sin parar: no se espera para siempre.
+            if (habla && DateTime.UtcNow - desde > TimeSpan.FromSeconds(28)) break;
+            await Task.Delay(50);
+        }
+        if (junta != mia) return null;
+        junta = null;
+        return Turno.Unir(mia);
+    }
+    void Sumar(string t)
+    {
+        junta!.Add(t);
+        var va = Turno.Unir(junta);
+        hasta = DateTime.UtcNow.AddMilliseconds(cuanto(va));
+        Muestra("Te sigo escuchando", va, Amarillo);
+    }
+
     // --- Decidir si una frase es para Nexus ---
+    DateTime sigue = DateTime.MinValue; // Hasta cuándo se le puede contestar sin nombrarlo, después de conversar.
+    DateTime cumplio = DateTime.MinValue;
     bool EsMiPropiaVoz(string t, DateTime cuando)
     {
         if (!boca!.Sonando && cuando > boca.Termino.AddMilliseconds(300)) return false;
@@ -156,7 +199,7 @@ sealed class Nexus : ApplicationContext
         return oi.Count(dije.Contains) >= oi.Length * 0.7;
     }
 
-    public async void Oyo(string t, DateTime cuando)
+    public async void Oyo(string t, DateTime cuando, float fuerza)
     {
         try
         {
@@ -164,6 +207,9 @@ sealed class Nexus : ApplicationContext
             var alto = Ordenes.EsAlto(orden ?? t);
             if (EsMiPropiaVoz(t, cuando) && !(alto && orden != null)) return;
             var encimaDeMi = boca!.Sonando || cuando < boca.Termino;
+            if (junta != null && orden != null && alto) { junta = null; Datos.Oido(t, "cancelada", fuerza); espera?.TrySetResult(""); Boca.Tono(false); Reposo(); return; }
+            // Lo que sigue de una frase que quedó abierta, aunque no repita «Nexus».
+            if (junta != null && !descansa && (orden == null ? EsLaMisma(fuerza) : orden != "" && Ordenes.Entender(orden).Count == 0)) { Sumar(orden ?? t); return; }
             if (orden == null && encimaDeMi) return;
 
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
@@ -171,10 +217,17 @@ sealed class Nexus : ApplicationContext
             if (espera is { } e)
             {
                 // «La dos» y «Nexus, la dos» responden igual. Una orden completa, en cambio, deja la pregunta de lado.
-                if (orden == null) { e.TrySetResult(t); return; }
+                if (orden == null) { if (await Completar(t, Turno.EsperaRespuesta) is { } dicha) { Datos.Oido(dicha, "respuesta", fuerza); e.TrySetResult(dicha); } return; }
                 if (orden != "" && (Texto.SoloNumero(orden) != null || Ordenes.EsSi(orden) || Ordenes.Entender(orden).Count == 0)) { e.TrySetResult(orden); return; }
             }
             if (orden == null && DateTime.UtcNow - llamado < TimeSpan.FromSeconds(8)) orden = t;
+            // Una conversación no exige repetir el nombre en cada frase.
+            if (orden == null && !dicta && numeros == null && cuadros == null && EsLaMisma(fuerza))
+            {
+                if (cuando < cumplio.AddSeconds(5) && Turno.Continua(t) is { } mas) orden = mas;
+                else if (cuando < sigue && Texto.Plano(t).Split(' ').Length >= 2) orden = t;
+                else if (cuando < cumplio.AddSeconds(10)) Datos.Oido(t, "sin nombre, no la tomé", fuerza);
+            }
             if (orden == "") { boca.Callar(); llamado = DateTime.UtcNow; Boca.Tono(true); Muestra("Te escucho", "Dime", Amarillo); return; }
             if (orden == null)
             {
@@ -187,8 +240,13 @@ sealed class Nexus : ApplicationContext
             llamado = DateTime.MinValue;
             boca.Callar();
             espera?.TrySetResult("");
-            Datos.Registro("Orden recibida");
-            await Cumplir(orden);
+            fuerzaMia = fuerza;
+            sigue = DateTime.MinValue;
+            var trozos = 1;
+            if (await Completar(orden, x => { trozos++; return Turno.Espera(x); }) is not { } completa) return;
+            Datos.Oido(completa, "orden", fuerza, trozos - 1);
+            await Cumplir(completa);
+            cumplio = DateTime.UtcNow;
         }
         catch (Exception x)
         {
@@ -208,6 +266,7 @@ sealed class Nexus : ApplicationContext
         if (sabe.Respuestas.FirstOrDefault(r => r.Di.Any(d => Texto.Plano(d) == plana)) is { Responde.Count: > 0 } resp) { await Di(resp.Responde[Random.Shared.Next(resp.Responde.Count)]); return; }
         var ordenes = Ordenes.Entender(frase);
         if (ordenes.Count == 0) { await Conversar(frase); return; }
+        cabeza.Mente?.Recordar(frase, Hecho(frase));
         foreach (var o in ordenes) if (!await Hacer(o)) break;
         if (boca is { Sonando: false } && espera == null) Reposo();
     }
@@ -215,13 +274,52 @@ sealed class Nexus : ApplicationContext
     // Lo que no es del computador lo responde la página de Nexus con lo que sabe.
     async Task Conversar(string frase)
     {
+        if (cabeza.Mente is { } mente)
+        {
+            // Lo corto que la página ya conoce lo responde al instante, con los datos de la persona. Lo largo o desconocido se piensa.
+            var palabras = Texto.Plano(frase).Split(' ').Length;
+            var conoce = await cerebro.Conoce(frase);
+            var directo = conoce.Length > 0 && (palabras <= 10 || conoce is "plan" or "note" or "visit" or "addTask" or "timer" or "reply");
+            if (!directo && await Pensar(mente, frase)) return;
+            if (directo) mente.Recordar(frase, Hecho(frase));
+        }
         if (await cerebro.Preguntar(frase))
         {
             if (cerebro.Duda.Length > 0) Datos.NoPudo(frase, "No supo qué responder");
+            else sigue = DateTime.UtcNow.AddSeconds(7);
             Reposo();
             return;
         }
         await Falla("Eso todavía no lo sé hacer. Lo dejé anotado para aprenderlo.", "No entendió la orden");
+    }
+    static string Hecho(params string[] pasos) => JsonSerializer.Serialize(new { pasos, decir = "" }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+
+    /// <summary>El modelo traduce lo dicho a órdenes conocidas. False si no pudo, y se sigue como siempre.</summary>
+    async Task<bool> Pensar(Mente mente, string frase)
+    {
+        Muestra("Pensando", frase, Azul);
+        Decision? d;
+        try
+        {
+            using var tope = new CancellationTokenSource(TimeSpan.FromSeconds(40));
+            var frente = Win.Titulo(Win.GetForegroundWindow());
+            d = await mente.Pensar(frase, $"son las {DateTime.Now:HH:mm} del {DateTime.Now.ToString("dddd d 'de' MMMM", Chile)}; ventana al frente: {(frente.Length > 60 ? frente[..60] : frente)}", tope.Token);
+        }
+        catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException) { Datos.Registro($"Pensar: {e.Message}"); return false; }
+        if (d == null) return false;
+        mente.Recordar(frase, JsonSerializer.Serialize(new { pasos = d.Pasos, decir = d.Decir }, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        Datos.Oido(frase, $"pensó: {string.Join(" | ", d.Pasos)}{(d.Decir.Length > 0 ? $" · {d.Decir}" : "")}", 0);
+        foreach (var paso in d.Pasos)
+        {
+            var o = Ordenes.Entender(paso);
+            if (o.Any(x => x.Hacer is "ensenar" or "actualizarse")) return await Falla("Eso prefiero que me lo pidas directamente.", $"El modelo propuso «{paso}»");
+            if (o.Count > 0) { foreach (var x in o) if (!await Hacer(x)) return true; continue; }
+            if (!await cerebro.Preguntar(paso) || cerebro.Duda.Length > 0) { await Falla($"Entendí que querías esto: {paso}. Pero todavía no me resulta.", $"El modelo propuso «{paso}»"); return true; }
+        }
+        if (d.Decir.Length > 0) { await Di(d.Decir); if (d.Pasos.Count == 0 && Regex.IsMatch(Texto.Plano(d.Decir), "todavia no|no se hacer|no puedo")) Datos.NoPudo(frase, d.Decir); }
+        sigue = DateTime.UtcNow.AddSeconds(8);
+        Reposo();
+        return true;
     }
     async Task<bool> Falla(string dice, string motivo) { Datos.NoPudo(pedido, motivo); Boca.Tono(false); await Di(dice); return false; }
 

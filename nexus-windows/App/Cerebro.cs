@@ -76,7 +76,7 @@ sealed class Cerebro : Form
                 case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
                 case "duda": Duda = m.GetProperty("texto").GetString()!; break;
-                case "respondida" or "celular": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
+                case "respondida" or "celular" or "conoce": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
             }
         }
         catch (Exception x) { Datos.Registro($"Mensaje de la página: {x.Message}"); }
@@ -101,6 +101,8 @@ sealed class Cerebro : Form
         if (r.GetProperty("ver").GetBoolean()) Ver();
         return true;
     }
+    /// <summary>Qué haría la página con esta frase, sin hacerlo. Vacío si no la conoce o si no está.</summary>
+    public async Task<string> Conoce(string texto) => await Pedir("conocer", texto, 3) is { } r && r.GetProperty("que").GetString() is { } q && q is not ("unknown" or "nothing") ? q : "";
     public async Task<string> AlCelular(string texto) => await Pedir("celular", texto, 75) is { } r ? r.GetProperty("r").GetString()! : listo ? "sin-respuesta" : "sin-pagina";
     public void Ver() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Win.AlFrente(Handle); }
 }
