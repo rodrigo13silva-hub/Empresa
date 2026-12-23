@@ -58,7 +58,7 @@ class NexusTest {
         ins.uiAutomation.grantRuntimePermission(app.packageName, RECORD_AUDIO)
         ins.uiAutomation.grantRuntimePermission(app.packageName, POST_NOTIFICATIONS)
         nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
-        esperar("carga la página", 60) { js("!!document.querySelector('#view h1')") == "true" }
+        esperar("carga la página", 60, ::sondear) { js("!!document.querySelector('#view h1')") == "true" }
         js("window.__dicho = []; const h = speechSynthesis.speak; speechSynthesis.speak = (u) => { __dicho.push(u.text); h.call(speechSynthesis, u); }")
         // Lo que entiende el motor, para saber qué pasó si una prueba de voz falla.
         js("window.__oido = []; { const m = NexusApp.motor, e = m.escuchar; m.escuchar = (o) => { __oido.push('[parte]'); return e({ ...o, onText: (t) => { __oido.push(t); o.onText(t); } }); }; }")
@@ -80,12 +80,19 @@ class NexusTest {
         return valor
     }
 
-    private fun esperar(que: String, segundos: Int = 15, cumple: () -> Boolean) {
+    private fun esperar(que: String, segundos: Int = 15, sonda: () -> String = { "" }, cumple: () -> Boolean) {
         val hasta = SystemClock.uptimeMillis() + segundos * 1000
         while (!cumple()) {
-            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Oyó: ${js("__oido.join(' / ')")}. Dijo: ${js("__dicho.join(' / ')")}. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")}") }
+            if (SystemClock.uptimeMillis() > hasta) { foto("falla-${que.replace(' ', '-')}"); throw AssertionError("No pasó a tiempo: $que. Oyó: ${js("__oido.join(' / ')")}. Dijo: ${js("__dicho.join(' / ')")}. Página: ${js("location.hash + ' ' + document.body.innerText.slice(0, 400)")} ${sonda()}") }
             SystemClock.sleep(200)
         }
+    }
+
+    /** Qué quedó esperando cuando la página no llega a mostrarse. */
+    private fun sondear(): String {
+        js("window.__sonda = [document.readyState, 'pedidos ' + performance.getEntriesByType('resource').length, 'sw ' + navigator.serviceWorker.controller?.state]; { const r = indexedDB.open('sonda'); r.onsuccess = () => __sonda.push('base ok'); r.onerror = () => __sonda.push('base error'); } fetch('js/main.js').then((r) => __sonda.push('main ' + r.status), (e) => __sonda.push('main ' + e)); import(new URL('js/ui.js', document.baseURI).href).then(() => __sonda.push('modulos ok'), (e) => __sonda.push('modulos ' + e)); 1")
+        SystemClock.sleep(4000)
+        return "Sonda: " + js("__sonda.join(', ')")
     }
 
     private fun foto(nombre: String) {

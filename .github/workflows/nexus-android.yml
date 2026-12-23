@@ -45,6 +45,7 @@ jobs:
           adb shell am instrument -w cl.nexus.personal.prueba.test/androidx.test.runner.AndroidJUnitRunner | tee ~/pruebas.txt
           adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
           grep 'NexusPrueba\|NexusOido\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
+          grep -q '^OK (' ~/pruebas.txt || grep 'TestRunner: started\|TestRunner: failed\|chromium\|cr_' $GITHUB_WORKSPACE/logcat.txt | grep -B25 'TestRunner: failed' | cut -c1-300 || true
           grep -q '^OK (' ~/pruebas.txt
           # El APK publicado, tal como lo recibe la persona: encima del anterior. Es para ARM, que este simulador traduce.
           git -C $GITHUB_WORKSPACE fetch --depth 1 origin ${{ github.base_ref }}
