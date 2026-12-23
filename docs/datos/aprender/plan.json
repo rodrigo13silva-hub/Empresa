@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-22",
+  "temas": [
+    {
+      "id": "vender-ropa-de-trabajo",
+      "titulo": "Vender más ropa de trabajo y corporativa",
+      "lecciones": [
+        {
+          "id": "quien-paga-la-ropa",
+          "titulo": "Quién paga la ropa de trabajo",
+          "minutos": 6,
+          "archivo": "quien-paga-la-ropa.json"
+        }
+      ],
+      "proximas": [
+        "Certificados: cómo leerlos y mostrarlos al cliente",
+        "Telas: algodón, poliéster y mezclas según el trabajo",
+        "Bordado o estampado: cuál conviene y cuándo",
+        "Preguntas que abren una venta a empresas",
+        "Cómo responder cuando te dicen que está caro",
+        "Reposición: convertir una venta en un cliente fijo",
+        "Venderle al Estado: compra ágil y licitaciones"
+      ]
+    }
+  ]
+}
