@@ -100,7 +100,7 @@
   recibir.temperatura = (m) => { grados = m.grados; };
   window.nexusTemperatura = () => grados;
 
-  // Lo que suena en otra app: { permiso, app, titulo, artista, suena, foto }. Sin titulo ni app, no hay nada.
+  // La música de otra app: { suena }.
   let otra = null;
   recibir.otra = (m) => { otra = m; window.dispatchEvent(new Event('nexusotra')); };
 
@@ -124,7 +124,6 @@
     abrirApp: (id, nombre) => enviar('abrir-app', { id, nombre }),
     otra: () => otra,
     mandarOtra: (accion) => enviar('otra-mando', { accion }), // seguir, pausar, siguiente o anterior
-    permitirOtra: () => enviar('otra-permiso'),
     // Voces naturales que se calculan en el teléfono. null si no tiene con qué.
     voz: CONFIG.vozPropia ? {
       descargar: (avance) => { alAvanzar = avance; return pedir('voz-descargar', {}).finally(() => { alAvanzar = null; }); }, // Entrega segundos de cálculo por segundo hablado.

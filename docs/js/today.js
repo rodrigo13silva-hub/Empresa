@@ -5,7 +5,6 @@ import { all } from './db.js';
 import { openTasks } from './diario.js';
 import { locationReady } from './lugares.js';
 import { dayRows, pending, unsure } from './jornada.js';
-import { allowed, canSee } from './otra.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
@@ -95,7 +94,6 @@ export async function todayView({ signal, rerender }) {
   const missing = [
     canHandsFree && !(settings().handsFree && ready) && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
     !located && press('pin', 'Permitir tu ubicación', 'Para saber cuánto falta y qué hay cerca', async () => { if (await allowLocation()) rerender(); }),
-    canSee && !allowed() && link('#ajustes', 'listen', 'Ver la música arriba en Conducir', 'Para pausarla o cambiarla sin bajar el menú'),
     !items.some((i) => i.youtube || i.trackIds?.length) && link('#escuchar', 'listen', 'Agregar tu música', 'Listas de YouTube o audios del teléfono'),
   ].filter(Boolean);
 

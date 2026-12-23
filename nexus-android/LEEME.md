@@ -8,7 +8,8 @@ App propia que abre la página publicada de Nexus (`docs/`) y le agrega lo que u
 - `NexusApp.apps()` entrega las apps con ícono y `NexusApp.abrirApp()` abre una. Con Nexus oculto, Android solo permite dejar un aviso para tocar.
 - `VozPropia.kt` habla con voces naturales calculadas en el teléfono (Supertonic 3 con sherpa-onnx). Se descargan una vez desde Ajustes, 129 MB, de las publicaciones de sherpa-onnx en GitHub. Si fallan o el teléfono es lento, habla la voz del teléfono.
 - Con el permiso de ubicación, el mismo servicio la mantiene mientras Conducir está abierto. Es lo que usa la bitácora para notar las paradas.
-- `Otra.kt` cuenta qué suena en otra app y la maneja, para el recuadro de Conducir. Android lo exige con «Acceso a notificaciones», que la persona activa desde Ajustes; el servicio `Avisos` las descarta todas en el manifiesto.
+- `Otra.kt` dice si suena música en otra app y le manda los botones de un audífono, para el recuadro de Conducir. No pide permisos.
+- No declarar `BIND_NOTIFICATION_LISTENER_SERVICE`, `BIND_ACCESSIBILITY_SERVICE`, `READ_SMS` ni `RECEIVE_SMS`: Play Protect bloquea la instalación de apps bajadas de internet que los piden ([guía de Google](https://developers.google.com/android/play-protect/warning-dev-guidance)). La 1.3 quedó bloqueada por eso.
 - YouTube solo puede sonar a la vista: al ocultarse la app, la página lo pausa (evento `nexusfondo`).
 
 ## Compilar
