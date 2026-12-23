@@ -12,7 +12,7 @@ export const TOPICS = [
   { name: 'Aplicaciones y mapa', words: ['app', 'apps', 'aplicacion', 'aplicaciones', 'mapa', 'mapas', 'lugares', 'whatsapp', 'google'], spoken: 'Di «abre» y el nombre de la app, como abre WhatsApp. Para un lugar di «busca», el lugar, y «en el mapa». Si es el que querías, di «llévame ahí». La app que abro para YouTube se elige en Ajustes.', tips: ['abre whatsapp', 'busca en el mapa', 'busca un café'],
     phrases: ['abre whatsapp', 'abre la cámara', 'abre la calculadora', 'busca bachata en YouTube', 'busca Sodimac Rancagua en Google Maps', 'busca ferreterías en Talca', 'busca ferreterías cerca', 'dónde queda la plaza de Rengo', 'busca la dirección Alameda 100, Santiago', 'llévame ahí'] },
   { name: 'Conversar', words: ['conversar', 'conversacion', 'chistes', 'personalidad'], spoken: 'Pregúntame cómo estoy, pídeme un chiste, una historia o un consejo. Soy buena compañía, y además gratis…', tips: ['cuéntame un chiste', 'cómo estás', 'cuéntame una historia'],
-    phrases: ['cómo estás', 'cuéntame un chiste', 'cuéntame una historia', 'estoy aburrido', 'dame un consejo', 'quién eres'] },
+    phrases: ['preséntate', 'te presento a Juan', 'cómo estás', 'cuéntame un chiste', 'cuéntame una historia', 'estoy aburrido', 'dame un consejo', 'quién eres'] },
   { name: 'Música', words: ['musica', 'lista', 'canciones', 'audiolibro', 'youtube'], spoken: 'Di «recomiéndame una canción», y si quieres, de qué artista o estilo. Te dejo YouTube listo para darle play. Para tus listas di «pon» y el nombre.', tips: ['recomiéndame una canción', 'sigue', 'siguiente'],
     phrases: ['recomiéndame una canción', 'recomiéndame una canción de Daddy Yankee', 'recomiéndame canciones de rock', 'búscame una canción en YouTube', 'recomiéndame otra', 'pon rock', 'siguiente', 'anterior', 'pausa', 'sigue', 'adelanta un minuto', 'qué está sonando'] },
   { name: 'Noticias', words: ['noticias', 'novedades'], spoken: 'Di «noticias» y te las leo. También puedes pedir un tema, como noticias de finanzas.', tips: ['noticias', 'noticias de finanzas'],
@@ -97,6 +97,6 @@ export function guideView() {
   const { name } = settings();
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Qué puedes decirle')),
-    h('p', { class: 'meta' }, `En Conducir di «oye ${name}» y una de estas frases, o toca Hablar. Si se te olvida, di «ayuda». Cuando sugiera algo, responde «sí» para la primera opción o «no» para seguir con lo tuyo.`),
+    h('p', { class: 'meta' }, `${settings().always ? `Di «${name}» en cualquier momento` : `En Conducir di «${name}»`} y una de estas frases, o toca Hablar. Si se te olvida, di «ayuda». Cuando sugiera algo, responde «sí» para la primera opción o «no» para seguir con lo tuyo.`),
     TOPICS.map((t) => h('section', {}, h('h2', {}, t.name), h('ul', { class: 'phrases' }, t.phrases.map((p) => h('li', {}, `«${p}»`))))));
 }

@@ -46,6 +46,7 @@ const CASES = [
   ['Temperatura -3°C', 'Temperatura menos tres grados'],
   ['¿Vamos? ¡Partimos!  Ya…', '¿Vamos? ¡Partimos! Ya…'],
   ['CHILE GANÓ', 'Chile Ganó'],
+  ['secretario y DJ', 'secretario y diyei'],
   ['2,5 millones de personas', 'dos coma cinco millones de personas'],
   ['12% y 1,5 %', 'doce por ciento y uno coma cinco por ciento'],
   ['Un 7 para La lección', 'Un siete para La lección'],

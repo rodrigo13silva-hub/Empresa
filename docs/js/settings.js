@@ -9,7 +9,7 @@ import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', visits: true, around: 'clientes', care: {} };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', visits: true, around: 'clientes', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -93,6 +93,16 @@ export async function settingsView({ signal, rerender }) {
         s.handsFree && ready
           ? h('button', { class: 'btn quiet', onclick: () => { setSetting('handsFree', false); rerender(); } }, 'Desactivar')
           : h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; await enableHandsFree(); rerender(); } }, ready ? 'Activar' : 'Activar (descarga 34 MB)'))),
+    canHandsFree && inApp && h('section', {}, h('h2', {}, 'Siempre atento'),
+      window.NexusApp.siempre ? [
+        h('p', { class: 'hint' }, `Di «${s.name}» u «oye ${s.name}» y te responde, aunque la app esté cerrada o la pantalla apagada. Su nombre se reconoce dentro del celular, sin grabar nada ni usar internet.`),
+        ...(s.always && s.handsFree && ready
+          ? [h('button', { class: 'btn quiet', onclick: () => { setSetting('always', false); rerender(); } }, 'Desactivar'),
+            h('p', { class: 'hint' }, 'Para que el celular no lo cierre solo: abre los ajustes, entra a Batería y elige «Sin restricciones».'),
+            h('button', { class: 'btn quiet', onclick: () => window.NexusApp.bateria() }, 'Abrir ajustes del celular')]
+          : [h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; if ((s.handsFree && ready) || await enableHandsFree()) { setSetting('always', true); toast(`Listo. Cierra la app y di «${s.name}».`); } rerender(); } }, 'Activar')]),
+        h('p', { class: 'hint' }, 'Verás un aviso fijo y el punto verde del micrófono, y gasta algo más de batería. Si reinicias el celular, toca el aviso de Nexus para que vuelva a escuchar.'),
+      ] : h('p', { class: 'hint' }, 'Para que responda con la app cerrada, instala la versión nueva de Nexus.')),
     h('section', {}, h('h2', {}, 'Voz'),
       window.NexusApp?.voz && !voices.some(isOwn) && h('div', { class: 'field' }, h('span', {}, 'Voces naturales'),
         h('p', { class: 'hint' }, 'Diez voces que suenan más a persona. Se descargan una sola vez, 129 MB, mejor con wifi, y después hablan sin internet y sin costo.'),

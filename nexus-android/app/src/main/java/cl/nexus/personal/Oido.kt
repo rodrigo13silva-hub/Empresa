@@ -49,14 +49,14 @@ class Oido(private val context: Context, private val avisar: (JSONObject) -> Uni
     }
 
     @Synchronized
-    fun escuchar(id: Int, frases: String) {
+    fun escuchar(id: Int, frases: String, ahorro: Boolean = false) {
         val anterior = turno
         anterior?.sigue = false
         val nuevo = Turno(id)
         turno = nuevo
         nuevo.hilo = Thread({
             anterior?.hilo?.join() // El micrófono se suelta antes de volver a tomarlo.
-            if (nuevo.sigue) oir(nuevo, frases)
+            if (nuevo.sigue) oir(nuevo, frases, ahorro)
         }, "oido").apply { start() }
     }
 
@@ -71,7 +71,8 @@ class Oido(private val context: Context, private val avisar: (JSONObject) -> Uni
         tareas.execute { t?.hilo?.join(1500); despues() }
     }
 
-    private fun oir(t: Turno, frases: String) {
+    /** ahorro: el motor descansa mientras no suene nada. Es para quedar atento todo el día. */
+    private fun oir(t: Turno, frases: String, ahorro: Boolean) {
         var fuente: Fuente? = null
         var reconocedor: Recognizer? = null
         var listo = false
@@ -83,18 +84,43 @@ class Oido(private val context: Context, private val avisar: (JSONObject) -> Uni
             responder(t.id)
             listo = true
             val bloque = ShortArray(HERTZ / 5)
+            val puerta = if (ahorro) Puerta() else null
+            val antes = ArrayDeque<ShortArray>()
+            var trabajando = !ahorro
             var previo = ""
-            while (t.sigue) {
-                val n = fuente.leer(bloque)
-                if (n < 0) throw IOException("El micrófono respondió $n")
-                if (n == 0) continue
-                if (reconocedor.acceptWaveForm(bloque, n)) {
+            fun atender(b: ShortArray, n: Int) {
+                if (reconocedor.acceptWaveForm(b, n)) {
                     limpio(reconocedor.result, "text").takeIf { it.isNotEmpty() }?.let { contar(t, it, false) }
                     previo = ""
                 } else {
                     val parte = limpio(reconocedor.partialResult, "partial")
                     if (parte.isNotEmpty() && parte != previo) { previo = parte; contar(t, parte, true) }
                 }
+            }
+            while (t.sigue) {
+                val n = try { fuente?.leer(bloque) ?: -1 } catch (e: IllegalStateException) { -1 }
+                if (n < 0) { // Android reinició el audio. Se vuelve a tomar el micrófono, sin rendirse.
+                    Log.w(TAG, "El micrófono respondió $n")
+                    fuente?.cerrar()
+                    fuente = null
+                    Thread.sleep(REINTENTO_MS)
+                    if (t.sigue) fuente = runCatching { abrirFuente() }.getOrNull()
+                    continue
+                }
+                if (n == 0) continue
+                if (puerta == null || puerta.abierta(bloque, n)) {
+                    if (!trabajando) { trabajando = true; antes.forEach { atender(it, it.size) }; antes.clear() }
+                    atender(bloque, n)
+                    continue
+                }
+                if (trabajando) { // Se cierra la frase pendiente antes de descansar.
+                    trabajando = false
+                    limpio(reconocedor.finalResult, "text").takeIf { it.isNotEmpty() }?.let { contar(t, it, false) }
+                    reconocedor.reset()
+                    previo = ""
+                }
+                if (antes.size == Puerta.ANTES) antes.removeFirst()
+                antes.addLast(bloque.copyOf(n))
             }
         } catch (e: Exception) {
             Log.w(TAG, "Se cortó la escucha", e)
@@ -151,6 +177,7 @@ class Oido(private val context: Context, private val avisar: (JSONObject) -> Uni
     companion object {
         private const val TAG = "NexusOido"
         const val HERTZ = 16_000
+        private const val REINTENTO_MS = 2_000L
         private var cargado: Model? = null // Pesa bastante, así que hay uno solo para toda la app.
         var abrirFuente: () -> Fuente = ::Microfono
     }
@@ -175,7 +202,7 @@ private class Microfono : Fuente {
 
     override fun cerrar() {
         efectos.forEach { it.release() }
-        grabador.stop()
+        runCatching { grabador.stop() }
         grabador.release()
     }
 }

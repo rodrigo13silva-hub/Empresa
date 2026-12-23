@@ -212,7 +212,7 @@ export function afterName(said, name) {
   return bare ? bare[1] : null;
 }
 
-// El nombre solo, sin el «oye»: a veces el motor corta ahí la frase y lo pedido llega aparte.
+// El nombre solo, sin el «oye». Tiene que ser la frase completa: dentro de una conversación no llama a nadie.
 export const onlyName = (said, name) => name !== 'Ruta' && [plain(name), ...(SOUNDS[name] ?? [])].includes(plain(said));
 
 // Separa el monto y el detalle: «quince mil en bencina», «$12.500 almuerzo», «cinco lucas de peaje».
@@ -342,12 +342,25 @@ function visitTold(raw) {
   return findProducts(raw).length ? { do: 'addToVisit', text: raw } : null; // Sin lugar, es de la última visita.
 }
 
+// «Preséntate», «preséntate con mi hermano», «te presento a Juan». El motor propio a veces oye «presentarte».
+const INTRO = /^(?:(?:ya|a ver|por favor|dale) )?(?:presentate|presentarte|presenta te|quien es nexus|(?:di|dile|diles|cuentale|cuentales|muestrale|muestrales|explicale|explicales) quien eres|te (?:quiero presentar|presento) a)(?: |$)(?:(?:con|a|ante) )?(.*)$/;
+function clearIntro(text) {
+  const m = plain(text).match(INTRO);
+  if (!m) return null;
+  const who = m[1].replace(/ por favor$/, '');
+  // Solo saluda por su nombre si es claramente un nombre: «Juan», no «mi hermano».
+  return { do: 'intro', name: /^(?!(?:mi|mis|el|la|los|las|un|una|todos|todas|ellos|ellas|ellos?|ella|nosotros|ustedes|alguien|unos|unas|esta|este|estos|ahora|bien)\b)\p{L}{3,}$/u.test(who) ? who[0].toUpperCase() + who.slice(1) : '' };
+}
+export const INTRO_PHRASES = ['preséntate', 'preséntate por favor', 'te presento a', 'dile quién eres'];
+
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(text, items) {
   const asked = plain(text);
   if (!asked) return { do: 'nothing' };
   const own = items.find((i) => plain(i.name) === asked);
   if (own) return { do: 'open', item: own };
+  const intro = clearIntro(text);
+  if (intro) return intro;
   const talk = chat(asked) ?? chat(direct(text) || text);
   if (talk) return { do: 'talk', talk };
   const clean = direct(text) || text;
@@ -477,7 +490,7 @@ export function understand(text, items) {
 // Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
 const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo|busca una farmacia|busca un café|busca una vulcanización|busca un taller|busca un hotel|busca un cajero|busca un hospital|busca un estacionamiento|avísame en|avísame en diez minutos|avísame en quince minutos|avísame en veinte minutos|avísame en treinta minutos|avísame en media hora|avísame en una hora|despiértame en veinte minutos|alarma|saca una cuenta|cuánto es|revisa mis notas|busca en el mapa|busca en youtube|busca un lugar|busca dirección|llévame ahí`.split('|');
 export function phrasesFor(items, name, extra = []) {
-  const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [`oye ${n}`, `hola ${n}`, `hey ${n}`]);
+  const calls = (SOUNDS[name] ?? [name.toLowerCase()]).flatMap((n) => [n, `oye ${n}`, `hola ${n}`, `hey ${n}`, `${n} preséntate`, `oye ${n} preséntate`]);
   const names = items.flatMap((i) => {
     const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
     return [words.join(' '), ...words.filter((w) => w.length > 3)];

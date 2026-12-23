@@ -107,11 +107,12 @@
   // --- Motor de voz nativo ---
   let oyente = null;
   recibir.oido = ({ id, texto, parcial }) => { if (oyente?.id === id) (parcial ? oyente.onPartial : oyente.onText)?.(texto); };
-  recibir.sordo = ({ id }) => { if (oyente?.id === id) oyente = null; };
+  recibir.sordo = ({ id }) => { if (oyente?.id === id) { const { onEnd } = oyente; oyente = null; onEnd?.(); } };
   const enConducir = () => /^#conducir(?:\/|$)/.test(location.hash);
   let acompana = false;
+  let siempre = false; // Atento también fuera de Conducir y con la app cerrada.
   const acompanar = (si) => { if (acompana !== si) { acompana = si; enviar('acompanar', { si }); } };
-  window.addEventListener('hashchange', () => { if (!enConducir()) acompanar(false); });
+  window.addEventListener('hashchange', () => { if (!enConducir() && !siempre) acompanar(false); });
 
   let alAvanzar = null;
   recibir['voz-avance'] = ({ parte }) => alAvanzar?.(parte);
@@ -122,6 +123,11 @@
     abrir: (url, app = '') => enviar('abrir', { url, app }), // Con la app a la vista abre de inmediato; si no, deja un aviso para tocar.
     apps: () => pedir('apps', {}), // Las instaladas que se pueden abrir: [{ id, name }].
     abrirApp: (id, nombre) => enviar('abrir-app', { id, nombre }),
+    // Que quede oyendo su nombre con la app cerrada. Tiene que pedirse con la app a la vista.
+    siempre: (si) => { if (siempre === si) return; siempre = si; enviar('siempre', { si }); if (!si && !enConducir()) acompanar(false); },
+    dictando: () => !!dictando,
+    bloqueado: () => pedir('bloqueado', {}), // Si el teléfono está bloqueado con clave o huella.
+    bateria: () => enviar('bateria'), // Abre los ajustes de la app, donde se quita la restricción de batería.
     otra: () => otra,
     mandarOtra: (accion) => enviar('otra-mando', { accion }), // seguir, pausar, siguiente o anterior
     // Voces naturales que se calculan en el teléfono. null si no tiene con qué.
@@ -133,21 +139,23 @@
     } : null,
     motor: {
       cargar: () => pedir('motor', {}),
-      async escuchar({ phrases, onText, onPartial, signal }) {
+      async escuchar({ phrases, onText, onPartial, signal, saver = false, onEnd }) {
         signal.throwIfAborted();
-        if (enConducir()) acompanar(true);
+        if (enConducir() || siempre) acompanar(true);
         const id = ++serie;
-        oyente = { id, onText, onPartial };
+        oyente = { id, onText, onPartial, onEnd };
         signal.addEventListener('abort', () => { if (oyente?.id === id) oyente = null; enviar('oir-fin', { oye: id }); }, { once: true });
         await new Promise((resolve, reject) => {
           esperas.set(id, { resolve, reject });
-          enviar('oir', { id, frases: phrases ? JSON.stringify([...phrases, '[unk]']) : '' });
+          enviar('oir', { id, frases: phrases ? JSON.stringify([...phrases, '[unk]']) : '', ahorro: saver });
         });
       },
     },
   };
   recibir.fondo = ({ si }) => { window.NexusApp.fondo = si; window.dispatchEvent(new Event('nexusfondo')); };
-  recibir.terminar = () => { acciones.pause?.(); if (enConducir()) location.hash = 'hoy'; };
+  const guardar = () => { acciones.pause?.(); if (enConducir()) location.hash = 'hoy'; };
+  recibir.terminar = () => { siempre = false; acompana = false; guardar(); window.dispatchEvent(new Event('nexusterminar')); };
+  recibir.cerrada = guardar; // La persona cerró la app, pero Nexus sigue atento.
 
   // Las barras del teléfono toman el color de la pantalla.
   document.addEventListener('DOMContentLoaded', () => {

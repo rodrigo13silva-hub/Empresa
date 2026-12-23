@@ -78,15 +78,20 @@ class NexusTest {
     @After fun cerrar() {
         Oido.abrirFuente = microfonoReal
         equipo.wakeUp()
+        js("localStorage.setItem('ajustes', JSON.stringify({ ...JSON.parse(localStorage.getItem('ajustes') ?? '{}'), always: false }))")
         ins.runOnMainSync { nexus.finish() }
         ins.waitForIdleSync()
-        esperar("se cierra") { NexusActivity.actual == null }
+        SystemClock.sleep(500)
+        ins.runOnMainSync { Nexus.actual?.terminarCompania() } // Por si la prueba lo dejó atento.
+        Siempre.guardar(app, false)
+        ins.waitForIdleSync()
+        esperar("se cierra") { Nexus.actual == null }
     }
 
     private fun js(codigo: String): String {
         val listo = CountDownLatch(1)
         var valor = ""
-        ins.runOnMainSync { nexus.pagina.evaluateJavascript(codigo) { valor = it; listo.countDown() } }
+        ins.runOnMainSync { Nexus.actual!!.pagina.evaluateJavascript(codigo) { valor = it; listo.countDown() } }
         assertTrue("La página no respondió: $codigo", listo.await(15, TimeUnit.SECONDS))
         return valor
     }
@@ -134,10 +139,10 @@ class NexusTest {
         foto("inicio")
         assertEquals("true", js("!!window.NexusApp && !document.querySelector('.install')"))
         esperar("queda guardada", 60) { js("!!navigator.serviceWorker.controller") == "true" }
-        ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = true; nexus.pagina.reload() }
+        ins.runOnMainSync { Nexus.actual!!.pagina.settings.blockNetworkLoads = true; Nexus.actual!!.pagina.reload() }
         SystemClock.sleep(3000)
         esperar("carga sin red", 30) { js("!!document.querySelector('#view h1')") == "true" }
-        ins.runOnMainSync { nexus.pagina.settings.blockNetworkLoads = false }
+        ins.runOnMainSync { Nexus.actual!!.pagina.settings.blockNetworkLoads = false }
     }
 
     /** Con estos servicios o permisos, Play Protect bloquea la instalación de una app bajada de internet. */
@@ -264,6 +269,77 @@ class NexusTest {
         js("localStorage.removeItem('ajustes')")
     }
 
+    private fun dejarAtento() {
+        activarManosLibres()
+        js("location.hash = 'ajustes'")
+        val seccion = "[...document.querySelectorAll('section')].find((x) => x.querySelector('h2')?.textContent === 'Siempre atento')"
+        esperar("ofrece quedar atento") { js("!!$seccion?.querySelector('button')") == "true" }
+        js("$seccion.querySelector('button').click()")
+        esperar("queda atento") { CompaniaService.activo != null && Siempre.activo(app) && js("!!document.querySelector('.standby')") == "true" }
+        js("$seccion.scrollIntoView()")
+        SystemClock.sleep(3000)
+        foto("siempre-atento")
+    }
+
+    private fun cerrarPantalla() {
+        ins.runOnMainSync { nexus.finishAndRemoveTask() }
+        esperar("se cierra la pantalla") { nexus.isDestroyed }
+        SystemClock.sleep(3000)
+    }
+
+    /** Lo principal: con la app cerrada y la pantalla apagada, alguien dice «Nexus, preséntate». */
+    @Test fun sePresentaConLaAppCerrada() {
+        val grabacion = Grabacion()
+        Oido.abrirFuente = { grabacion }
+        dejarAtento()
+        cerrarPantalla()
+        equipo.sleep()
+        SystemClock.sleep(3000)
+        assertTrue("Dejó de escuchar al cerrarse", CompaniaService.activo != null && Nexus.actual != null)
+        assertEquals("El navegador se dio por oculto", "false", js("document.hidden"))
+        js("__dicho = []; __oido = []")
+        grabacion.hablar("presentate.wav")
+        esperar("se presenta", 30) { js("__dicho.join(' ')").contains(Regex("(Soy|Me llamo|Aquí) Nexus")) }
+        esperar("queda atento otra vez", 90) { js("document.querySelector('.standby').hidden") == "true" }
+        // El nombre solo también lo despierta.
+        js("window.__desperto = false; new MutationObserver(() => { __desperto = true; }).observe(document.querySelector('.standby'), { attributes: true })")
+        grabacion.hablar("solo.wav")
+        esperar("despierta con su nombre", 20) { js("__desperto") == "true" }
+        // Al volver a abrirla es la misma, sin partir de cero.
+        val misma = Nexus.actual
+        equipo.wakeUp()
+        nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
+        assertTrue("Partió de cero", misma === Nexus.actual)
+        assertEquals("false", js("NexusApp.fondo"))
+        foto("de-vuelta")
+    }
+
+    @Test fun conLaAppCerradaAndroidNoSilenciaElMicrofono() {
+        dejarAtento()
+        val audio = app.getSystemService(AudioManager::class.java)
+        esperar("toma el micrófono", 30) { audio.activeRecordingConfigurations.isNotEmpty() }
+        cerrarPantalla()
+        equipo.sleep()
+        SystemClock.sleep(5000)
+        val activas = audio.activeRecordingConfigurations
+        assertTrue("Soltó el micrófono", activas.isNotEmpty())
+        assertFalse("Android silenció el micrófono", activas.any { it.isClientSilenced })
+        // «Dejar de oír», con la app cerrada, apaga todo.
+        app.startService(Intent(app, CompaniaService::class.java).setAction("cl.nexus.personal.TERMINAR"))
+        val hasta = SystemClock.uptimeMillis() + 10_000
+        while (Nexus.actual != null && SystemClock.uptimeMillis() < hasta) SystemClock.sleep(200)
+        assertTrue("Siguió encendido", Nexus.actual == null && CompaniaService.activo == null && audio.activeRecordingConfigurations.isEmpty())
+        // Tras reiniciar el teléfono, queda un aviso para retomarlo.
+        equipo.wakeUp()
+        Encendido().onReceive(app, Intent(Intent.ACTION_BOOT_COMPLETED))
+        equipo.openNotification()
+        assertTrue("No dejó el aviso", equipo.wait(Until.hasObject(By.text("Nexus dejó de escuchar")), 10_000))
+        foto("aviso-volver")
+        equipo.pressHome()
+        nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
+        esperar("vuelve a escuchar solo al abrirla", 60) { js("!!document.querySelector('.standby')") == "true" && CompaniaService.activo != null }
+    }
+
     @Test fun oyeYRespondeConLaPantallaApagada() {
         val grabacion = Grabacion()
         Oido.abrirFuente = { grabacion }
@@ -317,7 +393,7 @@ class NexusTest {
         activarManosLibres()
         esperar("parte la compañía", 30) { CompaniaService.activo != null }
         apagarPantalla()
-        ins.runOnMainSync { nexus.terminarCompania() }
+        ins.runOnMainSync { Nexus.actual!!.terminarCompania() }
         esperar("termina") { CompaniaService.activo == null }
         assertEquals("true", js("document.hidden && location.hash === '#hoy'"))
     }
@@ -338,7 +414,7 @@ class NexusTest {
         val antes = js("document.getElementById('audio').currentTime").toDouble()
         SystemClock.sleep(3000)
         assertTrue("La música se detuvo", js("document.getElementById('audio').currentTime").toDouble() > antes + 2)
-        ins.runOnMainSync { nexus.accion("pause", null) }
+        ins.runOnMainSync { Nexus.actual!!.accion("pause", null) }
         esperar("los controles pausan") { js("document.getElementById('audio').paused") == "true" }
     }
 

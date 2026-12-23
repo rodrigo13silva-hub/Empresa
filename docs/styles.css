@@ -401,3 +401,6 @@ button.row-main { width: 100%; }
   .song.first b { font-size: 30px; }
   .drive.picking { grid-template-columns: minmax(0, 1fr) 190px; }
 }
+
+/* Nexus atento: responde encima de la pantalla que esté abierta. */
+.standby { position: fixed; inset: 0; z-index: 4; overflow: auto; }

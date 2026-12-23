@@ -2,7 +2,7 @@
 import { goBack, h, icon } from './ui.js';
 
 // Al publicar un APK nuevo se sube version, igual que versionCode en nexus-android/app/build.gradle.
-export const APK = { version: 5, url: 'nexus.apk' };
+export const APK = { version: 6, url: 'nexus.apk' };
 export const inApp = !!window.NexusApp;
 const isAndroid = /android/i.test(navigator.userAgent);
 export const canInstall = isAndroid && !inApp;

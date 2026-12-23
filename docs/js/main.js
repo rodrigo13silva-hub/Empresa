@@ -1,4 +1,5 @@
 import { learningView, loadLearned } from './aprendizaje.js';
+import { syncStandby, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
 import { songsView } from './canciones.js';
@@ -80,6 +81,7 @@ async function render(keepScroll = false) {
   const { signal } = page;
   const [name, id, arg] = location.hash.slice(1).split('/').map(decode);
   route = ROUTES[name] ?? ROUTES.hoy;
+  if (route.full) await standby();
   let content;
   try {
     content = await route.view({ id, arg, signal, rerender: () => { if (!signal.aborted) render(true); } });
@@ -95,7 +97,11 @@ async function render(keepScroll = false) {
   if (!keepScroll) scrollTo(0, 0);
   tabs.replaceChildren(...TABS.map(([key, label, ic]) => h('a', { href: `#${key}`, 'aria-current': route.tab === key ? 'page' : null }, icon(ic), label)));
   drawMini();
+  standby();
 }
+// Atento a su nombre en todas las pantallas, menos donde ya se usa el micrófono.
+const standby = () => syncStandby(!!route.full || route === ROUTES.transcribir).catch(console.error);
+watchStandby(standby);
 
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
