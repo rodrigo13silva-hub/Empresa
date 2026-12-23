@@ -1,6 +1,6 @@
 // El prefijo «ruta-» es el nombre original de la app: se mantiene para que se borren las copias antiguas.
 // Sube VERSION en cada cambio publicado: así los celulares descargan la app nueva completa.
-const VERSION = 'ruta-11';
+const VERSION = 'ruta-12';
 const SHELL = [
   './', 'styles.css', 'futbol.css', 'js/futbol.js', 'js/futbol-datos.js', 'manifest.webmanifest', 'fonts/overpass.woff2',
   'js/main.js', 'js/ui.js', 'js/db.js', 'js/empresa.js', 'js/lugares.js', 'js/diario.js', 'js/player.js', 'js/youtube.js', 'js/guide.js', 'js/personaje.js', 'js/clima.js', 'js/aprendizaje.js', 'js/variants.js', 'js/voice.js', 'js/drive.js', 'js/avatar.js', 'js/assistant.js', 'js/data.js', 'js/engine.js', 'js/mic.js', 'js/reader.js', 'js/settings.js', 'js/instalar.js', 'js/today.js', 'js/lessons.js', 'js/transcribe.js', 'voz/vosk.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   if (url.pathname.match(/\/datos\/(?:noticias|clima)\.json$/)) { e.respondWith(latest(e.request)); return; }
-  if (url.origin !== location.origin) return;
+  if (url.origin !== location.origin || url.pathname.endsWith('.apk')) return;
   if (url.pathname.includes('/datos/')) { e.respondWith(latest(e.request)); return; }
   // El motor de voz es pesado: se guarda aparte y solo si se usa, para no bajarlo otra vez en cada versión.
   if (/\/voz\/vosk\.(worker\.js|wasm)$/.test(url.pathname)) { e.respondWith(keep(e.request)); return; }

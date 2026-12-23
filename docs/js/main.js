@@ -84,5 +84,14 @@ loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que tr
 render();
 
 if ('serviceWorker' in navigator) {
+  // Si al abrir llega una versión nueva, se muestra de inmediato, sin cortar lo que la persona ya empezó.
+  const opened = Date.now();
+  let touched = false;
+  document.addEventListener('pointerdown', () => { touched = true; }, { once: true });
+  if (navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!touched && !route.full && !player.isPlaying() && Date.now() - opened < 15000) location.reload();
+    }, { once: true });
+  }
   navigator.serviceWorker.register('sw.js').catch(() => toast('La app funciona, pero todavía no quedó disponible sin internet.'));
 }
