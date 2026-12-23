@@ -1,3 +1,4 @@
+import { settings } from './settings.js';
 import { isoDay, pad } from './ui.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -11,13 +12,15 @@ const ERRORS = {
 };
 
 // Escucha una frase. Devuelve '' si no se dijo nada; signal la interrumpe.
-export function hear(signal) {
+export function hear(signal, onPartial) {
+  if (signal.aborted) return Promise.resolve('');
   return new Promise((resolve, reject) => {
     const rec = new Recognition();
     let text = '';
     let failure = null;
     rec.lang = 'es-CL';
-    rec.onresult = (e) => { text = e.results[0][0].transcript; };
+    rec.interimResults = !!onPartial;
+    rec.onresult = (e) => { text = [...e.results].map((r) => r[0].transcript).join(' '); onPartial?.(text); };
     rec.onerror = (e) => { if (ERRORS[e.error]) failure = new Error(ERRORS[e.error]); };
     rec.onend = () => (failure ? reject(failure) : resolve(text.trim()));
     signal.addEventListener('abort', () => rec.abort(), { once: true });
@@ -25,26 +28,66 @@ export function hear(signal) {
   });
 }
 
-// Lee un texto en voz alta. Se resuelve al terminar, o de inmediato si el teléfono no tiene voz.
-export function speak(text, signal) {
+// Las voces llegan con retraso en varios teléfonos.
+const voicesReady = new Promise((resolve) => {
   const synth = window.speechSynthesis;
-  if (!synth || signal.aborted) return Promise.resolve();
-  synth.cancel();
+  if (!synth || synth.getVoices().length) { resolve(); return; }
+  synth.addEventListener?.('voiceschanged', resolve, { once: true });
+  setTimeout(resolve, 1500);
+});
+
+// Prefiere una voz chilena, después latinoamericana, y dentro de esas las que suenan más naturales.
+function rank(v) {
+  const lang = v.lang.replace('_', '-');
+  const near = lang === 'es-CL' ? 10 : lang === 'es-ES' || lang === 'es' ? 1 : 5;
+  return near + (/natural|neural|premium|enhanced|mejorada/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
+}
+export async function listVoices() {
+  await voicesReady;
+  return (window.speechSynthesis?.getVoices() ?? []).filter((v) => /^es\b/i.test(v.lang.replace('_', '-'))).sort((a, b) => rank(b) - rank(a));
+}
+
+// Algunos teléfonos cortan los textos largos, así que se habla por frases.
+export const sentences = (text) => (text.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|[.](?=\S)|$)+|[.!?…]+/g) ?? []).reduce((out, part) => {
+  const last = out.length - 1;
+  if (last >= 0 && out[last].length + part.length < 180) out[last] += part;
+  else out.push(part);
+  return out;
+}, []).map((x) => x.trim()).filter(Boolean);
+
+function utter(text, voice, rate, signal) {
+  const synth = window.speechSynthesis;
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'es-CL';
-    const voices = synth.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('es'));
-    u.voice = voices.find((v) => v.lang.endsWith('CL')) ?? voices.find((v) => /-(419|US|MX)$/.test(v.lang.replace('_', '-'))) ?? voices[0] ?? null;
+    u.lang = voice?.lang ?? 'es-CL';
+    u.voice = voice ?? null;
+    u.rate = rate;
+    const end = () => { clearTimeout(limit); signal.removeEventListener('abort', cut); resolve(); };
+    const cut = () => { synth.cancel(); end(); };
     // Algunos teléfonos nunca avisan que terminaron: se pone un tope según el largo del texto.
-    const limit = setTimeout(resolve, 3000 + text.length * 110);
-    u.onend = u.onerror = () => { clearTimeout(limit); resolve(); };
-    signal.addEventListener('abort', () => { synth.cancel(); clearTimeout(limit); resolve(); }, { once: true });
+    const limit = setTimeout(end, 3000 + (text.length * 110) / rate);
+    u.onend = u.onerror = end;
+    signal.addEventListener('abort', cut, { once: true });
     synth.speak(u);
   });
 }
 
-const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}:\s]/gu, ' ').replace(/\s+/g, ' ').trim();
-const SMALL = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'mi', 'mis', 'al', 'en', 'y', 'playlist', 'lista', 'musica', 'audiolibro', 'libro', 'cancion', 'canciones', 'informe']);
+// Lee un texto en voz alta. Se resuelve al terminar, o de inmediato si el teléfono no tiene voz.
+export async function speak(text, signal) {
+  if (!window.speechSynthesis) return;
+  const { voice: wanted, rate } = settings();
+  const voices = await listVoices();
+  if (signal.aborted) return;
+  const voice = voices.find((v) => v.voiceURI === wanted) ?? voices[0];
+  window.speechSynthesis.cancel();
+  for (const part of sentences(text)) {
+    if (signal.aborted) return;
+    await utter(part, voice, rate, signal);
+  }
+}
+
+export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}:\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const SMALL = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'mi', 'mis', 'al', 'en', 'y', 'playlist', 'lista', 'musica', 'audiolibro', 'libro', 'cancion', 'canciones', 'informe', 'noticias']);
 const NUMBERS = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30 };
 const number = (w) => (/^\d+$/.test(w) ? Number(w) : NUMBERS[w]);
 
@@ -97,28 +140,62 @@ export function findWhen(said, now = new Date()) {
   return { date, time };
 }
 
-// Convierte una frase en una orden.
+// Quita el saludo con el nombre. Devuelve null si no se llamó al asistente.
+export function afterName(said, name) {
+  const m = plain(said).match(new RegExp(`(?:^|\\s)(?:oye|hola|hey|ok) ${plain(name)}(?=\\s|$)(.*)$`));
+  return m ? m[1].trim() : null;
+}
+
+// Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
 export function understand(said, items) {
   const t = plain(said);
   if (!t) return { do: 'nothing' };
   const note = said.trim().match(/^(?:toma(?:r)? nota(?: de)?|(?:nueva |crea(?:r)? (?:una )?)?nota|an[oó]ta(?:r|me)?|apunta(?:r|me)?|recu[eé]rda(?:me)?)(?=$|[\s,:.])[\s,:.]*(?:que\s+)?(.*)$/is);
   if (note) return { do: 'note', text: note[1].trim() };
-  if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|stop)\b/.test(t)) return { do: 'pause' };
+  if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };
+  if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
+  if (/^que hora/.test(t)) return { do: 'time' };
   if (/\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t) };
   if (/^que (esta sonando|suena|escucho)/.test(t)) return { do: 'what' };
-  if (/^(ayuda|que puedo decir)/.test(t)) return { do: 'help' };
+  if (/^(ayuda|que puedo decir|que sabes hacer)/.test(t)) return { do: 'help' };
+  if (/^(gracias|muchas gracias)\b/.test(t)) return { do: 'thanks' };
+  if (/^(como estas|quien eres|como te llamas)\b/.test(t)) return { do: 'hello' };
+  if (/^como voy\b/.test(t)) return { do: 'progress' };
+  if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };
+  if (/\b(aprender|leccion|clase)\b/.test(t)) return { do: 'learn' };
+  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/\b(noticias|novedades|buenos dias|que ha pasado)\b/g, '').trim() };
   const jump = t.match(/^(adelanta|avanza|adelantar|avanzar|retrocede|retroceder|atrasa|devuelve)\w*(?: (\w+) (segundo|minuto)s?)?/);
   if (jump) {
     const seconds = (number(jump[2] ?? '') ?? 30) * (jump[3] === 'minuto' ? 60 : 1);
     return { do: 'skip', by: /^(a[dv])/.test(jump[1]) ? seconds : -seconds };
   }
-  if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b/.test(t)) return { do: 'step', by: 1 };
-  if (/^(anterior|atras|repite)\b/.test(t)) return { do: 'step', by: -1 };
+  if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
+  if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
+  if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
+  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|vamos|como llego)(?: (?:a|al|hasta|hacia|para))?\b\s*(.*)$/);
+  if (go) {
+    const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
+    return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
+  }
+  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*(?:en (?:spotify|youtube(?: music)?))$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  if (search) return { do: 'search', text: search[1] };
   const open = t.match(/^(?:pon|poner|ponme|reproduce|reproducir|escuchar|escucha|quiero escuchar|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
   const name = open ? open[1] : t;
   if (open && !name) return { do: 'play' };
   const item = findByName(name, items);
   if (item) return { do: 'open', item };
   if (/^(sigue|seguir|continua|continuar|dale|play|reanuda)\b/.test(t)) return { do: 'play' };
+  if (/\bresumen\b/.test(t)) return { do: 'news', topic: '' };
   return { do: 'unknown', name: open ? name : '' };
+}
+
+// Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
+const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|sí|no|finanzas|dólar|clima|chile|mundo`.split('|');
+export function phrasesFor(items, name, extra = []) {
+  const own = name.toLowerCase();
+  const names = items.flatMap((i) => {
+    const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+    return [words.join(' '), ...words.filter((w) => w.length > 3)];
+  });
+  return [...new Set([`oye ${own}`, `hola ${own}`, `hey ${own}`, ...PHRASES, ...names, ...extra].filter(Boolean))];
 }

@@ -1,8 +1,8 @@
 // Sube VERSION en cada cambio publicado: así los celulares descargan la app nueva completa.
-const VERSION = 'ruta-2';
+const VERSION = 'ruta-3';
 const SHELL = [
-  './', 'styles.css', 'manifest.webmanifest', 'fonts/overpass.woff2',
-  'js/main.js', 'js/ui.js', 'js/db.js', 'js/player.js', 'js/voice.js', 'js/drive.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
+  './', 'styles.css', 'futbol.css', 'js/futbol.js', 'js/futbol-datos.js', 'manifest.webmanifest', 'fonts/overpass.woff2',
+  'js/main.js', 'js/ui.js', 'js/db.js', 'js/player.js', 'js/voice.js', 'js/drive.js', 'js/assistant.js', 'js/data.js', 'js/engine.js', 'js/mic.js', 'js/reader.js', 'js/settings.js', 'js/today.js', 'js/lessons.js', 'js/transcribe.js', 'voz/vosk.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
@@ -22,9 +22,36 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+async function keep(request) {
+  const cache = await caches.open('voz-1');
+  const hit = await cache.match(request);
+  if (hit) return hit;
+  const res = await fetch(request);
+  if (res.ok) await cache.put(request, res.clone());
+  return res;
+}
+
+// Noticias y lecciones: lo más nuevo si hay señal; si no, o si demora mucho, la última copia guardada.
+async function latest(request) {
+  const cache = await caches.open('datos');
+  const net = fetch(request, { cache: 'no-cache' }).then(async (res) => {
+    if (res.ok) await cache.put(request, res.clone());
+    return res;
+  });
+  const saved = await cache.match(request);
+  if (!saved) return net;
+  const slow = new Promise((resolve) => { setTimeout(resolve, 4000, saved); });
+  return Promise.race([net.then((res) => (res.ok ? res : saved)).catch(() => saved), slow]);
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET') return;
+  if (url.pathname.endsWith('/datos/noticias.json')) { e.respondWith(latest(e.request)); return; }
+  if (url.origin !== location.origin) return;
+  if (url.pathname.includes('/datos/')) { e.respondWith(latest(e.request)); return; }
+  // El motor de voz es pesado: se guarda aparte y solo si se usa, para no bajarlo otra vez en cada versión.
+  if (/\/voz\/vosk\.(worker\.js|wasm)$/.test(url.pathname)) { e.respondWith(keep(e.request)); return; }
   const key = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(VERSION).then((c) => c.match(key)).then((hit) => hit || fetch(e.request)));
 });

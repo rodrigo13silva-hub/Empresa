@@ -1,21 +1,23 @@
 import { addTrack, all, askPersistence, get, patchCollection, put, removeCollection, removeTrack, tracksOf, uid } from './db.js';
 import * as player from './player.js';
+import { navUrl } from './settings.js';
 import { clock, confirmBox, errorText, formBox, go, goBack, h, icon, menuBox, pickFiles, toast } from './ui.js';
 
 const AUDIO = 'audio/*,.mp3,.m4a,.m4b,.aac,.ogg,.opus,.wav,.flac';
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', m4b: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
-export const KIND = { playlist: 'Playlist', audiolibro: 'Audiolibro', enlace: 'Acceso directo', informe: 'Informe' };
-export const isLink = (c) => c.kind === 'enlace' || c.kind === 'informe';
+export const KIND = { playlist: 'Playlist', audiolibro: 'Audiolibro', enlace: 'Acceso directo', informe: 'Informe', lugar: 'Lugar' };
+export const isLink = (c) => c.kind === 'enlace' || c.kind === 'informe' || c.kind === 'lugar';
 export const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
 
 const countText = (c) => {
+  if (c.kind === 'lugar') return c.place;
   if (isLink(c)) return new URL(c.url).hostname.replace(/^www\./, '');
   const n = c.trackIds.length;
   if (c.kind === 'playlist') return n === 1 ? '1 canción' : `${n} canciones`;
   return n === 1 ? '1 archivo' : `${n} archivos`;
 };
 
-export const openLink = (c) => window.open(c.url, '_blank', 'noopener');
+export const openLink = (c) => window.open(c.kind === 'lugar' ? navUrl(c.place) : c.url, '_blank', 'noopener');
 
 async function addFiles(collection, files) {
   let added = 0;
@@ -48,15 +50,17 @@ async function create() {
     { value: 'playlist', label: 'Playlist', detail: 'Canciones que tienes como archivos' },
     { value: 'audiolibro', label: 'Audiolibro', detail: 'Recuerda en qué minuto quedaste' },
     { value: 'enlace', label: 'Acceso directo', detail: 'Una lista de Spotify, YouTube Music u otra app' },
+    { value: 'lugar', label: 'Lugar', detail: 'Un destino para decir «llévame a…»' },
     { value: 'informe', label: 'Informe', detail: 'Tu resumen diario u otra página que revisas seguido' },
   ]);
   if (!kind) return;
   const fields = [{ name: 'name', label: 'Nombre' }];
-  if (isLink({ kind })) fields.push({ name: 'url', label: 'Enlace', type: 'url', placeholder: 'https://' });
+  if (kind === 'lugar') fields.push({ name: 'place', label: 'Dirección', placeholder: 'Calle, número y comuna' });
+  else if (isLink({ kind })) fields.push({ name: 'url', label: 'Enlace', type: 'url', placeholder: 'https://' });
   const data = await formBox(`Agregar ${KIND[kind].toLowerCase()}`, fields, 'Crear');
-  if (!data?.name) return;
-  if (isLink({ kind }) && !/^https?:\/\//i.test(data.url)) { toast('El enlace debe comenzar con https://'); return; }
-  const row = { id: uid(), kind, name: data.name, trackIds: [], pos: null, created: Date.now(), ...(data.url && { url: data.url }) };
+  if (!data?.name || data.place === '') return;
+  if (data.url !== undefined && !/^https?:\/\//i.test(data.url)) { toast('El enlace debe comenzar con https://'); return; }
+  const row = { id: uid(), kind, name: data.name, trackIds: [], pos: null, created: Date.now(), ...(data.url && { url: data.url }), ...(data.place && { place: data.place }) };
   try { await put('collections', row); } catch (err) { toast(errorText(err)); return; }
   if (isLink({ kind })) window.dispatchEvent(new Event('hashchange'));
   else go(`lista/${row.id}`);
@@ -83,6 +87,7 @@ export async function listenView() {
       icon('drive'),
       h('span', {}, h('strong', {}, 'Conducir'), h('span', {}, 'Botones grandes, voz y pantalla encendida'))),
     group('Informes', 'informe'),
+    group('Lugares', 'lugar'),
     group('Playlists', 'playlist'),
     group('Audiolibros', 'audiolibro'),
     group('Accesos directos', 'enlace'),
