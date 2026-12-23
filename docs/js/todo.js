@@ -29,6 +29,7 @@ export async function allView() {
     ]),
     group('Al día', [
       ['#noticias', 'news', 'Noticias', 'Leer o escuchar'],
+      ['#videos', 'video', 'Videos', 'Podcasts y conferencias'],
       ['#futbol', 'ball', 'Fútbol', 'Partidos y tablas'],
       ['#aprender', 'learn', 'Aprender', 'Lecciones para oír'],
     ]),

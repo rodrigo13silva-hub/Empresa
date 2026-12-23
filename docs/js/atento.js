@@ -5,6 +5,7 @@ import { openSong, songPane } from './canciones.js';
 import { isReading, reading, stopReading } from './reader.js';
 import { settings } from './settings.js';
 import { h } from './ui.js';
+import { likeTopic, playVideo, videoPane } from './videos.js';
 
 const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
 // Nexus conversando: su cara, lo que dice y lo que se le puede responder. La usan Conducir y el modo atento.
@@ -15,7 +16,7 @@ export const talkView = (assistant, avatar, state) => [
   state.tips.length > 0 && h('div', { class: `tips${state.tips.length > 3 ? ' many' : ''}`, role: 'group', 'aria-label': 'Puedes decir' }, state.tips.map((t) => h('button', { onclick: () => assistant.choose(t) }, `«${t.label}»`)))];
 
 // Las canciones recomendadas, con lo que dice Nexus arriba si está conversando. onStyle: muestra otras, de ese estilo.
-export const songTalk = (assistant, avatar, state, { batch, where }, onStyle) => [
+export const songTalk = (assistant, avatar, state, { batch, where }, onStyle, onLists = null) => [
   state && h('button', { class: 'song-talk', onclick: assistant.cancel }, avatar.show(FACE[state.status] ?? 'reposo'),
     h('span', {}, h('strong', {}, state.status === 'Te escucho' ? 'Di «la uno», «la dos» u «otras»' : 'Estas te pueden gustar'), h('span', {}, 'Toca para cancelar'))),
   songPane({
@@ -24,9 +25,28 @@ export const songTalk = (assistant, avatar, state, { batch, where }, onStyle) =>
     onPick: (s) => { if (assistant.state) assistant.leave(); openSong(s, where); },
     onMore: () => onStyle(batch.about),
     onStyle,
+    onLists: !state && onLists,
   }),
 ];
 
+// Los videos para elegir. load: muestra los de un tema, desde la página que se pida.
+export const videoTalk = (assistant, avatar, state, clips, load) => {
+  const quiet = () => { if (assistant.state) assistant.leave(); };
+  return [
+    state && h('button', { class: 'song-talk', onclick: assistant.cancel }, avatar.show(FACE[state.status] ?? 'reposo'),
+      h('span', {}, h('strong', {}, state.status === 'Te escucho' ? 'Di un número, «otros» o un tema' : 'Esto te puede interesar'), h('span', {}, 'Toca para cancelar'))),
+    videoPane({
+      ...clips,
+      onPick: (c) => { quiet(); playVideo(c); },
+      onMore: () => { quiet(); load(clips.topic, clips.page + 1); },
+      onTopic: (id) => { quiet(); likeTopic(id); load(id); },
+      onNews: (item) => assistant.tellItem(item),
+    }),
+  ];
+};
+
+// Fuera de Conducir, cada número lleva a su pantalla de siempre.
+const PLACES = ['jornada', 'canciones', 'videos', 'noticias'];
 function start(items, signal) {
   const now = h('div', { class: 'drive-now single' });
   const root = h('div', { class: 'drive solo standby', hidden: true }, now);
@@ -35,12 +55,15 @@ function start(items, signal) {
   signal.addEventListener('abort', () => root.remove());
   // Primero termina lo que estaba preguntando: si no, tomaría el silencio como un sí a la primera canción.
   const otherSongs = (about) => { assistant.cancel(); setTimeout(() => assistant.choose({ say: about ? `recomiéndame canciones de ${about}` : 'recomiéndame una canción' })); };
-  const assistant = createAssistant({ items, signal, idle: true, onState: (state) => {
+  const assistant = createAssistant({ items, signal, idle: true, numbered: () => PLACES.map((_, i) => ({ screen: i })),
+    goScreen: (n, batch) => { location.hash = batch?.topic ? `videos/${batch.topic}` : PLACES[n] ?? 'conducir'; },
+    onState: (state) => {
     root.hidden = !state && !isReading();
     if (root.hidden) { now.replaceChildren(); return; }
-    const picking = !!state?.songs && !state.action;
+    const clipping = !!state?.videos && !state.action;
+    const picking = clipping || (!!state?.songs && !state.action);
     root.classList.toggle('picking', picking);
-    now.replaceChildren(...(picking ? songTalk(assistant, avatar, state, state.songs, otherSongs) : state ? talkView(assistant, avatar, state) : [
+    now.replaceChildren(...(clipping ? videoTalk(assistant, avatar, state, { topic: state.videos.topic, page: state.videos.page, batch: state.videos }, (topic) => { location.hash = `videos/${topic}`; }) : picking ? songTalk(assistant, avatar, state, state.songs, otherSongs) : state ? talkView(assistant, avatar, state) : [
       h('div', { class: 'drive-title' }, h('span', {}, `${reading.title}, ${reading.at + 1} de ${reading.segments.length}`), h('strong', { class: 'lecture' }, reading.segments[reading.at])),
       h('button', { class: 'drive-btn', onclick: stopReading }, `Terminar ${reading.title.toLowerCase()}`),
     ]).filter(Boolean));

@@ -8,6 +8,7 @@ import { search as findSite } from './sitios.js';
 import { decir } from './decir.js';
 import { comunas } from './lugares.js';
 import { askSong } from './recomienda.js';
+import { askVideos } from './videos.js';
 import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
@@ -402,6 +403,8 @@ export function understand(text, items) {
   const stop = near && NEARBY.find(([words]) => words.test(near[1]));
   if (stop?.[1] === 'bencinera' && !elsewhere(near[1].replace(stop[0], '')) && !/shell|petrobras/.test(near[1])) return { do: 'copec', place: '' };
   if (stop && !(/^(?:busca|encuentra|donde)/.test(t) && elsewhere(near[1].replace(stop[0], '')))) return { do: 'near', what: stop[1] };
+  const video = askVideos(t);
+  if (video) return video;
   const song = askSong(t);
   if (song && !(song.about && /^(?:pon|quiero|reproduce|dame|tira)/.test(t) && findByName(song.about, items))) return song;
   const spot = placeToFind(t) ?? (stop && { do: 'map', what: near[1], app: '' });

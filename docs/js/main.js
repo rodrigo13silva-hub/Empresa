@@ -3,6 +3,7 @@ import { syncStandby, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
 import { songsView } from './canciones.js';
+import { startCine } from './cine.js';
 import { calendarView } from './calendar.js';
 import { copecView } from './copec.js';
 import { dayView } from './jornada.js';
@@ -19,6 +20,7 @@ import { tripsView } from './viaje.js';
 import { loadRoutines, routinesView } from './rutinas.js';
 import { loadSites, sitesView } from './sitios.js';
 import { settingsView } from './settings.js';
+import { videosView } from './videos.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
 import { notesView, noteView } from './notes.js';
@@ -48,6 +50,7 @@ const ROUTES = {
   ajustes: { view: settingsView, tab: 'todo' },
   escuchar: { view: listenView, tab: 'escuchar' },
   canciones: { view: songsView, tab: 'escuchar' },
+  videos: { view: videosView, tab: 'escuchar' },
   lista: { view: collectionView, tab: 'escuchar' },
   sonando: { view: playerView, tab: 'escuchar', noMini: true },
   vincular: { view: linkView, tab: 'escuchar' },
@@ -72,7 +75,8 @@ function drawMini() {
   if (mini.hidden) return;
   mini.replaceChildren(
     h('a', { href: '#sonando' }, h('strong', {}, track.name), h('span', {}, player.state.collection.name)),
-    h('button', { class: 'round', 'aria-label': player.isPlaying() ? 'Pausar' : 'Reproducir', onclick: player.toggle }, icon(player.isPlaying() ? 'pause' : 'play')));
+    h('button', { class: 'round', 'aria-label': player.isPlaying() ? 'Pausar' : 'Reproducir', onclick: player.toggle }, icon(player.isPlaying() ? 'pause' : 'play')),
+    player.isVideo() && h('button', { class: 'round quiet', 'aria-label': 'Cerrar el video', onclick: player.stop }, icon('close')));
 }
 
 async function render(keepScroll = false) {
@@ -103,6 +107,7 @@ async function render(keepScroll = false) {
 const standby = () => syncStandby(!!route.full || route === ROUTES.transcribir).catch(console.error);
 watchStandby(standby);
 
+startCine();
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
 loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
