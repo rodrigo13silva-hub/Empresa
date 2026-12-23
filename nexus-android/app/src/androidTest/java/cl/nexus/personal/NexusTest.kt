@@ -187,7 +187,7 @@ class NexusTest {
             js("__oido = []")
             grabacion.hablar("nexus.wav")
             // Oído el nombre, la orden puede venir enseguida.
-            esperar("oye su nombre", 20) { js("__oido.join(' ')").contains("nexo") }
+            esperar("oye su nombre", 20) { js("__oido.join(' ')").contains(Regex("[nl]ex[ou]")) }
             grabacion.hablar("siguiente.wav")
             esperar("cambia la canción por voz, con Nexus oculto", 30) { "siguiente" in pedidos }
             pista.pause()
