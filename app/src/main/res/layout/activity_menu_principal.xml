@@ -77,6 +77,11 @@
                 android:text="@string/menu_en_construccion"
                 android:textColor="@color/text_secondary"
                 android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonPermisos"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:text="@string/permisos_titulo" />
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

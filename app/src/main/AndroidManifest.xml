@@ -16,5 +16,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".ui.PermisosActivity"
+            android:exported="false"
+            android:label="@string/permisos_titulo"
+            android:parentActivityName=".ui.MenuPrincipalActivity" />
     </application>
 </manifest>
