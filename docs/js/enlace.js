@@ -15,7 +15,7 @@ const PHOTOS = 4; // Fotos por vuelta.
 const VERSION = 'NEXUS1';
 export const TOKEN_URL = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: 'Nexus equipos', description: 'Vincula Nexus entre mis equipos. Solo puede usar gists.', expires_in: 'none', gists: 'write' })}`;
 
-const load = () => { try { return JSON.parse(localStorage.getItem('enlace')); } catch { return null; } };
+export const load = () => { try { return JSON.parse(localStorage.getItem('enlace')); } catch { return null; } };
 const bus = new EventTarget();
 export const status = { state: 'espera', at: 0, devices: [] }; // state: 'ok', 'espera', 'sin señal', 'llave' o 'error'.
 export const onStatus = (fn, signal) => bus.addEventListener('estado', fn, { signal });
@@ -41,12 +41,12 @@ async function unseal(key, name, content) {
   const bytes = fromBase64(content);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: signed(name) }, await importKey(key), bytes.subarray(12)));
 }
-const sealJson = async (key, name, value) => seal(key, name, await through(new TextEncoder().encode(JSON.stringify(value)), new CompressionStream('gzip')));
-const unsealJson = async (key, name, content) => JSON.parse(new TextDecoder().decode(await through(await unseal(key, name, content), new DecompressionStream('gzip'))));
+export const sealJson = async (key, name, value) => seal(key, name, await through(new TextEncoder().encode(JSON.stringify(value)), new CompressionStream('gzip')));
+export const unsealJson = async (key, name, content) => JSON.parse(new TextDecoder().decode(await through(await unseal(key, name, content), new DecompressionStream('gzip'))));
 
 // --- GitHub ---
 class LinkError extends Error { constructor(state, message) { super(message); this.state = state; } }
-async function api(token, path = '', method = 'GET', body = undefined) {
+export async function api(token, path = '', method = 'GET', body = undefined) {
   let res;
   try {
     res = await fetch(`${API}${path}`, { method, cache: 'no-cache', credentials: 'omit', signal: AbortSignal.timeout(40000), headers: { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` }, ...(body && { body: JSON.stringify(body) }) });
@@ -58,7 +58,7 @@ async function api(token, path = '', method = 'GET', body = undefined) {
   throw new LinkError('error', 'GitHub no respondió bien. Se intenta de nuevo en un rato.');
 }
 // GitHub entrega completos los archivos de hasta 1 MB; los más grandes se piden aparte, sin mandar la llave.
-async function contentOf(file) {
+export async function contentOf(file) {
   if (!file.truncated) return file.content;
   if (!file.raw_url.startsWith(RAW)) throw new LinkError('error', 'Dirección inesperada.');
   const res = await fetch(file.raw_url, { credentials: 'omit', signal: AbortSignal.timeout(60000) }).catch(() => null);

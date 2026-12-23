@@ -9,8 +9,8 @@ namespace Nexus;
 /// <summary>La página de Nexus, la misma del celular: ahí viven la conversación, los datos de la empresa y el vínculo entre equipos.</summary>
 sealed class Cerebro : Form
 {
-    const string Sitio = "https://rodrigo13silva-hub.github.io";
-    const string Pagina = Sitio + "/Empresa/";
+    /// <summary>Solo la prueba automática la cambia, para usar la página del repositorio antes de publicarla.</summary>
+    public static string Pagina = "https://rodrigo13silva-hub.github.io/Empresa/";
     readonly WebView2 web = new() { Dock = DockStyle.Fill };
     readonly ConcurrentDictionary<int, TaskCompletionSource<JsonElement>> esperas = new();
     int serie;
@@ -48,7 +48,7 @@ sealed class Cerebro : Form
             // En esta ventana solo vive Nexus. Lo demás se abre en el navegador de la persona.
             c.NavigationStarting += (_, e) => { if (!e.Uri.StartsWith(Pagina)) { e.Cancel = true; AbrirAfuera(e.Uri); } };
             c.NewWindowRequested += (_, e) => { e.Handled = true; AbrirAfuera(e.Uri); };
-            c.PermissionRequested += (_, e) => e.State = e.PermissionKind is CoreWebView2PermissionKind.Geolocation or CoreWebView2PermissionKind.Camera && e.Uri.StartsWith(Sitio) ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
+            c.PermissionRequested += (_, e) => e.State = e.PermissionKind is CoreWebView2PermissionKind.Geolocation or CoreWebView2PermissionKind.Camera && Pagina.StartsWith(e.Uri) ? CoreWebView2PermissionState.Default : CoreWebView2PermissionState.Deny;
             c.NavigationCompleted += (_, e) => { listo = e.IsSuccess; if (!e.IsSuccess) { Datos.Registro($"Página: {e.WebErrorStatus}"); _ = Reintentar(); } };
             c.Navigate(Pagina);
         }

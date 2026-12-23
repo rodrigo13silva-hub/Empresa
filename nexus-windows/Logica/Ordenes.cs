@@ -8,14 +8,15 @@ public record Orden(string Hacer, string Que = "", string En = "", int? N = null
 /// <summary>Convierte una frase en órdenes, con reglas propias. No usa internet.</summary>
 public static partial class Ordenes
 {
-    const string Yo = @"n[eé]x[uo]s?|lexus|n[eé]ctus|neksus|nexxus|next\s?us";
+    // El motor no conoce «Nexus» y a veces junta el «oye»: «hoy en Nexus», «o en Exus».
+    const string Yo = @"n[eé]x[uo]s?|exus|lexus|n[eé]ctus|neksus|nexxus|next\s?us";
     const string Verbos = "abr|abre|abri|inici|ejecut|lanz|jueg|jug|reproduc|escrib|dict|cierr|cerr|cambi|pas|muev|mand|llev|maximiz|minimiz|aprie|aprét|apret|presion|puls|haz|sub|baj|busc|copi|peg|envi|enví|guard|selec|muestr|mostr|pon|ve |and|entr|en (?:la )?biblioteca";
 
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oy|hoy|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
@@ -27,6 +28,9 @@ public static partial class Ordenes
     {
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
+        // «Abre Steam» suena igual que «abres team».
+        limpio = Regex.Replace(limpio, @"^abres\s+s?team\b", "abre Steam", RegexOptions.IgnoreCase);
+        limpio = Regex.Replace(limpio, @"^(abre|juega|cierra|inicia)s\b", "$1", RegexOptions.IgnoreCase);
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
         if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" || !Union().IsMatch(limpio))) return [sola];
@@ -46,7 +50,16 @@ public static partial class Ordenes
 
     static readonly (Regex, Func<Match, string, Orden?>)[] Reglas = Armar();
 
+    // Nombres que el motor siempre oye en otra palabra.
+    static readonly Dictionary<string, string> SeOye = new() { ["cloud"] = "claude", ["clod"] = "claude", ["clot"] = "claude", ["claud"] = "claude", ["clode"] = "claude", ["klaud"] = "claude", ["guasap"] = "whatsapp", ["wasap"] = "whatsapp", ["huasap"] = "whatsapp", ["yutub"] = "youtube", ["exel"] = "excel" };
     static Orden? Una(string crudo)
+    {
+        if (Regla(crudo) is not { } o) return null;
+        if (o.Hacer is "abrir" or "cerrar" or "ir-a-ventana" or "ventana-a-pantalla" && SeOye.TryGetValue(Texto.Plano(o.Que), out var bien)) return o with { Que = bien };
+        return o.En.Length > 0 && SeOye.TryGetValue(Texto.Plano(o.En), out bien) ? o with { En = bien } : o;
+    }
+
+    static Orden? Regla(string crudo)
     {
         var t = Texto.Plano(crudo);
         if (t.Length == 0) return null;
@@ -135,7 +148,7 @@ public static partial class Ordenes
         R($"(?:pasa|mueve|manda|lleva|envia|pon|cambia)(?:r|me|la|lo)?(?: (?:esta ventana|esto|la ventana|el programa|eso))? (?:a|al|en) (?:la |el )?(?:otra|otro|siguiente) {Pant}", (_, c) => new("ventana-a-pantalla", "", "", null));
         R($"(?:pasa|mueve|manda|lleva|envia|pon)(?:r|me|la|lo)?(?: (.+?))? (?:a|al|en) (?:la |el )?{Pant}(?: numero)? (.+)", (m, _) =>
             Texto.SoloNumero(m.Groups[2].Value) is { } n ? new("ventana-a-pantalla", Regex.Replace(m.Groups[1].Value, "^(?:esta ventana|esto|la ventana|el programa|eso|la ventana de|el|la)(?: |$)", ""), "", n) : null);
-        R($"(?:(?:cambia(?:te|me)?|ve|anda|vamos|salta|ir|pasa|pasate) (?:a |al )?)?(?:la |el )?{Pant}(?: numero)? (.+)", (m, _) => Texto.SoloNumero(m.Groups[1].Value) is { } n ? new("ir-a-pantalla", "", "", n) : null);
+        R($"(?:(?:cambia(?:te|me)?|ve|anda|vamos|salta|ir|pasa|pasate) (?:a |al |de )?)?(?:la |el )?{Pant}(?: numero)? (.+)", (m, _) => Texto.SoloNumero(m.Groups[1].Value) is { } n ? new("ir-a-pantalla", "", "", n) : null);
         R($"(?:cambia(?:te|me)?|ve|anda|vamos|salta) (?:a |al |de )?(?:la |el )?(?:otra |otro )?{Pant}", (_, _) => new("ir-a-pantalla"));
         F("maximiza(?:r|la|lo)?(?: (?:esta |la )?(?:ventana|pantalla))?|agranda(?:r)? (?:la |esta )?ventana", "ventana", "maximizar");
         F("minimiza(?:r|la|lo)?(?: (?:esta |la )?ventana)?", "ventana", "minimizar");

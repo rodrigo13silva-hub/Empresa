@@ -128,7 +128,7 @@ static class Prueba
         var n = new Numeros(SystemInformation.VirtualScreen, await Numeros.Leer(v.Handle));
         n.Show();
         await Task.Delay(700);
-        using (var foto = new Bitmap(c.Width, c.Height)) { using (var gr = Graphics.FromImage(foto)) gr.CopyFromScreen(c.Location, Point.Empty, c.Size); foto.Save(Path.Combine(Datos.Carpeta, "prueba.png")); }
+        using (var foto = new Bitmap(c.Width, c.Height)) { using (var gr = Graphics.FromImage(foto)) gr.CopyFromScreen(c.Location, Point.Empty, c.Size); using var chica = new Bitmap(foto, c.Width * 2 / 3, c.Height * 2 / 3); chica.Save(Path.Combine(Datos.Carpeta, "prueba.jpg"), System.Drawing.Imaging.ImageFormat.Jpeg); }
         foreach (var f in new Form[] { g, panel, n }) f.Dispose();
         var decia = Nexus.Hora(new(2026, 1, 1, 17, 30, 0));
         Es(decia == "Son las cinco y media de la tarde.", decia);
@@ -140,7 +140,7 @@ static class Prueba
         await cerebro.Partir();
         var tomada = false;
         for (var i = 0; i < 12 && !tomada; i++) { await Task.Delay(2500); tomada = await cerebro.Preguntar("hola"); }
-        Anota($"{(tomada ? "BIEN" : "AVISO")} La página responde: {hablo}"); // Depende de que esté publicada la parte de la página.
+        Es(tomada && hablo.Length > 0, $"La página responde: {hablo}");
         if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
     }
 }

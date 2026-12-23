@@ -27,6 +27,7 @@ export async function loadLearned() {
 export async function remember(said) {
   const text = clean(said, 160);
   if (!text) return;
+  window.dispatchEvent(new CustomEvent('nexusduda', { detail: text })); // El programa del computador lo suma a su informe.
   const data = await read();
   const same = data.pending.find((p) => p.text.toLowerCase() === text.toLowerCase());
   if (same) { same.count++; same.at = Date.now(); } else data.pending.push({ text, count: 1, at: Date.now() });

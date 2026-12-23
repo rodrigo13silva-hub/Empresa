@@ -9,12 +9,12 @@ static class Modelos
 {
     const string Base = "https://github.com/k2-fsa/sherpa-onnx/releases/download/";
     public static readonly string Carpeta = Directory.CreateDirectory(Path.Combine(Datos.Raiz, "..", "motores")).FullName;
-    record Pieza(string Nombre, string Url, string Huella, long Tamano);
+    record Pieza(string Nombre, string Url, string Huella);
     static readonly Pieza[] Piezas =
     [
-        new("oido", Base + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "@OIDO@", 0),
-        new("voz", Base + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "@VOZ@", 0),
-        new("silencio.onnx", Base + "asr-models/silero_vad.onnx", "@VAD@", 0),
+        new("oido", Base + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "a2bc508667e1016024d4a335627c1f3d866a0b9e70a2279fed299b18e756e3d1"),
+        new("voz", Base + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"),
+        new("silencio.onnx", Base + "asr-models/silero_vad.onnx", "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
     ];
     public static string Ruta(string pieza) => Path.Combine(Carpeta, pieza);
     static bool Esta(Pieza p) => p.Nombre.EndsWith(".onnx") ? File.Exists(Ruta(p.Nombre)) : Directory.Exists(Ruta(p.Nombre));
@@ -41,8 +41,7 @@ static class Modelos
             avisa($"Revisando {que}");
             string huella;
             await using (var f = File.OpenRead(archivo)) huella = Convert.ToHexStringLower(await SHA256.HashDataAsync(f));
-            Datos.Registro($"HUELLA {p.Nombre} {huella}");
-            if (p.Huella[0] != '@' && huella != p.Huella) { File.Delete(archivo); throw new InvalidDataException($"La descarga de {que} llegó dañada."); }
+            if (huella != p.Huella) { File.Delete(archivo); throw new InvalidDataException($"La descarga de {que} llegó dañada."); }
             if (p.Nombre.EndsWith(".onnx")) { File.Move(archivo, Ruta(p.Nombre), true); continue; }
             avisa($"Instalando {que}");
             await Task.Run(() => Abrir(archivo, Ruta(p.Nombre)));

@@ -27,11 +27,10 @@ jobs:
         with: { path: nexus-windows/salida/motores, key: motores-1 }
       - name: Probar en Windows, con voz, teclado, mouse y ventanas
         run: |
-          $p = Start-Process salida/programa/Nexus.exe -ArgumentList '--probar' -PassThru
+          Start-Process python -ArgumentList '-m','http.server','8000','-d','../docs' -WindowStyle Hidden
+          $p = Start-Process salida/programa/Nexus.exe -ArgumentList '--probar','http://localhost:8000/' -PassThru
           if (-not $p.WaitForExit(900000)) { $p.Kill(); 'Se quedó pegado' }
           Get-Content -Encoding utf8 salida/datos/prueba.txt
           Get-Content -Encoding utf8 salida/datos/registro.txt
+          'FOTO ' + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$pwd/salida/datos/prueba.jpg"))
           if ($p.ExitCode -ne 0) { exit 1 }
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with: { name: prueba, path: nexus-windows/salida/datos/prueba.png, if-no-files-found: ignore }

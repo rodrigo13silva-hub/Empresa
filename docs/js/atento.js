@@ -90,6 +90,21 @@ export async function syncStandby(busy) {
   mine.items = await loadItems().catch(() => []);
   if (current === mine) mine.assistant = start(mine.items, mine.page.signal);
 }
+// Una orden que manda otro equipo. Si no hay nadie atento en esta pantalla, se atiende igual.
+let helper = null;
+export async function obeyOther(text) {
+  const send = () => { const detail = { text }; return window.dispatchEvent(new CustomEvent('nexusorden', { detail, cancelable: true })) ? null : detail; };
+  let took = send();
+  if (!took) {
+    helper?.abort();
+    helper = new AbortController();
+    const { signal } = helper;
+    start(await loadItems().catch(() => []), signal);
+    took = send();
+    took.done.finally(() => setTimeout(() => { if (helper?.signal === signal) { helper.abort(); helper = null; } }, 60000));
+  }
+  await took.done;
+}
 // Lo que se le escribe o el botón de hablar, desde la barra del computador.
 export const askNexus = (text) => current?.assistant?.write(text);
 export const talkNexus = () => current?.assistant?.talk();

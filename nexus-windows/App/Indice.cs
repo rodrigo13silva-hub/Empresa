@@ -6,7 +6,10 @@ namespace Nexus;
 
 enum Clase { Programa, Juego, Carpeta, Archivo }
 /// <summary>Algo que se puede abrir. Destino: ruta, o dirección que entiende Windows.</summary>
-record Cosa(string Nombre, string Destino, Clase Tipo);
+record Cosa(string Nombre, string Destino, Clase Tipo)
+{
+    public string[] Palabras { get; } = Texto.Palabras(Tipo == Clase.Archivo ? Path.GetFileNameWithoutExtension(Nombre) : Nombre);
+}
 
 /// <summary>Los nombres de lo que hay en el computador: programas, juegos, carpetas y archivos. Vive solo en la memoria.</summary>
 static class Indice
@@ -131,13 +134,13 @@ static class Indice
         if (tipo != "juego" && Conocidas.TryGetValue(t, out var c)) return [new(dicho, c, Clase.Carpeta)];
         if (tipo is "" or "juego")
         {
-            var hay = Texto.Elegir(t, programas, x => x.Nombre, x => tipo == "juego" && x.Tipo == Clase.Juego ? 0.1 : 0);
+            var hay = Texto.Elegir(t, programas, x => x.Palabras, x => tipo == "juego" && x.Tipo == Clase.Juego ? 0.1 : 0);
             if (tipo == "juego" && hay.Any(x => x.Tipo == Clase.Juego)) hay.RemoveAll(x => x.Tipo != Clase.Juego);
             if (hay.Count > 0) return hay;
             if (tipo == "juego") return [];
         }
         var quiere = archivos.Where(x => tipo switch { "carpeta" => x.Tipo == Clase.Carpeta, "archivo" => x.Tipo == Clase.Archivo, _ => true });
-        return Texto.Elegir(t, quiere, x => x.Tipo == Clase.Archivo ? Path.GetFileNameWithoutExtension(x.Nombre) : x.Nombre, x => x.Tipo == Clase.Carpeta ? 0.02 : 0, 0.8);
+        return Texto.Elegir(t, quiere, x => x.Palabras, x => x.Tipo == Clase.Carpeta ? 0.02 : 0, 0.8);
     }
 
     public static void Abrir(string destino)

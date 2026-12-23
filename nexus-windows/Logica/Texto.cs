@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -60,7 +61,9 @@ public static partial class Texto
 
     static readonly HashSet<string> Vacias = ["el", "la", "los", "las", "un", "una", "de", "del", "mi", "mis", "al", "en", "y", "the", "of", "a", "que", "se", "llama"];
 
-    static string[] Palabras(string s)
+    static readonly ConcurrentDictionary<string, string> Iguales = new();
+    /// <summary>Las palabras que importan de un nombre. Conviene calcularlas una vez y guardarlas.</summary>
+    public static string[] Palabras(string s)
     {
         // «Civilization6» y «civilization 6» son lo mismo.
         var t = LetraNumero().Replace(Plano(CamelCase().Replace(s, "$1 $2")), "$1 $2");
@@ -71,7 +74,8 @@ public static partial class Texto
             return u >= 0 ? u.ToString() : p;
         }).ToArray();
         var utiles = todas.Where(p => !Vacias.Contains(p)).ToArray();
-        return utiles.Length > 0 ? utiles : todas;
+        // Las palabras se repiten mucho entre archivos: se guarda una sola copia de cada una.
+        return [.. (utiles.Length > 0 ? utiles : todas).Select(p => Iguales.GetOrAdd(p, p))];
     }
 
     /// <summary>Cómo suena una palabra en español: junta las letras que se confunden al oír.</summary>
@@ -111,29 +115,37 @@ public static partial class Texto
     }
 
     /// <summary>De 0 a 1, cuánto se parece lo que se dijo a un nombre. Todas las palabras dichas tienen que estar.</summary>
-    public static double Parecido(string dicho, string nombre)
+    public static double Parecido(string dicho, string nombre) => Parecido(Palabras(dicho), Palabras(nombre), []);
+    // sabidas: comparaciones ya hechas en esta búsqueda, por palabra dicha.
+    static double Parecido(string[] d, string[] n, Dictionary<(string, string), double> sabidas)
     {
-        var (d, n) = (Palabras(dicho), Palabras(nombre));
+        double Igual(string p, string q) => sabidas.TryGetValue((p, q), out var v) ? v : sabidas[(p, q)] = Igualdad(p, q);
         if (d.Length == 0 || n.Length == 0) return 0;
         double suma = 0;
         var peor = 1.0;
         foreach (var p in d)
         {
-            var mejor = n.Max(q => Igualdad(p, q));
+            var mejor = 0.0;
+            foreach (var q in n) mejor = Math.Max(mejor, Igual(p, q));
             suma += mejor;
             peor = Math.Min(peor, mejor);
         }
         // «You Tube» y «YouTube», «what sapp» y «WhatsApp».
-        var junto = Igualdad(string.Concat(d), string.Concat(n));
+        var (largoD, largoN) = (d.Sum(x => x.Length), n.Sum(x => x.Length));
+        var junto = d.Length != n.Length && largoN <= largoD * 1.5 && largoD <= largoN * 1.5 ? Igualdad(string.Concat(d), string.Concat(n)) : 0;
         var sobra = Math.Max(0, n.Length - d.Length) / (double)n.Length;
         var puntos = peor < 0.6 ? suma / d.Length * 0.6 : suma / d.Length - 0.12 * sobra;
         return Math.Max(junto, puntos);
     }
 
     /// <summary>Los que más se parecen. Si uno gana con claridad viene solo; si no, vienen los que empatan para preguntar.</summary>
-    public static List<T> Elegir<T>(string dicho, IEnumerable<T> cosas, Func<T, string> nombre, Func<T, double>? ventaja = null, double minimo = 0.74)
+    public static List<T> Elegir<T>(string dicho, IEnumerable<T> cosas, Func<T, string> nombre, Func<T, double>? ventaja = null, double minimo = 0.74) => Elegir(dicho, cosas, c => Palabras(nombre(c)), ventaja, minimo);
+    /// <summary>Igual, con las palabras de cada cosa ya calculadas: para miles de archivos.</summary>
+    public static List<T> Elegir<T>(string dicho, IEnumerable<T> cosas, Func<T, string[]> palabras, Func<T, double>? ventaja = null, double minimo = 0.74)
     {
-        var hallados = cosas.Select(c => (c, p: Parecido(dicho, nombre(c)))).Where(x => x.p >= minimo)
+        var d = Palabras(dicho);
+        var sabidas = new Dictionary<(string, string), double>();
+        var hallados = cosas.Select(c => (c, p: Parecido(d, palabras(c), sabidas))).Where(x => x.p >= minimo)
             .Select(x => (x.c, p: x.p + (ventaja?.Invoke(x.c) ?? 0))).OrderByDescending(x => x.p).Take(9).ToList();
         if (hallados.Count == 0) return [];
         var tope = hallados[0].p;
