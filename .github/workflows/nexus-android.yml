@@ -53,19 +53,6 @@ jobs:
           sleep 20
           adb exec-out screencap -p > ~/fotos/publicado.png
           adb shell pidof cl.nexus.personal
-      - name: TEMPORAL fotos
-        if: always()
-        run: |
-          pip install -q pillow
-          python3 - <<'P'
-          from PIL import Image
-          import glob,io,base64,os
-          f=sorted(glob.glob(os.path.expanduser('~/fotos/**/*.png'),recursive=True)); print(f)
-          o=Image.new('RGB',(len(f)*400,890))
-          for i,n in enumerate(f): o.paste(Image.open(n).convert('RGB').resize((400,890)),(i*400,0))
-          b=io.BytesIO(); o.save(b,'JPEG',quality=60); t=base64.b64encode(b.getvalue()).decode()
-          for i in range(0,len(t),3000): print('FOTO:'+t[i:i+3000])
-          P
       - uses: actions/upload-artifact@v7
         if: always()
         with:
