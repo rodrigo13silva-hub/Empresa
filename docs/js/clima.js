@@ -1,19 +1,16 @@
 // El clima de donde anda la persona. La comuna se elige dentro del teléfono: la ubicación no sale de aquí.
 import { weather } from './data.js';
-import { comunaAt, whereAmI } from './lugares.js';
+import { comunaAt, quietPlace } from './lugares.js';
 import { setSetting, settings } from './settings.js';
 
 const HOUR = 3600;
 const RAIN = 45; // Desde esta probabilidad, en porcentaje, se anuncia lluvia.
 
-// La ubicación solo se usa si ya se dio el permiso: no es momento de pedirlo mientras se conduce.
 async function here() {
-  try {
-    const { state } = await navigator.permissions.query({ name: 'geolocation' });
-    const found = state === 'granted' && comunaAt(await whereAmI());
-    if (found) { if (found !== settings().comuna) setSetting('comuna', found); return found; }
-  } catch { /* sin permiso o sin señal: sirve la última comuna */ }
-  return settings().comuna;
+  const at = await quietPlace();
+  const found = at && comunaAt(at);
+  if (found && found !== settings().comuna) setSetting('comuna', found);
+  return found || settings().comuna;
 }
 
 // Resume el pronóstico de una comuna. Devuelve null si no hay datos vigentes.

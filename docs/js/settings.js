@@ -1,12 +1,12 @@
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { APK, inApp } from './instalar.js';
-import { comunas } from './lugares.js';
+import { comunas, locationReady, whereAmI } from './lugares.js';
 import { goBack, h, icon, toast } from './ui.js';
 import { listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '' };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '', passing: true };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -16,6 +16,10 @@ export const setSetting = (key, value) => localStorage.setItem('ajustes', JSON.s
 export const navUrl = (place) => (settings().maps === 'waze'
   ? `https://waze.com/ul?${new URLSearchParams({ q: place, navigate: 'yes' })}`
   : `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: place, travelmode: 'driving', dir_action: 'navigate' })}`);
+
+export const nearUrl = (what) => (settings().maps === 'waze'
+  ? `https://waze.com/ul?${new URLSearchParams({ q: what })}`
+  : `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${what} cerca de mí` })}`);
 
 export const musicUrl = (what) => (settings().music === 'spotify'
   ? `https://open.spotify.com/search/${encodeURIComponent(what)}`
@@ -37,10 +41,16 @@ export async function enableHandsFree() {
   }
 }
 
+// Se pide con el auto detenido; en el camino solo se usa.
+export async function allowLocation() {
+  try { await whereAmI(); toast('Listo. Ya puedo decirte dónde vamos y cuánto falta.'); return true; } catch (err) { toast(err.message); return false; }
+}
+
 export async function settingsView({ signal, rerender }) {
   const s = settings();
   const voices = await listVoices();
   const ready = await engineReady();
+  const located = await locationReady();
   const select = (key, label, options, after) => h('label', { class: 'field' }, h('span', {}, label),
     h('select', { onchange: (e) => { const o = options[e.target.selectedIndex]; setSetting(key, o[0]); after?.(); } },
       options.map(([value, text]) => h('option', { selected: s[key] === value }, text))));
@@ -48,7 +58,7 @@ export async function settingsView({ signal, rerender }) {
   const place = (v) => new Intl.DisplayNames('es', { type: 'region' }).of(v.lang.split(/[-_]/)[1] ?? 'ES');
 
   return h('div', { class: 'page' },
-    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Ajustes')),
+    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Ajustes')),
     inApp && window.NexusApp.version < APK.version && h('a', { class: 'sign', href: APK.url }, icon('phone'), h('span', {}, h('strong', {}, 'Hay una versión nueva'), h('span', {}, 'Descárgala e instálala encima: no pierdes nada'))),
     h('section', {}, h('h2', {}, 'Tu asistente'),
       select('name', 'Nombre', NAMES.map((n) => [n, n]), rerender),
@@ -65,6 +75,10 @@ export async function settingsView({ signal, rerender }) {
       select('expressive', 'Entonación', [[true, 'Variada: cambia al preguntar, saludar o avisar'], [false, 'Pareja']], sample),
       h('button', { class: 'btn quiet', onclick: sample }, icon('play'), 'Probar voz')),
     h('section', {}, h('h2', {}, 'En el camino'),
+      h('div', { class: 'field' }, h('span', {}, 'Ubicación'),
+        h('p', { class: 'hint' }, `${located ? 'Permitida. ' : ''}Sirve para decirte dónde vamos, cuánto falta y el clima de la zona. No se guarda ni sale del teléfono.`),
+        !located && h('button', { class: 'btn', onclick: async () => { if (await allowLocation()) rerender(); } }, 'Permitir')),
+      select('passing', 'Al pasar cerca de mis empresas', [[true, 'Avisarme'], [false, 'No avisar']]),
       select('news', 'Contarme novedades', [[0, 'Solo cuando pregunte'], [30, 'Cada media hora'], [60, 'Cada hora'], [120, 'Cada dos horas']]),
       select('humor', 'Personalidad', [[true, 'Sarcástica: agrega sus comentarios'], [false, 'Solo si le conversan']]),
       select('comuna', 'Comuna para el clima', [['', 'Sin elegir'], ...comunas().map((c) => [c, c])]),

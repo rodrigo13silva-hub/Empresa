@@ -1,13 +1,19 @@
 import { agendaText, markHeard, news, newsSegments, plan, progress, saveProgress } from './data.js';
+import { loadItems } from './assistant.js';
+import { createAvatar } from './avatar.js';
+import { all } from './db.js';
 import { openTasks } from './diario.js';
-import { company } from './empresa.js';
+import { locationReady } from './lugares.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
 import { canHandsFree, engineReady } from './engine.js';
 import { canInstall } from './instalar.js';
-import { settings } from './settings.js';
-import { goBack, h, icon } from './ui.js';
+import { blockAfter, blockAt, itemFor, searchFor, spoken, title } from './programa.js';
+import { allowLocation, settings } from './settings.js';
+import { go, goBack, h, icon, toast } from './ui.js';
+import { currentTrip, dayText, endTrip, lasting, minutesOf, patchTrip, startTrip, trips } from './viaje.js';
+import { plain, speak } from './voice.js';
 
 // Barra para controlar lo que se está leyendo desde estas pantallas.
 function readerBar(signal) {
@@ -33,32 +39,99 @@ const ago = (iso) => {
   return min < 1440 ? `hace ${Math.round(min / 60)} h` : new Date(iso).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 };
 
-export async function todayView({ signal }) {
-  const [sections, agenda, study, tasks, work] = await Promise.all([news(), agendaText(), progress(), openTasks(), company()]);
-  const handsFree = !canHandsFree || (settings().handsFree && await engineReady());
+const greeting = (hour) => (hour < 6 ? 'Buena madrugada' : hour < 12 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches');
+
+// Destinos a un toque: los guardados y los últimos viajes.
+async function destinations() {
+  const [saved, done] = await Promise.all([all('collections'), trips()]);
+  const places = [...saved.filter((c) => c.kind === 'lugar').map((c) => ({ name: c.name, address: c.place })), ...done.filter((t) => t.place).map((t) => ({ name: t.place, address: t.place }))];
+  return places.filter((p, i) => places.findIndex((x) => plain(x.name) === plain(p.name)) === i).slice(0, 6);
+}
+
+// La pantalla de inicio: todo lo que hace falta para salir, en orden.
+export async function todayView({ signal, rerender }) {
+  const [places, items, study, tasks, located, ready] = await Promise.all([destinations(), loadItems(), progress(), openTasks(), locationReady(), engineReady()]);
+  const trip = currentTrip();
+  const going = !!trip?.place;
+  const now = new Date();
+  const link = (href, ic, title, detail) => h('li', { class: 'row' }, h('a', { class: 'row-main with-icon', href }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail))));
+  const press = (ic, title, detail, onclick) => h('li', { class: 'row' }, h('button', { class: 'row-main with-icon', onclick }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail))));
+
+  const words = h('p', { 'aria-live': 'polite' }, 'Viendo cómo viene el día…');
+  const avatar = createAvatar(signal);
+  let voice = null;
+  async function tell() {
+    if (voice) { voice.abort(); return; }
+    const mine = new AbortController();
+    voice = mine;
+    player.pause();
+    avatar.show('habla');
+    await speak(words.textContent, AbortSignal.any([signal, mine.signal]));
+    voice = null;
+    avatar.show('reposo');
+  }
+  dayText().catch(() => 'Aquí estoy, listo para salir.').then((text) => { words.textContent = text; });
+
+  let chosen = going ? { name: trip.place, address: trip.address } : null;
+  const where = h('strong', {});
+  const input = h('input', { placeholder: 'Escribe a dónde vas', 'aria-label': 'A dónde vas', maxLength: 120, enterKeyHint: 'go', value: '' });
+  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Destinos' }, places.map((p) => h('button', { type: 'button', onclick: () => { chosen = chosen === p ? null : p; input.value = ''; paint(); } }, p.name)));
+  function paint() {
+    where.textContent = chosen ? `Partir a ${chosen.name}` : 'Partir';
+    [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', String(chosen === places[i])));
+  }
+  input.addEventListener('input', () => { const text = input.value.trim(); chosen = text ? { name: text, address: text } : null; paint(); });
+  const leave = (e) => { e.preventDefault(); startTrip(chosen?.name ?? '', chosen?.address); go('conducir/salida'); };
+  paint();
+
+  const b = blockAt(now);
+  const later = blockAfter(now);
+  const own = b && itemFor(b, items);
+  const follow = !!trip?.follow;
+  const missing = [
+    canHandsFree && !(settings().handsFree && ready) && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
+    !located && press('pin', 'Permitir tu ubicación', 'Para saber cuánto falta y qué hay cerca', async () => { if (await allowLocation()) rerender(); }),
+    !items.some((i) => i.youtube || i.trackIds?.length) && link('#escuchar', 'listen', 'Agregar tu música', 'Listas de YouTube o audios del teléfono'),
+  ].filter(Boolean);
+
+  return h('div', { class: 'page' },
+    h('header', { class: 'top' }, h('h1', {}, greeting(now.getHours())), h('span', { class: 'date' }, now.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' }))),
+    h('button', { class: 'brief', 'aria-label': 'Escuchar cómo viene el día', onclick: tell }, avatar.show('reposo'), words),
+    going
+      ? h('div', { class: 'going' },
+        h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, `Seguir a ${trip.place}`), h('span', {}, `Llevamos ${lasting(minutesOf(trip), true)}`))),
+        h('button', { class: 'btn quiet', onclick: async () => { toast(await endTrip()); rerender(); } }, icon('check'), 'Llegamos'))
+      : h('form', { class: 'leave', onsubmit: leave }, input, places.length > 0 && chips,
+        h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, `${settings().name} te acompaña en el camino`)))),
+    canInstall && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
+    missing.length > 0 && h('section', {}, h('h2', {}, 'Déjalo listo antes de salir'), h('ul', { class: 'rows' }, missing)),
+    h('section', {}, h('h2', {}, 'Para el camino'),
+      h('ul', { class: 'rows' },
+        b?.kind === 'silencio' ? h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon('today'), h('span', {}, h('strong', {}, `Silencio hasta las ${b.until}`), h('span', {}, later ? `Después, ${spoken(later)}` : 'Es lo último del día'))))
+          : b ? press('today', title(b), `Ahora, hasta las ${b.until}${b.kind === 'aprender' || own ? '' : '. Búscalo en YouTube'}`, () => {
+            if (b.kind === 'aprender') { go('aprender'); return; }
+            if (own) { go(`conducir/${own.id}`); return; }
+            const url = `https://www.youtube.com/results?${new URLSearchParams({ search_query: searchFor(b) })}`;
+            if (window.NexusApp) window.NexusApp.abrir(url); else window.open(url, '_blank', 'noopener');
+          }) : later ? h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon('today'), h('span', {}, h('strong', {}, title(later)), h('span', {}, `A las ${later.at}, según tu programa`)))) : null,
+        link('#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'),
+        study.lessons.length > 0 && link('#aprender', 'learn', 'Tu lección', study.next ? study.next.titulo : 'Terminaste todas las lecciones'),
+        tasks.length > 0 && link('#tareas', 'check', 'Tareas', `${tasks.length === 1 ? '1 pendiente' : `${tasks.length} pendientes`}: ${tasks[0].text}`)),
+      (b || later) && h('button', { class: 'btn quiet', 'aria-pressed': String(follow), onclick: () => { patchTrip({ follow: !follow, block: '' }); rerender(); } }, icon(follow ? 'check' : 'play'), follow ? 'Siguiendo el programa' : 'Seguir el programa del día')));
+}
+
+export async function newsView({ signal }) {
+  const [sections, agenda] = await Promise.all([news(), agendaText()]);
   const listen = () => {
     const segments = newsSegments(sections);
     player.pause();
     read({ title: 'Noticias', segments: [agenda, ...segments.map((s) => s.text)], onIndex: (i) => { if (i) markHeard([segments[i - 1].id]); } });
   };
-  const link = (href, ic, title, detail) => h('li', { class: 'row' }, h('a', { class: 'row-main with-icon', href }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail))));
   return h('div', { class: 'page' },
-    h('header', { class: 'top' }, h('h1', {}, new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })),
-      h('a', { class: 'round quiet', href: '#ajustes', 'aria-label': 'Ajustes' }, icon('gear'))),
-    h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, 'Conducir'), h('span', {}, 'Tu asistente, música y noticias por voz'))),
-    canInstall && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
-    h('p', { class: 'agenda' }, agenda),
-    h('ul', { class: 'rows' },
-      !handsFree && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
-      link('#ayuda', 'chat', `Qué decirle a ${settings().name}`, 'Todas las frases que entiende'),
-      link('#ensenar', 'learn', `Enseñarle a ${settings().name}`, 'Lo que no supo responder'),
-      link('#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Empresas cercanas y cotizaciones' : 'Trae tus empresas y cotizaciones'),
-      link('#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length === 1 ? '1 pendiente' : `${tasks.length} pendientes`}: ${tasks[0].text}` : 'Nada pendiente'),
-      link('#gastos', 'money', 'Gastos', 'Anota lo que gastas en el camino'),
-      link('#transcribir', 'mic', 'Transcribir', 'Dicta y copia el texto donde quieras'),
-      study.lessons.length > 0 && link('#aprender', 'learn', 'Aprender', study.next ? `Sigue: ${study.next.titulo}` : 'Terminaste todas las lecciones')),
+    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Noticias'),
+      sections.length > 0 && h('button', { class: 'btn', onclick: listen }, icon('play'), 'Escuchar')),
     readerBar(signal),
-    sections.length > 0 && h('div', { class: 'day-head' }, h('h2', {}, 'Noticias'), h('button', { class: 'btn', onclick: listen }, icon('play'), 'Escuchar')),
+    !sections.length && h('p', { class: 'hint' }, 'Todavía no llegan noticias. Vuelve a entrar cuando tengas señal.'),
     sections.map((s) => h('section', {}, h('h3', {}, s.titulo),
       h('ul', { class: 'rows' }, s.items.map((i) => h('li', { class: 'row' },
         h(/^https:\/\//.test(i.url) ? 'a' : 'div', { class: 'row-main', ...(/^https:\/\//.test(i.url) && { href: i.url, target: '_blank', rel: 'noopener' }) },
@@ -76,7 +149,7 @@ export async function learnView({ signal, rerender }) {
     'aria-pressed': String(done[l.id].gusto === n), onclick: () => { saveProgress(l.id, { gusto: n }); rerender(); },
   }, String(n))));
   return h('div', { class: 'page' },
-    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Aprender')),
+    h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back')), h('h1', {}, 'Aprender')),
     h('p', { class: 'meta' }, lessons.length ? `Llevas ${count} de ${lessons.length}. Al conducir di «quiero aprender», «otra materia» o «ponle un seis». Con tus notas elijo lo que más te gusta.` : 'Todavía no hay lecciones publicadas.'),
     readerBar(signal),
     topics.map((t) => h('section', {}, h('h2', {}, t.titulo),

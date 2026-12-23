@@ -51,7 +51,7 @@ const TALK = [
     say: ({ hour }) => [`¡${greeting(hour)}! Tu copiloto favorito, por falta de competencia. ¿Qué hacemos?`, `¡${greeting(hour)}! Ya estaba hablando solo. ¿Para dónde vamos?`, '¡Hola! Qué honor, te acordaste de mí. ¿Qué necesitas?', `¡${greeting(hour)}! Yo pongo la conversación y tú el volante. ¿Trato?`] },
   { id: 'gracias', forms: ['gracias', '[muchas|mil] gracias', 'te pasaste', 'buena', 'se agradece', 'vale', 'eres [un crack|seco|lo máximo|bacán|el mejor]', 'buen trabajo', 'bien hecho'],
     say: ['¡De nada! Lo anoto en la lista de favores que nunca me van a pagar…', 'Para eso estamos. No acepto propina, pero me gusta que la ofrezcan…', '¡Cuando quieras! Total, no tengo vida social…', '¡Un gusto! Díselo a mi jefe. Ah, verdad que eres tú…'] },
-  { id: 'chao', forms: ['[chao|adiós|hasta luego|nos vemos|hasta mañana|me voy|chaíto]', 'buenas noches nexus', 'ya llegué', 'llegamos'],
+  { id: 'chao', forms: ['[chao|adiós|hasta luego|nos vemos|hasta mañana|me voy|chaíto]', 'buenas noches nexus'],
     say: ['¡Chao! Aquí me quedo, a oscuras y sin llorar. Casi…', '¡Que te vaya bien! No te olvides del teléfono. O sea, de mí…', '¡Nos vemos! Voy a aprovechar de no hacer nada, que me sale excelente…'] },
   { id: 'quien', forms: ['quién eres', 'cómo te llamas', 'qué eres', 'preséntate', 'cuál es tu nombre', 'cuéntame de ti'],
     say: ({ name }) => [`Soy ${name}. Copiloto, secretario, DJ y psicólogo. Todo por el mismo sueldo: nada…`, `${name}, para servirte. Tengo cara de robot malo, pero soy un pan de Dios.`, `Me llamo ${name}. Vivo en tu teléfono, no pago arriendo y opino de todo…`] },

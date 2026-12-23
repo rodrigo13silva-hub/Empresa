@@ -38,7 +38,7 @@ export async function tellSpent() {
   return month ? `Hoy llevas ${today ? say(today) : 'cero pesos'}, y en el mes ${say(month)}.` : 'No tienes gastos anotados este mes.';
 }
 
-const back = () => h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back'));
+const back = () => h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('todo') }, icon('back'));
 const addForm = (fields, label, save) => h('form', {
   class: 'add',
   onsubmit: async (e) => {
