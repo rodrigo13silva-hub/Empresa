@@ -3,8 +3,8 @@ import { all } from './db.js';
 import { noteTitle } from './notes.js';
 import { isoDay } from './ui.js';
 
-// Una GitHub Action gratuita actualiza las noticias en la rama «datos», sin tocar la app.
-const NEWS = 'https://raw.githubusercontent.com/rodrigo13silva-hub/Empresa/datos/noticias.json';
+// Una GitHub Action gratuita actualiza las noticias y el clima en la rama «datos», sin tocar la app.
+const PUBLIC = 'https://raw.githubusercontent.com/rodrigo13silva-hub/Empresa/datos';
 
 async function json(url) {
   try {
@@ -13,7 +13,9 @@ async function json(url) {
   } catch { return null; }
 }
 
-export const news = async () => (await json(NEWS))?.secciones?.filter((s) => s.items?.length) ?? [];
+export const news = async () => (await json(`${PUBLIC}/noticias.json`))?.secciones?.filter((s) => s.items?.length) ?? [];
+export const weather = () => json(`${PUBLIC}/clima.json`);
+export const replies = async () => (await json('datos/charla.json'))?.respuestas ?? [];
 const fullPlan = async () => (await json('datos/aprender/plan.json')) ?? {};
 export const plan = async () => (await fullPlan()).temas ?? [];
 export const lesson = (file) => (/^[\w-]+\.json$/.test(file) ? json(`datos/aprender/${file}`) : null);

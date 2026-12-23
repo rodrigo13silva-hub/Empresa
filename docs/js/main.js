@@ -1,3 +1,4 @@
+import { learningView, loadLearned } from './aprendizaje.js';
 import { calendarView } from './calendar.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
@@ -22,6 +23,7 @@ const ROUTES = {
   empresa: { view: companyView, tab: 'hoy' },
   cliente: { view: clientView, tab: 'hoy' },
   futbol: { view: futbolView, tab: 'futbol' },
+  ensenar: { view: learningView, tab: 'hoy' },
   ayuda: { view: guideView, tab: 'hoy' },
   instalar: { view: installView, tab: 'hoy' },
   ajustes: { view: settingsView, tab: 'hoy' },
@@ -78,6 +80,7 @@ async function render(keepScroll = false) {
 
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
+loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
 render();
 
 if ('serviceWorker' in navigator) {

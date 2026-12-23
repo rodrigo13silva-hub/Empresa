@@ -1,6 +1,7 @@
 // Centro aproximado de cada comuna (GeoNames), para ordenar por cercanía sin consultar ningún servicio.
 const COMUNAS = {
-  'Buin': [-33.733, -70.743], 'Chimbarongo': [-34.712, -71.043], 'Chépica': [-34.727, -71.273], 'Codegua': [-34.036, -70.669],
+  'Buin': [-33.733, -70.743], 'Chillán': [-36.607, -72.103], 'Concepción': [-36.827, -73.05], 'La Serena': [-29.905, -71.249], 'Los Ángeles': [-37.47, -72.354], 'San Antonio': [-33.593, -71.622], 'Santiago': [-33.457, -70.648], 'Temuco': [-38.74, -72.598], 'Valparaíso': [-33.036, -71.63],
+  'Chimbarongo': [-34.712, -71.043], 'Chépica': [-34.727, -71.273], 'Codegua': [-34.036, -70.669],
   'Coinco': [-34.267, -70.957], 'Coltauco': [-34.288, -71.084], 'Constitución': [-35.333, -72.412], 'Curicó': [-34.983, -71.239],
   'Doñihue': [-34.226, -70.965], 'Graneros': [-34.069, -70.727], 'Las Cabras': [-34.29, -71.306], 'Linares': [-35.847, -71.593],
   'Lolol': [-34.737, -71.611], 'Machalí': [-34.181, -70.649], 'Malloa': [-34.44, -70.942], 'Marchigüe': [-34.398, -71.619],
@@ -23,6 +24,10 @@ function km([lat1, lon1], [lat2, lon2]) {
 export const nearest = (here, names) => names.filter((n) => COMUNAS[n])
   .map((name) => ({ name, km: Math.round(km(here, COMUNAS[name])) }))
   .sort((a, b) => a.km - b.km);
+
+export const comunas = () => Object.keys(COMUNAS).sort((a, b) => a.localeCompare(b, 'es'));
+// La comuna de la tabla que queda más cerca, si está a menos de 80 kilómetros.
+export const comunaAt = (here) => { const near = nearest(here, comunas())[0]; return near.km < 80 ? near.name : ''; };
 
 // La ubicación se usa solo dentro del teléfono: no se guarda ni se envía.
 export function whereAmI() {

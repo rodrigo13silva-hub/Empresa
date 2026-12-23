@@ -5,6 +5,8 @@ import { plain } from './voice.js';
 
 // spoken: cómo lo explica en voz alta. tips: frases completas, que se pueden decir o tocar tal cual.
 export const TOPICS = [
+  { name: 'Conversar', words: ['conversar', 'conversacion', 'chistes', 'personalidad'], spoken: 'Pregúntame cómo estoy, pídeme un chiste, una historia o un consejo. Soy buena compañía, y además gratis…', tips: ['cuéntame un chiste', 'cómo estás', 'cuéntame una historia'],
+    phrases: ['cómo estás', 'cuéntame un chiste', 'cuéntame una historia', 'estoy aburrido', 'dame un consejo', 'quién eres'] },
   { name: 'Música', words: ['musica', 'lista', 'canciones', 'audiolibro', 'youtube'], spoken: 'Di «pon» y el nombre de tu lista. Con la música sonando di: siguiente, pausa, o qué está sonando.', tips: ['sigue', 'siguiente'],
     phrases: ['pon rock', 'siguiente', 'anterior', 'pausa', 'sigue', 'adelanta un minuto', 'qué está sonando'] },
   { name: 'Noticias', words: ['noticias', 'novedades'], spoken: 'Di «noticias» y te las leo. También puedes pedir un tema, como noticias de finanzas.', tips: ['noticias', 'noticias de finanzas'],
@@ -18,7 +20,7 @@ export const TOPICS = [
   { name: 'Mi empresa', words: ['empresa', 'clientes', 'cotizaciones', 'visitas'], spoken: 'Pídeme clientes cerca, o tus cotizaciones. Al salir de una visita di «anota una visita».', tips: ['clientes cerca', 'cotizaciones'],
     phrases: ['clientes cerca', 'clientes en rancagua', 'cotizaciones', 'anota una visita', 'llama a viña los robles', 'a quién visito'] },
   { name: 'El camino', words: ['camino', 'destino', 'viaje', 'mapa'], spoken: 'Di «llévame a» y el lugar. Te dejo el mapa listo para partir.', tips: ['llévame a'],
-    phrases: ['llévame a rancagua', 'llévame a la casa'] },
+    phrases: ['llévame a rancagua', 'llévame a la casa', 'cómo está el clima', 'va a llover mañana'] },
 ];
 export const findTopic = (said) => TOPICS.find((t) => plain(t.name) === said || t.words.some((w) => said.split(' ').includes(w)));
 
@@ -30,7 +32,8 @@ const AFTER = {
   football: ['cuándo juega el madrid', 'cómo va la liga', 'noticias'],
   agenda: ['qué tengo mañana', 'mis tareas', 'noticias'],
   time: ['qué tengo hoy', 'noticias'],
-  hello: ['noticias', 'qué tengo hoy', 'quiero aprender'],
+  weather: ['va a llover mañana', 'qué tengo hoy', 'cómo estás'],
+  lost: ['te enseño', 'ayuda', 'cuéntame un chiste'],
   note: ['qué tengo hoy', 'mis tareas'],
   tasks: ['agrega la tarea', 'qué tengo hoy', 'terminé la tarea'],
   addTask: ['mis tareas', 'agrega la tarea'],
@@ -44,7 +47,6 @@ const AFTER = {
   firms: ['cotizaciones', 'anota una visita'],
   quotes: ['clientes cerca', 'anota una visita'],
   visit: ['clientes cerca', 'cotizaciones'],
-  unknown: ['ayuda', 'noticias', 'qué tengo hoy'],
   nothing: ['ayuda', 'noticias'],
 };
 export function tipsAfter(kind, said = '') {
@@ -56,7 +58,7 @@ export function tipsAfter(kind, said = '') {
 export function help(topic) {
   if (topic) return { text: topic.spoken, tips: topic.tips.map((t) => tip(t)) };
   return {
-    text: 'Te ayudo con música, noticias, fútbol, tu día, aprender, tu empresa y el camino. ¿De cuál te cuento?',
+    text: 'Te ayudo a conversar, con música, noticias, fútbol, tu día, aprender, tu empresa y el camino. ¿De cuál te cuento?',
     tips: TOPICS.map((t) => tip(`ayuda de ${t.name.toLowerCase()}`, t.name.toLowerCase())),
   };
 }

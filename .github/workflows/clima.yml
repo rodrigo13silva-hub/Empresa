@@ -1,0 +1,43 @@
+name: Clima para Nexus
+# Publica clima.json en la rama "datos", junto a las noticias.
+on:
+  schedule:
+    - cron: "53 */3 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["herramientas/clima/**", ".github/workflows/clima.yml"]
+  pull_request:
+    paths: ["herramientas/clima/**", ".github/workflows/clima.yml", "docs/js/lugares.js"]
+permissions:
+  contents: read
+concurrency:
+  group: clima-${{ github.ref }}
+jobs:
+  clima:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest -v
+        working-directory: herramientas/clima
+      - run: python3 herramientas/clima/clima.py "$RUNNER_TEMP/clima.json"
+      - run: head -c 600 "$RUNNER_TEMP/clima.json"
+      - name: Publicar en la rama datos
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3; do
+            git fetch origin datos
+            git checkout -B datos FETCH_HEAD
+            cp "$RUNNER_TEMP/clima.json" clima.json
+            git add clima.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "Actualizar clima"
+            git push origin datos && exit 0
+            sleep 5
+          done
+          exit 1

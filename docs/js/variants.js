@@ -5,6 +5,9 @@ const ORDERS = {
   'qué tengo hoy': ['qué [tengo|hay|me toca|tenemos] [para|] hoy', 'qué [tengo|me toca] que hacer hoy', 'cómo [viene|está|viene la mano] [el|mi] día', '[cuál es|dime|léeme] mi agenda', 'mi agenda', 'mi día', 'agenda de hoy', 'tengo algo hoy', 'qué hago hoy', 'qué hay en mi [calendario|agenda]', 'mi calendario'],
   'qué tengo mañana': ['qué [hay|me toca|tenemos] [para|] mañana', 'qué [tengo|me toca] que hacer mañana', 'cómo viene mañana', 'agenda de mañana', 'tengo algo mañana', 'qué hago mañana'],
   noticias: ['[qué|cuáles son las|dame las|dime las|léeme las|cuéntame las|pon las] noticias', 'qué noticias [hay|tienes|me tienes]', 'qué [novedades hay|hay de nuevo|ha pasado|pasó hoy|está pasando]', 'qué [pasa|pasó] en [chile|el mundo]', 'ponme al día', 'cuéntame algo', 'las noticias'],
+  'cómo está el clima': ['[qué|cómo está el] tiempo hace', 'cómo está el [clima|tiempo|día]', 'qué [clima|temperatura] hace', 'cuántos grados hay', 'qué temperatura hay', 'el clima', 'el pronóstico', 'está lloviendo'],
+  'va a llover': ['[va a|irá a] llover [hoy|]', 'llueve hoy', 'hay lluvia', 'cuándo llueve', 'necesito paraguas', 'llevo paraguas'],
+  'va a llover mañana': ['[va a llover|llueve] mañana', 'cómo va a estar mañana', 'el clima [de|para] mañana', 'cómo estará el [tiempo|clima] mañana'],
   'mis tareas': ['[qué|cuáles son mis|dime mis|léeme mis] tareas', 'qué tareas [tengo|me quedan|me faltan]', 'qué [me falta|me queda|tengo pendiente|tengo que hacer]', 'qué me falta por hacer', 'mis pendientes', 'lista de tareas'],
   'cuánto he gastado': ['cuánto [llevo gastado|gasté|gasté hoy|voy gastando|plata he gastado|plata llevo gastada]', 'cómo van mis gastos', 'mis gastos', 'cuánta plata [he gastado|llevo gastada]', 'en qué he gastado'],
   'qué está sonando': ['qué [suena|escucho|estoy escuchando|canción es|canción es esta|tema es|tema es este]', 'cómo se llama [esta canción|este tema|la canción]', 'quién canta'],
@@ -20,13 +23,11 @@ const ORDERS = {
   cotizaciones: ['[mis|qué|dime las|cómo van las] cotizaciones', 'qué cotizaciones [tengo|hay|faltan|hay pendientes]', 'qué he cotizado', 'qué me falta cotizar'],
   'clientes cerca': ['[qué|hay|tengo|cuáles] [clientes|empresas] [cerca|hay cerca|tengo cerca|por aquí|por acá]', 'a quién [visito|puedo visitar|veo] [por aquí|por acá|cerca|]', 'dónde puedo vender'],
   ayuda: ['qué [puedo|te puedo|más puedo] [decir|decirte|pedir|pedirte|preguntar|preguntarte]', 'qué [sabes|puedes|sabís|podís] hacer', 'en qué me [ayudas|puedes ayudar]', 'cómo [funcionas|te uso]', '[ayúdame|necesito ayuda]', 'dame ideas'],
-  gracias: ['[muchas|mil] gracias', 'te pasaste', 'buena', 'se agradece', 'vale'],
-  'cómo estás': ['[cómo estái|cómo te va|qué tal|cómo andas|cómo andái|quién eres|cómo te llamas]', '[hola|buenas]'],
 };
 // Preguntas de fútbol que el motor propio debe conocer; las responde futbol-datos.js.
 export const FOOTBALL_ASKS = ['a qué hora juega', 'cuándo juega', 'qué día juega', 'contra quién juega', 'con quién juega', 'juega hoy', 'juega mañana', 'el próximo partido', 'cuándo es el partido', 'a qué hora es el partido', 'cómo le fue a', 'cómo salió', 'cómo quedó', 'cómo terminó', 'ganó', 'perdió', 'cómo va', 'en qué lugar va', 'la tabla', 'qué partidos hay', 'el real', 'la chile', 'del madrid', 'de la u'];
 
-const expand = (template) => {
+export const expand = (template) => {
   const m = template.match(/^(.*?)\[([^\]]*)\](.*)$/);
   return m ? m[2].split('|').flatMap((o) => expand(`${m[1]}${o}${m[3]}`)) : [template.replace(/\s+/g, ' ').trim()];
 };
@@ -35,7 +36,7 @@ export const VARIANTS = [...new Set(EXPANDED.flatMap(([, forms]) => forms))];
 
 // Muletillas que no cambian lo que se pide.
 const FILLER = new Set(['que', 'oye', 'ya', 'po', 'pues', 'porfa', 'porfis', 'favor', 'por', 'ahora', 'compadre', 'amigo', 'eh', 'mira', 'entonces', 'ahi', 'cachai', 'sabes', 'puedes', 'podrias', 'podis', 'podi']);
-const key = (t) => { const words = t.split(' '); const rest = words.filter((w) => !FILLER.has(w)); return (rest.length ? rest : words).join(' '); };
+export const key = (t) => { const words = t.split(' '); const rest = words.filter((w) => !FILLER.has(w)); return (rest.length ? rest : words).join(' '); };
 let index = null;
 // Recibe texto ya sin tildes ni signos y devuelve la orden equivalente, si la hay.
 export function canonical(t, plain) {

@@ -1,11 +1,12 @@
 import { canHandsFree, downloadEngine, engineReady } from './engine.js';
 import { APK, inApp } from './instalar.js';
+import { comunas } from './lugares.js';
 import { goBack, h, icon, toast } from './ui.js';
 import { listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', news: 60, handsFree: false, tips: true, expressive: true, humor: true, comuna: '' };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -65,6 +66,8 @@ export async function settingsView({ signal, rerender }) {
       h('button', { class: 'btn quiet', onclick: sample }, icon('play'), 'Probar voz')),
     h('section', {}, h('h2', {}, 'En el camino'),
       select('news', 'Contarme novedades', [[0, 'Solo cuando pregunte'], [30, 'Cada media hora'], [60, 'Cada hora'], [120, 'Cada dos horas']]),
+      select('humor', 'Personalidad', [[true, 'Sarcástica: agrega sus comentarios'], [false, 'Solo si le conversan']]),
+      select('comuna', 'Comuna para el clima', [['', 'Sin elegir'], ...comunas().map((c) => [c, c])]),
       select('tips', 'Al terminar de responder', [[true, 'Sugerir en voz alta qué decir'], [false, 'Mostrarlo solo en pantalla']]),
       select('maps', 'Navegar con', [['google', 'Google Maps'], ['waze', 'Waze']]),
       select('music', 'Buscar música en', [['youtube', 'YouTube Music'], ['spotify', 'Spotify']])));
