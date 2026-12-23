@@ -102,11 +102,12 @@ export async function noteView({ id, arg, signal }) {
   let deleted = false;
   let timer;
   const status = h('span', { class: 'status', role: 'status' });
-  const save = async () => {
+  const save = async (sent = false) => {
     clearTimeout(timer);
     timer = null;
     if (deleted || (!stored && isEmpty(note))) return;
     note.updated = Date.now();
+    if (sent) note.sentAt = note.updated;
     try {
       await put('notes', note);
       if (!stored) {
@@ -118,7 +119,7 @@ export async function noteView({ id, arg, signal }) {
       status.textContent = 'Guardada';
     } catch (err) { status.textContent = ''; toast(errorText(err)); }
   };
-  const later = () => { status.textContent = 'Guardando…'; clearTimeout(timer); timer = setTimeout(save, 500); };
+  const later = () => { status.textContent = 'Guardando…'; clearTimeout(timer); timer = setTimeout(() => save(), 500); };
   const flush = () => { if (timer) save(); };
   signal.addEventListener('abort', flush);
   window.addEventListener('pagehide', flush, { signal });
@@ -171,12 +172,17 @@ export async function noteView({ id, arg, signal }) {
   const cal = h('div', { class: 'cal-actions' });
   const drawCal = () => {
     cal.replaceChildren(...(note.date ? [
-      h('button', { class: 'btn quiet', onclick: async () => { window.open(googleUrl(note), '_blank', 'noopener'); await save(); } }, 'Google Calendar'),
+      h('button', { class: 'btn quiet', onclick: async () => { window.open(googleUrl(note), '_blank', 'noopener'); await save(true); } }, 'Google Calendar'),
       h('button', {
         class: 'btn quiet',
-        onclick: async () => { if (await shareFile(icsFile(note), 'nota-ruta.ics') === 'saved') toast('Abre el archivo descargado para sumarlo a tu calendario.'); },
+        onclick: async () => {
+          const how = await shareFile(icsFile([note]), 'nota-ruta.ics');
+          if (how === 'cancelled') return;
+          await save(true);
+          if (how === 'saved') toast('Abre el archivo descargado para sumarlo a tu calendario.');
+        },
       }, 'Otro calendario'),
-      h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en RUTA. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla.'),
+      h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en RUTA. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla y borra el evento anterior si quedó repetido.'),
     ] : []));
   };
   const time = h('input', { type: 'time', value: note.time, disabled: !note.date, 'aria-label': 'Hora', onchange: () => { note.time = time.value; later(); } });

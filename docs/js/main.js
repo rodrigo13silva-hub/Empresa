@@ -1,5 +1,6 @@
 import { calendarView } from './calendar.js';
-import { collectionView, driveView, listenView, playerView } from './listen.js';
+import { driveView } from './drive.js';
+import { collectionView, linkView, listenView, playerView } from './listen.js';
 import { notesView, noteView } from './notes.js';
 import * as player from './player.js';
 import { h, icon, toast } from './ui.js';
@@ -8,6 +9,7 @@ const ROUTES = {
   escuchar: { view: listenView, tab: 'escuchar' },
   lista: { view: collectionView, tab: 'escuchar' },
   sonando: { view: playerView, tab: 'escuchar', noMini: true },
+  vincular: { view: linkView, tab: 'escuchar' },
   conducir: { view: driveView, full: true },
   notas: { view: notesView, tab: 'notas' },
   nota: { view: noteView, tab: 'notas' },
@@ -18,6 +20,8 @@ const TABS = [['escuchar', 'Escuchar', 'listen'], ['notas', 'Notas', 'note'], ['
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');
 const tabs = document.getElementById('tabs');
+// Una dirección mal escrita no debe impedir que la app abra.
+const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 let page = new AbortController();
 let route = ROUTES.escuchar;
 
@@ -34,7 +38,7 @@ async function render(keepScroll = false) {
   page.abort(); // Suelta los avisos, imágenes y guardados pendientes de la pantalla anterior.
   page = new AbortController();
   const { signal } = page;
-  const [name, id, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const [name, id, arg] = location.hash.slice(1).split('/').map(decode);
   route = ROUTES[name] ?? ROUTES.escuchar;
   let content;
   try {

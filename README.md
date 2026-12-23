@@ -78,3 +78,4 @@ En `docs/` hay una app web instalable, publicada con GitHub Pages: música y aud
 - Los audios y las notas se guardan solo en el teléfono (IndexedDB); no hay servidor.
 - Para probarla: `python3 -m http.server -d docs` y abrir `http://localhost:8000`.
 - Al publicar un cambio hay que subir `VERSION` en `docs/sw.js`; si no, los celulares siguen usando la copia anterior.
+- El repositorio y la página son públicos: los enlaces a informes privados se guardan en el teléfono, nunca en el código.

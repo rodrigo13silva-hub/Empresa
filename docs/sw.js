@@ -1,8 +1,8 @@
 // Sube VERSION en cada cambio publicado: así los celulares descargan la app nueva completa.
-const VERSION = 'ruta-1';
+const VERSION = 'ruta-2';
 const SHELL = [
   './', 'styles.css', 'manifest.webmanifest', 'fonts/overpass.woff2',
-  'js/main.js', 'js/ui.js', 'js/db.js', 'js/player.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
+  'js/main.js', 'js/ui.js', 'js/db.js', 'js/player.js', 'js/voice.js', 'js/drive.js', 'js/listen.js', 'js/notes.js', 'js/calendar.js', 'js/ics.js', 'js/backup.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 

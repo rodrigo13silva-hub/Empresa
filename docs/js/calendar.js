@@ -1,10 +1,11 @@
-import { all } from './db.js';
+import { all, get, put } from './db.js';
+import { icsFile, isPending } from './ics.js';
 import { noteRow } from './notes.js';
-import { dayDate, go, h, icon, isoDay, longDay } from './ui.js';
+import { dayDate, errorText, go, h, icon, isoDay, longDay, shareFile, toast } from './ui.js';
 
 const byTime = (a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''));
 
-export async function calendarView({ id, signal }) {
+export async function calendarView({ id, signal, rerender }) {
   const notes = (await all('notes')).filter((n) => n.date).sort(byTime);
   const today = isoDay(new Date());
   let selected = /^\d{4}-\d{2}-\d{2}$/.test(id ?? '') ? id : today;
@@ -20,6 +21,20 @@ export async function calendarView({ id, signal }) {
     root.querySelector('.day[aria-pressed="true"]')?.focus();
   };
   const move = (delta) => { month = new Date(month.getFullYear(), month.getMonth() + delta, 1); draw(); };
+
+  const pending = notes.filter(isPending);
+  const sendAll = async () => {
+    const how = await shareFile(icsFile(pending), 'notas-ruta.ics');
+    if (how === 'cancelled') return;
+    try {
+      for (const { id: noteId, updated } of pending) {
+        const note = await get('notes', noteId);
+        if (note) await put('notes', { ...note, sentAt: updated });
+      }
+    } catch (err) { toast(errorText(err)); return; }
+    if (how === 'saved') toast('Abre el archivo descargado para sumar las notas a tu calendario.');
+    rerender();
+  };
 
   function draw() {
     const count = new Map();
@@ -46,6 +61,9 @@ export async function calendarView({ id, signal }) {
       h('div', { class: 'month' },
         ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do'].map((d) => h('span', { 'aria-hidden': 'true' }, d)),
         Array.from({ length: blanks }, () => h('i')), cells),
+      pending.length ? h('div', { class: 'pending' },
+        h('p', {}, pending.length === 1 ? '1 nota sin enviar a tu calendario' : `${pending.length} notas sin enviar a tu calendario`),
+        h('button', { class: 'btn', onclick: sendAll }, pending.length === 1 ? 'Enviar' : 'Enviar todas')) : '',
       h('section', {},
         h('div', { class: 'day-head' }, h('h2', {}, selected === today ? 'Hoy' : longDay(selected)),
           h('button', { class: 'btn quiet', onclick: () => go(`nota/nueva/${selected}`) }, icon('plus'), 'Nota')),

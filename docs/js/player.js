@@ -23,7 +23,7 @@ function savePosition() {
   if (!track) return;
   lastSaved = Date.now();
   state.collection.pos = { trackId: track.id, time: time().now };
-  patchCollection(state.collection.id, { pos: state.collection.pos }).catch(() => {});
+  patchCollection(state.collection.id, { pos: state.collection.pos, lastPlayed: lastSaved }).catch(() => {});
 }
 
 function setOrder(startIndex) {
@@ -92,10 +92,13 @@ export async function load(collectionId, { trackId, autoplay = true } = {}) {
   start(resume ? collection.pos.time : 0, autoplay);
 }
 
+export const pause = () => audio.pause();
+export const play = () => { if (current()) audio.play().catch(() => toast('No se pudo reproducir este audio.')); };
+
 export function toggle() {
   if (!current()) return;
-  if (audio.paused) audio.play().catch(() => toast('No se pudo reproducir este audio.'));
-  else audio.pause();
+  if (audio.paused) play();
+  else pause();
 }
 
 export function step(delta) {

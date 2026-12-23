@@ -44,6 +44,7 @@ export async function importNotes(file) {
       date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '',
       time: /^\d{2}:\d{2}$/.test(raw.time) ? raw.time : '',
       images,
+      sentAt: Number(raw.sentAt) || 0,
       updated: Number(raw.updated) || Date.now(),
     });
     count++;
