@@ -24,7 +24,7 @@ import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './se
 import { errorText, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
-import { afterName, canListen, findAmount, findByName, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
+import { afterName, canListen, findAmount, findByName, findWhen, hear, onlyName, phrasesFor, plain, sentences, speak, understand } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
@@ -716,6 +716,7 @@ export function createAssistant({ items, signal, onState }) {
   }
 
   let called = false; // El nombre se oyó en esta frase, aunque el resultado final lo haya perdido.
+  let named = 0; // Cuándo se oyó el nombre solo.
   let echo = false; // La frase empezó mientras el asistente hablaba: puede ser su propia voz.
   function heardPart(text) { if (stop) echo = true; if (afterName(text, settings().name) !== null) called = true; }
   function heardText(text) {
@@ -725,6 +726,11 @@ export function createAssistant({ items, signal, onState }) {
     echo = false;
     if (command) obeyByEar(command);
     else if (command === '') { stop?.abort(); arm(); } else if (armed && !stop && !own) obeyByEar(text, tips.length > 0);
+    else if (!stop && !own) {
+      // El nombre solo no basta para interrumpir, pero sí si enseguida viene una orden clara.
+      if (onlyName(text, settings().name)) named = Date.now();
+      else if (Date.now() - named < 4000 && !['unknown', 'nothing', 'talk'].includes(understand(text, items).do)) { named = 0; obeyByEar(text); }
+    }
   }
   function obeyByEar(text, answering = false) {
     const command = reply(text);

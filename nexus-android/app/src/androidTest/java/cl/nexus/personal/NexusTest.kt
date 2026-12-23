@@ -140,12 +140,12 @@ class NexusTest {
     }
 
     @Test fun abreOtrasApps() {
-        js("window.__app = ''; import('./js/apps.js').then(async (m) => { await m.loadApps(); const a = m.findApp('ajustes'); __app = a.id ?? 'falta'; if (a.id) m.openApp(a); })")
+        js("window.__app = ''; import(new URL('js/apps.js', document.baseURI).href).then(async (m) => { await m.loadApps(); const a = m.findApp('ajustes'); __app = a.id ?? 'falta'; if (a.id) m.openApp(a); })")
         esperar("abre los ajustes del teléfono", 30) { equipo.currentPackageName == "com.android.settings" }
         // Con Nexus oculto, Android solo permite dejar un aviso para tocar.
         esperar("queda oculta") { js("NexusApp.fondo") == "true" }
         equipo.pressHome()
-        js("import('./js/apps.js').then((m) => m.openApp({ id: __app, name: 'Ajustes de prueba' }))")
+        js("import(new URL('js/apps.js', document.baseURI).href).then((m) => m.openApp({ id: __app, name: 'Ajustes de prueba' }))")
         equipo.openNotification()
         val aviso = equipo.wait(Until.findObject(By.text("Ajustes de prueba")), 10_000)
         foto("aviso-abrir")
@@ -162,7 +162,7 @@ class NexusTest {
         // Se elige una app que no sabe abrir enlaces de YouTube: igual debe abrirse esa y no la oficial.
         js("{ const s = $menu; s.selectedIndex = [...s.options].findIndex((o) => o.text === 'Settings'); s.dispatchEvent(new Event('change')); }")
         esperar("guarda la elección") { js("JSON.parse(localStorage.ajustes).youtubeApp ?? ''").contains("com.android.settings") }
-        js("import('./js/settings.js').then((m) => { const f = m.musicSearch('bachata'); NexusApp.abrir(f.url, f.app); })")
+        js("import(new URL('js/settings.js', document.baseURI).href).then((m) => { const f = m.musicSearch('bachata'); NexusApp.abrir(f.url, f.app); })")
         esperar("abre la elegida") { equipo.currentPackageName == "com.android.settings" }
         js("localStorage.removeItem('ajustes')")
     }

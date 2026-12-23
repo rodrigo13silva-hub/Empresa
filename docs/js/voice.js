@@ -184,6 +184,9 @@ export function afterName(said, name) {
   return bare ? bare[1] : null;
 }
 
+// El nombre solo, sin el «oye»: a veces el motor corta ahí la frase y lo pedido llega aparte.
+export const onlyName = (said, name) => name !== 'Ruta' && [plain(name), ...(SOUNDS[name] ?? [])].includes(plain(said));
+
 // Separa el monto y el detalle: «quince mil en bencina», «$12.500 almuerzo», «cinco lucas de peaje».
 export function findAmount(said) {
   const words = plain(said.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')).split(' ');
