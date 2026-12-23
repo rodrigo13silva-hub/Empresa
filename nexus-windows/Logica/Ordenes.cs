@@ -15,10 +15,10 @@ public static partial class Ordenes
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         // «Hoy en Ex, abre…»: se come el final del nombre. Solo vale si sigue una orden.
         if (!m.Success) m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:oye|oe|oy|hoy|o)[\s,.]+(?:en\s+)?n?[eé]x[\s,.:;]+((?:{Verbos}).*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
@@ -40,7 +40,9 @@ public static partial class Ordenes
     {
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
-        // «Abre Steam» suena igual que «abres team».
+        limpio = Regex.Replace(limpio, @"^h?a[sz] clic?k? (?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
+        // «Abre Steam» suena igual que «abres team», o sale todo pegado.
+        limpio = Regex.Replace(limpio, @"^(abre|juega|cierra)(?=(?:steam|claude|spotify|whatsapp|youtube|chrome|excel|word|discord)\b)", "$1 ", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^abres\s+s?team\b", "abre Steam", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra|inicia)s\b", "$1", RegexOptions.IgnoreCase);
         // «Abre Steam y en biblioteca…» pierde la «y» al oírse.
