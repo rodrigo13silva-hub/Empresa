@@ -40,13 +40,13 @@ export async function notesView({ signal, rerender }) {
   };
 
   const backup = async () => {
-    const what = await menuBox('Respaldo de notas', [
-      { value: 'out', label: 'Guardar respaldo', detail: 'Un archivo con todas tus notas y sus imágenes' },
-      { value: 'in', label: 'Recuperar respaldo', detail: 'Suma las notas de un archivo guardado antes' },
+    const what = await menuBox('Respaldo', [
+      { value: 'out', label: 'Guardar respaldo', detail: 'Un archivo con tus notas, imágenes, tareas y gastos' },
+      { value: 'in', label: 'Recuperar respaldo', detail: 'Suma lo que haya en un archivo guardado antes' },
     ]);
     if (what === 'out') {
       const { blob, name, count } = await exportNotes();
-      if (!count) { toast('Todavía no tienes notas para respaldar.'); return; }
+      if (!count) { toast('Todavía no tienes nada para respaldar.'); return; }
       const how = await shareFile(blob, name);
       if (how === 'saved') toast(`Respaldo descargado: ${name}`);
     } else if (what === 'in') {
@@ -54,7 +54,7 @@ export async function notesView({ signal, rerender }) {
       if (!file) return;
       try {
         const n = await importNotes(file);
-        toast(n === 1 ? 'Se recuperó 1 nota.' : `Se recuperaron ${n} notas.`);
+        toast(n === 1 ? 'Se recuperó 1 elemento.' : `Se recuperaron ${n} elementos.`);
         rerender();
       } catch (err) {
         toast(err.name === 'QuotaExceededError' ? errorText(err) : 'Ese archivo no es un respaldo de RUTA válido.');
@@ -68,7 +68,7 @@ export async function notesView({ signal, rerender }) {
     list, none,
     !notes.length && h('div', { class: 'empty' }, h('h2', {}, 'Escribe tu primera nota'),
       h('p', {}, 'Agrega fotos con un comentario en cada una, y ponle fecha para verla en el calendario.')),
-    h('div', { class: 'actions end' }, h('button', { class: 'text', onclick: backup }, 'Respaldar o recuperar notas')));
+    h('div', { class: 'actions end' }, h('button', { class: 'text', onclick: backup }, 'Respaldar o recuperar')));
 }
 
 async function shrink(file) {
@@ -102,11 +102,12 @@ export async function noteView({ id, arg, signal }) {
   let deleted = false;
   let timer;
   const status = h('span', { class: 'status', role: 'status' });
-  const save = async () => {
+  const save = async (sent = false) => {
     clearTimeout(timer);
     timer = null;
     if (deleted || (!stored && isEmpty(note))) return;
     note.updated = Date.now();
+    if (sent) note.sentAt = note.updated;
     try {
       await put('notes', note);
       if (!stored) {
@@ -118,7 +119,7 @@ export async function noteView({ id, arg, signal }) {
       status.textContent = 'Guardada';
     } catch (err) { status.textContent = ''; toast(errorText(err)); }
   };
-  const later = () => { status.textContent = 'Guardando…'; clearTimeout(timer); timer = setTimeout(save, 500); };
+  const later = () => { status.textContent = 'Guardando…'; clearTimeout(timer); timer = setTimeout(() => save(), 500); };
   const flush = () => { if (timer) save(); };
   signal.addEventListener('abort', flush);
   window.addEventListener('pagehide', flush, { signal });
@@ -171,12 +172,17 @@ export async function noteView({ id, arg, signal }) {
   const cal = h('div', { class: 'cal-actions' });
   const drawCal = () => {
     cal.replaceChildren(...(note.date ? [
-      h('button', { class: 'btn quiet', onclick: async () => { window.open(googleUrl(note), '_blank', 'noopener'); await save(); } }, 'Google Calendar'),
+      h('button', { class: 'btn quiet', onclick: async () => { window.open(googleUrl(note), '_blank', 'noopener'); await save(true); } }, 'Google Calendar'),
       h('button', {
         class: 'btn quiet',
-        onclick: async () => { if (await shareFile(icsFile(note), 'nota-ruta.ics') === 'saved') toast('Abre el archivo descargado para sumarlo a tu calendario.'); },
+        onclick: async () => {
+          const how = await shareFile(icsFile([note]), 'nota-ruta.ics');
+          if (how === 'cancelled') return;
+          await save(true);
+          if (how === 'saved') toast('Abre el archivo descargado para sumarlo a tu calendario.');
+        },
       }, 'Otro calendario'),
-      h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en RUTA. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla.'),
+      h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en RUTA. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla y borra el evento anterior si quedó repetido.'),
     ] : []));
   };
   const time = h('input', { type: 'time', value: note.time, disabled: !note.date, 'aria-label': 'Hora', onchange: () => { note.time = time.value; later(); } });

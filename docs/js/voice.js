@@ -1,0 +1,243 @@
+import { settings } from './settings.js';
+import { isoDay, pad } from './ui.js';
+
+const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+export const canListen = !!Recognition;
+
+const ERRORS = {
+  'not-allowed': 'Permite el micrófono para RUTA en los ajustes del teléfono.',
+  'service-not-allowed': 'Este teléfono no permite dictar dentro de la app.',
+  'audio-capture': 'No se pudo usar el micrófono.',
+  network: 'Para entender tu voz necesito internet.',
+};
+
+// Escucha una frase. Devuelve '' si no se dijo nada; signal la interrumpe.
+export function hear(signal, onPartial) {
+  if (signal.aborted) return Promise.resolve('');
+  return new Promise((resolve, reject) => {
+    const rec = new Recognition();
+    let text = '';
+    let failure = null;
+    rec.lang = 'es-CL';
+    rec.interimResults = !!onPartial;
+    rec.onresult = (e) => { text = [...e.results].map((r) => r[0].transcript).join(' '); onPartial?.(text); };
+    rec.onerror = (e) => { if (ERRORS[e.error]) failure = new Error(ERRORS[e.error]); };
+    rec.onend = () => (failure ? reject(failure) : resolve(text.trim()));
+    signal.addEventListener('abort', () => rec.abort(), { once: true });
+    rec.start();
+  });
+}
+
+// Las voces llegan con retraso en varios teléfonos.
+const voicesReady = new Promise((resolve) => {
+  const synth = window.speechSynthesis;
+  if (!synth || synth.getVoices().length) { resolve(); return; }
+  synth.addEventListener?.('voiceschanged', resolve, { once: true });
+  setTimeout(resolve, 1500);
+});
+
+// Prefiere una voz chilena, después latinoamericana, y dentro de esas las que suenan más naturales.
+function rank(v) {
+  const lang = v.lang.replace('_', '-');
+  const near = lang === 'es-CL' ? 10 : lang === 'es-ES' || lang === 'es' ? 1 : 5;
+  return near + (/natural|neural|premium|enhanced|mejorada/i.test(v.name) ? 3 : 0) + (v.localService ? 0 : 1);
+}
+export async function listVoices() {
+  await voicesReady;
+  return (window.speechSynthesis?.getVoices() ?? []).filter((v) => /^es\b/i.test(v.lang.replace('_', '-'))).sort((a, b) => rank(b) - rank(a));
+}
+
+// Algunos teléfonos cortan los textos largos, así que se habla por frases.
+export const sentences = (text) => (text.match(/[^.!?…]+(?:[.!?…]+(?=\s|$)|[.](?=\S)|$)+|[.!?…]+/g) ?? []).reduce((out, part) => {
+  const last = out.length - 1;
+  if (last >= 0 && out[last].length + part.length < 180) out[last] += part;
+  else out.push(part);
+  return out;
+}, []).map((x) => x.trim()).filter(Boolean);
+
+function utter(text, voice, rate, signal) {
+  const synth = window.speechSynthesis;
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = voice?.lang ?? 'es-CL';
+    u.voice = voice ?? null;
+    u.rate = rate;
+    const end = () => { clearTimeout(limit); signal.removeEventListener('abort', cut); resolve(); };
+    const cut = () => { synth.cancel(); end(); };
+    // Algunos teléfonos nunca avisan que terminaron: se pone un tope según el largo del texto.
+    const limit = setTimeout(end, 3000 + (text.length * 110) / rate);
+    u.onend = u.onerror = end;
+    signal.addEventListener('abort', cut, { once: true });
+    synth.speak(u);
+  });
+}
+
+// Lee un texto en voz alta. Se resuelve al terminar, o de inmediato si el teléfono no tiene voz.
+export async function speak(text, signal) {
+  if (!window.speechSynthesis) return;
+  const { voice: wanted, rate } = settings();
+  const voices = await listVoices();
+  if (signal.aborted) return;
+  const voice = voices.find((v) => v.voiceURI === wanted) ?? voices[0];
+  window.speechSynthesis.cancel();
+  for (const part of sentences(text)) {
+    if (signal.aborted) return;
+    await utter(part, voice, rate, signal);
+  }
+}
+
+export const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}:\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+const SMALL = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'mi', 'mis', 'al', 'en', 'y', 'playlist', 'lista', 'musica', 'audiolibro', 'libro', 'cancion', 'canciones', 'informe', 'noticias']);
+const NUMBERS = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30 };
+const number = (w) => (/^\d+$/.test(w) ? Number(w) : NUMBERS[w]);
+
+// Busca el nombre guardado más parecido a lo que se dijo.
+export function findByName(said, items) {
+  const all = plain(said).split(' ');
+  const words = all.filter((w) => !SMALL.has(w));
+  const query = words.length ? words : all;
+  let best = null;
+  let bestScore = 0;
+  for (const item of items) {
+    const name = plain(item.name).split(' ');
+    const hits = query.filter((w) => name.some((n) => n === w || (w.length > 3 && n.length > 3 && (n.startsWith(w) || w.startsWith(n))))).length;
+    const score = hits / query.length + (hits / name.length) * 0.1;
+    if (score > bestScore) { best = item; bestScore = score; }
+  }
+  return bestScore >= 0.5 ? best : null;
+}
+
+const DAYS = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+
+// Reconoce «mañana», «el viernes», «a las cinco y media de la tarde».
+export function findWhen(said, now = new Date()) {
+  const t = plain(said);
+  let date = '';
+  let time = '';
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const rest = t.replace(/\b(?:de|en|por) la manana\b/g, ' ');
+  const weekday = rest.match(new RegExp(`\\b(${DAYS.join('|')})\\b`));
+  if (/\bpasado manana\b/.test(rest)) day.setDate(day.getDate() + 2);
+  else if (/\bmanana\b/.test(rest)) day.setDate(day.getDate() + 1);
+  else if (weekday) day.setDate(day.getDate() + ((DAYS.indexOf(weekday[1]) - day.getDay() + 7) % 7 || 7));
+  else if (!/\bhoy\b/.test(rest)) day.setTime(NaN);
+  if (!Number.isNaN(day.getTime())) date = isoDay(day);
+
+  const m = t.match(/\ba las? (\w+)(?::(\d{2}))?(?: y (media|cuarto|\w+))?(?: (?:de|en|por) la (manana|tarde|noche)| (am|pm|a m|p m))?/);
+  const hour = m ? number(m[1]) : undefined;
+  if (date && hour >= 0 && hour < 24) {
+    let hh = hour;
+    const part = m[4] ?? '';
+    const pm = part === 'tarde' || part === 'noche' || m[5]?.startsWith('p');
+    const am = part === 'manana' || m[5]?.startsWith('a');
+    if (pm && hh < 12) hh += 12;
+    else if (am && hh === 12) hh = 0;
+    else if (!pm && !am && hh >= 1 && hh <= 7) hh += 12; // «a las 5» sin más se entiende de la tarde.
+    const extra = { media: 30, cuarto: 15 }[m[3]] ?? number(m[3] ?? '') ?? 0;
+    const mm = Number(m[2] ?? extra);
+    if (mm < 60) time = `${pad(hh)}:${pad(mm)}`;
+  }
+  return { date, time };
+}
+
+// Quita el saludo con el nombre. Devuelve null si no se llamó al asistente.
+export function afterName(said, name) {
+  const m = plain(said).match(new RegExp(`(?:^|\\s)(?:oye|hola|hey|ok) ${plain(name)}(?=\\s|$)(.*)$`));
+  return m ? m[1].trim() : null;
+}
+
+const UNITS = { cero: 0, uno: 1, un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, veintiun: 21, veintiuno: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, trescientos: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
+
+// Separa el monto y el detalle: «quince mil en bencina», «$12.500 almuerzo», «cinco lucas de peaje».
+export function findAmount(said) {
+  const words = plain(said.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1')).split(' ');
+  const value = (w) => (/^\d+$/.test(w) ? Number(w) : UNITS[w]);
+  const from = words.findIndex((w) => value(w) !== undefined || w === 'mil');
+  if (from < 0) return null;
+  let total = 0;
+  let part = 0;
+  let i = from;
+  for (; i < words.length; i++) {
+    const w = words[i];
+    if (w === 'mil' || w === 'lucas' || w === 'luca') { total += (part || 1) * 1000; part = 0; } else if (w === 'millon' || w === 'millones') { total = (total + (part || 1)) * 1e6; part = 0; } else if (value(w) !== undefined) part += value(w);
+    else if (!(w === 'y' && value(words[i + 1]) !== undefined)) break;
+  }
+  const amount = total + part;
+  const rest = [...words.slice(0, from), ...words.slice(i)].join(' ').replace(/^(?:pesos )?(?:(?:en|de|por|para) )?/, '').trim();
+  return amount > 0 ? { amount, what: rest } : null;
+}
+
+// Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
+export function understand(said, items) {
+  const t = plain(said);
+  if (!t) return { do: 'nothing' };
+  const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);
+  if (rate && number(rate[1]) >= 1 && number(rate[1]) <= 7) return { do: 'rate', value: number(rate[1]) };
+  if (/^(?:otra|cambia(?: de)?) (?:leccion|materia|tema)$/.test(t)) return { do: 'otherLesson' };
+  if (/\bcotizacion(?:es)?\b/.test(t) && !/^(?:anota|apunta|recuerda|toma nota|nota)/.test(t)) return { do: 'quotes' };
+  const visit = t.match(/^(?:(?:anota|registra|nueva) (?:una |la )?visita|visite)\b(?: (?:a|al|en|de|con))?\b\s*(.*)$/);
+  if (visit) return { do: 'visit', name: visit[1] };
+  const spent = said.trim().match(/^(?:(?:an[oó]ta(?:me)?|agrega|registra|nuevo) (?:un |el )?gasto(?: de)?|gast[eé]|pagu[eé])(?=$|[\s:,])[\s:,]*(.*)$/is);
+  if (spent) return { do: 'spend', text: spent[1] };
+  if (/\b(?:gastos|cuanto (?:he gastado|gaste|llevo gastado))\b/.test(t)) return { do: 'spent' };
+  const task = said.trim().match(/^(?:(?:agrega(?:r|me)?|an[oó]ta(?:me)?|crea(?:r)?|suma)(?: (?:una|la|como))?(?: nueva)?|nueva) tarea(?=$|[\s:,])[\s:,]*(?:de\s+|que\s+)?(.*)$/is);
+  if (task) return { do: 'addTask', text: task[1].trim() };
+  const did = t.match(/^(?:termine|complete|ya hice|tarea lista|marca(?:r)?(?: como)? list[ao])(?: (?:la tarea|de|con))?\b\s*(.*)$/);
+  if (did) return { do: 'finishTask', name: did[1] };
+  if (/\btareas\b/.test(t)) return { do: 'tasks' };
+  const firms = t.match(/^(?:(?:que|cuales|dime|muestra(?:me)?|hay|tengo|mis|los|las|busca)\s)*(?:clientes?|empresas?)\b(?: (?:hay|tengo))?\s*(.*)$/);
+  if (firms || /^a quien (?:visito|puedo visitar|veo)\b/.test(t)) {
+    const where = (firms?.[1] ?? '').replace(/^(?:en|de|por|cerca de(?! mi\b|$))\s+/, '');
+    return { do: 'firms', place: /^(?:|cerca\b.*|cercan[ao]s?\b.*|aqui.*|aca.*|mi zona)$/.test(where) ? '' : where };
+  }
+  const call = t.match(/^(?:llama(?:r)?|telefonea) (?:a |al )(.+)$/);
+  if (call) return { do: 'call', name: call[1] };
+  const note = said.trim().match(/^(?:toma(?:r)? nota(?: de)?|(?:nueva |crea(?:r)? (?:una )?)?nota|an[oó]ta(?:r|me)?|apunta(?:r|me)?|recu[eé]rda(?:me)?)(?=$|[\s,:.])[\s,:.]*(?:que\s+)?(.*)$/is);
+  if (note) return { do: 'note', text: note[1].trim() };
+  if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };
+  if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
+  if (/^que hora/.test(t)) return { do: 'time' };
+  if (/\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t) };
+  if (/^que (esta sonando|suena|escucho)/.test(t)) return { do: 'what' };
+  if (/^(ayuda|que puedo decir|que sabes hacer)/.test(t)) return { do: 'help' };
+  if (/^(gracias|muchas gracias)\b/.test(t)) return { do: 'thanks' };
+  if (/^(como estas|quien eres|como te llamas)\b/.test(t)) return { do: 'hello' };
+  if (/^como voy\b/.test(t)) return { do: 'progress' };
+  if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };
+  if (/\b(aprender|leccion|clase)\b/.test(t)) return { do: 'learn' };
+  if (/\b(noticias|novedades|que ha pasado)\b|^buenos dias\b/.test(t)) return { do: 'news', topic: t.replace(/\b(noticias|novedades|buenos dias|que ha pasado)\b/g, '').trim() };
+  const jump = t.match(/^(adelanta|avanza|adelantar|avanzar|retrocede|retroceder|atrasa|devuelve)\w*(?: (\w+) (segundo|minuto)s?)?/);
+  if (jump) {
+    const seconds = (number(jump[2] ?? '') ?? 30) * (jump[3] === 'minuto' ? 60 : 1);
+    return { do: 'skip', by: /^(a[dv])/.test(jump[1]) ? seconds : -seconds };
+  }
+  if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
+  if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
+  if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
+  const go = t.match(/^(?:llevame|navega|navegar|quiero ir|vamos|como llego)(?: (?:a|al|hasta|hacia|para))?\b\s*(.*)$/);
+  if (go) {
+    const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
+    return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
+  }
+  const search = t.match(/^(?:busca|buscar|pon|ponme)\s*(.*?)\s*(?:en (?:spotify|youtube(?: music)?))$/) ?? t.match(/^busca(?:r|me)?(?: musica| cancion(?:es)?)?\s*(.*)$/);
+  if (search) return { do: 'search', text: search[1] };
+  const open = t.match(/^(?:pon|poner|ponme|reproduce|reproducir|escuchar|escucha|quiero escuchar|toca|abre|abrir|lee|leer|muestra)\b\s*(.*)$/);
+  const name = open ? open[1] : t;
+  if (open && !name) return { do: 'play' };
+  const item = findByName(name, items);
+  if (item) return { do: 'open', item };
+  if (/^(sigue|seguir|continua|continuar|dale|play|reanuda)\b/.test(t)) return { do: 'play' };
+  if (/\bresumen\b/.test(t)) return { do: 'news', topic: '' };
+  return { do: 'unknown', name: open ? name : '' };
+}
+
+// Frases que el motor propio debe reconocer: las órdenes más los nombres de lo que hay guardado.
+const PHRASES = `pon|reproduce|abre|escuchar|pausa|para|silencio|sigue|continúa|siguiente|anterior|otra|repite|retrocede|adelanta|un minuto|dos minutos|cinco minutos|diez segundos|treinta segundos|anota|toma nota|recuérdame|transcribe|transcribir|llévame a|llévame al|llévame a la|quiero ir a|busca|busca música|noticias|novedades|noticias de|buenos días|qué tengo hoy|qué tengo mañana|qué hora es|qué está sonando|ayuda|qué sabes hacer|gracias|cómo estás|quién eres|quiero aprender|sigue la lección|lección|hazme las preguntas|cómo voy|otra lección|otra materia|cambia de materia|ponle un|nota|uno|dos|tres|cuatro|cinco|seis|siete|sí|no|finanzas|dólar|clima|chile|mundo`.split('|');
+export function phrasesFor(items, name, extra = []) {
+  const own = name.toLowerCase();
+  const names = items.flatMap((i) => {
+    const words = i.name.toLowerCase().replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter(Boolean);
+    return [words.join(' '), ...words.filter((w) => w.length > 3)];
+  });
+  return [...new Set([`oye ${own}`, `hola ${own}`, `hey ${own}`, ...PHRASES, ...names, ...extra].filter(Boolean))];
+}

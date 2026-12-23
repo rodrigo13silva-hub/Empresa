@@ -1,0 +1,447 @@
+// El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
+import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
+import { all, askPersistence, put, uid } from './db.js';
+import { addExpense, addTask, finishTask, tellSpent, tellTasks } from './diario.js';
+import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tellComuna, tellNear, tellQuotes } from './empresa.js';
+import { engineReady, startEngine } from './engine.js';
+import { otherLesson, startLesson } from './lessons.js';
+import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
+import * as player from './player.js';
+import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
+import { musicUrl, navUrl, settings } from './settings.js';
+import { errorText, longDay } from './ui.js';
+import { afterName, canListen, findAmount, findWhen, hear, phrasesFor, plain, sentences, speak, understand } from './voice.js';
+
+const HELP = 'Pídeme: pon, y el nombre de una lista. Siguiente, o pausa. Noticias. Cuándo juega el Madrid. Qué tengo hoy. Quiero aprender. Llévame a un lugar. Clientes cerca, o cotizaciones. Agrega la tarea. Gasté, y el monto. Anota, y lo que quieras recordar. O transcribe, para dictarme un texto.';
+const FOOTBALL = ['fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
+const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
+const WORK = ['clientes', 'empresas', 'clientes cerca', 'empresas cerca', 'clientes en', 'empresas en', 'cotizaciones', 'cotizaciones pendientes', 'anota una visita', 'a quién visito'];
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const OK = ['Dale.', 'Ya.', 'Listo.', 'Al tiro.'];
+const WAIT_MS = 8000;
+
+function beep(up) {
+  const ctx = new AudioContext();
+  const tone = ctx.createOscillator();
+  const vol = ctx.createGain();
+  tone.frequency.setValueAtTime(up ? 660 : 520, ctx.currentTime);
+  tone.frequency.setValueAtTime(up ? 880 : 390, ctx.currentTime + 0.09);
+  vol.gain.setValueAtTime(0.15, ctx.currentTime);
+  vol.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+  tone.connect(vol).connect(ctx.destination);
+  tone.start();
+  tone.stop(ctx.currentTime + 0.22);
+  tone.onended = () => ctx.close();
+}
+
+async function saveNote(text, title = '') {
+  const { date, time } = title ? { date: '', time: '' } : findWhen(text);
+  const clean = text[0].toUpperCase() + text.slice(1);
+  await put('notes', { id: uid(), title, text: clean, date, time, images: [], updated: Date.now() });
+  askPersistence();
+  return `${pick(['Anotado', 'Listo, lo anoté'])}${date ? ` para el ${longDay(date)}${time ? ` a las ${time}` : ''}` : ''}: ${clean}`;
+}
+
+// Dicta texto libre: primero con el dictado del teléfono, y si no está, con el motor propio.
+export async function dictate(signal, onPartial) {
+  if (canListen) {
+    try { return await hear(signal, onPartial); } catch (err) { if (!await engineReady()) throw err; }
+  }
+  const mine = new AbortController();
+  const both = AbortSignal.any([signal, mine.signal]);
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { mine.abort(); resolve(''); }, 12000);
+    const done = (text) => { clearTimeout(timer); mine.abort(); resolve(text); };
+    signal.addEventListener('abort', () => done(''), { once: true });
+    startEngine({ onText: done, onPartial, signal: both }).catch((err) => { clearTimeout(timer); if (signal.aborted) resolve(''); else reject(err); });
+  });
+}
+
+// Junta frases hasta oír «listo» o dos silencios seguidos.
+export async function transcribe(signal, onText) {
+  const parts = [];
+  let silent = 0;
+  while (!signal.aborted && silent < 2) {
+    const said = await dictate(signal, (p) => onText([...parts, p].join(' ')));
+    if (!said) { silent++; continue; }
+    silent = 0;
+    const end = /[\s,.]*\b(?:listo|fin de la transcripción|terminar transcripción)[\s.]*$/i;
+    const text = said.replace(end, '').trim();
+    if (text) parts.push(text[0].toUpperCase() + text.slice(1));
+    onText(parts.join('. '));
+    if (end.test(said)) break;
+  }
+  return parts.join('. ');
+}
+
+function timeText() {
+  const now = new Date();
+  const hour = now.getHours();
+  const part = hour < 6 ? 'de la madrugada' : hour < 12 ? 'de la mañana' : hour < 20 ? 'de la tarde' : 'de la noche';
+  const minutes = now.getMinutes();
+  return `${hour % 12 === 1 ? 'Es la' : 'Son las'} ${hour % 12 || 12}${minutes ? ` con ${minutes}` : ''} ${part}.`;
+}
+
+export function createAssistant({ items, signal, onState }) {
+  // state: { status, text, action } mientras conversa; null cuando está libre.
+  let state = null;
+  let stop = null;
+  let ears = null;
+  let armed = null;
+  let resume = null;
+
+  const show = (status, text = '', action = null) => { state = { status, text, action }; onState(state); };
+  const clear = () => { state = null; onState(null); };
+  const say = async (text) => { show('', text); await speak(text, stop.signal); };
+
+  // Silencia lo que suena y recuerda cómo retomarlo.
+  function hush() {
+    if (resume) return;
+    const music = player.isPlaying();
+    const lecture = reading.playing;
+    player.pause();
+    if (lecture) pauseReading();
+    resume = { music, lecture };
+  }
+  function restore() {
+    const was = resume;
+    resume = null;
+    if (signal.aborted || !was) return;
+    if (was.lecture) resumeReading();
+    else if (was.music) player.play();
+  }
+  const calm = () => { if (resume) resume = { music: false, lecture: false }; };
+
+  // Lectura larga: al terminar vuelve la música que estaba sonando.
+  function readAloud(options) {
+    const music = resume?.music || player.isPlaying();
+    calm();
+    player.pause();
+    read({ ...options, onDone: async () => { await options.onDone?.(); if (music && !signal.aborted && !isReading()) player.play(); } });
+  }
+
+  async function tellNews(topic) {
+    const sections = await news();
+    const want = topic ? plain(topic).split(' ').filter((w) => w.length > 2) : [];
+    const chosen = want.length ? sections.filter((s) => want.some((w) => plain([s.titulo, ...(s.claves ?? [])].join(' ')).includes(w))) : sections;
+    const hour = new Date().getHours();
+    const segments = newsSegments(chosen);
+    if (!segments.length && topic && await tellFootball(`noticias ${topic}`)) return;
+    if (!segments.length) { await say(sections.length ? 'No tengo noticias de ese tema por ahora.' : 'Todavía no me llegan noticias. Prueba más rato.'); return; }
+    const intro = want.length ? 'Esto es lo último.' : `${hour < 12 ? '¡Buenos días!' : hour < 20 ? '¡Buenas tardes!' : '¡Buenas noches!'} ${await agendaText()} Y esto es lo que está pasando.`;
+    const madrid = want.length ? null : await Promise.race([resumenFutbol('real madrid'), new Promise((r) => { setTimeout(r, 3000, null); })]); // Con mala señal, las noticias no esperan al fútbol.
+    const extra = madrid && !madrid.startsWith('No pude') ? sentences(madrid) : [];
+    readAloud({ title: 'Noticias', segments: [intro, ...segments.map((s) => s.text), ...extra], onIndex: (i) => { if (segments[i - 1]) markHeard([segments[i - 1].id]); } });
+  }
+
+  async function tellFootball(said) {
+    const answer = await resumenFutbol(said);
+    if (!answer) return false;
+    const parts = sentences(answer);
+    if (parts.length > 2) readAloud({ title: 'Fútbol', segments: parts });
+    else await say(answer);
+    return true;
+  }
+
+  async function learn() {
+    const { next, lessons } = await progress();
+    if (!lessons.length) { await say('Todavía no hay lecciones publicadas.'); return; }
+    if (!next) { await say('Ya terminaste todas las lecciones. ¡Tremendo!'); return; }
+    if (!await startLesson(next, { readAloud, follow: true })) await say('No pude bajar la lección. Prueba cuando tengas mejor señal.');
+  }
+
+  async function quiz() {
+    const { next, last } = await progress();
+    const l = await lesson((last ?? next)?.archivo ?? '');
+    if (!l?.preguntas?.length) { await say('Primero escucha una lección y después te pregunto.'); return; }
+    let good = 0;
+    for (const q of l.preguntas) {
+      await say(q.pregunta);
+      if (stop.signal.aborted) return;
+      show('Te escucho', q.pregunta);
+      const answer = plain(await dictate(stop.signal));
+      if (stop.signal.aborted) return;
+      const right = q.claves.some((k) => answer.includes(plain(k)));
+      if (right) good++;
+      await say(`${right ? pick(['¡Eso!', '¡Bien ahí!', '¡Correcto!']) : 'Mmm, no exactamente.'} ${q.respuesta}`);
+      if (stop.signal.aborted) return;
+    }
+    saveProgress(l.id, { nota: `${good} de ${l.preguntas.length}` });
+    await say(`Acertaste ${good} de ${l.preguntas.length}.`);
+  }
+
+  // Lo de la empresa vive en un archivo que la persona trae al teléfono; aquí solo se lee.
+  async function withCompany(work) {
+    const data = await company();
+    if (data) await work(data);
+    else await say('Todavía no traes los datos de tu empresa. Se cargan en Hoy, en Mi empresa.');
+  }
+  async function tellAll(title, parts) {
+    if (parts.length > 2) readAloud({ title, segments: parts });
+    else await say(parts.join(' '));
+  }
+
+  // Un toque es lo único con que el teléfono deja abrir otra app o copiar.
+  async function offer(status, text, run) {
+    await say(text);
+    if (!stop.signal.aborted) show(status, text, () => { clear(); run(); });
+  }
+  const openUrl = (url) => window.open(url, '_blank', 'noopener');
+
+  async function ask(question) {
+    await say(question);
+    if (stop.signal.aborted) return '';
+    show('Te escucho', question);
+    return dictate(stop.signal, (p) => show('Te escucho', p));
+  }
+
+  async function obey(said) {
+    const order = understand(said, items);
+    const lecture = isReading();
+    switch (order.do) {
+      case 'pause': calm(); if (lecture) stopReading(); return;
+      case 'play':
+        if (lecture) resume = { lecture: true };
+        else if (player.current()) resume = { music: true };
+        else await say('¿Qué quieres escuchar?');
+        return;
+      case 'step':
+        if (lecture) { calm(); stepReading(order.by); } else if (player.current()) { player.step(order.by); resume = { music: true }; }
+        return;
+      case 'repeat':
+        if (lecture) { calm(); stepReading(0); } else if (player.current()) { player.seek(0); resume = { music: true }; }
+        return;
+      case 'skip': player.skip(order.by); return;
+      case 'what': await say(player.current() ? `Es ${player.current().name}, de ${player.state.collection.name}.` : 'No hay nada sonando.'); return;
+      case 'time': await say(timeText()); return;
+      case 'agenda': await say(await agendaText(order.tomorrow)); return;
+      case 'help': await say(HELP); return;
+      case 'thanks': await say(pick(['De nada.', 'Para eso estamos.', 'Cuando quieras.'])); return;
+      case 'hello': await say(`Soy ${settings().name}, tu copiloto. ${pick(['Todo bien por acá.', 'Aquí, listo para el camino.'])} ¿Qué necesitas?`); return;
+      case 'news': await tellNews(order.topic); return;
+      case 'learn': await learn(); return;
+      case 'otherLesson': if (!await otherLesson({ readAloud, follow: true })) await say('No tengo otra lección por ahora.'); return;
+      case 'rate': {
+        // Mientras suena una lección empezada, la nota es para ella; si recién parte, es para la que terminó.
+        const { last, next, done } = await progress();
+        const target = lecture && next && (done[next.id]?.at ?? 0) > 3 ? next : last ?? next;
+        if (!target) { await say('Primero escucha una lección y después le pones nota.'); return; }
+        saveProgress(target.id, { gusto: order.value });
+        await say(`${order.value >= 6 ? '¡Qué bueno!' : order.value >= 4 ? 'Anotado.' : 'Ya, menos de eso.'} Un ${order.value} para ${target.titulo}.`);
+        return;
+      }
+      case 'quiz': await quiz(); return;
+      case 'progress': {
+        const { count, lessons, next } = await progress();
+        await say(lessons.length ? `Llevas ${count} de ${lessons.length} lecciones. ${next ? `Te toca ${next.titulo}.` : '¡Las terminaste todas!'}` : 'Todavía no hay lecciones publicadas.');
+        return;
+      }
+      case 'note': {
+        const text = order.text || await ask('¿Qué anoto?');
+        if (stop.signal.aborted) return;
+        await say(text ? await saveNote(text) : 'No te escuché, así que no anoté nada.');
+        return;
+      }
+      case 'firms':
+        await withCompany(async (data) => {
+          const place = order.place && findComuna(data, order.place);
+          if (order.place && !place) { await say(`No tengo empresas en ${order.place}.`); return; }
+          const parts = place ? tellComuna(data, place) : await tellNear(data);
+          if (!stop.signal.aborted) await tellAll('Empresas', parts);
+        });
+        return;
+      case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data))); return;
+      case 'call':
+        await withCompany(async (data) => {
+          const who = findCompany(data, order.name);
+          if (!who || !callUrl(who) || who.estado === 'baja') { await say(!who ? `No encontré ${order.name} entre tus empresas.` : who.estado === 'baja' ? `${who.nombre} pidió no recibir más contactos.` : `No tengo teléfono de ${who.nombre}.`); return; }
+          await offer('Toca para llamar', `Llamar a ${who.nombre}`, () => { location.href = callUrl(who); });
+        });
+        return;
+      case 'visit':
+        await withCompany(async (data) => {
+          const name = order.name || await ask('¿A qué empresa?');
+          if (!name || stop.signal.aborted) return;
+          const who = findCompany(data, name);
+          if (!who) { await say(`No encontré ${name} entre tus empresas.`); return; }
+          const text = await ask(`¿Cómo te fue en ${who.nombre}?`);
+          if (stop.signal.aborted) return;
+          if (!text) { await say('No te escuché, así que no anoté nada.'); return; }
+          await saveVisit(who, text[0].toUpperCase() + text.slice(1));
+          await say(`Anotado en ${who.nombre}.`);
+        });
+        return;
+      case 'tasks': await say(await tellTasks()); return;
+      case 'addTask': {
+        const text = order.text || await ask('¿Qué tarea agrego?');
+        if (stop.signal.aborted) return;
+        if (text) await addTask(text);
+        await say(text ? `Listo, tarea agregada: ${text}` : 'No te escuché, así que no agregué nada.');
+        return;
+      }
+      case 'finishTask': {
+        const name = order.name || await ask('¿Cuál terminaste?');
+        if (!name || stop.signal.aborted) return;
+        const task = await finishTask(name);
+        await say(task ? `¡Buena! Terminaste ${task.text}.` : 'No encontré esa tarea.');
+        return;
+      }
+      case 'spend': {
+        const found = findAmount(order.text || await ask('¿Cuánto y en qué?'));
+        if (stop.signal.aborted) return;
+        if (!found) { await say('No entendí el monto, así que no anoté el gasto.'); return; }
+        const what = found.what || await ask('¿En qué?');
+        if (stop.signal.aborted) return;
+        await addExpense(found.amount, what);
+        await say(`Anotado: ${found.amount.toLocaleString('es-CL')} pesos${what ? ` en ${what}` : ''}.`);
+        return;
+      }
+      case 'spent': await say(await tellSpent()); return;
+      case 'transcribe': {
+        await say('Te escucho. Di «listo» cuando termines.');
+        if (stop.signal.aborted) return;
+        show('Transcribiendo', '…');
+        const text = await transcribe(stop.signal, (t) => show('Transcribiendo', t || '…'));
+        if (!text) { if (!stop.signal.aborted) await say('No te escuché nada.'); return; }
+        // Se guarda siempre como nota, aunque se cancele: lo dictado no se pierde.
+        await saveNote(text, `Transcripción, ${new Date().toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+        if (stop.signal.aborted) return;
+        await speak('Listo. Quedó en tus notas.', stop.signal);
+        show('Toca para copiar', text, async () => { try { await navigator.clipboard.writeText(text); } catch { /* sigue en las notas */ } clear(); });
+        return;
+      }
+      case 'go': {
+        const place = order.place || await ask('¿A dónde vamos?');
+        if (!place || stop.signal.aborted) return;
+        await offer('Toca para partir', `Vamos a ${place}`, () => openUrl(navUrl(place)));
+        return;
+      }
+      case 'search': {
+        const what = order.text || await ask('¿Qué música busco?');
+        if (!what || stop.signal.aborted) return;
+        await offer('Toca para buscar', what, () => openUrl(musicUrl(what)));
+        return;
+      }
+      case 'open': {
+        const { item } = order;
+        if (item.kind === 'lugar') await offer('Toca para partir', `Vamos a ${item.name}`, () => openUrl(navUrl(item.place)));
+        else if (item.url) await offer('Toca para abrir', item.name, () => openUrl(item.url));
+        else { if (lecture) stopReading(); calm(); await player.load(item.id); }
+        return;
+      }
+      case 'nothing': await say('No te escuché.'); return;
+      default: {
+        if (!order.name && await tellFootball(said)) return;
+        if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => openUrl(musicUrl(order.name)));
+        else await say(pick(['Eso todavía no lo sé hacer. Di «ayuda» y te cuento qué puedo.', 'No te caché bien. ¿Me lo dices de nuevo?']));
+      }
+    }
+  }
+
+  async function run(work) {
+    stop?.abort();
+    clearTimeout(armed);
+    armed = null;
+    const mine = new AbortController();
+    stop = mine;
+    show('Un momento');
+    hush();
+    try { await work(); } catch (err) {
+      if (!mine.signal.aborted) await say(err.name === 'QuotaExceededError' ? errorText(err) : err.message);
+    }
+    if (stop !== mine) return; // Otra orden ya tomó el control.
+    stop = null;
+    mine.abort();
+    if (signal.aborted) return;
+    if (!state?.action) clear();
+    restore();
+    // Sin música de fondo se puede seguir conversando sin repetir el nombre.
+    if (ears && !player.isPlaying() && !reading.playing && !state?.action) arm(false);
+    listen();
+  }
+
+  function disarm() {
+    clearTimeout(armed);
+    armed = null;
+    clear();
+    restore();
+  }
+  // Queda atento a la orden. Si el motor propio no la capta, sigue con el dictado del teléfono, que entiende frases libres.
+  function arm(loud = true) {
+    clearTimeout(armed);
+    if (loud) { hush(); beep(true); show('Te escucho', 'Dime'); }
+    armed = setTimeout(() => {
+      armed = null;
+      if (!loud) return;
+      if (canListen && navigator.onLine) listenFreely('');
+      else { beep(false); clear(); restore(); }
+    }, loud && canListen && navigator.onLine ? 3500 : WAIT_MS);
+  }
+  function listenFreely(prompt) {
+    deafen();
+    run(async () => {
+      show('Te escucho', prompt || 'Di «pon…», «noticias», «anota…» o «ayuda»');
+      const said = await dictate(stop.signal, (p) => show('Te escucho', p));
+      if (stop.signal.aborted) return;
+      if (said) await obey(afterName(said, settings().name) || said);
+      else beep(false);
+    });
+  }
+
+  let called = false; // El nombre se oyó en esta frase, aunque el resultado final lo haya perdido.
+  function heardPart(text) { if (afterName(text, settings().name) !== null) called = true; }
+  function heardText(text) {
+    const command = afterName(text, settings().name) ?? (called ? text : null);
+    called = false;
+    if (command) obeyByEar(command);
+    else if (command === '') { stop?.abort(); arm(); } else if (armed && !stop) obeyByEar(text);
+  }
+  function obeyByEar(command) {
+    const { do: what } = understand(command, items);
+    if (what === 'unknown' && !/\b(juega|fue|va|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
+    // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call'].includes(what)) deafen();
+    run(() => obey(command));
+  }
+
+  function deafen() { ears?.abort(); ears = null; }
+  async function listen() {
+    if (ears || signal.aborted || document.hidden || !settings().handsFree || !await engineReady()) return;
+    const mine = new AbortController();
+    ears = mine;
+    try {
+      const work = await company();
+      const extra = [...FOOTBALL, ...DAILY, ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, signal: AbortSignal.any([signal, mine.signal]) });
+    } catch (err) {
+      if (ears === mine) ears = null;
+      if (!mine.signal.aborted && !signal.aborted) show('Manos libres no disponible', err.name === 'NotAllowedError' ? 'Permite el micrófono para RUTA' : 'No se pudo usar el micrófono', clear);
+    }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) deafen(); else listen(); }, { signal });
+
+  // Novedades cada cierto rato, sin repetir lo ya contado y sin interrumpir una conversación.
+  const every = settings().news * 60000;
+  const timer = every && setInterval(async () => {
+    if (state || armed || isReading()) return;
+    const fresh = newsSegments(await news(), { limit: 3, fresh: true });
+    if (!fresh.length || state || isReading() || signal.aborted) return;
+    readAloud({ title: 'Novedades', segments: [pick(['Te cuento algo.', 'Ojo con esto.', 'Novedades.']), ...fresh.map((f) => f.text)], onIndex: (i) => { if (i) markHeard([fresh[i - 1].id]); } });
+  }, every);
+
+  signal.addEventListener('abort', () => { clearInterval(timer); clearTimeout(armed); stop?.abort(); stopReading(); });
+  onReader(() => onState(state), signal);
+  listen();
+
+  return {
+    // Botón Hablar: para quien no usa manos libres.
+    talk: () => listenFreely(''),
+    news: () => run(() => tellNews('')),
+    cancel: () => { if (stop) { const s = stop; s.abort(); } else disarm(); },
+    act: () => state?.action?.(),
+    dismiss: clear,
+    listen,
+    get state() { return state; },
+  };
+}
+export const loadItems = async () => (await all('collections')).filter((c) => c.kind === 'lugar' || c.url || c.trackIds.length);

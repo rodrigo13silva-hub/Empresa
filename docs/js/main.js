@@ -1,25 +1,44 @@
 import { calendarView } from './calendar.js';
-import { collectionView, driveView, listenView, playerView } from './listen.js';
+import { expensesView, tasksView } from './diario.js';
+import { driveView } from './drive.js';
+import { clientView, companyView } from './empresa.js';
+import { futbolView } from './futbol.js';
+import { learnView, todayView } from './today.js';
+import { settingsView } from './settings.js';
+import { transcribeView } from './transcribe.js';
+import { collectionView, linkView, listenView, playerView } from './listen.js';
 import { notesView, noteView } from './notes.js';
 import * as player from './player.js';
 import { h, icon, toast } from './ui.js';
 
 const ROUTES = {
+  hoy: { view: todayView, tab: 'hoy' },
+  aprender: { view: learnView, tab: 'hoy' },
+  transcribir: { view: transcribeView, tab: 'hoy' },
+  tareas: { view: tasksView, tab: 'hoy' },
+  gastos: { view: expensesView, tab: 'hoy' },
+  empresa: { view: companyView, tab: 'hoy' },
+  cliente: { view: clientView, tab: 'hoy' },
+  futbol: { view: futbolView, tab: 'futbol' },
+  ajustes: { view: settingsView, tab: 'hoy' },
   escuchar: { view: listenView, tab: 'escuchar' },
   lista: { view: collectionView, tab: 'escuchar' },
   sonando: { view: playerView, tab: 'escuchar', noMini: true },
+  vincular: { view: linkView, tab: 'escuchar' },
   conducir: { view: driveView, full: true },
   notas: { view: notesView, tab: 'notas' },
   nota: { view: noteView, tab: 'notas' },
   calendario: { view: calendarView, tab: 'calendario' },
 };
-const TABS = [['escuchar', 'Escuchar', 'listen'], ['notas', 'Notas', 'note'], ['calendario', 'Calendario', 'calendar']];
+const TABS = [['hoy', 'Hoy', 'today'], ['escuchar', 'Escuchar', 'listen'], ['futbol', 'Fútbol', 'ball'], ['notas', 'Notas', 'note'], ['calendario', 'Calendario', 'calendar']];
 
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');
 const tabs = document.getElementById('tabs');
+// Una dirección mal escrita no debe impedir que la app abra.
+const decode = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 let page = new AbortController();
-let route = ROUTES.escuchar;
+let route = ROUTES.hoy;
 
 function drawMini() {
   const track = player.current();
@@ -34,8 +53,8 @@ async function render(keepScroll = false) {
   page.abort(); // Suelta los avisos, imágenes y guardados pendientes de la pantalla anterior.
   page = new AbortController();
   const { signal } = page;
-  const [name, id, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
-  route = ROUTES[name] ?? ROUTES.escuchar;
+  const [name, id, arg] = location.hash.slice(1).split('/').map(decode);
+  route = ROUTES[name] ?? ROUTES.hoy;
   let content;
   try {
     content = await route.view({ id, arg, signal, rerender: () => { if (!signal.aborted) render(true); } });

@@ -18,7 +18,7 @@ export function noteText(note) {
   return [note.text.trim(), ...captions].filter(Boolean).join('\n\n');
 }
 
-const titleOf = (note) => note.title.trim() || 'Nota de RUTA';
+const titleOf = (note) => note.title.trim() || [...note.text.trim().split('\n')[0]].slice(0, 80).join('') || 'Nota de RUTA';
 
 export function googleUrl(note) {
   const { start, end } = range(note);
@@ -44,16 +44,26 @@ function fold(line) {
   return out;
 }
 
-export function icsFile(note) {
+// Una nota está pendiente si nunca se envió al calendario o si cambió después de enviarla.
+export const isPending = (note) => !!note.date && note.date >= isoDay(new Date()) && !(note.sentAt >= note.updated);
+
+function eventLines(note) {
   const { allDay, start, end } = range(note);
   const kind = allDay ? ';VALUE=DATE' : '';
-  const lines = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RUTA//Notas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
-    'BEGIN:VEVENT', `UID:${note.id}@ruta`, `DTSTAMP:${utc(new Date())}`,
+  const alarm = allDay ? [] : ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(titleOf(note))}`, 'TRIGGER:-PT30M', 'END:VALARM'];
+  return [
+    // UID y SEQUENCE permiten que el calendario actualice el evento en vez de repetirlo.
+    'BEGIN:VEVENT', `UID:${note.id}@ruta`, `SEQUENCE:${Math.floor(note.updated / 1000)}`, `DTSTAMP:${utc(new Date())}`,
     `DTSTART${kind}:${start}`, `DTEND${kind}:${end}`,
     `SUMMARY:${escape(titleOf(note))}`, `DESCRIPTION:${escape(noteText(note))}`,
+    ...alarm, 'END:VEVENT',
   ];
-  if (!allDay) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${escape(titleOf(note))}`, 'TRIGGER:-PT30M', 'END:VALARM');
-  lines.push('END:VEVENT', 'END:VCALENDAR');
+}
+
+export function icsFile(notes) {
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RUTA//Notas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    ...notes.flatMap(eventLines), 'END:VCALENDAR',
+  ];
   return new Blob([`${lines.map(fold).join('\r\n')}\r\n`], { type: 'text/calendar' });
 }

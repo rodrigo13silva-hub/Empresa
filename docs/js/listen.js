@@ -1,20 +1,23 @@
 import { addTrack, all, askPersistence, get, patchCollection, put, removeCollection, removeTrack, tracksOf, uid } from './db.js';
 import * as player from './player.js';
+import { navUrl } from './settings.js';
 import { clock, confirmBox, errorText, formBox, go, goBack, h, icon, menuBox, pickFiles, toast } from './ui.js';
 
 const AUDIO = 'audio/*,.mp3,.m4a,.m4b,.aac,.ogg,.opus,.wav,.flac';
 const TYPES = { mp3: 'audio/mpeg', m4a: 'audio/mp4', m4b: 'audio/mp4', aac: 'audio/aac', ogg: 'audio/ogg', opus: 'audio/ogg', wav: 'audio/wav', flac: 'audio/flac' };
-const KIND = { playlist: 'Playlist', audiolibro: 'Audiolibro', enlace: 'Acceso directo' };
-const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
+export const KIND = { playlist: 'Playlist', audiolibro: 'Audiolibro', enlace: 'Acceso directo', informe: 'Informe', lugar: 'Lugar' };
+export const isLink = (c) => c.kind === 'enlace' || c.kind === 'informe' || c.kind === 'lugar';
+export const byName = (a, b) => a.name.localeCompare(b.name, 'es', { numeric: true, sensitivity: 'base' });
 
 const countText = (c) => {
-  if (c.kind === 'enlace') return new URL(c.url).hostname.replace(/^www\./, '');
+  if (c.kind === 'lugar') return c.place;
+  if (isLink(c)) return new URL(c.url).hostname.replace(/^www\./, '');
   const n = c.trackIds.length;
   if (c.kind === 'playlist') return n === 1 ? '1 canción' : `${n} canciones`;
   return n === 1 ? '1 archivo' : `${n} archivos`;
 };
 
-const openLink = (c) => window.open(c.url, '_blank', 'noopener');
+export const openLink = (c) => window.open(c.kind === 'lugar' ? navUrl(c.place) : c.url, '_blank', 'noopener');
 
 async function addFiles(collection, files) {
   let added = 0;
@@ -47,16 +50,19 @@ async function create() {
     { value: 'playlist', label: 'Playlist', detail: 'Canciones que tienes como archivos' },
     { value: 'audiolibro', label: 'Audiolibro', detail: 'Recuerda en qué minuto quedaste' },
     { value: 'enlace', label: 'Acceso directo', detail: 'Una lista de Spotify, YouTube Music u otra app' },
+    { value: 'lugar', label: 'Lugar', detail: 'Un destino para decir «llévame a…»' },
+    { value: 'informe', label: 'Informe', detail: 'Tu resumen diario u otra página que revisas seguido' },
   ]);
   if (!kind) return;
   const fields = [{ name: 'name', label: 'Nombre' }];
-  if (kind === 'enlace') fields.push({ name: 'url', label: 'Enlace copiado de la app', type: 'url', placeholder: 'https://' });
+  if (kind === 'lugar') fields.push({ name: 'place', label: 'Dirección', placeholder: 'Calle, número y comuna' });
+  else if (isLink({ kind })) fields.push({ name: 'url', label: 'Enlace', type: 'url', placeholder: 'https://' });
   const data = await formBox(`Agregar ${KIND[kind].toLowerCase()}`, fields, 'Crear');
-  if (!data?.name) return;
-  if (kind === 'enlace' && !/^https?:\/\//i.test(data.url)) { toast('El enlace debe comenzar con https://'); return; }
-  const row = { id: uid(), kind, name: data.name, trackIds: [], pos: null, created: Date.now(), ...(data.url && { url: data.url }) };
+  if (!data?.name || data.place === '') return;
+  if (data.url !== undefined && !/^https?:\/\//i.test(data.url)) { toast('El enlace debe comenzar con https://'); return; }
+  const row = { id: uid(), kind, name: data.name, trackIds: [], pos: null, created: Date.now(), ...(data.url && { url: data.url }), ...(data.place && { place: data.place }) };
   try { await put('collections', row); } catch (err) { toast(errorText(err)); return; }
-  if (kind === 'enlace') window.dispatchEvent(new Event('hashchange'));
+  if (isLink({ kind })) window.dispatchEvent(new Event('hashchange'));
   else go(`lista/${row.id}`);
 }
 
@@ -64,7 +70,7 @@ const row = (c) => h('li', { class: 'row' },
   h('a', { class: 'row-main', href: `#lista/${c.id}` },
     h('strong', {}, c.name),
     h('span', {}, countText(c))),
-  c.kind === 'enlace'
+  isLink(c)
     ? h('button', { class: 'round', 'aria-label': `Abrir ${c.name}`, onclick: () => openLink(c) }, icon('link'))
     : h('button', { class: 'round', 'aria-label': `Reproducir ${c.name}`, disabled: !c.trackIds.length, onclick: () => player.load(c.id) }, icon('play')));
 
@@ -79,7 +85,9 @@ export async function listenView() {
       h('button', { class: 'btn', onclick: create }, icon('plus'), 'Agregar')),
     h('a', { class: 'sign', href: '#conducir' },
       icon('drive'),
-      h('span', {}, h('strong', {}, 'Conducir'), h('span', {}, 'Botones grandes y pantalla siempre encendida'))),
+      h('span', {}, h('strong', {}, 'Conducir'), h('span', {}, 'Botones grandes, voz y pantalla encendida'))),
+    group('Informes', 'informe'),
+    group('Lugares', 'lugar'),
     group('Playlists', 'playlist'),
     group('Audiolibros', 'audiolibro'),
     group('Accesos directos', 'enlace'),
@@ -92,7 +100,7 @@ export async function listenView() {
 export async function collectionView({ id, signal, rerender }) {
   const c = await get('collections', id);
   if (!c) { go('escuchar', true); return h('div'); }
-  const tracks = c.kind === 'enlace' ? [] : await tracksOf(c);
+  const tracks = isLink(c) ? [] : await tracksOf(c);
 
   const rename = async () => {
     const data = await formBox('Cambiar nombre', [{ name: 'name', label: 'Nombre', value: c.name }], 'Guardar');
@@ -102,7 +110,7 @@ export async function collectionView({ id, signal, rerender }) {
     rerender();
   };
   const remove = async () => {
-    const detail = c.kind === 'enlace' ? 'Se quita solo de RUTA.' : 'Se borra la copia guardada en RUTA. Los archivos originales no cambian.';
+    const detail = isLink(c) ? 'Se quita solo de RUTA.' : 'Se borra la copia guardada en RUTA. Los archivos originales no cambian.';
     if (!await confirmBox(`¿Borrar «${c.name}»?`, detail, 'Borrar')) return;
     if (player.state.collection?.id === id) player.stop();
     await removeCollection(c);
@@ -131,84 +139,14 @@ export async function collectionView({ id, signal, rerender }) {
       h('h1', {}, c.name)),
     h('p', { class: 'meta' }, `${KIND[c.kind]}, ${countText(c)}`),
     h('div', { class: 'actions' },
-      c.kind === 'enlace'
+      isLink(c)
         ? h('button', { class: 'btn', onclick: () => openLink(c) }, icon('link'), 'Abrir')
         : [tracks.length > 0 && h('button', { class: 'btn', onclick: () => player.load(id) }, icon('play'), c.pos ? 'Continuar' : 'Reproducir'),
           h('button', { class: tracks.length ? 'btn quiet' : 'btn', onclick: () => chooseAndAdd(c, rerender) }, icon('plus'), 'Agregar audios')]),
-    tracks.length ? list : c.kind !== 'enlace' && h('p', { class: 'hint' }, 'Puedes elegir varios archivos a la vez. Se ordenan por nombre: 01, 02, 03…'),
+    tracks.length ? list : !isLink(c) && h('p', { class: 'hint' }, 'Puedes elegir varios archivos a la vez. Se ordenan por nombre: 01, 02, 03…'),
     h('div', { class: 'actions end' },
       h('button', { class: 'text', onclick: rename }, 'Cambiar nombre'),
       h('button', { class: 'text danger', onclick: remove }, 'Borrar')));
-}
-
-// Mantiene la pantalla encendida mientras se conduce.
-function keepAwake(signal) {
-  let lock;
-  const ask = async () => {
-    if (document.hidden || signal.aborted) return;
-    try {
-      lock = await navigator.wakeLock?.request('screen');
-      if (signal.aborted) lock?.release();
-    } catch { /* el teléfono puede negarlo, por ejemplo con batería baja */ }
-  };
-  ask();
-  document.addEventListener('visibilitychange', ask, { signal });
-  signal.addEventListener('abort', () => lock?.release());
-}
-
-export async function driveView({ signal }) {
-  keepAwake(signal);
-  const items = (await all('collections')).filter((c) => c.kind === 'enlace' || c.trackIds.length).sort(byName);
-  const last = localStorage.getItem('ultima');
-  if (!player.current() && last) await player.load(last, { autoplay: false });
-
-  const root = h('div', { class: 'drive' });
-  let choosing = !player.current();
-
-  const choose = () => h('div', { class: 'drive-list' },
-    items.length ? items.map((c) => h('button', {
-      onclick: async () => {
-        if (c.kind === 'enlace') { openLink(c); return; }
-        await player.load(c.id);
-        choosing = false;
-        draw();
-      },
-    }, h('strong', {}, c.name), h('span', {}, KIND[c.kind])))
-      : h('p', {}, 'Todavía no hay nada para escuchar. Agrega música o audiolibros antes de salir.'));
-
-  function controls() {
-    const book = player.isBook();
-    const big = (label, content, fn, cls = '') => h('button', { class: `pad ${cls}`, 'aria-label': label, onclick: fn }, content);
-    return h('div', { class: 'drive-now' },
-      h('div', { class: 'drive-title' }, h('span', {}, player.state.collection.name), h('strong', {}, player.current().name)),
-      h('div', { class: 'road' }, h('i', {})),
-      h('p', { class: 'drive-time' }),
-      h('div', { class: 'pads' },
-        big('Atrás', book ? '−30 s' : icon('prev'), () => (book ? player.skip(-30) : player.step(-1))),
-        big(player.isPlaying() ? 'Pausar' : 'Reproducir', icon(player.isPlaying() ? 'pause' : 'play'), player.toggle, 'main'),
-        big('Adelante', book ? '+30 s' : icon('next'), () => (book ? player.skip(30) : player.step(1)))));
-  }
-
-  function tick() {
-    const { now, total } = player.time();
-    const bar = root.querySelector('.road i');
-    if (!bar) return;
-    bar.style.width = total ? `${(now / total) * 100}%` : '0';
-    root.querySelector('.drive-time').textContent = `${clock(now)} de ${clock(total)}`;
-  }
-  function draw() {
-    if (!player.current()) choosing = true;
-    root.replaceChildren(
-      h('header', {},
-        h('button', { class: 'drive-btn', onclick: () => goBack('escuchar') }, 'Salir'),
-        player.current() && h('button', { class: 'drive-btn', onclick: () => { choosing = !choosing; draw(); } }, choosing ? 'Ver lo que suena' : 'Elegir otro')),
-      choosing ? choose() : controls());
-    tick();
-  }
-  player.onChange(() => { if (!choosing) draw(); }, signal);
-  player.onTime(tick, signal);
-  draw();
-  return root;
 }
 
 export async function playerView({ signal }) {
@@ -252,4 +190,22 @@ export async function playerView({ signal }) {
   player.onTime(tick, signal);
   draw();
   return root;
+}
+
+// Un enlace #vincular/nombre/dirección propone guardar un informe. Lo que va después de # no llega a ningún servidor.
+export async function linkView({ id, arg }) {
+  const name = (id ?? '').slice(0, 80);
+  if (!name || !/^https:\/\//i.test(arg ?? '') || !URL.canParse(arg)) { go('escuchar', true); toast('Ese enlace no es válido.'); return h('div'); }
+  const save = async () => {
+    const known = (await all('collections')).find((c) => c.kind === 'informe' && c.name === name);
+    try {
+      await put('collections', known ? { ...known, url: arg } : { id: uid(), kind: 'informe', name, url: arg, trackIds: [], pos: null, created: Date.now() });
+      toast(`«${name}» quedó en Informes.`);
+      go('escuchar', true);
+    } catch (err) { toast(errorText(err)); }
+  };
+  return h('div', { class: 'page' },
+    h('header', { class: 'top' }, h('h1', {}, `¿Guardar «${name}» en Informes?`)),
+    h('p', {}, `Abrirá una página de ${new URL(arg).hostname}. El enlace se guarda solo en este teléfono.`),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: save }, 'Guardar'), h('a', { class: 'btn quiet', href: '#escuchar' }, 'Cancelar')));
 }

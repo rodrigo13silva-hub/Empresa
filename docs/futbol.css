@@ -1,0 +1,27 @@
+.fb-ligas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.fb-aviso { margin: 0 0 14px; padding: 10px 14px; border-radius: 8px; background: var(--surface); border-left: 5px solid var(--yellow); }
+.fb-pie { margin-top: 28px; }
+.fb-texto { font-size: 19px; margin: 0 0 18px; }
+.fb-num { font-size: 21px; font-variant-numeric: tabular-nums; }
+
+.fb-leyenda { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 8px; font-size: 14.5px; color: var(--soft); }
+.fb-leyenda span { padding-left: 8px; border-left: 5px solid var(--zona); }
+.z-champions { --zona: #2f7fd6; }
+.z-europa { --zona: #d9822b; }
+.z-conference { --zona: #2c9c6a; }
+.z-descenso { --zona: #cf3a30; }
+.fb-fila { display: grid; grid-template-columns: 26px minmax(0, 1fr) 28px 40px 34px; align-items: center; gap: 6px; padding: 9px 0 9px 8px; min-height: 60px; border-bottom: 1px solid var(--line); border-left: 5px solid var(--zona, transparent); font-variant-numeric: tabular-nums; }
+.fb-fila > :nth-child(n + 3) { text-align: right; }
+.fb-fila strong, .fb-fila small { display: block; overflow-wrap: anywhere; }
+.fb-fila strong { font-weight: 650; line-height: 1.25; }
+.fb-fila.mio strong { color: var(--accent); font-weight: 800; }
+.fb-fila small { color: var(--soft); font-size: 14px; line-height: 1.3; }
+.fb-fila b { font-size: 18px; }
+.fb-titulos { min-height: 0; padding-block: 4px; color: var(--soft); font-size: 14px; }
+
+.fb-partido { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.fb-cuando { margin: 0; color: var(--soft); font-size: 15px; }
+.fb-cuando::first-letter { text-transform: uppercase; }
+.fb-partido.vivo .fb-cuando { color: var(--danger); font-weight: 700; }
+.fb-lado { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-weight: 650; }
+.fb-lado b { font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }

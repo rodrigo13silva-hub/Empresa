@@ -15,11 +15,11 @@ function fromDataUrl(url) {
 }
 
 export async function exportNotes() {
-  const notes = await all('notes');
+  const [notes, tareas, gastos] = await Promise.all([all('notes'), all('tareas'), all('gastos')]);
   for (const note of notes) {
     for (const img of note.images) img.data = await toDataUrl(await getBlob(img.id));
   }
-  return { name: `ruta-notas-${isoDay(new Date())}.json`, count: notes.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 1, notes })], { type: 'application/json' }) };
+  return { name: `ruta-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, notes, tareas, gastos })], { type: 'application/json' }) };
 }
 
 const text = (v) => (typeof v === 'string' ? v : '');
@@ -44,8 +44,21 @@ export async function importNotes(file) {
       date: /^\d{4}-\d{2}-\d{2}$/.test(raw.date) ? raw.date : '',
       time: /^\d{2}:\d{2}$/.test(raw.time) ? raw.time : '',
       images,
+      empresa: text(raw.empresa),
+      sentAt: Number(raw.sentAt) || 0,
       updated: Number(raw.updated) || Date.now(),
     });
+    count++;
+  }
+  const have = new Set((await Promise.all([all('tareas'), all('gastos')])).flat().map((x) => x.id));
+  const isNew = (x) => text(x?.id) && !have.has(x.id);
+  for (const t of (data.tareas ?? []).filter(isNew)) {
+    await put('tareas', { id: t.id, text: text(t.text), done: Number(t.done) || 0, created: Number(t.created) || Date.now() });
+    count++;
+  }
+  for (const g of (data.gastos ?? []).filter(isNew)) {
+    if (!(g.amount > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(g.day)) continue;
+    await put('gastos', { id: g.id, amount: Number(g.amount), what: text(g.what), day: g.day, created: Number(g.created) || Date.now() });
     count++;
   }
   return count;
