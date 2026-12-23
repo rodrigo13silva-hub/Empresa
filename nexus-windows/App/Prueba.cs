@@ -50,7 +50,8 @@ static class Prueba
             var o = Ordenes.TrasNombre(oyo) is { } t ? string.Join("|", Ordenes.Entender(t).Select(z => $"{z.Hacer}:{z.Que}")) : "(no oyó su nombre)";
             var partes = espera.Split('|');
             var son = o.Split('|');
-            var bien = son.Length == partes.Length && partes.Zip(son).All(p => Texto.Plano(p.Second).StartsWith(Texto.Plano(p.First)));
+            // El nombre se compara como al abrir: «civilización» encuentra «Civilization».
+            var bien = son.Length == partes.Length && partes.Zip(son).All(p => p.First.Split(':') is [var h, var q] && p.Second.Split(':', 2) is [var h2, var q2] && h == h2 && (q == "" || Texto.Parecido(q2, q) >= 0.74));
             if (!bien) falladas++;
             Anota($"{(bien ? "BIEN" : "NO  ")} «{dicho}» -> «{oyo}» -> {o} ({ms} ms para {x.Length / hz} s)");
         }

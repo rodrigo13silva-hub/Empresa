@@ -101,6 +101,13 @@ public static partial class Texto
         return Math.Min(x.Length, y.Length) < 4 ? r * 0.8 : r;
     }
 
+    /// <summary>De 0 a 1, cuánto se parecen dos frases por el sonido, sin mirar dónde se separan las palabras.</summary>
+    public static double SuenaIgual(string a, string b)
+    {
+        var (x, y) = (Sonido(Plano(a).Replace(" ", "")), Sonido(Plano(b).Replace(" ", "")));
+        return x.Length == 0 || y.Length == 0 ? 0 : 1 - (double)Distancia(x, y) / Math.Max(x.Length, y.Length);
+    }
+
     static int Distancia(string a, string b)
     {
         var antes = Enumerable.Range(0, b.Length + 1).ToArray();

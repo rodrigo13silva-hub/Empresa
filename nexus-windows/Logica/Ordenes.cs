@@ -15,7 +15,7 @@ public static partial class Ordenes
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
@@ -31,6 +31,7 @@ public static partial class Ordenes
         // «Abre Steam» suena igual que «abres team».
         limpio = Regex.Replace(limpio, @"^abres\s+s?team\b", "abre Steam", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra|inicia)s\b", "$1", RegexOptions.IgnoreCase);
+        limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
         if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" || !Union().IsMatch(limpio))) return [sola];
@@ -45,7 +46,15 @@ public static partial class Ordenes
             if (primera.Hacer == "abrir" && resto[0] is { Hacer: "escribir", En: "" }) resto[0] = resto[0] with { En = primera.Que };
             return [primera, .. resto];
         }
-        return Una(limpio) is { } o ? [o] : [];
+        return Una(limpio) is { } o ? [o] : Pegada(limpio) is { } p ? [p] : [];
+    }
+
+    // Dichas rápido, el motor las pega: «keorais», «subel volumen». Solo órdenes que no hacen daño si se confunden.
+    static readonly string[] Pegables = ["que hora es", "que dia es hoy", "sube el volumen", "baja el volumen", "muestra los numeros", "pausa la musica", "siguiente cancion"];
+    static Orden? Pegada(string dicho)
+    {
+        var (mejor, p) = Pegables.Select(x => (x, p: Texto.SuenaIgual(dicho, x))).MaxBy(x => x.p);
+        return p >= 0.84 ? Regla(mejor) : null;
     }
 
     static readonly (Regex, Func<Match, string, Orden?>)[] Reglas = Armar();
@@ -254,6 +263,7 @@ public static partial class Ordenes
 
     [GeneratedRegex(@"^(?:por favor|porfa|porfavor|me puedes|puedes|podr[ií]as|quiero que|necesito que|ahora|ya)[\s,]+|[\s,]+(?:por favor|porfa|porfavor|gracias)[.!]?$", RegexOptions.IgnoreCase)] private static partial Regex Cortesia();
     [GeneratedRegex($@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|ah[ií]|automáticamente)\s+)?(?=(?:{Verbos}))|[,.;]\s+(?=(?:{Verbos}))", RegexOptions.IgnoreCase)] private static partial Regex Union();
+    [GeneratedRegex(@"^(?:h?a[sz]\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
     [GeneratedRegex(@"^cuando (?:yo )?(?:te )?diga[\s,:]+(.+?)[\s,]+(?:tienes que|quiero que|t[uú]|haz|significa|quiere decir)[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Ensenar();
     [GeneratedRegex(@"^(?:escribe|escribir|escr[ií]beme|anota ah[ií]|dicta)(?:[\s,]+en (?:el |la )?(?<en>[\wÁ-ú]+(?: (?!lo |que |esto)[\wÁ-ú]+)?)(?=[\s,:]+(?:lo siguiente|esto|que)\b|\s*[,:]|$))?(?:[\s,:]+(?:lo siguiente|esto))?(?:[\s,:.]+(?<que>.+))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Escribir();
     [GeneratedRegex(@"[\w-]+(?:\.[\w-]+)*\.(?:cl|com|net|org|io|ai|gob|tv|es|app|dev)(?:\.\w{2})?(?:/\S*)?$")] private static partial Regex Direccion();
