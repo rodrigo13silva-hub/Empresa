@@ -4,7 +4,10 @@ import { VoskClient } from '../voz/vosk.js';
 const RATE = 16000;
 const MAX_WAITING = 12; // Si el celular no alcanza a procesar, se descarta audio en vez de acumular atraso.
 
-export const canHandsFree = !!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window && 'WebAssembly' in window;
+// En la app de Android el motor corre fuera de la página, y por eso oye con la pantalla apagada.
+const native = window.NexusApp?.motor;
+
+export const canHandsFree = !!native || (!!navigator.mediaDevices?.getUserMedia && 'AudioWorkletNode' in window && 'WebAssembly' in window);
 export const engineReady = async () => localStorage.getItem('motor') === '1' && canHandsFree;
 
 let modelPromise = null;
@@ -26,12 +29,13 @@ function loadModel() {
 }
 
 export async function downloadEngine() {
-  await loadModel();
+  await (native ? native.cargar() : loadModel());
   localStorage.setItem('motor', '1');
 }
 
 // Escucha sin parar. Con phrases solo reconoce esas frases, lo que lo hace mucho más certero.
 export async function startEngine({ phrases, onText, onPartial, signal }) {
+  if (native) { await native.escuchar({ phrases, onText, onPartial, signal }); return; }
   const model = await loadModel();
   signal.throwIfAborted();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });

@@ -5,6 +5,7 @@ import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
 import { canHandsFree, engineReady } from './engine.js';
+import { canInstall } from './instalar.js';
 import { settings } from './settings.js';
 import { goBack, h, icon } from './ui.js';
 
@@ -45,6 +46,7 @@ export async function todayView({ signal }) {
     h('header', { class: 'top' }, h('h1', {}, new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })),
       h('a', { class: 'round quiet', href: '#ajustes', 'aria-label': 'Ajustes' }, icon('gear'))),
     h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, 'Conducir'), h('span', {}, 'Tu asistente, música y noticias por voz'))),
+    canInstall && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
     h('p', { class: 'agenda' }, agenda),
     h('ul', { class: 'rows' },
       !handsFree && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),

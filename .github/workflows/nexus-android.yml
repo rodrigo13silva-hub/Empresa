@@ -1,0 +1,64 @@
+name: Nexus Android
+
+on:
+  pull_request:
+    paths: ['nexus-android/**', 'docs/js/**', 'docs/nexus.apk', '.github/workflows/nexus-android.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '21', cache: gradle }
+      - name: Permitir la aceleración del simulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Compilar
+        working-directory: nexus-android
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - name: Probar en un Android simulado
+        run: |
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
+          trap 'tail -5 $GITHUB_WORKSPACE/emulador.log' ERR
+          S=$ANDROID_HOME; I="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          yes | $S/cmdline-tools/latest/bin/sdkmanager --install emulator platform-tools "$I" > /dev/null
+          echo no | $S/cmdline-tools/latest/bin/avdmanager create avd -n t -k "$I" -d pixel_6
+          python3 -m http.server 8000 -d docs > /dev/null 2>&1 &
+          $S/emulator/emulator -avd t -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096 -cores 4 > emulador.log 2>&1 &
+          E=$!; sleep 15; kill -0 $E
+          timeout 300 $S/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          adb() { $S/platform-tools/adb "$@"; }
+          adb reverse tcp:8000 tcp:8000
+          adb logcat -c; adb logcat > logcat.txt &
+          cd nexus-android/app/build/outputs/apk
+          adb install -r debug/app-debug.apk && adb install -r androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w cl.nexus.personal.prueba.test/androidx.test.runner.AndroidJUnitRunner | tee ~/pruebas.txt
+          adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
+          grep NexusPrueba $GITHUB_WORKSPACE/logcat.txt || true
+          grep -q '^OK (' ~/pruebas.txt
+          # El APK publicado, tal como lo recibe la persona. Es para ARM, que este simulador traduce.
+          adb install $GITHUB_WORKSPACE/docs/nexus.apk
+          adb shell input keyevent WAKEUP; adb shell wm dismiss-keyguard
+          adb shell am start -W -n cl.nexus.personal/.NexusActivity
+          sleep 20
+          adb exec-out screencap -p > ~/fotos/publicado.png
+          adb shell pidof cl.nexus.personal
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pruebas-api${{ matrix.api }}
+          path: |
+            ~/fotos
+            ~/pruebas.txt
+            logcat.txt
+            emulador.log
