@@ -12,9 +12,9 @@ const single = (w) => (/^\d/.test(w) ? w : w.length > 4 ? w.replace(/([bcdfgjlmn
 const LINKS = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'para', 'y', 'con']);
 const keyOf = (words) => words.map((w) => sound(single(w))).join('');
 const UNITS = {
-  tambor: 'tambores', saco: 'sacos', caja: 'cajas', metro: 'metros', litro: 'litros', kilo: 'kilos', bidon: 'bidones', balde: 'baldes', bolsa: 'bolsas', rollo: 'rollos', par: 'pares', unidad: 'unidades', frasco: 'frascos', sobre: 'sobres', pack: 'packs', docena: 'docenas', tira: 'tiras',
+  tambor: 'tambores', saco: 'sacos', caja: 'cajas', metro: 'metros', litro: 'litros', kilo: 'kilos', bidon: 'bidones', balde: 'baldes', bolsa: 'bolsas', rollo: 'rollos', par: 'pares', unidad: 'unidades', frasco: 'frascos', sobre: 'sobres', pack: 'packs', docena: 'docenas', tira: 'tiras', tarro: 'tarros', envase: 'envases', set: 'sets',
 };
-const UNIT_SHORT = { kg: 'kilo', kilogramo: 'kilo', lt: 'litro', l: 'litro', m: 'metro', mt: 'metro', un: '', tarro: 'balde' };
+const UNIT_SHORT = { kg: 'kilo', kilogramo: 'kilo', lt: 'litro', l: 'litro', m: 'metro', mt: 'metro', un: '', sets: 'set' };
 const unitOf = (w = '') => { const s = single(w); return Object.hasOwn(UNITS, s) ? s : UNIT_SHORT[s] || ''; };
 const SAY = { bidon: ['bidón', 'bidones'] };
 const unitName = (unit, qty) => (qty === 1 ? SAY[unit]?.[0] ?? unit : UNITS[unit]);
@@ -24,8 +24,10 @@ let forms = [];
 export const allProducts = () => products;
 export function buildProducts(rows) {
   products = rows;
-  // Las formas más largas primero: «manguera dosificadora» gana a «manguera».
-  forms = rows.flatMap((p) => [p.nombre, ...p.otros].map((name) => plain(name).split(' ').filter((w) => !LINKS.has(w))).filter((w) => w.length).map((words) => ({ p, key: keyOf(words), size: words.length })))
+  // Las formas más largas primero: «manguera dosificadora» gana a «manguera». «Tarro de Niclon» no es otro nombre: el tarro es la unidad.
+  // Un dosificador también se pide como «bomba» o «equipo», con su marca y modelo.
+  const spoken = (p) => (/^dosificador /i.test(p.nombre) ? ['bomba', 'equipo'].map((w) => p.nombre.split(',')[0].replace(/^dosificador/i, w)) : []);
+  forms = rows.flatMap((p) => [p.nombre, ...p.otros, ...spoken(p)].map((name) => plain(name).split(' ').filter((w) => !LINKS.has(w))).filter((w) => w.length && !(w.length > 1 && unitOf(w[0]))).map((words) => ({ p, key: keyOf(words), size: words.length })))
     .sort((a, b) => b.key.length - a.key.length);
 }
 export async function loadProducts() { buildProducts((await get('datos', 'productos'))?.productos ?? []); }
