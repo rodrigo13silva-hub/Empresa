@@ -76,11 +76,26 @@ sealed class Cerebro : Form
                 case "callar": Callar?.Invoke(); break;
                 case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
+                case "claude": Enviar(new { t = "claude", id, r = await ConClaude(m) }); break;
                 case "duda": Duda = m.GetProperty("texto").GetString()!; break;
                 case "respondida" or "celular" or "conoce": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
             }
         }
         catch (Exception x) { Datos.Registro($"Mensaje de la página: {x.Message}"); }
+    }
+
+    static async Task<object> ConClaude(JsonElement m)
+    {
+        switch (m.GetProperty("que").GetString())
+        {
+            case "estado": return new { estado = await Claude.Estado() };
+            case "preparar": Claude.Preparar(); return new { };
+            case "cancelar": Claude.Cancelar(); return new { };
+            case "buscar":
+                var (datos, error) = await Claude.Buscar(m.GetProperty("pedido").GetString()!, m.GetProperty("forma").GetRawText());
+                return new { datos, error };
+            default: return new { error = "nada" };
+        }
     }
 
     async Task<JsonElement?> Pedir(string que, string texto, int segundos)

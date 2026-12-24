@@ -465,4 +465,20 @@ body.with-cine .toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom:
 .links button { color: var(--soft); }
 .ask-bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 16px; margin-top: 18px; padding: 12px; border-radius: 14px; background: var(--surface); box-shadow: 0 2px 14px #0003, inset 0 0 0 1px var(--line); }
 .ask-bar[hidden] { display: none; }
+.btn.find { width: 100%; margin: 14px 0 4px; }
+.warn { color: var(--danger); }
+.firm small.warn, .firm p.warn { color: var(--danger); }
+.links .main { color: var(--accent); }
+.ask-bar .btn { flex: 1; }
+.ask-bar .text { display: inline-flex; align-items: center; }
+.firm.send { display: grid; gap: 10px; padding: 16px 0; }
+.firm.send p, .firm > .links:nth-child(2) { margin-left: 0; }
+.firm.send.sent { opacity: .75; }
+.claude { margin: 18px 0; padding: 16px 18px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.claude h2 { margin: 0; }
+.claude .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
+.claude input, .claude textarea { background: var(--bg); }
+.claude .actions .hint { flex: 1; min-width: 200px; margin: 0; }
+.claude .actions { align-items: center; margin-top: 14px; }
+.claude-state:not(:empty) { margin-top: 14px; }
 summary { min-height: 44px; font-weight: 700; cursor: pointer; }

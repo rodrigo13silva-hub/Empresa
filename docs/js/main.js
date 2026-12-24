@@ -22,6 +22,7 @@ import { commandBar, NAV, officeView } from './oficina.js';
 import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
+import { startTrail } from './rastro.js';
 import { loadRoutines, routinesView } from './rutinas.js';
 import { loadSites, sitesView } from './sitios.js';
 import { settings, settingsView } from './settings.js';
@@ -144,6 +145,7 @@ await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().cat
 startTimers();
 render();
 startLink();
+startTrail(() => !!route.full);
 watchOrders(obeyOther);
 // El programa del computador pide mandar algo al celular.
 window.addEventListener('nexuscelular', (e) => { e.preventDefault(); e.detail.done = sendOrder(e.detail.text); });

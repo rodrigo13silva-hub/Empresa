@@ -71,6 +71,7 @@ export async function officeView({ signal, rerender }) {
   return h('div', { class: 'page office' },
     h('header', { class: 'top' }, h('h1', {}, name), h('span', { class: 'date' }, new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }))),
     !linked() && h('a', { class: 'sign', href: '#equipos' }, icon('phone'), h('span', {}, h('strong', {}, place === 'computador' ? 'Vincula tu celular' : 'Vincula tu computador'), h('span', {}, 'Para ver aquí tus visitas, notas y tareas'))),
+    h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#prospectos' }, icon('search'), 'Buscar clientes'), h('a', { class: 'btn quiet', href: '#prospectos/catalogos' }, 'Mis catálogos')),
     h('div', { class: 'cards' },
       card(today ? 'Tu ruta de hoy' : `Tu ruta del ${longDay(route.key)}`, more('#bitacora', 'Bitácora'),
         route.rows.length ? h('ul', { class: 'rows' }, route.rows.slice(0, 10).map((r) => h('li', { class: 'row' }, h('span', { class: 'hour' }, r.when ? clock(r.when) : ''),
