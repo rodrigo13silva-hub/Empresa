@@ -122,7 +122,7 @@ export async function settingsView({ signal, rerender }) {
         [...new Set([0, 30, 45, 60, 90, 120, 150, 180, everyOf(c.id)])].sort((a, b) => a - b).map((n) => h('option', { value: String(n), selected: everyOf(c.id) === n }, n ? `Cada ${n} minutos` : 'No recordar'))))),
       h('p', { class: 'hint' }, 'Suenan con Conducir abierto. Responde «ya lo hice» o «aplázalo diez minutos».')),
     h('section', {}, h('h2', {}, 'En el camino'),
-      window.NexusApp && select('trail', 'Anotar por dónde ando', [[true, 'Sí, para buscar clientes en mi ruta'], [false, 'Solo con Conducir abierto']]),
+      window.NexusApp && select('trail', 'Anotar por dónde ando', [[true, 'Sí, mi camino y las probables visitas'], [false, 'Solo con Conducir abierto']]),
       select('visits', 'Al irme de un cliente', [[true, 'Preguntarme si fue una visita'], [false, 'Solo dejar la parada en la bitácora']]),
       select('around', 'Al pasar cerca de un APR o cliente', [['clientes', 'Decirme solo los clientes'], ['todos', 'Decirme todos'], ['nada', 'Solo sumarlos a mi ruta']]),
       h('div', { class: 'field' }, h('span', {}, 'Ubicación'),

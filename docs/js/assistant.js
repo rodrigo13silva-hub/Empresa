@@ -3,7 +3,7 @@ import { agendaText, improvements, lesson, markHeard, news, newsSegments, progre
 import { addShortcut, remember, teach } from './aprendizaje.js';
 import { findApp, loadApps, openApp, openUrl, searchApp, whyNot } from './apps.js';
 import { addTimer, askTimer, chime, clearTimers, onTimer, spokenTime, tellTimers, timerText } from './avisos.js';
-import { addEntry, closeVisit, comunaOf, entries, patchEntry, preciseSpot, siteAt, tellDay, watchStops } from './bitacora.js';
+import { addEntry, closeVisit, comunaOf, entries, keepStop, patchEntry, preciseSpot, siteAt, tellDay, watchStops } from './bitacora.js';
 import { calculate } from './calculo.js';
 import { weatherHere, weatherText } from './clima.js';
 import { findStations, kmText, placeText } from './copec.js';
@@ -381,7 +381,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     return [` Entendí ${items.map(productText).join(', ')}.`, ...items.map(belowMin).filter(Boolean), todo.length && (todo.length === 1 ? 'Dejé el pedido en tus tareas.' : 'Dejé los pedidos en tus tareas.')].filter(Boolean).join(' ');
   }
   // Arma la ruta con los lugares nombrados. Lo que no está guardado se dice, nunca se supone.
-  async function planRoute(said) {
+  async function planRoute(said, key = todayKey()) {
     const { found, doubt, missing } = placesIn(said);
     for (const d of doubt) {
       const site = await pickSite(d);
@@ -389,9 +389,10 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       if (site) found.push(site); else missing.push(d);
     }
     if (!found.length) return false;
-    const { path, km, here } = await addPlan(found);
+    const { path, km, here } = await addPlan(found, key);
     const gone = missing.length ? [`No tengo ${orList(missing).replace(', o ', ' ni ')} entre tus lugares, así que no lo sumé. Si vas, dime «visité» y el nombre, y lo guardo.`] : [];
     const parts = [...tellPlan(path, km, here), ...gone];
+    if (key !== todayKey()) { await say(`Lo dejé para el ${longDay(key)}. ${parts.join(' ')}`); return true; }
     await offer('Toca para partir la ruta', parts.join(' '), () => openUrl(routeUrl(path)));
     return true;
   }
@@ -676,9 +677,9 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         return;
       }
       case 'plan': {
-        const what = order.text || await ask('¿Qué lugares te tocan hoy?');
+        const what = order.text || await ask('¿Qué lugares te tocan?');
         if (!what || stop.signal.aborted) return;
-        if (!await planRoute(what) && !stop.signal.aborted) await planMissing(what, said);
+        if (!await planRoute(what, order.day) && !stop.signal.aborted) await planMissing(what, said);
         return;
       }
       case 'route': {
@@ -1412,7 +1413,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (!site || !settings().visits) { await plainStop(); return; }
     // Espera un hueco en la conversación, pero no para siempre.
     for (let i = 0; i < 20 && (state || armed || stop || isReading()); i++) await new Promise((done) => { setTimeout(done, 15000); });
-    if (signal.aborted || state || armed || stop || isReading()) { await addEntry({ ...stay, name: site.nombre, site: site.id, comuna: site.comuna, visit: false }); return; }
+    if (signal.aborted || state || armed || stop || isReading()) { await keepStop(stay); return; }
     let kept = false;
     deafen(); // La respuesta llega por el dictado.
     run(async () => {
@@ -1426,7 +1427,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         if (other) { const right = await pickSite(other); if (!stop.signal.aborted) await logVisit(right?.nombre ?? other, { site: right, stay }); return; }
         await plainStop();
         if (reply) await say('Ya, la dejo solo como parada.');
-      } finally { if (!kept) await addEntry({ ...stay, name: site.nombre, site: site.id, comuna: site.comuna, visit: false }); } // Sin respuesta, se puede confirmar en la pantalla.
+      } finally { if (!kept) await keepStop(stay); } // Sin respuesta, se puede confirmar en la pantalla.
     });
   }
 
@@ -1458,7 +1459,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   const clockwork = !idle && setInterval(async () => {
     const trip = travel();
     const busy = () => state || armed || stop || document.hidden || signal.aborted;
-    if (++beats % 2 === 0 && !document.hidden) watchStops().then(async ({ here, left }) => { if (left) leftPlace(left); if (here) { atPlaces(here); nearPlaces(await passBy(here)); } }).catch(() => {});
+    beats++;
+    if (!document.hidden) watchStops().then(async ({ here, left }) => { if (left) leftPlace(left); if (here) { atPlaces(here); nearPlaces(await passBy(here)); } }).catch(() => {});
     if (beats % 20 === 1) temp = (await weatherHere().catch(() => null))?.temp ?? null;
     if (busy()) return;
     const care = isReading() ? [] : dueCare(Date.now(), temp).filter((id) => id === 'piernas' || Date.now() >= quietUntil);

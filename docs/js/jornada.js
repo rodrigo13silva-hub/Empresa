@@ -1,5 +1,6 @@
 // La ruta del día: lo que toca visitar, por dónde se pasó cerca y qué se hizo en cada lugar.
 import { addEntry, clock, entries, patchEntry, removeEntry } from './bitacora.js';
+import { kmText, trackKm, trackMap } from './camino.js';
 import { askPersistence, get, put, uid } from './db.js';
 import { addTask } from './diario.js';
 import { kmBetween, quietPlace } from './lugares.js';
@@ -92,18 +93,49 @@ export function kmToPath(p, a, b) {
   return Math.hypot(px - t * bx, py - t * by);
 }
 let last = null;
-// Por dónde se anduvo, para buscar empresas cerca del camino. Solo la última semana:
+// Por dónde se anduvo, para ver el camino y buscar empresas cerca. Solo el último mes, dentro del teléfono:
 // [latitud, longitud, minuto en que llegó, último minuto en que seguía ahí].
-const TRACK_DAYS = 7;
+const TRACK_DAYS = 31;
+const FINE = 0.05; // Kilómetros entre un punto y otro: alcanza para seguir a alguien a pie.
+const ROUGH = 0.3; // Con mala señal un punto puede bailar: se exige más distancia.
 export const trackOf = async (key = todayKey()) => (await get('datos', 'recorridos'))?.days?.[key] ?? [];
+// El último punto conocido, para cuando no hay señal.
+export async function lastSpot() {
+  const days = (await get('datos', 'recorridos'))?.days ?? {};
+  return days[Object.keys(days).sort().at(-1)]?.at(-1)?.slice(0, 2) ?? null;
+}
+// Un día terminado se guarda con menos puntos: los que dan la forma, las detenciones y uno cada tres minutos.
+export function thin(track) {
+  if (track.length < 3) return track;
+  const keep = new Set([0, track.length - 1]);
+  track.forEach((p, i) => { if (p[3] - p[2] >= 5) keep.add(i); });
+  const split = (a, b) => {
+    let [far, at] = [0.03, 0];
+    for (let i = a + 1; i < b; i++) { const km = kmToPath(track[i], track[a], track[b]); if (km > far) [far, at] = [km, i]; }
+    if (at) { keep.add(at); split(a, at); split(at, b); }
+  };
+  const fixed = [...keep].sort((a, b) => a - b);
+  for (let i = 1; i < fixed.length; i++) split(fixed[i - 1], fixed[i]);
+  let end = 0;
+  for (let i = 1; i < track.length; i++) {
+    if (!keep.has(i) && track[i + 1][2] - (track[end][3] ?? track[end][2]) > 3) keep.add(i);
+    if (keep.has(i)) end = i;
+  }
+  return track.filter((_, i) => keep.has(i));
+}
 async function keepTrack(here, now) {
   const days = (await get('datos', 'recorridos'))?.days ?? {};
   const key = isoDay(new Date(now));
-  const day = days[key] ??= [];
+  if (!days[key]) {
+    const before = Object.keys(days).sort().at(-1);
+    if (before) days[before] = thin(days[before]);
+    days[key] = [];
+  }
+  const day = days[key];
   const at = day.at(-1);
   const min = Math.round(now / MIN);
-  if (at && kmBetween(at, here) < 0.3) { if (min <= (at[3] ?? at[2])) return; at[3] = min; await put('datos', { id: 'recorridos', days }); return; }
-  day.push([Number(here[0].toFixed(4)), Number(here[1].toFixed(4)), min]);
+  if (at && kmBetween(at, here) < (here.error > 40 ? ROUGH : FINE)) { if (min <= (at[3] ?? at[2])) return; at[3] = min; await put('datos', { id: 'recorridos', days }); return; }
+  day.push([Number(here[0].toFixed(5)), Number(here[1].toFixed(5)), min]);
   for (const old of Object.keys(days).sort().slice(0, -TRACK_DAYS)) delete days[old];
   await put('datos', { id: 'recorridos', days });
 }
@@ -169,6 +201,16 @@ export async function addPlan(sites, key = todayKey()) {
   return { path, km, here: !!here };
 }
 export async function dropPlan(row, key = todayKey()) { await change(key, (day) => { const s = day.stops.find((x) => samePlace(x, row)); if (s) { s.plan = 0; if (!s.near) day.stops = day.stops.filter((x) => x !== s); } }); }
+// Cuántas veces se ha puesto cada lugar en una ruta, y qué hay en cada día del calendario.
+export async function planCounts() {
+  const count = new Map();
+  for (const day of Object.values((await load()).days)) for (const s of day.stops) if (s.plan && s.site) count.set(s.site, (count.get(s.site) ?? 0) + 1);
+  return count;
+}
+export async function routeDays() {
+  const [{ days }, log] = await Promise.all([load(), entries()]);
+  return new Set([...Object.entries(days).filter(([, d]) => d.stops.some((s) => s.plan)).map(([key]) => key), ...log.filter((e) => e.visit).map((e) => isoDay(new Date(e.from)))]);
+}
 export const closeDay = (key) => change(key, (day) => { day.closed = Date.now(); });
 
 // Con todas las paradas en Google Maps, que acepta hasta nueve intermedias.
@@ -272,12 +314,16 @@ export async function dayView({ id, arg, rerender }) {
   const act = (fn) => async () => { try { await fn(); } catch (err) { toast(errorText(err)); } rerender(); };
   if (arg === 'terminar') return closeView(key, rows);
   const today = key === todayKey();
+  const ahead = key > todayKey();
+  const track = await trackOf(key);
   const wait = pending(rows);
   const visited = rows.filter((r) => r.state === 'si');
+  const near = (r) => (r.stay ? `probable visita, estuviste ${Math.max(1, Math.round((r.stay.to - r.stay.from) / MIN))} minutos` : 'pasaste cerca');
   const line = (r) => {
-    const facts = [r.when ? clock(r.when) : wait.includes(r) ? `Parada ${wait.indexOf(r) + 1}` : '', r.comuna, r.visit?.text || (!r.visit && !r.stay && r.near ? 'pasaste cerca' : r.stay ? 'te detuviste ahí' : '')].filter(Boolean).join(', ');
+    const facts = [r.when ? clock(r.when) : wait.includes(r) ? `Parada ${wait.indexOf(r) + 1}` : '', r.comuna, r.visit ? r.visit.text : r.when ? near(r) : ''].filter(Boolean).join(', ');
     const button = (yes) => h('button', { class: `round mark ${yes ? 'yes' : 'no'}`, 'aria-pressed': String(r.state === (yes ? 'si' : 'no')), 'aria-label': `${yes ? 'Sí visité' : 'No visité'} ${r.name}`, onclick: act(() => (r.state === (yes ? 'si' : 'no') ? clearMark(key, r) : mark(key, r, yes))) }, icon(yes ? 'tick' : 'close'));
-    return h('li', { class: `row stop ${r.state}` }, h(r.visit ? 'a' : 'div', { class: 'row-main', ...(r.visit && { href: `#bitacora/${r.visit.id}` }) }, h('strong', {}, r.name), h('span', { class: 'detail' }, facts)), button(true), button(false));
+    return h('li', { class: `row stop ${r.state}` }, drawn.includes(r) && h('span', { class: `dot ${r.state}`, 'aria-hidden': 'true' }, String(drawn.indexOf(r) + 1)), h(r.visit ? 'a' : 'div', { class: 'row-main', ...(r.visit && { href: `#bitacora/${r.visit.id}` }) }, h('strong', {}, r.name), h('span', { class: 'detail' }, facts)),
+      ahead ? h('button', { class: 'round mark no', 'aria-label': `Quitar ${r.name}`, onclick: act(() => dropPlan(r, key)) }, icon('close')) : [button(true), button(false)]);
   };
   const group = (title, some) => some.length > 0 && h('section', {}, h('h2', {}, title), h('ul', { class: 'rows' }, some.map(line)));
   const input = h('input', { placeholder: 'Agregar parada, o varias con coma', 'aria-label': 'Agregar parada', required: true, maxLength: 300 });
@@ -289,18 +335,27 @@ export async function dayView({ id, arg, rerender }) {
     toast([some.length && `Agregué ${list(some.map((s) => `${s.nombre}${s.comuna ? ` (${s.comuna})` : ''}`))}.`, missing.length && `No tengo ${list(missing)} entre tus lugares.`].filter(Boolean).join(' '));
     if (some.length) rerender();
   };
-  const doubtful = rows.filter((r) => !r.state && r.when);
+  // Lo dudoso va primero donde estuvo detenido: es lo más probable.
+  const doubtful = rows.filter((r) => !r.state && r.when).sort((a, b) => !!b.stay - !!a.stay || a.when - b.when);
+  // Los números del dibujo siguen el orden en que aparecen en la lista. Lo que solo quedó cerca no lleva número: serían demasiados.
+  const drawn = [...rows.filter((r) => !r.state && !r.when), ...doubtful.filter((r) => r.stay || r.plan), ...visited].filter((r) => r.at);
+  const map = trackMap(track, drawn.map((r, i) => ({ at: r.at, n: i + 1, state: r.state })), { joined: !track.length });
+  const move = (n) => { const d = new Date(`${key}T12:00`); d.setDate(d.getDate() + n); go(`jornada/${isoDay(d)}`, true); };
   return h('div', { class: 'page' }, h('header', { class: 'top' }, back('hoy'), h('h1', {}, today ? 'Mi ruta de hoy' : 'Mi ruta')),
-    h('p', { class: 'meta' }, today ? 'Marca ✓ donde estuviste y ✕ donde no. Mientras Nexus está abierto o atento se suman los APR y clientes que te queden cerca.' : longDay(key)),
-    today && h('form', { class: 'add', onsubmit: add }, input, h('button', { class: 'round', 'aria-label': 'Agregar parada' }, icon('plus'))),
+    h('div', { class: 'day-move' }, h('button', { class: 'round quiet', 'aria-label': 'Día anterior', onclick: () => move(-1) }, icon('back')), h('strong', {}, longDay(key)), h('button', { class: 'round quiet flip', 'aria-label': 'Día siguiente', onclick: () => move(1) }, icon('back'))),
+    today && h('p', { class: 'meta' }, 'Marca ✓ donde estuviste y ✕ donde no. Mientras Nexus está abierto o atento anota tu camino, a pie o en auto, y los APR y clientes por donde pasas.'),
+    today && window.NexusApp?.siempre && !(settings().always && settings().handsFree) && h('p', { class: 'hint' }, h('a', { href: '#ajustes' }, 'Para que anote tu camino con la app cerrada, activa «Siempre atento» en Ajustes.')),
+    map,
+    track.length > 1 && h('p', { class: 'hint' }, `Anduviste unos ${kmText(trackKm(track))}, de ${clock(track[0][2] * MIN)} a ${clock((track.at(-1)[3] ?? track.at(-1)[2]) * MIN)}.${map?.querySelector('.lost') ? ' Lo punteado es donde no supe por dónde ibas.' : ''}`),
+    key >= todayKey() && [h('a', { class: `btn${rows.length ? ' quiet' : ''}`, href: `#elegir/${key}` }, icon('pin'), 'Elegir de mis lugares'), h('form', { class: 'add', onsubmit: add }, input, h('button', { class: 'round', 'aria-label': 'Agregar parada' }, icon('plus')))],
     wait.length > 0 && h('button', { class: 'sign wide', onclick: () => openUrl(routeUrl(wait)) }, icon('drive'), h('span', {}, h('strong', {}, wait.length === 1 ? `Ir a ${wait[0].name}` : `Ir a las ${wait.length} paradas`), h('span', {}, wait.length === 1 ? wait[0].comuna : 'En el orden de abajo, el más corto en línea recta'))),
-    group('Te falta', rows.filter((r) => !r.state && !r.when)),
+    group(ahead ? 'Paradas' : 'Te falta', rows.filter((r) => !r.state && !r.when)),
     group('Por confirmar', doubtful),
     group('Visitadas', visited),
     group('No fui', rows.filter((r) => r.state === 'no')),
-    !rows.length && h('p', { class: 'hint' }, today ? 'Todavía no hay paradas. Al conducir di «hoy me toca» y los lugares, uno tras otro.' : 'Ese día no quedó nada.'),
-    rows.length > 0 && h('div', { class: 'actions end' }, h('a', { class: 'btn', href: `#jornada/${key}/terminar` }, icon('tick'), closed ? 'Revisar el cierre' : 'Terminar'), h('a', { class: 'btn quiet', href: '#bitacora' }, 'Ver la bitácora')),
-    h('a', { class: 'btn quiet', href: `#prospectos/${key}` }, icon('bag'), 'Buscar clientes en esta ruta'));
+    !rows.length && h('p', { class: 'hint' }, today ? 'Todavía no hay paradas. Al conducir di «hoy me toca» y los lugares, uno tras otro.' : ahead ? 'Todavía no hay paradas para ese día.' : 'Ese día no quedó nada.'),
+    rows.length > 0 && !ahead && h('div', { class: 'actions end' }, h('a', { class: 'btn', href: `#jornada/${key}/terminar` }, icon('tick'), closed ? 'Revisar el cierre' : 'Terminar'), h('a', { class: 'btn quiet', href: '#bitacora' }, 'Ver la bitácora')),
+    !ahead && h('a', { class: 'btn quiet', href: `#prospectos/${key}` }, icon('bag'), 'Buscar clientes en esta ruta'));
 }
 
 // El cierre: qué se hizo en cada lugar visitado. Lo que se escribe se lee al tiro, para corregirlo ahí mismo.

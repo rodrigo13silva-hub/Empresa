@@ -285,7 +285,20 @@ function several(text, items) {
 
 // Lo de la ruta del día. El motor propio suele oír «liga» por «día». raw conserva las comas, que separan un lugar de otro.
 const RANGE = [[/\bayer\b/, 'ayer'], [/\bsemana\b/, 'semana'], [/\bmes\b/, 'mes'], [/\bano\b/, 'ano']];
+const WEEK = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+// «Mañana me toca…», «el lunes voy a visitar…»: la ruta de otro día. Devuelve null si no nombra uno.
+function laterRoute(raw) {
+  const m = raw.match(/^(?:para )?(pasado ma[ñn]ana|ma[ñn]ana|(?:el |este |el pr[oó]ximo )?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))[\s,]+(?:me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir a|pasar por|visitar|ver))?|(?:tengo que|voy a|vamos a|debo|hay que) (?:pasar por|visitar)|visito|visitamos)\s+(.+)$/is);
+  if (!m) return null;
+  const day = plain(m[1]);
+  const at = WEEK.findIndex((w) => day.endsWith(w));
+  const date = new Date();
+  date.setDate(date.getDate() + (at < 0 ? (day.startsWith('pasado') ? 2 : 1) : (at - date.getDay() + 7) % 7 || 7));
+  return { do: 'plan', text: m[2], day: isoDay(date) };
+}
 function dayOrder(t, raw) {
+  const later = laterRoute(raw);
+  if (later) return later;
   if (/^(?:(?:ya |quiero |vamos a |hay que )?(?:terminar|termina|termine|terminemos|cierra|cerrar|cerremos|finaliza|finalizar) (?:el |mi |la )?(?:dia|liga|jornada|ruta|recorrido|visitas)(?: de hoy)?|terminar)$/.test(t)) return { do: 'closeDay' };
   if (/^(?:(?:cual es |dime |como va |ordena(?:me)? |revisa(?:r)? |muestra(?:me)? )?(?:la |mi )ruta(?: de hoy(?: dia)?)?|ruta de hoy(?: dia)?|que (?:paradas|visitas|lugares|clientes) (?:me |nos )?(?:quedan|faltan|tengo)(?: hoy)?|(?:que|quien|a quien) me (?:queda|falta) por visitar|(?:que|a quien|quien) me (?:falta|queda|toca) (?:por )?visitar|a quien me falta visitar)(?: hoy| todavia)?$/.test(t)) return { do: 'route' };
   if (/^(?:(?:cual es |llevame al? |vamos al? |ir al? |quien es )?(?:la |el |mi )?(?:siguiente|proxim[ao]) (?:parada|visita|cliente|lugar|apr)|quien sigue|a quien (?:le |me )?toca (?:ahora|visitar ahora|ver ahora)|a donde (?:sigo|voy ahora|vamos ahora))$/.test(t)) return { do: 'nextStop' };

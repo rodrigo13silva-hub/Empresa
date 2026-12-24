@@ -23,6 +23,7 @@ import { commandBar, NAV, officeView } from './oficina.js';
 import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
+import { pickView } from './elegir.js';
 import { startTrail } from './rastro.js';
 import { loadRoutines, routinesView } from './rutinas.js';
 import { loadSites, sitesView } from './sitios.js';
@@ -47,6 +48,7 @@ const ROUTES = {
   tareas: { view: tasksView, tab: 'todo' },
   bitacora: { view: logView, tab: 'todo' },
   jornada: { view: dayView, tab: 'hoy' },
+  elegir: { view: pickView, tab: 'hoy', quiet: true },
   prospectos: { view: prospectsView, tab: 'todo' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
