@@ -22,8 +22,8 @@ public static partial class Ordenes
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
-    // Cómo se oye «oye Nexus» cuando sale pegado o cambiado: «Oi nexus», «Heinexus», «O inexor», «Hoy en Exo». Exige el llamado delante y nada más parecido.
-    [GeneratedRegex(@"^\s*(?:oye|oy|oi|oj|hoy|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|next|nix)\b")] private static partial Regex Parecido();
+    // Cómo se oye «oye Nexus» cuando sale pegado o cambiado: «Oi nexus», «Heinexus», «O inexor», «Hoy en Exo», «One exus», «O ennekus». Exige el llamado delante y nada más parecido.
+    [GeneratedRegex(@"^\s*(?:o yeah|oye|oy|oi|hoi|hoj|voj|oj|hoy|one|or|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|[ei]n{1,2}eks?us|nekus|enxus|next|nix)\b")] private static partial Regex Parecido();
     static string? MalOido(string dicho)
     {
         // Letra por letra, para que lo que sigue al nombre quede tal como se dijo.

@@ -119,7 +119,10 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     private fun calcular(texto: String, voz: Int, ritmo: Float): Audio {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
         val copia = copia(texto, voz, ritmo)
-        copia?.let(::leer)?.let { return it }
+        return copia?.let(::leer) ?: generar(texto, voz, ritmo).also { a -> copia?.let { escribir(it, a) } }
+    }
+
+    private fun generar(texto: String, voz: Int, ritmo: Float): Audio {
         val m = motor()
         val antes = SystemClock.elapsedRealtime()
         val r = m.generateWithConfig(texto, GenerationConfig(speed = ritmo, sid = voz, numSteps = pasos, extra = mapOf("lang" to "es")))
@@ -129,7 +132,7 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         // Con menos pasos suena casi igual y demora la mitad.
         if (razon > LENTA) pasos = PASOS_RAPIDOS
         Log.i(TAG, "Voz $voz: %.1f s de audio, razón %.2f, %d pasos".format(duro / 1000, razon, pasos))
-        return Audio(nivelar(r.samples), r.sampleRate).also { a -> copia?.let { escribir(it, a) } }
+        return Audio(nivelar(r.samples), r.sampleRate)
     }
 
     // Las frases cortas se repiten: ya calculadas suenan al tiro. Solo al acompañar al computador, donde se cuentan los segundos.
@@ -203,9 +206,10 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     }
 
     private fun medir(): Float {
-        calcular("Hola.", 9, 1f) // La primera vez siempre demora más.
+        // Aparte de las frases ya guardadas: si salieran de ahí, el motor quedaría sin cargar y la primera respuesta lo esperaría.
+        generar("Hola.", 9, 1f) // La primera vez siempre demora más.
         val antes = SystemClock.elapsedRealtime()
-        val a = calcular("Todo listo. Desde ahora te acompaño con esta voz.", 9, 1f)
+        val a = generar("Todo listo. Desde ahora te acompaño con esta voz.", 9, 1f)
         return (SystemClock.elapsedRealtime() - antes) * a.hertz / 1000f / a.muestras.size
     }
 

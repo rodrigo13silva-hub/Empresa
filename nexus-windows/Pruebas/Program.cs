@@ -183,9 +183,9 @@ foreach (var (dicho, quiere) in new (string, string?)[] {
     Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
 
 // El nombre mal oído
-foreach (var x in new[] { "O inexus, abre Steam", "O inexor. Abre Steam", "Ojeneks, abre Steam", "Oi Nexus, abre Steam", "Heinexus abre Steam", "Oye next, abre Steam", "Hoy en Exo abre Steam" })
+foreach (var x in new[] { "O inexus, abre Steam", "O inexor. Abre Steam", "Ojeneks, abre Steam", "Oi Nexus, abre Steam", "Heinexus abre Steam", "Oye next, abre Steam", "Hoy en Exo abre Steam", "Hoi Nexus, abre Steam", "O ennekus, abre Steam", "One exus abre Steam", "Hojeneksus, abre Steam", "Vojenneksus, abre Steam", "O yeah Nexus, abre Steam", "O inneksus, abre Steam", "Orenxus abre Steam" })
     Si(Ordenes.Llamada(x)?.TrimEnd('.') is "abre Steam" or "Abre Steam", $"llamado: {x} -> {Ordenes.Llamada(x)}");
-foreach (var x in new[] { "hoy en la tarde voy", "oye no entiendo nada", "hoy necesito los anexos", "o en Excel mejor", "oye, el nexo entre los dos", "ok, en eso estamos", "hoy inicio el trabajo", "oye, próxima semana hablamos" })
+foreach (var x in new[] { "hoy en la tarde voy", "oye no entiendo nada", "hoy necesito los anexos", "o en Excel mejor", "oye, el nexo entre los dos", "ok, en eso estamos", "hoy inicio el trabajo", "oye, próxima semana hablamos", "oro en exceso", "ordena los anexos", "o necesito ayuda", "oh, el nexo es ese", "o ennegrece la foto" })
     Si(Ordenes.Llamada(x) == null, $"no lo llaman: {x}");
 foreach (var x in new[] { "manda al celular", "necesito que me busques", "quiero que cierres", "dime cuántos clientes", "si llueve mañana" })
     Si(Turno.Espera(x) >= 4000, $"a medias: {x} {Turno.Espera(x)}");
