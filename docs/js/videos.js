@@ -1,9 +1,11 @@
 // Videos y podcasts por tema. Los canales están elegidos a mano; lo último de cada uno lo entrega YouTube al momento (oEmbed), sin clave.
-// Se ven dentro de Nexus con el reproductor oficial. Lo que más gusta se aprende en el teléfono y no sale de ahí.
+// Se abren en el YouTube que eligió la persona o, si así lo pide en Ajustes, dentro de Nexus con el reproductor oficial. Lo que más gusta se aprende en el teléfono y no sale de ahí.
+import { openUrl, tubeForVideo } from './apps.js';
 import { news } from './data.js';
 import * as player from './player.js';
 import { h, icon } from './ui.js';
 import { numberIn } from './recomienda.js';
+import { settings } from './settings.js';
 import { plain } from './voice.js';
 
 const YOUTUBE = 'https://www.youtube.com';
@@ -123,8 +125,17 @@ export function pickVideo(said, { cards }) {
   return topic ? { topic } : null;
 }
 
-export function playVideo(card) {
+const linkOf = ({ video, youtube }) => {
+  const id = video || youtube.video;
+  return id ? `${YOUTUBE}/watch?v=${id}` : `${YOUTUBE}/playlist?list=${youtube.list}`;
+};
+export async function playVideo(card) {
   likeTopic(card.topic, 3);
+  if (settings().videosIn === 'tube' && await tubeForVideo()) {
+    if (player.current()) player.pause(); // Que no suenen los dos a la vez.
+    await openUrl(linkOf(card));
+    return;
+  }
   player.watch({ id: `yt-${card.youtube.list ?? card.youtube.video}`, kind: 'youtube', name: card.by, title: card.title, youtube: card.youtube, trackIds: [], pos: null });
 }
 
@@ -187,5 +198,5 @@ export function videosView({ id = '', signal }) {
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('a', { class: 'round quiet', href: '#escuchar', 'aria-label': 'Volver' }, icon('back')), h('h1', {}, 'Videos y podcasts')),
     slot,
-    h('p', { class: 'hint terms' }, 'Los videos son de YouTube y traen sus anuncios. Al verlos aceptas las ', h('a', { href: 'https://www.youtube.com/t/terms', target: '_blank', rel: 'noopener' }, 'Condiciones de YouTube'), ' y la ', h('a', { href: 'https://policies.google.com/privacy', target: '_blank', rel: 'noopener' }, 'Política de Privacidad de Google'), '.'));
+    h('p', { class: 'hint terms' }, 'Los videos son de YouTube. En Ajustes eliges si se abren en tu YouTube o dentro de Nexus, donde traen anuncios. Al verlos aceptas las ', h('a', { href: 'https://www.youtube.com/t/terms', target: '_blank', rel: 'noopener' }, 'Condiciones de YouTube'), ' y la ', h('a', { href: 'https://policies.google.com/privacy', target: '_blank', rel: 'noopener' }, 'Política de Privacidad de Google'), '.'));
 }

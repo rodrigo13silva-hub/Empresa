@@ -81,6 +81,13 @@ async function tubeToOpen() {
   return myTube() || (tubes().length > 1 && !window.NexusApp.fondo ? pickTube() : '');
 }
 
+// El YouTube para un video recomendado: si todavía no se elige, lo pregunta. Vacío si no se puede o si se cancela.
+export async function tubeForVideo() {
+  if (!window.NexusApp?.apps) return '';
+  if (!installed) await loadApps();
+  return myTube() || (installed?.length && !window.NexusApp.fondo ? pickTube() : '');
+}
+
 // Abre un enlace fuera de Nexus. Los de YouTube, siempre con el YouTube de la persona.
 export async function openUrl(url) {
   if (!window.NexusApp) window.open(url, '_blank', 'noopener');
