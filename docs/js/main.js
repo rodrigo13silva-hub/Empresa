@@ -11,6 +11,7 @@ import { prospectsView } from './prospectos.js';
 import { loadProducts } from './productos.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
+import { mailView } from './correo.js';
 import { clientView, companyView } from './empresa.js';
 import { onStatus, startLink } from './enlace.js';
 import { sendOrder, watchOrders } from './encargos.js';
@@ -54,6 +55,7 @@ const ROUTES = {
   gastos: { view: expensesView, tab: 'todo' },
   empresa: { view: companyView, tab: 'todo' },
   cliente: { view: clientView, tab: 'todo' },
+  correos: { view: mailView, tab: 'todo', quiet: true },
   futbol: { view: futbolView, tab: 'todo' },
   ensenar: { view: learningView, tab: 'todo' },
   rutinas: { view: routinesView, tab: 'todo' },

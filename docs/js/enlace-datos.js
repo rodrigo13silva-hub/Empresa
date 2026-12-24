@@ -19,7 +19,7 @@ const LISTS = {
   atajo: { row: 'aprendizaje', field: 'shortcuts', id: (x) => x.said },
 };
 // Filas de «datos» que se comparten enteras.
-const WHOLE = ['empresa', 'productos'];
+const WHOLE = ['empresa', 'productos', 'correo'];
 // Lo que se guarda en localStorage, por clave. only: solo esas claves, con su valor de fábrica, que no cuenta como elegido; lo demás es de cada equipo.
 const LOCAL = { leccion: { key: 'aprendido' }, gusto: { key: 'videos-gustos' }, ajuste: { key: 'ajustes', only: { name: 'Nexus', person: '', comuna: '', humor: true } } };
 

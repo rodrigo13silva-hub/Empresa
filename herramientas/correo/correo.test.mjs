@@ -1,0 +1,137 @@
+// Prueba el lector que vive en la cuenta de Google y lo que Nexus dice con sus respuestas. Todos los correos son inventados.
+// Correr: node --test herramientas/correo/correo.test.mjs
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import vm from 'node:vm';
+
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, userAgent: '' }, configurable: true });
+// Lo mínimo de un navegador para poder cargar los módulos de la app sin abrir la página.
+const blank = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : blank), set: () => true, apply: () => blank, construct: () => blank });
+for (const name of ['window', 'document', 'matchMedia', 'Audio', 'MediaMetadata', 'speechSynthesis', 'indexedDB', 'addEventListener', 'location']) globalThis[name] ??= blank;
+const { readerCode } = await import('../../docs/js/correo-lector.js');
+const { announceMails, askMail, catalogsToday, catalogsTold, freshMails, ownText, readMail, tellMails } = await import('../../docs/js/correo.js');
+
+const KEY = 'a'.repeat(64);
+const box = { url: 'https://script.google.com/macros/s/prueba/exec', clave: KEY };
+const NOON = new Date(2026, 11, 23, 12).getTime(); // Un miércoles.
+const at = (days, hour) => new Date(2026, 11, 23 - days, hour).getTime();
+
+const LABELS = [{ id: 'L1', name: 'RYS/Prospeccion', type: 'user' }, { id: 'L2', name: 'RYS/Por responder', type: 'user' }, { id: 'L3', name: 'RYS/Proveedores', type: 'user' }];
+const long = (id) => id.padEnd(16, '0'); // Del largo de los de Gmail.
+const mail = (id, threadId, date, headers, snippet, labelIds, body = '') => ({ id: long(id), threadId, internalDate: String(date), snippet, labelIds, payload: { headers: Object.entries(headers).map(([name, value]) => ({ name, value })), mimeType: 'text/plain', body: { data: Buffer.from(body || snippet).toString('base64url') } } });
+const sentTo = (id, date, firm, to) => mail(id, `c${id}`, date, { To: to, Subject: 'Catálogo RYS 2027 · Viñas' }, `Estimados de ${firm}: Soy Rodrigo`, ['SENT', 'L1']);
+const base = () => [
+  sentTo('a1', at(0, 8), 'Viña Uno &amp; Hijos', 'x@uno.cl'), sentTo('a2', at(0, 8), 'Packing Dos', 'x@dos.cl'), sentTo('a3', at(0, 8), 'Hotel Tres', 'x@tres.cl'), sentTo('a4', at(1, 8), 'Clínica Cuatro', 'x@cuatro.cl'),
+  mail('b1', 'ca3', at(0, 8), { From: 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>', Subject: 'Delivery Status Notification (Failure)' }, 'No se ha encontrado', ['INBOX']),
+  mail('b2', 'ca4', at(0, 9), { From: 'Ana Soto <ana@cuatro.cl>', Subject: 'Re: Catálogo RYS 2027 · Viñas' }, 'Nos interesa cotizar diez poleras', ['INBOX', 'UNREAD'], 'Nos interesa cotizar diez poleras.\n\nEl mié, 23 dic 2026, RYS <r@r.cl> escribió:\n> Estimados'),
+  mail('b3', 'd3', at(0, 10), { From: 'Google <no-reply@accounts.google.com>', Subject: 'Tu código de verificación' }, 'Tu código es 123456', ['INBOX']),
+  mail('b4', 'd4', at(0, 10), { From: 'Telas Sur <ventas@telas.cl>', Subject: 'Lista de precios' }, 'Adjunto la lista', ['INBOX', 'L3', 'L2']),
+];
+
+// Un Gmail de mentira que entiende solo las búsquedas que usa el lector.
+function gmail(mails, calls) {
+  const from = (m) => m.payload.headers.find((x) => x.name === 'From')?.value ?? '';
+  const match = (m, q) => {
+    const sent = m.labelIds.includes('SENT');
+    const time = Number(m.internalDate) / 1000;
+    if (/in:sent/.test(q) && !sent) return false;
+    if (/-from:me/.test(q) && sent) return false;
+    if (/from:mailer-daemon/.test(q) && !/mailer-daemon/.test(from(m))) return false;
+    if (/label:rys-prospeccion/.test(q) && !m.labelIds.includes('L1')) return false;
+    const [after, before] = [q.match(/after:(\d+)/), q.match(/before:(\d+)/)];
+    return !(after && time < Number(after[1])) && !(before && time >= Number(before[1]));
+  };
+  const Messages = {
+    list: (_, { q, maxResults }) => { calls.push(q); return { messages: mails.filter((m) => match(m, q)).sort((a, b) => b.internalDate - a.internalDate).slice(0, maxResults).map(({ id, threadId }) => ({ id, threadId })) }; },
+    get: (_, id) => mails.find((m) => m.id === id),
+  };
+  return { Users: { Messages, getProfile: () => ({ emailAddress: 'prueba@ejemplo.cl' }), Labels: { list: () => ({ labels: LABELS }) },
+    Threads: { list: () => ({ threads: mails.filter((m) => m.labelIds.includes('L2')).map((m) => ({ id: m.threadId })) }), get: (_, id) => ({ messages: mails.filter((m) => m.threadId === id) }) } } };
+}
+function serve(t, mails = base()) {
+  store.clear();
+  const calls = [];
+  t.mock.timers.enable({ apis: ['Date'], now: NOON });
+  const world = vm.createContext({ Gmail: gmail(mails, calls), ContentService: { MimeType: { JSON: 1 }, createTextOutput: (s) => ({ setMimeType: () => s }) },
+    Utilities: { base64DecodeWebSafe: (d) => Buffer.from(d, 'base64url'), newBlob: (b) => ({ getDataAsString: () => b.toString('utf8') }) } });
+  vm.runInContext(readerCode(KEY), world);
+  const post = (body) => world.doPost({ postData: { contents: body } });
+  t.mock.method(globalThis, 'fetch', async (_, { body }) => ({ json: async () => JSON.parse(post(body)) }));
+  return { post, calls };
+}
+
+test('sin la clave no entrega nada', (t) => {
+  const { post, calls } = serve(t);
+  for (const body of ['', '{}', JSON.stringify({ clave: 'b'.repeat(64), desde: 0 })]) assert.deepEqual(JSON.parse(post(body)), { error: 'clave' });
+  assert.equal(calls.length, 0);
+});
+
+test('el lector no usa nada que escriba en Gmail', () => {
+  assert.doesNotMatch(readerCode(KEY), /\.(?:send|insert|modify|trash|remove|update|batchModify|batchDelete|create)\(/);
+});
+
+test('dice cuántos catálogos salieron hoy, a qué empresas y cuáles no llegaron', async (t) => {
+  serve(t);
+  const { parts } = await tellMails(box, { kind: 'enviado' });
+  assert.equal(parts.join(' '), 'Hoy se enviaron 3 catálogos: a Viña Uno & Hijos y Packing Dos. Uno no llegó porque la dirección no existe: Hotel Tres.');
+  assert.match((await tellMails(box, { kind: 'enviado', when: 'ayer' })).parts[0], /^Ayer se envió un catálogo: a Clínica Cuatro\.$/);
+});
+
+test('si hoy no ha salido nada, cuenta el último envío', async (t) => {
+  serve(t, base().filter((m) => !['a1', 'a2', 'a3'].map(long).includes(m.id)));
+  assert.equal((await tellMails(box, { kind: 'enviado' })).parts.join(' '), 'Hoy no ha salido ningún catálogo. El último envío fue ayer. Ese día se envió un catálogo: a Clínica Cuatro.');
+});
+
+test('la respuesta a un catálogo cuenta como cliente aunque no tenga etiqueta', async (t) => {
+  serve(t);
+  const { parts, list } = await tellMails(box, { kind: 'cliente' });
+  assert.equal(list.length, 1);
+  assert.match(parts[1], /^Contestó el catálogo Ana Soto, hoy a las 9:00: Catálogo RYS 2027 · Viñas\. Dice: Nos interesa cotizar diez poleras\.$/);
+  assert.match(await readMail(box, { n: 0 }), /Nos interesa cotizar diez poleras\.$/);
+});
+
+test('una respuesta automática no es un cliente', async (t) => {
+  serve(t, [...base().filter((m) => m.id !== long('b2')), mail('b5', 'ca4', at(0, 9), { From: 'Ana <ana@cuatro.cl>', Subject: 'Respuesta automática: Catálogo' }, 'Estoy de vacaciones', ['INBOX'])]);
+  assert.equal((await tellMails(box, { kind: 'cliente' })).list.length, 0);
+  assert.match((await tellMails(box, { firm: true })).parts.join(' '), /Nadie ha contestado un catálogo/);
+});
+
+test('los códigos no salen de Gmail ni se dicen', async (t) => {
+  const { post } = serve(t);
+  assert.doesNotMatch(post(JSON.stringify({ clave: KEY, desde: 0 })), /123456/);
+  assert.doesNotMatch(post(JSON.stringify({ clave: KEY, leer: long('b3') })), /123456|"error"/);
+  assert.doesNotMatch((await tellMails(box, {})).parts.join(' '), /123456/);
+});
+
+test('las novedades de la empresa juntan respuestas, envíos y pendientes', async (t) => {
+  serve(t);
+  const text = (await tellMails(box, { firm: true })).parts.join(' ');
+  assert.match(text, /Ana Soto/);
+  assert.match(text, /Telas Sur/);
+  assert.match(text, /En los últimos tres días se enviaron 4 catálogos/);
+  assert.doesNotMatch(text, /Nadie ha contestado/);
+});
+
+test('en el camino avisa lo nuevo una vez, y los catálogos una vez al día', async (t) => {
+  serve(t);
+  assert.equal((await freshMails(box)).length, 0, 'la primera vez solo marca desde cuándo');
+  store.set('correo-aviso', String(at(0, 8)));
+  const fresh = await freshMails(box);
+  assert.deepEqual(fresh.map((m) => m.id), ['b2', 'b4'].map(long));
+  announceMails(fresh);
+  assert.equal((await freshMails(box)).length, 0);
+  assert.match(await catalogsToday(box), /^Hoy se enviaron 3 catálogos/);
+  catalogsTold();
+  assert.equal(await catalogsToday(box), '');
+});
+
+test('entiende lo que ya salió sin confundirlo con una orden de enviar', () => {
+  for (const s of ['a quién se le envió catálogo', '¿Cuántos catálogos se enviaron ayer?', 'qué catálogos salieron']) assert.equal(askMail(s)?.kind, 'enviado', s);
+  for (const s of ['me respondió algún cliente', 'ha contestado alguna empresa']) assert.equal(askMail(s)?.kind, 'cliente', s);
+  for (const s of ['envía un catálogo a Pedro', 'mándale un correo a Pedro', 'a quién le mando el catálogo', 'anota que se enviaron los catálogos', 'le respondí al cliente']) assert.equal(askMail(s), null, s);
+  assert.equal(askMail('qué correos me enviaron hoy')?.kind, '');
+});
+
+test('al leer deja fuera lo citado', () => assert.equal(ownText('Hola.\nGracias.\n\nEl mié, 23 dic 2026, X <x@x.cl> escribió:\n> viejo'), 'Hola. Gracias.'));

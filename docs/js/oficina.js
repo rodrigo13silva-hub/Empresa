@@ -11,7 +11,7 @@ import { suggestVideos, playVideo } from './videos.js';
 
 // El menú de la izquierda. Cada uno: [ruta, ícono, nombre].
 export const NAV = [
-  ['', [['oficina', 'desk', 'Oficina'], ['empresa', 'bag', 'Empresas'], ['prospectos', 'search', 'Clientes nuevos'], ['jornada', 'drive', 'Mi ruta'], ['bitacora', 'calendar', 'Bitácora'], ['lugares', 'pin', 'Lugares']]],
+  ['', [['oficina', 'desk', 'Oficina'], ['empresa', 'bag', 'Empresas'], ['correos', 'chat', 'Correos'], ['prospectos', 'search', 'Clientes nuevos'], ['jornada', 'drive', 'Mi ruta'], ['bitacora', 'calendar', 'Bitácora'], ['lugares', 'pin', 'Lugares']]],
   ['Trabajo', [['tareas', 'check', 'Tareas'], ['notas', 'note', 'Notas'], ['calendario', 'today', 'Calendario'], ['gastos', 'money', 'Gastos']]],
   ['Ver y oír', [['videos', 'video', 'Videos'], ['canciones', 'play', 'Canciones'], ['escuchar', 'listen', 'Mis listas'], ['aprender', 'learn', 'Aprender']]],
   ['', [['todo', 'all', 'Todo lo demás'], ['ajustes', 'gear', 'Ajustes']]],

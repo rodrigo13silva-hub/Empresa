@@ -40,7 +40,7 @@ const page = await context.newPage();
 page.on('pageerror', (e) => fail(`Error en ${new URL(page.url()).hash || 'inicio'}: ${e.message}`));
 
 // Que cada pantalla abra.
-for (const screen of ['hoy', 'escuchar', 'videos', 'todo', 'notas', 'tareas', 'jornada', 'prospectos', 'futbol', 'aprender', 'ayuda', 'ajustes', 'ensenar', 'equipos', 'oficina', 'conducir']) {
+for (const screen of ['hoy', 'escuchar', 'videos', 'todo', 'notas', 'tareas', 'jornada', 'prospectos', 'futbol', 'aprender', 'ayuda', 'ajustes', 'ensenar', 'equipos', 'oficina', 'correos', 'conducir']) {
   await page.goto(`${home}#${screen}`);
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#view, main')?.textContent.trim().length > 20, null, { timeout: 15000 }).catch(() => fail(`#${screen} quedó en blanco`));

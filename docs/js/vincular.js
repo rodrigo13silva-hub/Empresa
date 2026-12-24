@@ -7,7 +7,7 @@ import { confirmBox, goBack, h, icon, pickFiles, toast } from './ui.js';
 const phone = place === 'teléfono';
 const other = phone ? 'computador' : 'celular';
 
-async function drawCode(canvas, text) {
+export async function drawCode(canvas, text) {
   const { default: qrcode } = await import('./lib/qrcode.js');
   const qr = qrcode(0, 'M');
   qr.addData(text);

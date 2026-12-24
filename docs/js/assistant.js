@@ -14,6 +14,7 @@ import { addPlan, closeDay, dayRows, followUps, mark, orderStops, passBy, pendin
 import { aboutProduct, belowMin, findProducts, productText } from './productos.js';
 import { otherSound } from './otra.js';
 import { addExpense, addTask, finishTask, tellSpent, tellTasks } from './diario.js';
+import { announceMails, catalogsToday, catalogsTold, freshMails, mailbox, MAIL_PHRASES, readMail, tellMails } from './correo.js';
 import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tellComuna, tellNear, tellQuotes } from './empresa.js';
 import { engineReady, startEngine } from './engine.js';
 import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
@@ -55,18 +56,19 @@ function pick(list) {
   return chosen;
 }
 // Lo que se recuerda como costumbre: solo órdenes generales, nunca lo dictado.
-const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones' };
+const HABITS = { news: 'noticias', weather: 'cómo está el clima', agenda: 'qué tengo hoy', tasks: 'mis tareas', learn: 'quiero aprender', follow: 'sigue mi programa', quotes: 'cotizaciones', mail: 'mis correos', firm: 'novedades de mi empresa' };
 const OUTSIDE = ['go', 'plan', 'nextStop', 'search', 'near', 'map', 'app', 'call', 'recommend', 'copec', 'claude', 'first', 'message', 'traffic', 'fuelPrice', 'shareDay']; // Terminan en otra app.
 const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana', 'clientes nuevos', 'busca clientes en mi ruta'];
 // Los números van pegados al nombre: sueltos, el motor propio dejaba de oír «en diez minutos».
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
-const PRIVATE = ['debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor'];
+const PRIVATE = ['mail', 'firm', 'readMail', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor'];
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const NAME_MS = 1500;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
+const MAIL_MS = 10 * 60000; // Cada cuánto revisa si llegó un correo que valga la pena avisar.
 const HUSH_MIN = 20; // Lo que dura «silencio un rato».
 const REPEAT_MS = 10 * 60000; // Las mismas sugerencias no se dicen en voz alta más de una vez en este rato.
 const orList = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')}, o ${list.at(-1)}` : list[0]);
@@ -263,6 +265,26 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     const madrid = want.length ? null : await Promise.race([resumenFutbol('real madrid'), new Promise((r) => { setTimeout(r, 3000, null); })]); // Con mala señal, las noticias no esperan al fútbol.
     const extra = madrid && !madrid.startsWith('No pude') ? sentences(madrid) : [];
     readAloud({ title: 'Noticias', segments: [intro, ...segments.map((s) => s.text), ...extra], onIndex: (i) => { if (segments[i - 1]) markHeard([segments[i - 1].id]); } }, 'news');
+  }
+
+  // Los correos y las novedades de su empresa. Sin conectar, se dice cómo, y de la empresa quedan las noticias del rubro.
+  async function mails(order) {
+    const box = await mailbox();
+    if (!box) {
+      await say('Para contarte los correos, primero conecta tu Gmail en Todo, en Correos. Se hace una vez, con el auto detenido.');
+      if (order.do === 'firm' && !stop.signal.aborted) await tellNews('ropa textil leyes normas');
+      return;
+    }
+    show('Un momento', 'Revisando tus correos');
+    if (order.do === 'readMail') {
+      const text = await readMail(box, order);
+      if (!stop.signal.aborted) await tellAll('Correo', sentences(text), null);
+      return;
+    }
+    const { parts, list } = await tellMails(box, { ...order, firm: order.do === 'firm' });
+    if (stop.signal.aborted) return;
+    if (list.length) next = tipsAfter('mail');
+    await tellAll('Correos', parts, list.length ? 'mail' : null);
   }
 
   async function tellFootball(said) {
@@ -519,7 +541,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       if (spoken1.length) spoken0 = spoken1;
       spoken1 = [];
       if (!KEEPS.includes(order.do)) queue = [];
-      const habit = order.routine ?? (order.do === 'open' && order.item.kind !== 'lugar' ? `pon ${order.item.name}` : order.topic || order.place || order.tomorrow ? '' : HABITS[order.do]);
+      const habit = order.routine ?? (order.do === 'open' && order.item.kind !== 'lugar' ? `pon ${order.item.name}` : order.topic || order.place || order.tomorrow || order.from || order.kind || order.when ? '' : HABITS[order.do]);
       if (habit && settings().habits) record(habit);
     }
     if (!inner && ['unknown', 'claude', 'news', 'note', 'recall', 'whatSaid'].includes(order.do)) likeTopic(topicOf(said));
@@ -1023,6 +1045,9 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         await say(`${fecha === isoDay(new Date()) ? 'Hoy' : `El ${longDay(fecha)}`} mejoré ${hecho.length === 1 ? 'una cosa' : `${hecho.length} cosas`}. ${hecho.join(' ')}${falta.length ? ` Me falta: ${falta.join(' ')}` : ''}`);
         return;
       }
+      case 'mail':
+      case 'firm':
+      case 'readMail': await mails(order); return;
       case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data), 'quotes')); return;
       case 'call': {
         const site = /^(?:ell[oa]s?|el|ese|esa|ahi)$/.test(plain(order.name)) ? lastSite : search(order.name).sure ? await pickSite(order.name) : null;
@@ -1368,7 +1393,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     ears = mine;
     try {
       const work = await company();
-      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
         // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
         onEnd: () => { if (ears === mine) { ears = null; again(); } } });
@@ -1483,7 +1508,22 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     readAloud({ title: 'Novedades', segments: [pick(['Te cuento algo.', 'Ojo con esto.', 'Novedades.']), ...fresh.map((f) => f.text)], onIndex: (i) => { if (i) markHeard([fresh[i - 1].id]); } }, null);
   }, every);
 
-  signal.addEventListener('abort', () => { clearInterval(timer); clearInterval(clockwork); clearTimeout(armed); stop?.abort(); stopReading(); });
+  // Un correo de un cliente, un proveedor u otra persona se avisa en el camino, una sola vez y corto. Se lee entero solo si lo pide.
+  const free = () => !state && !armed && !stop && !isReading() && !signal.aborted && Date.now() >= quietUntil;
+  const checkMail = async () => {
+    if (!settings().mails || !navigator.onLine || !free()) return;
+    const box = await mailbox();
+    const fresh = box ? await freshMails(box) : [];
+    if (!fresh.length) {
+      const sent = box ? await catalogsToday(box) : '';
+      if (sent && free()) run(async () => { await say(sent); catalogsTold(); });
+      return;
+    }
+    if (free()) run(async () => { next = { kind: 'newMail', asked: true, tips: [{ label: 'léeme el primero', say: 'léeme el primero' }] }; await say(announceMails(fresh)); });
+  };
+  const postman = !idle && setInterval(() => checkMail().catch(() => {}), MAIL_MS); // Sin señal, se vuelve a intentar en la próxima vuelta.
+
+  signal.addEventListener('abort', () => { clearInterval(postman); clearInterval(timer); clearInterval(clockwork); clearTimeout(armed); stop?.abort(); stopReading(); });
   loadApps();
   warmVoice();
   onReader(() => onState(state), signal);

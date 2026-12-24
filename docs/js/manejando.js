@@ -44,7 +44,7 @@ export function askRoad(raw, isSite) {
   if (/^(?:que |hay |busca(?:me)? |dime que |muestrame )?(?:empresas?|negocios)\b/.test(t) && /\b(?:ofrecer(?:les?)?|vender(?:les?)?|ropa|uniformes?)\b/.test(t)) return { do: 'prospects', day: 'hoy', here: true, comuna: '' };
   if ((m = t.match(new RegExp(`^${TALK} (.+)$`))) && /puedes|podrias/.test(t) && isSite(m[1])) return { do: 'site', name: m[1] };
   if ((m = raw.trim().match(/^(?:(?:ellos|ellas|ella|[eé]l|y|ah[ií]|tambi[eé]n)\s+)*(?:me|nos)\s+(pidi[oó]|pidieron|encarg[oó]|encargaron|solicitaron)\s+(?!perd[oó]n|disculpas|permiso)(.+)$/iu))) return { do: 'askedFor', text: m[2].replace(/[.\s]+$/, '') };
-  if (/\b(?:noticias|novedades)\b/.test(t) && /\b(?:mi empresa|mi negocio|mi rubro|rys|erre i ese|me sirvan?)\b/.test(t)) return { do: 'news', topic: 'ropa textil leyes normas' };
+  if (/\b(?:noticias|novedades)\b/.test(t) && /\b(?:mi rubro|me sirvan?)\b/.test(t)) return { do: 'news', topic: 'ropa textil leyes normas' };
   if (/\boportunidad(?:es)?\b/.test(t) && /^(?:hay|tengo|dime|que|cuales|alguna|busca|muestrame|cuentame|las)\b/.test(t)) return { do: 'chances' };
   return message(raw, isSite) ?? onArrival(raw, isSite);
 }

@@ -39,8 +39,8 @@ export const TOPICS = [
     phrases: ['modo trabajo', 'terminamos por hoy', 'dime la hora y después pon rock'] },
   { name: 'Aprender', words: ['aprender', 'leccion', 'lecciones'], spoken: 'Di «quiero aprender» y seguimos con tu lección. Después puedes pedir las preguntas, u otra materia.', tips: ['quiero aprender', 'hazme las preguntas'],
     phrases: ['quiero aprender', 'otra materia', 'ponle un seis', 'hazme las preguntas', 'cómo voy'] },
-  { name: 'Mi empresa', words: ['empresa', 'clientes', 'cotizaciones'], spoken: 'Pídeme clientes cerca, o tus cotizaciones. Al salir de una visita di «anota una visita».', tips: ['clientes cerca', 'cotizaciones'],
-    phrases: ['clientes cerca', 'clientes en rancagua', 'cotizaciones', 'anota una visita', 'llama a viña los robles', 'a quién visito'] },
+  { name: 'Mi empresa', words: ['empresa', 'clientes', 'cotizaciones', 'correo', 'correos'], spoken: 'Pídeme clientes cerca, o tus cotizaciones. Di «novedades de mi empresa» y te cuento los correos que han llegado y lo que falta responder. Al salir de una visita di «anota una visita».', tips: ['novedades de mi empresa', 'clientes cerca'],
+    phrases: ['novedades de mi empresa', 'mis correos', 'correos de clientes', 'correos por responder', 'a quién se le enviaron catálogos hoy', 'me respondió algún cliente', 'léeme el primero', 'clientes cerca', 'clientes en rancagua', 'cotizaciones', 'anota una visita', 'llama a viña los robles', 'a quién visito'] },
   ];
 export const findTopic = (said) => TOPICS.find((t) => plain(t.name) === said || t.words.some((w) => said.split(' ').includes(w)));
 
@@ -65,6 +65,7 @@ const AFTER = {
   progress: ['quiero aprender', 'hazme las preguntas'],
   rate: ['quiero aprender', 'otra materia'],
   firms: ['cotizaciones', 'anota una visita'],
+  mail: ['léeme el primero', 'correos por responder'],
   quotes: ['clientes cerca', 'anota una visita'],
   visit: ['mis visitas', 'clientes cerca'],
   log: ['anota una visita', 'mis tareas'],
