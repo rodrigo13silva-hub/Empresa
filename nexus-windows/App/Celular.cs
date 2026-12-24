@@ -28,7 +28,8 @@ interface IVoz
 sealed class Celular : IVoz, IDisposable
 {
     const string App = "cl.nexus.personal", Mental = "/data/local/tmp/nexus", Carpeta = Mental + "/motores";
-    const int Minima = 8; // Si la app del celular es anterior, se le instala la que viene con este programa.
+    const int Minima = 7; // La primera versión de la app que sabe acompañar al computador.
+    const int Actual = 8; // La que viene con este programa: si el celular tiene una anterior, se le instala.
     static string ArchivoClave => Path.Combine(Datos.Carpeta, "celular.clave");
 
     /// <summary>El celular quedó listo para escuchar y hablar, o dejó de estarlo.</summary>
@@ -86,7 +87,7 @@ sealed class Celular : IVoz, IDisposable
         serie = "";
         foreach (var s in listos) { serie = s; if (await Version() >= 0) break; serie = ""; }
         if (serie.Length == 0) return suya.Length > 0 ? "El celular conectado no es el que vinculaste." : "Ese celular no tiene Nexus.";
-        if (await Version() < Minima)
+        if (await Version() < Actual)
         {
             var apk = Path.Combine(Datos.Raiz, "..", "celular", "nexus.apk");
             if (!instalado && File.Exists(apk)) { instalado = true; await De(180, "install", "-r", apk); }
