@@ -80,5 +80,14 @@
  {"di": "me respondió algún cliente", "haz": "mail"},
  {"di": "han contestado los catálogos", "haz": "mail"},
  {"di": "contestó alguna empresa", "haz": "mail"},
- {"di": "mándale un catálogo a Martínez", "haz": "unknown"}
+ {"di": "mándale un catálogo a Martínez", "haz": "unknown"},
+ {"di": "reprograma la reunión con Juan para mañana a las 6", "haz": "reschedule"},
+ {"di": "cancela la hora con el dentista", "haz": "reschedule"},
+ {"di": "mueve la reunión para el lunes", "haz": "reschedule"},
+ {"di": "agéndame una reunión con Juan mañana a las 5", "haz": "appointment"},
+ {"di": "tengo hora al dentista el lunes a las 10", "haz": "appointment"},
+ {"di": "agrega la tarea llamar a Pedro mañana a las 10", "haz": "addTask"},
+ {"di": "cambia la canción", "haz": "step"},
+ {"di": "cancela mis avisos", "haz": "clearTimers"},
+ {"di": "llámame jefe", "haz": "person"}
 ]

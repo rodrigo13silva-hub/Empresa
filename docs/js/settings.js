@@ -10,12 +10,15 @@ import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', visits: true, trail: true, mails: true, around: 'clientes', care: {} };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, around: 'clientes', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
 }
 export const setSetting = (key, value) => localStorage.setItem('ajustes', JSON.stringify({ ...settings(), [key]: value }));
+
+// Cómo le habla Nexus a la persona. Sin trato, por su nombre.
+export const callMe = () => settings().trato || settings().person;
 
 const isPoint = (place) => /^-?\d+(?:\.\d+)?,\s*-?\d+(?:\.\d+)?$/.test(place);
 export const navUrl = (place) => (settings().maps === 'waze'
@@ -91,7 +94,7 @@ export async function settingsView({ signal, rerender }) {
       h('select', { onchange: (e) => { setView(e.target.value); location.hash = ''; location.reload(); } }, [['', 'De computador, centrada en tu empresa'], ['celular', 'La misma del celular']].map(([v, t]) => h('option', { value: v, selected: viewChoice() === v }, t)))),
     h('section', {}, h('h2', {}, 'Tu asistente'),
       select('name', 'Nombre', NAMES.map((n) => [n, n]), rerender),
-      h('label', { class: 'field' }, h('span', {}, 'Cómo te digo'), h('input', { value: s.person, maxLength: 30, placeholder: 'Tu nombre', onchange: (e) => setSetting('person', e.target.value.trim()) })),
+      h('label', { class: 'field' }, h('span', {}, 'Cómo te digo'), h('input', { value: s.trato, maxLength: 30, placeholder: s.person || 'jefe, o tu nombre', onchange: (e) => setSetting('trato', e.target.value.trim()) })),
       canHandsFree && h('div', { class: 'field' }, h('span', {}, 'Manos libres'),
         h('p', { class: 'hint' }, `${inApp ? `Con Conducir abierto, responde a «oye ${s.name}» también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : isDesk() ? `Con Nexus abierto, responde a «oye ${s.name}» desde cualquier pantalla, también si estás en otra ventana.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Su nombre y las órdenes se reconocen dentro del ${gear}, sin costo. Los dictados y las frases libres usan el servicio de voz ${gear === 'computador' ? 'del navegador' : 'del teléfono'}.`),
         s.handsFree && ready
@@ -117,6 +120,11 @@ export async function settingsView({ signal, rerender }) {
       select('rate', 'Velocidad', [[0.9, 'Pausada'], [1.05, 'Normal'], [1.2, 'Rápida']], sample),
       select('expressive', 'Entonación', [[true, 'Variada: cambia al preguntar, saludar o avisar'], [false, 'Pareja']], sample),
       h('button', { class: 'btn quiet', onclick: sample }, icon('play'), 'Probar voz')),
+    h('section', {}, h('h2', {}, 'Avisarme por mi cuenta'),
+      select('lead', 'Antes de una cita', [[15, '15 minutos antes'], [30, 'Media hora antes'], [60, 'Una hora antes'], [120, 'Dos horas antes'], [0, 'No avisar']]),
+      select('evening', 'Preguntarme por las tareas sin hacer', [[17, 'Desde las 5 de la tarde'], [18, 'Desde las 6 de la tarde'], [19, 'Desde las 7 de la tarde'], [20, 'Desde las 8 de la noche'], [0, 'No preguntar']]),
+      select('mails', 'Cuando llega un correo importante', [[true, 'Decírmelo'], [false, 'Solo cuando pregunte']]),
+      h('p', { class: 'hint' }, `Una cita es una nota con día y hora. Contesta «sí voy», «no voy», «cámbiala para mañana a las 6» o «todavía no». Habla mientras Nexus está ${gear === 'computador' ? 'abierto en este computador' : s.always ? 'atento' : 'en pantalla; para que avise también con la app cerrada, activa «Siempre atento»'}.`)),
     h('section', {}, h('h2', {}, 'Recordarme en el camino'),
       CARE.map((c) => h('label', { class: 'field' }, h('span', {}, c.name), h('select', { onchange: (e) => setSetting('care', { ...settings().care, [c.id]: Number(e.target.value) }) },
         [...new Set([0, 30, 45, 60, 90, 120, 150, 180, everyOf(c.id)])].sort((a, b) => a - b).map((n) => h('option', { value: String(n), selected: everyOf(c.id) === n }, n ? `Cada ${n} minutos` : 'No recordar'))))),

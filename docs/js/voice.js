@@ -14,6 +14,7 @@ import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { askMail } from './correo.js';
+import { askAppointment, askReschedule } from './reprogramar.js';
 import { canonical, direct, VARIANTS } from './variants.js';
 import { chilean, edges } from './modismos.js';
 import { isoDay, pad } from './ui.js';
@@ -273,7 +274,7 @@ function placeToFind(t) {
 const elsewhere = (rest) => /\b(?:en|de|del) (?!(?:el|la) (?:camino|ruta)\b|camino\b|ruta\b|turno\b|aqui\b|aca\b|mi\b)\S/.test(rest);
 
 // Órdenes que terminan en texto libre: lo que sigue es parte del texto, no otra orden.
-const FREE = new Set(['note', 'addTask', 'transcribe', 'teach', 'timer', 'recall', 'visit', 'spend']);
+const FREE = new Set(['note', 'addTask', 'appointment', 'reschedule', 'transcribe', 'teach', 'timer', 'recall', 'visit', 'spend']);
 // «Pon rock y después dime la hora» son dos órdenes, si las dos se entienden.
 function several(text, items) {
   const steps = text.split(/,?\s+(?:y\s+)?(?:despu[eé]s|luego)\s+(?!de\b|del\b)(?=\S)/i).map((s) => s.trim()).filter(Boolean);
@@ -421,6 +422,8 @@ function grasp(text, items) {
   if (many) return many;
   const mail = askMail(clean);
   if (mail) return mail;
+  const agreed = askReschedule(clean) ?? askAppointment(clean);
+  if (agreed) return agreed;
   const road = askRoad(clean, isSite);
   if (road) return road;
   const care = careReply(clean);
@@ -439,7 +442,7 @@ function grasp(text, items) {
   const plainOrder = TRAVEL[t];
   if (plainOrder) return { do: plainOrder };
   const named = said.trim().match(/^(?:me llamo|mi nombre es|ll[aá]mame)\s+(\p{L}+)[.!]?$/iu);
-  if (named && !/^(?:algo|todo|eso|la|el|ahora|despues|luego|noticias)$/i.test(plain(named[1]))) return { do: 'person', name: named[1] };
+  if (named && !/^(?:algo|todo|eso|la|el|ahora|despues|luego|noticias)$/i.test(plain(named[1]))) return { do: 'person', name: named[1], trato: /^ll/i.test(plain(said)) };
   const claude = said.trim().match(/^(?:preg[uú]nta(?:le)?|consulta(?:le)?|dile) (?:a |al |con )?(?:claude|cloud|clod|clot)(?=$|[\s,:])[\s,:]*(?:que |si |sobre )?(.*)$/is);
   if (claude) return { do: 'claude', text: claude[1] };
   const told = visitTold(clean.trim());
