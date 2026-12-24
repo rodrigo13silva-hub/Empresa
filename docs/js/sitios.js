@@ -138,8 +138,9 @@ function score(site, key, words) {
 
 // Deja los que mejor calzan. Un cliente gana a un lugar del mismo nombre que no lo es.
 function choose(found) {
+  // Un APR del mismo nombre en otra comuna puede ser el que se quiso decir: se pregunta cuál.
   const top = Math.max(...found.map(rankOf));
-  const best = found.filter((s) => rankOf(s) === top);
+  const best = found.filter((s) => rankOf(s) === top || (s.de === 'APR' && !found.some((o) => rankOf(o) === top && o.comuna === s.comuna))).sort((a, b) => rankOf(b) - rankOf(a));
   return best.filter((s, i) => best.findIndex((o) => o.comuna === s.comuna) === i); // En la misma comuna no hay cómo preguntar cuál.
 }
 

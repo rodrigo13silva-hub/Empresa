@@ -163,6 +163,8 @@ const spotText = ({ km, how, when }) => (how === 'comuna' ? '' : !when ? `${dist
 const dayName = (key) => { const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1); return key === todayKey() ? 'hoy' : key === isoDay(yesterday) ? 'ayer' : `el ${longDay(key)}`; };
 
 // Para escuchar: cuántas hay, de qué son, y las tres primeras.
+// Las que se nombran en voz alta, en el mismo orden.
+export const topProspects = ({ list }) => fresh(list).slice(0, 3);
 export function tellProspects({ empty, list }, key, place = '') {
   const where = !place ? `cerca de donde anduviste ${dayName(key)}` : place === 'aquí' ? 'cerca de aquí' : `en ${place}`;
   if (empty === 'directorio') return 'Todavía no tengo el directorio de empresas. Se carga en Todo, en Clientes nuevos.';
@@ -172,7 +174,7 @@ export function tellProspects({ empty, list }, key, place = '') {
   const count = new Map();
   for (const e of some) count.set(e.rubro, (count.get(e.rubro) ?? 0) + 1);
   const kinds = [...count].sort((a, b) => (WORTH[b[0]] ?? 0) - (WORTH[a[0]] ?? 0) || b[1] - a[1]).slice(0, 3).map(([r, n]) => `${n === 1 ? 'una' : n} de ${r.toLowerCase()}`);
-  const top = some.slice(0, 3).map((e) => `${e.nombre}${e.comuna ? `, en ${e.comuna}` : ''}`);
+  const top = topProspects({ list }).map((e) => `${e.nombre}${e.comuna ? `, en ${e.comuna}` : ''}`);
   return `${where[0].toUpperCase()}${where.slice(1)} hay ${some.length === 1 ? 'una empresa' : `${some.length} empresas`} que no tienes. Entre ellas, ${kinds.join(', ')}. Yo partiría por ${top.join('; ')}.`;
 }
 // La empresa nombrada, entre las de hoy y las demás del directorio.
