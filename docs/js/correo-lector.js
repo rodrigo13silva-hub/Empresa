@@ -1,0 +1,109 @@
+// El programa que la persona copia una vez en script.google.com, dentro de su propia cuenta de Google.
+// Lee su Gmail y se lo entrega solo a quien tenga la clave. Con el permiso de solo lectura no puede enviar, mover ni borrar.
+// Usa el estilo antiguo de JavaScript a propósito: es más parejo en el editor de Google.
+export const MANIFEST = JSON.stringify({
+  timeZone: 'America/Santiago',
+  dependencies: { enabledAdvancedServices: [{ userSymbol: 'Gmail', version: 'v1', serviceId: 'gmail' }] },
+  oauthScopes: ['https://www.googleapis.com/auth/gmail.readonly'],
+  webapp: { executeAs: 'USER_DEPLOYING', access: 'ANYONE_ANONYMOUS' },
+  exceptionLogging: 'STACKDRIVER',
+  runtimeVersion: 'V8',
+}, null, 2);
+
+export const readerCode = (key) => `// Lector de correos de Nexus. Solo lee: no envía, no mueve y no borra nada.
+// La clave es tuya. No compartas este código con nadie.
+var CLAVE = '${key}';
+${String.raw`
+function doPost(e) {
+  var p = {};
+  try { p = JSON.parse(e.postData.contents); } catch (x) {}
+  if (p.clave !== CLAVE) return responder({ error: 'clave' });
+  try { return responder(p.leer ? leer(String(p.leer)) : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
+}
+function responder(d) { return ContentService.createTextOutput(JSON.stringify(d)).setMimeType(ContentService.MimeType.JSON); }
+
+function revisar(p) {
+  var desde = Math.floor((Number(p.desde) || 0) / 1000);
+  var plazo = ' after:' + desde + (Number(p.hasta) ? ' before:' + Math.floor(Number(p.hasta) / 1000) : '');
+  var nombres = etiquetas();
+  var busca = String(p.buscar || '').replace(/[^0-9A-Za-zÀ-ÿ ]/g, ' ').replace(/\b(OR|AND|AROUND)\b/g, ' ').trim().slice(0, 60);
+  var lista = Gmail.Users.Messages.list('me', { q: '-from:me -in:chats -category:promotions -category:social' + plazo + (busca ? ' ' + busca : ''), maxResults: 60 });
+  // Una respuesta o un rebote queda en la misma conversación del catálogo: así se reconoce sin depender de etiquetas.
+  var catalogos = conversaciones('in:sent -to:me label:rys-prospeccion newer_than:120d');
+  var rebotes = conversaciones('from:mailer-daemon subject:failure newer_than:120d');
+  var llegados = (lista.messages || []).filter(function (m) { return !(catalogos[m.threadId] && rebotes[m.threadId]); });
+  var salida = {
+    cuenta: Gmail.Users.getProfile('me').emailAddress,
+    correos: llegados.slice(0, 30).map(function (m) {
+      var f = ficha(Gmail.Users.Messages.get('me', m.id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }), nombres);
+      f.catalogo = !!catalogos[m.threadId];
+      return f;
+    }),
+    mas: llegados.length > 30 || !!lista.nextPageToken
+  };
+  if (p.empresa) {
+    var hilos = Gmail.Users.Threads.list('me', { q: 'label:rys-por-responder newer_than:30d', maxResults: 10 }).threads || [];
+    salida.pendientes = hilos.map(function (t) {
+      var ms = Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }).messages || [];
+      return ms.length ? ficha(ms[ms.length - 1], nombres) : null;
+    }).filter(function (f) { return f && !f.mio; });
+  }
+  if (p.empresa || p.catalogos) {
+    var salidos = Gmail.Users.Messages.list('me', { q: 'in:sent -to:me label:rys-prospeccion' + plazo, maxResults: 500 }).messages || [];
+    salida.total = salidos.length;
+    salida.enviados = salidos.slice(0, 60).map(function (m) {
+      var c = Gmail.Users.Messages.get('me', m.id, { format: 'metadata', metadataHeaders: ['To', 'Subject'] });
+      return { id: m.id, fecha: Number(c.internalDate), para: dato(c, 'to'), asunto: dato(c, 'subject'), texto: c.snippet || '', rebote: !!rebotes[m.threadId] };
+    });
+  }
+  return salida;
+}
+function conversaciones(q) {
+  var n = {};
+  (Gmail.Users.Messages.list('me', { q: q, maxResults: 500 }).messages || []).forEach(function (m) { n[m.threadId] = true; });
+  return n;
+}
+function etiquetas() {
+  var n = {};
+  (Gmail.Users.Labels.list('me').labels || []).forEach(function (l) { if (l.type === 'user') n[l.id] = l.name; });
+  return n;
+}
+function dato(m, cual) {
+  var h = ((m.payload && m.payload.headers) || []).filter(function (x) { return x.name.toLowerCase() === cual; })[0];
+  return h ? h.value : '';
+}
+function ficha(m, nombres) {
+  var ids = m.labelIds || [];
+  var suyas = ids.map(function (i) { return nombres[i]; }).filter(Boolean);
+  var f = {
+    id: m.id, fecha: Number(m.internalDate), de: dato(m, 'from'), asunto: dato(m, 'subject'), texto: m.snippet || '',
+    etiquetas: suyas, personal: ids.indexOf('CATEGORY_PERSONAL') >= 0, leido: ids.indexOf('UNREAD') < 0, mio: ids.indexOf('SENT') >= 0
+  };
+  // Los códigos y claves no salen de Gmail.
+  if (delicado(f)) { f.asunto = ''; f.texto = ''; f.delicado = true; }
+  return f;
+}
+function delicado(f) {
+  if (f.etiquetas.some(function (e) { return /cuentas y accesos/i.test(e); })) return true;
+  if (f.etiquetas.some(function (e) { return /clientes|cotizaciones|proveedores/i.test(e); })) return false;
+  return /c[oó]digo|verificaci[oó]n|verification|\bcode\b|contrase|\bclave|password|passcode|restablec|iniciar? (de )?sesi/i.test(f.asunto + ' ' + f.texto);
+}
+function leer(id) {
+  if (!/^[0-9a-f]{8,32}$/.test(id)) return { error: 'correo' };
+  var m = Gmail.Users.Messages.get('me', id, { format: 'full' });
+  var f = ficha(m, etiquetas());
+  if (!f.delicado) {
+    var todo = parte(m.payload, 'text/plain') || parte(m.payload, 'text/html').replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li)>/gi, '\n').replace(/<[^>]+>/g, ' ');
+    if (delicado({ etiquetas: f.etiquetas, asunto: '', texto: todo.slice(0, 3000) })) { f.asunto = ''; f.texto = ''; f.delicado = true; } else f.texto = todo.slice(0, 6000);
+  }
+  return { correo: f };
+}
+function parte(p, tipo) {
+  if (!p) return '';
+  if (p.mimeType === tipo && p.body && p.body.data) {
+    var d = p.body.data;
+    return Utilities.newBlob(typeof d === 'string' ? Utilities.base64DecodeWebSafe(d) : d).getDataAsString('UTF-8');
+  }
+  return (p.parts || []).reduce(function (t, x) { return t || parte(x, tipo); }, '');
+}
+`}`;

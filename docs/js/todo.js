@@ -15,6 +15,7 @@ export async function allView() {
     h('header', { class: 'top' }, h('h1', {}, 'Todo')),
     group('Tu día', [
       ['#oficina', 'desk', 'Oficina', 'Tu empresa, sin lo demás'],
+      ['#correos', 'chat', 'Correos', 'Lo que llega a tu empresa'],
       ['#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'],
       ['#notas', 'note', 'Notas', 'Con fotos y fechas'],
       ['#calendario', 'calendar', 'Calendario', 'Lo agendado'],
