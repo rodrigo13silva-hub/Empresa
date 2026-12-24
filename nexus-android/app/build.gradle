@@ -16,8 +16,8 @@ android {
         applicationId 'cl.nexus.personal'
         minSdk 26
         targetSdk 36
-        versionCode 11
-        versionName '1.10'
+        versionCode 12
+        versionName '1.11'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
         buildConfigField 'String', 'PAGINA', '"https://rodrigo13silva-hub.github.io/Empresa/"'

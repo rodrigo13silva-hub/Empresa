@@ -3,7 +3,7 @@ import { place } from './equipo.js';
 import { goBack, h, icon, toast } from './ui.js';
 
 // Al publicar un APK nuevo se sube version, igual que versionCode en nexus-android/app/build.gradle.
-export const APK = { version: 11, url: 'nexus.apk' };
+export const APK = { version: 12, url: 'nexus.apk' };
 export const inApp = !!window.NexusApp;
 const isAndroid = /android/i.test(navigator.userAgent);
 const standalone = matchMedia('(display-mode: standalone)').matches;

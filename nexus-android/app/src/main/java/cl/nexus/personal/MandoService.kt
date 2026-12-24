@@ -261,7 +261,7 @@ class MandoService : Service() {
             try {
                 if (oido == null) {
                     val antes = SystemClock.elapsedRealtime()
-                    val o = OidoFino(carpeta(), ::oyo) { si ->
+                    val o = OidoFino(carpeta(), ::oyo, { t -> decirle(JSONObject().put("t", "registro").put("texto", t)) }) { si ->
                         decirle(JSONObject().put("t", "hablando").put("si", si))
                         hilo.post { alOir?.invoke(si) }
                     }
