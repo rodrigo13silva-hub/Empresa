@@ -176,8 +176,8 @@ Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
 
 // Solo se activa si lo llaman: «oye Nexus», «hey Nexus» o un saludo.
 foreach (var (dicho, quiere) in new (string, string?)[] {
-    ("Oye Nexus, abre Steam.", "abre Steam."), ("Hoy en Nexus abre Steam", "abre Steam"), ("Hey Nexus, sube el volumen", "sube el volumen"), ("Hola Nexus", ""), ("Oye Nexus.", ""), ("Oyenexus, abre Steam", "abre Steam"), ("O enexus sube el volumen.", "sube el volumen."),
-    ("Nexus abre Steam", null), ("Nexus", null), ("abre Steam", null), ("El nexus de la película", null),
+    ("Oye Nexus, abre Steam.", "abre Steam."), ("Hoy en Nexus abre Steam", "abre Steam"), ("Y en Nexus, abre la calculadora.", "abre la calculadora."), ("Hey Nexus, sube el volumen", "sube el volumen"), ("Hola Nexus", ""), ("Oye Nexus.", ""), ("Oyenexus, abre Steam", "abre Steam"), ("O enexus sube el volumen.", "sube el volumen."),
+    ("Nexus abre Steam", null), ("Nexus", null), ("abre Steam", null), ("El nexus de la película", null), ("Y Nexus se quedó pegado", null),
     ("Buenos días.", "buenos días"), ("Buenas noches", "buenas noches"), ("¡Buenos días, Nexus!", "buenos días"), ("Buenas tardes, abre Steam", "abre Steam"), ("Buenos días Nexus, qué hora es", "qué hora es"), ("Buenos días, oye Nexus, qué hora es", "qué hora es"),
     ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
     Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");

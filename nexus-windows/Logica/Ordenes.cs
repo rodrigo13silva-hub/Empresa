@@ -8,14 +8,14 @@ public record Orden(string Hacer, string Que = "", string En = "", int? N = null
 /// <summary>Convierte una frase en órdenes, con reglas propias. No usa internet.</summary>
 public static partial class Ordenes
 {
-    // El motor no conoce «Nexus» y a veces junta el «oye»: «hoy en Nexus», «o en Exus».
+    // El motor no conoce «Nexus» y a veces junta el «oye»: «hoy en Nexus», «o en Exus», «y en Nexus».
     const string Yo = @"n[eé]x[uo][sx]?|n?[eé]n?xus|n[eé][csz]+[uo]s|lexus|n[eé]ctus|neksus|nexxus|next\s?us";
     const string Verbos = "abr|abre|abri|inici|ejecut|lanz|jueg|jug|reproduc|escrib|dict|cierr|cerr|cambi|pas|muev|mand|llev|maximiz|minimiz|aprie|aprét|apret|presion|puls|haz|sub|baj|busc|copi|peg|envi|enví|guard|selec|muestr|mostr|pon|ve |and|entr|en (?:la )?biblioteca";
 
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ei|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|y|hola|hey|jey|hei|ei|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         // «Hoy en Ex, abre…»: se come el final del nombre. Solo vale si sigue una orden.
         if (!m.Success) m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:oye|oe|oy|hoy|o)[\s,.]+(?:en\s+)?n?[eé]x[\s,.:;]+((?:{Verbos}).*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
@@ -48,7 +48,7 @@ public static partial class Ordenes
         var orden = TrasNombre(dicho);
         if (orden == null) return MalOido(dicho);
         // Con «oye», que a veces se oye «hoy en», «o» o pegado al nombre.
-        return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
+        return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|(?:y\s+)?en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
             || Regex.IsMatch(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b", RegexOptions.IgnoreCase) ? orden : null;
     }
 
