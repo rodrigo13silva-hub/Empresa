@@ -14,6 +14,8 @@ sealed class Despertador(Func<string, Task> decir, Func<Task> informar, Action<s
     CancellationTokenSource? corte;
     /// <summary>Para las pruebas: cuánto dura cada vuelta y cuánto espera una respuesta.</summary>
     public (int vueltas, int espera) Ritmo { get; set; } = (4, 9000);
+    /// <summary>Por dónde suenan las campanas.</summary>
+    public Func<float[], int, CancellationToken, Task> Campana { get; set; } = Boca.Sonar;
     public bool Suena => corte != null;
     public IReadOnlyList<Alarma> Lista => lista;
 
@@ -65,7 +67,7 @@ sealed class Despertador(Func<string, Task> decir, Func<Task> informar, Action<s
             {
                 muestra(manana ? "Di «ya desperté», o «cinco minutos más»" : "Di «apágala»");
                 // Sin campanas igual habla: una alarma no puede quedarse callada por un error de sonido.
-                try { await Boca.Sonar(Campanas(0.10f + 0.06f * i), 24000, mio.Token); }
+                try { await Campana(Campanas(0.10f + 0.06f * i), 24000, mio.Token); }
                 catch (Exception e) when (e is not OperationCanceledException) { Datos.Registro($"Campanas: {e.Message}"); }
                 if (mio.IsCancellationRequested) break;
                 await decir((manana ? "Buenos días. " : "") + Nexus.Hora(DateTime.Now) + (i > 0 ? "" : manana ? " Cuando despiertes, avísame." : " Esta es tu alarma."));
@@ -119,11 +121,13 @@ static class Energia
     static nint reloj;
     static DateTime? puesto;
     static bool pide;
+    /// <summary>Que no se suspenda aunque no haya alarmas: sigue trabajando con las pantallas apagadas.</summary>
+    public static bool Siempre;
 
     public static void Despierto(DateTime? proximo, DateTime ahora)
     {
         // La pantalla sí se puede apagar.
-        var falta = proximo is { } p && p - ahora < TimeSpan.FromHours(14);
+        var falta = Siempre || proximo is { } p && p - ahora < TimeSpan.FromHours(14);
         if (falta != pide) { pide = falta; SetThreadExecutionState(0x80000000 | (falta ? 1u : 0)); }
         if (proximo == puesto) return;
         puesto = proximo;

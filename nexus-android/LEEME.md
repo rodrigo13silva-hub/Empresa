@@ -13,6 +13,7 @@ App propia que abre la página publicada de Nexus (`docs/`) y le agrega lo que u
 - Con el permiso de ubicación, el mismo servicio la mantiene mientras Conducir está abierto. Es lo que usa la bitácora para notar las paradas.
 - `Otra.kt` dice si suena música en otra app y le manda los botones de un audífono, para el recuadro de Conducir. No pide permisos.
 - No declarar `BIND_NOTIFICATION_LISTENER_SERVICE`, `BIND_ACCESSIBILITY_SERVICE`, `READ_SMS` ni `RECEIVE_SMS`: Play Protect bloquea la instalación de apps bajadas de internet que los piden ([guía de Google](https://developers.google.com/android/play-protect/warning-dev-guidance)). La 1.3 quedó bloqueada por eso.
+- `MandoActivity.kt` y `MandoService.kt` son para un celular conectado por cable a un computador con Nexus para Windows: escucha, entiende, habla y muestra a Nexus, y el computador solo cumple. El computador abre esa pantalla con adb y deja los motores en la carpeta de la app. La puerta es un socket interno del teléfono que solo acepta a adb, y las órdenes exigen una clave que la persona acepta en la pantalla. El otro lado es `nexus-windows/App/Celular.cs`.
 - YouTube solo puede sonar a la vista: al ocultarse la app, la página lo pausa (evento `nexusfondo`).
 
 ## Compilar

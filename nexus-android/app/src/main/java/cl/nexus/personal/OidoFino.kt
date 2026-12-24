@@ -1,0 +1,119 @@
+package cl.nexus.personal
+
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
+import com.k2fsa.sherpa.onnx.OfflineModelConfig
+import com.k2fsa.sherpa.onnx.OfflineRecognizer
+import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
+import com.k2fsa.sherpa.onnx.SileroVadModelConfig
+import com.k2fsa.sherpa.onnx.Vad
+import com.k2fsa.sherpa.onnx.VadModelConfig
+import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
+import kotlin.math.sqrt
+
+/**
+ * El mismo oído de Nexus en el computador: entiende cualquier frase, no solo una lista. Pesa bastante más que [Oido],
+ * por eso solo se carga cuando este celular escucha por el computador. El audio no se guarda ni sale de aquí.
+ */
+class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, private val hablando: (Boolean) -> Unit) {
+    private val vad = Vad(config = VadModelConfig(
+        sileroVadModelConfig = SileroVadModelConfig(model = "$carpeta/silencio.onnx", threshold = 0.5f, minSilenceDuration = PAUSA, minSpeechDuration = 0.2f, windowSize = TROZO, maxSpeechDuration = 25f),
+        sampleRate = Oido.HERTZ, numThreads = 1,
+    ))
+    private val motor = OfflineRecognizer(config = OfflineRecognizerConfig(modelConfig = OfflineModelConfig(
+        transducer = OfflineTransducerModelConfig(encoder = "$carpeta/oido/encoder.int8.onnx", decoder = "$carpeta/oido/decoder.int8.onnx", joiner = "$carpeta/oido/joiner.int8.onnx"),
+        tokens = "$carpeta/oido/tokens.txt", modelType = "nemo_transducer", numThreads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4),
+    )))
+    private val cola = ArrayBlockingQueue<FloatArray>(200) // Si no alcanza, se pierde audio en vez de acumular atraso.
+    @Volatile private var sigue = false
+    private var hilos = emptyList<Thread>()
+
+    @Synchronized fun transcribir(x: FloatArray): String {
+        val s = motor.createStream()
+        try {
+            s.acceptWaveform(x, Oido.HERTZ)
+            motor.decode(s)
+            return motor.getResult(s).text.trim()
+        } finally { s.release() }
+    }
+
+    /** Cuántos segundos demora por cada segundo hablado. */
+    fun medir(): Float {
+        val ruido = FloatArray(Oido.HERTZ * 3) { ((it * 7919) % 200 - 100) / 20000f }
+        transcribir(ruido) // La primera vez siempre demora más.
+        val antes = SystemClock.elapsedRealtime()
+        transcribir(ruido)
+        return (SystemClock.elapsedRealtime() - antes) / 3000f
+    }
+
+    @Synchronized fun empezar() {
+        if (sigue) return
+        sigue = true
+        cola.clear()
+        vad.clear()
+        hilos = listOf(Thread(::grabar, "mando-microfono"), Thread(::entender, "mando-oido")).onEach { it.start() }
+    }
+
+    fun parar() {
+        val antes = synchronized(this) { sigue = false; hilos.also { hilos = emptyList() } }
+        antes.forEach { if (it !== Thread.currentThread()) it.join(4000) }
+    }
+
+    fun cerrar() { parar(); vad.release(); motor.release() }
+
+    private fun grabar() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        var fuente: Fuente? = null
+        val bloque = ShortArray(Oido.HERTZ / 25)
+        while (sigue) {
+            val n = try { (fuente ?: Oido.abrirFuente().also { fuente = it }).leer(bloque) } catch (e: Exception) { Log.w(TAG, "Micrófono", e); -1 }
+            if (n > 0) { cola.offer(FloatArray(n) { bloque[it] / 32768f }); continue }
+            if (n == 0) continue
+            // Otra app lo tomó, o Android reinició el audio: se vuelve a intentar sin rendirse.
+            runCatching { fuente?.cerrar() }
+            fuente = null
+            SystemClock.sleep(1500)
+        }
+        runCatching { fuente?.cerrar() }
+    }
+
+    private fun entender() {
+        val resto = FloatArray(TROZO)
+        var hay = 0
+        var hablaba = false
+        while (sigue) {
+            val x = cola.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
+            for (v in x) {
+                resto[hay++] = v
+                if (hay < TROZO) continue
+                hay = 0
+                vad.acceptWaveform(resto.copyOf())
+            }
+            val habla = vad.isSpeechDetected()
+            if (habla && !hablaba) { hablaba = true; hablando(true) }
+            while (!vad.empty()) {
+                val muestras = vad.front().samples
+                vad.pop()
+                val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - (PAUSA * 1000).toLong()
+                try { transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras)) } } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
+            }
+            // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
+            if (!habla && hablaba) { hablaba = false; hablando(false) }
+        }
+    }
+
+    /** La fuerza de los tramos con voz, sin que cuenten las pausas. */
+    private fun fuerza(x: FloatArray): Float {
+        val tramos = (x.indices step 800).map { d -> val h = minOf(d + 800, x.size); var s = 0.0; for (i in d until h) s += x[i] * x[i]; sqrt(s / (h - d)).toFloat() }.sortedDescending()
+        return tramos.getOrElse(tramos.size / 4) { 0f }
+    }
+
+    companion object {
+        private const val TAG = "NexusOidoFino"
+        private const val PAUSA = 0.8f
+        private const val TROZO = 512
+    }
+}

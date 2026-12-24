@@ -5,7 +5,7 @@ using SherpaOnnx;
 namespace Nexus;
 
 /// <summary>La misma voz natural del celular, calculada en el computador.</summary>
-sealed class Boca
+sealed class Boca : IVoz, IDisposable
 {
     readonly OfflineTts motor;
     readonly SemaphoreSlim turno = new(1);
@@ -46,6 +46,10 @@ sealed class Boca
     }
 
     public void Callar() => corte.Cancel();
+    void IVoz.Tono(bool sube) => Tono(sube);
+    Task IVoz.Sonar(float[] x, int hz, CancellationToken fin) => Sonar(x, hz, fin);
+    /// <summary>Devuelve la memoria del motor cuando otro equipo habla por el computador.</summary>
+    public async void Dispose() { Callar(); await turno.WaitAsync(); motor.Dispose(); }
 
     /// <summary>Dice un texto. Devuelve si alcanzó a terminar.</summary>
     public async Task<bool> Decir(string texto, float ritmo = 0)
@@ -54,13 +58,14 @@ sealed class Boca
         await turno.WaitAsync();
         if (corte.IsCancellationRequested) corte = new();
         var fin = corte.Token;
+        Task<(float[], int)> sigue = Task.FromResult((Array.Empty<float>(), 0));
         try
         {
             Sonando = true;
             Ultimo = texto;
             // Por frases, para empezar a hablar antes.
             var partes = System.Text.RegularExpressions.Regex.Split(texto.Trim(), @"(?<=[.!?…])\s+");
-            var sigue = Task.Run(() => Calcular(partes[0], ritmo));
+            sigue = Task.Run(() => Calcular(partes[0], ritmo)); // Se espera siempre: el motor no se puede soltar mientras calcula.
             for (var i = 0; i < partes.Length; i++)
             {
                 var (x, hz) = await sigue;
@@ -72,7 +77,7 @@ sealed class Boca
             return true;
         }
         catch (Exception e) { Datos.Registro($"Voz: {e.Message}"); return false; }
-        finally { Sonando = false; Termino = DateTime.UtcNow; turno.Release(); }
+        finally { try { await sigue; } catch (Exception) { } Sonando = false; Termino = DateTime.UtcNow; turno.Release(); }
     }
 
     public static async Task Sonar(float[] x, int hz, CancellationToken fin)

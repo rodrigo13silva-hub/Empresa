@@ -211,6 +211,11 @@ public static partial class Ordenes
         F("responde(?:me)? mas rapido|no esperes tanto|contesta mas rapido|espera menos", "paciencia", "menos");
         F("muestramel[oa]s|(?:muestrame|abre|quiero ver) (?:los clientes|las empresas|el resultado|lo) que (?:encontraste|hallaste)|muestrame lo que encontraste|muestrame los clientes nuevos", "ver-clientes");
         F("cancela la busqueda|deja de buscar", "cancelar-busqueda");
+        // El celular antiguo que escucha y habla por el computador.
+        F("(?:usa|ocupa|conecta(?:te)? (?:a|con)|pasa(?:te)? a|cambia(?:te)? a|muda(?:te)? a|trabaja (?:en|desde|con)|escucha(?:me)? (?:en|desde|por|con)) ?(?:el |mi |al |a mi |el otro |mi otro )?(?:celular|telefono)(?: (?:antiguo|viejo|samsung))?(?: (?:como pantalla|como segunda pantalla|para escuchar(?:me)?))?|pasa(?:te)? al celular|cambia(?:te)? al celular|conecta(?:te)? al celular", "usar-celular");
+        F("(?:vuelve|pasa(?:te)?|cambia(?:te)?) (?:al|a mi) (?:computador|pc)|(?:deja de (?:usar|ocupar)|no uses(?: mas)?|desconecta(?:te)?(?: de)?l?) ?(?:el |mi )?(?:celular|telefono)(?: (?:antiguo|viejo))?|escucha(?:me)? (?:en|desde|por|con) (?:el|mi) (?:computador|pc)", "usar-computador");
+        F($"(?:apaga|oscurece)(?:r|me)? (?:(?:la|las|el|los|todas las|todos los|mis?|ambos|ambas|las dos|los dos) )?{Pant}(?: del (?:computador|pc))?|(?:pon|deja)(?:me)? (?:(?:la|las|el|los) )?{Pant} en negro", "apagar-monitores");
+        F($"(?:enciende|prende|despierta)(?:r|me)? (?:(?:la|las|el|los|todas las|todos los|mis?|ambos|ambas) )?{Pant}(?: del (?:computador|pc))?", "encender-monitores");
         F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|(?:apaga|cancela|silencia|corta) el (?:microfono|micro)", "descansar");
         F("despierta|vuelve|escucha(?:me)?|estas ahi", "despertar");
         F("presentate(?: .*)?|quien eres", "presentarse");

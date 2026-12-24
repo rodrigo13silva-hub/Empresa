@@ -15,10 +15,14 @@ sealed class Nexus : ApplicationContext
     readonly Panel panel = new();
     readonly NotifyIcon icono;
     readonly Cerebro cerebro = new();
-    readonly Cabeza cabeza = new();
+    Cabeza? cabeza;
     readonly Despertador despertador;
     Oido? oido;
-    Boca? boca;
+    Boca? propia; // La voz de este computador. No se carga mientras el celular habla por él.
+    IVoz? boca; // Con la que habla ahora.
+    Celular? cel;
+    bool EnCelular => cel?.EnUso == true;
+    Mente? Piensa => EnCelular ? cel!.Mente : cabeza?.Mente;
 
     bool descansa;
     bool dicta;
@@ -46,6 +50,7 @@ sealed class Nexus : ApplicationContext
         var inicio = new ToolStripMenuItem("Partir junto con Windows") { Checked = ParteSolo };
         inicio.Click += (_, _) => inicio.Checked = ParteSolo = !ParteSolo;
         menu.Items.Add(inicio);
+        menu.Items.Add("Usar el celular, o volver al computador", null, (_, _) => _ = Datos.Ajustes.Celular ? VolverAlComputador() : UsarCelular());
         menu.Items.Add("Abrir la carpeta de datos", null, (_, _) => Indice.Abrir(Datos.Carpeta));
         menu.Items.Add("Apagar la alarma", null, (_, _) => despertador!.Desperto(DateTime.Now));
         menu.Items.Add("Cerrar Nexus", null, (_, _) => Salir());
@@ -56,7 +61,7 @@ sealed class Nexus : ApplicationContext
         cerebro.Dictar = () => Oir(10);
         cerebro.DejarDeDictar = () => espera?.TrySetResult("");
         Turno.Paciencia = Math.Clamp(Datos.Ajustes.Paciencia, 0.5, 3);
-        despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t, Amarillo));
+        despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t, Amarillo)) { Campana = (x, hz, fin) => boca is { } b ? b.Sonar(x, hz, fin) : Boca.Sonar(x, hz, fin) };
         _ = Partir();
     }
 
@@ -81,21 +86,22 @@ sealed class Nexus : ApplicationContext
             icono.Text = "Nexus está partiendo";
             _ = cerebro.Partir();
             _ = Indice.Leer();
-            (oido, boca) = await Task.Run(() => (new Oido(), new Boca()));
-            oido.Frase += (t, cuando, fuerza) => hilo.Post(_ => Oyo(t, cuando, fuerza), null);
-            oido.Hablando += si => hilo.Post(_ => habla = si, null); // Oír una voz no muestra nada: solo se nota cuando lo llaman.
-            oido.Problema += t => hilo.Post(_ => { if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);
+            // Si el celular trabaja por él, este computador no carga nada. Si no aparece, sigue solo.
+            if (Datos.Ajustes.Celular && !primera)
+            {
+                Seguir(new(false));
+                for (var i = 0; i < 120 && !EnCelular && cel != null && !(i > 40 && cel.Union.IsCompletedSuccessfully && cel.Union.Result.Length > 0); i++) await Task.Delay(500);
+            }
+            if (!EnCelular) await Cargar();
             var reloj = new System.Windows.Forms.Timer { Interval = 5000, Enabled = true };
             var vueltas = 0;
             reloj.Tick += (_, _) => { CadaRato(); if (++vueltas % 720 == 0) _ = Indice.Leer(); }; // Los nombres se vuelven a leer cada hora.
             if (!Datos.Ajustes.InicioPreguntado) { ParteSolo = true; Datos.Ajustes.InicioPreguntado = true; Datos.GuardarAjustes(); }
-            oido.AbrirMicrofono();
             Reposo();
             var h = DateTime.Now.Hour;
-            await boca.Decir(primera
+            await boca!.Decir(primera
                 ? "Hola, soy Nexus. Ya vivo en tu computador, y voy a partir solo cada vez que lo enciendas. Voy a estar callado hasta que me llames. Di, oye Nexus, y lo que necesitas. Por ejemplo, oye Nexus, abre Steam. O pregúntame qué puedes hacer."
                 : $"{(h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches")}{(Datos.Ajustes.Nombre is { Length: > 0 } n ? $", {n}" : "")}. Cuando me necesites, di oye Nexus.");
-            _ = cabeza.Partir(t => hilo.Post(_ => icono.Text = Corto("Nexus aprende a pensar. " + t), null));
             if (HayNueva()) await Di("Hay una versión nueva de mí. Pídeme que me actualice cuando quieras.");
         }
         catch (Exception e)
@@ -105,10 +111,128 @@ sealed class Nexus : ApplicationContext
         }
     }
 
+    // --- Quién escucha y habla: este computador o el celular ---
+    readonly SemaphoreSlim cambio = new(1);
+    async Task Cargar()
+    {
+        await cambio.WaitAsync();
+        try
+        {
+            if (oido != null || EnCelular) return;
+            Datos.Registro("Escucho y hablo desde el computador");
+            var (o, b) = await Task.Run(() => (new Oido(), new Boca()));
+            if (EnCelular) { o.Dispose(); b.Dispose(); return; } // Alcanzó a volver el celular.
+            (oido, boca) = (o, propia = b);
+            o.Frase += (t, cuando, fuerza) => hilo.Post(_ => { if (oido == o) Oyo(t, cuando, fuerza); }, null);
+            o.Hablando += si => hilo.Post(_ => { if (oido == o) habla = si; }, null); // Oír una voz no muestra nada: solo se nota cuando lo llaman.
+            o.Problema += t => hilo.Post(_ => { if (oido != o) return; if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);
+            o.AbrirMicrofono();
+            var c = cabeza = new();
+            _ = Pronto(c);
+        }
+        finally { cambio.Release(); }
+        // Primero el saludo: el modelo ocupa el procesador varios segundos.
+        async Task Pronto(Cabeza c) { await Task.Delay(15000); if (cabeza == c) await c.Partir(t => hilo.Post(_ => icono.Text = Corto("Nexus aprende a pensar. " + t), null)); }
+    }
+    async Task Descargar()
+    {
+        await cambio.WaitAsync();
+        try
+        {
+            oido?.Dispose();
+            propia?.Dispose();
+            cabeza?.Dispose();
+            (oido, propia, cabeza, habla) = (null, null, null, false);
+            panel.Hide();
+        }
+        finally { cambio.Release(); }
+        await Task.Delay(3000);
+        GC.Collect();
+        Datos.Registro($"El celular trabaja por mí. Uso {Environment.WorkingSet / 1048576} MB");
+    }
+    void Seguir(Celular nuevo)
+    {
+        cel?.Dispose();
+        cel = nuevo;
+        nuevo.Frase += (t, cuando, fuerza) => hilo.Post(_ => { if (cel == nuevo) Oyo(t, cuando, fuerza); }, null);
+        nuevo.Hablando += si => hilo.Post(_ => { if (cel == nuevo) habla = si; }, null);
+        nuevo.Adios += () => hilo.Post(_ => { if (cel == nuevo) _ = VolverAlComputador(); }, null);
+        nuevo.Cambio += si => hilo.Post(async _ => { try { if (cel == nuevo) await Cambiar(nuevo, si); } catch (Exception e) { Datos.Registro($"Cambio al celular: {e}"); } }, null);
+        nuevo.Partir();
+    }
+    async Task Cambiar(Celular c, bool si)
+    {
+        habla = false;
+        if (si)
+        {
+            boca = c;
+            await Descargar();
+            Reposo();
+            _ = c.PrepararMente();
+            return;
+        }
+        // Un cable que se movió vuelve solo en segundos.
+        await Task.Delay(8000);
+        if (cel == c && !c.EnUso) { await Cargar(); Reposo(); } // Los monitores quedan como estaban: puede ser de noche.
+    }
+    async Task<bool> UsarCelular()
+    {
+        if (EnCelular) { await Di("Ya te estoy escuchando por el celular."); return true; }
+        await Di("Me paso al celular. Mira su pantalla: te va a preguntar si lo dejas.");
+        var c = new Celular(true);
+        Seguir(c);
+        var falta = await c.Union;
+        if (cel != c) return true;
+        if (falta.Length > 0) { c.Dispose(); cel = null; return await Falla($"{falta} Cuando esté, pídemelo de nuevo.", falta); }
+        Datos.Ajustes.Celular = true;
+        Datos.GuardarAjustes();
+        if (!EnCelular) await Di("Quedamos unidos. Le estoy pasando mi oído y mi voz por el cable. Cuando termine, te sigo escuchando desde ahí.");
+        for (var i = 0; i < 1800 && cel == c && !c.EnUso; i++) await Task.Delay(1000);
+        if (cel == c && c.EnUso) { while (boca != c) await Task.Delay(100); await Di("Listo, ahora te escucho y te hablo desde aquí. Tu computador queda libre para jugar."); }
+        return true;
+    }
+    async Task VolverAlComputador()
+    {
+        Datos.Ajustes.Celular = false;
+        Datos.GuardarAjustes();
+        var c = cel;
+        cel = null;
+        c?.Dispose();
+        habla = false;
+        Encender();
+        await Cargar();
+        await Di("Volví al computador.");
+    }
+
+    // --- Las pantallas en negro ---
+    readonly List<Oscura> oscuras = [];
+    DateTime apagado;
+    async Task<bool> Apagar()
+    {
+        await Di(EnCelular ? "Apago los monitores. Yo sigo despierto en el celular. Que descanses." : "Apago los monitores. Yo sigo aquí si me llamas.");
+        (Energia.Siempre, apagado) = (true, DateTime.UtcNow);
+        despertador.Revisar(DateTime.Now); // Pide a Windows que no se suspenda.
+        panel.Hide();
+        if (!Win.DuermeConLaPantalla()) { Win.PostMessage(panel.Handle, 0x112, 0xF170, 2); return true; }
+        foreach (var p in Screen.AllScreens) { var o = new Oscura(p.Bounds); oscuras.Add(o); o.FormClosed += (_, _) => Encender(); o.Show(); }
+        return true;
+    }
+    void Encender()
+    {
+        if (!Energia.Siempre && oscuras.Count == 0) return;
+        Energia.Siempre = false;
+        Oscura[] todas = [.. oscuras];
+        oscuras.Clear();
+        foreach (var o in todas) if (!o.IsDisposed) o.Close();
+        Win.Roce();
+    }
+
     void CadaRato()
     {
+        // La persona volvió al computador: Windows puede suspenderse otra vez cuando le toque.
+        if (Energia.Siempre && DateTime.UtcNow - apagado > TimeSpan.FromSeconds(30) && Win.TocadoHace() is { } hace && hace < 6000) Encender();
         despertador.Revisar(DateTime.Now);
-        if (dicta && !boca!.Sonando && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) { dicta = false; Boca.Tono(false); Reposo(); }
+        if (dicta && !boca!.Sonando && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) { dicta = false; Tono(false); Reposo(); }
         if ((numeros != null || cuadros != null) && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) QuitarMarcas();
     }
 
@@ -118,25 +242,35 @@ sealed class Nexus : ApplicationContext
         icono.Visible = false;
         oido?.Dispose();
         cerebro.Terminar();
-        cabeza.Dispose();
+        cabeza?.Dispose();
+        cel?.Dispose();
+        Thread.Sleep(300); // Alcanza a despedirse del celular.
         ExitThread();
         Environment.Exit(0);
     }
 
     // --- Lo que se ve y se dice ---
     static string Corto(string t) => t.Length > 120 ? t[..120] : t; // Windows no acepta más de 127 letras ahí.
-    void Muestra(string estado, string texto, Color luz, List<string>? opciones = null) { panel.Mostrar(estado, texto, luz, opciones); if (Datos.Ajustes.Panel && !panel.Visible) panel.Show(); }
+    void Tono(bool sube) => boca?.Tono(sube);
+    /// <summary>Con el celular acompañando, todo se ve allá y nada en el computador.</summary>
+    void Muestra(string estado, string texto, Color luz, List<string>? opciones = null)
+    {
+        if (EnCelular) { seguiria &= texto == "Puedes seguir sin llamarme"; cel!.Mostrar(estado, texto, luz == Rojo ? 1 : luz == Amarillo ? 2 : luz == Azul ? 3 : 0, opciones); return; }
+        panel.Mostrar(estado, texto, luz, opciones); if (Datos.Ajustes.Panel && !panel.Visible) panel.Show();
+    }
     /// <summary>Mientras nadie lo llama, no hay nada a la vista.</summary>
     void Reposo()
     {
         if (dicta) Muestra("Dictado", "Escribo lo que digas. Di «termina el dictado»", Azul);
-        else if (!descansa && DateTime.UtcNow < sigue) { Muestra("Nexus", "Puedes seguir sin llamarme", Verde); _ = Esconder(); }
+        else if (!descansa && DateTime.UtcNow < sigue) { seguiria = true; Muestra("Nexus", "Puedes seguir sin llamarme", Verde); _ = Esconder(); }
+        else if (EnCelular) { seguiria = false; cel!.Reposo(descansa); }
         else { panel.Mostrar("Nexus", "", Verde); panel.Hide(); icono.Text = descansa ? "Nexus descansa. Di «oye Nexus, despierta»" : "Nexus. Di «oye Nexus» y lo que necesitas"; }
     }
+    bool seguiria; // Lo que se ve es la invitación a seguir hablando.
     async Task Esconder()
     {
         while (DateTime.UtcNow < sigue) await Task.Delay(200);
-        if (panel.Texto == "Puedes seguir sin llamarme") Reposo();
+        if (EnCelular ? seguiria : panel.Texto == "Puedes seguir sin llamarme") Reposo();
     }
     async Task Di(string t) { if (boca == null) return; Muestra("Nexus", t, Azul); await boca.Decir(t); Reposo(); }
 
@@ -147,7 +281,7 @@ sealed class Nexus : ApplicationContext
         var mia = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         espera = mia;
         Muestra("Te escucho", estado ?? "", Amarillo, opciones);
-        Boca.Tono(true);
+        Tono(true);
         await Task.WhenAny(mia.Task, Task.Delay(segundos * 1000));
         // Si justo está hablando, se le deja terminar.
         for (var i = 0; i < 1600 && !mia.Task.IsCompleted && (habla || junta != null); i++) await Task.Delay(200);
@@ -232,7 +366,7 @@ sealed class Nexus : ApplicationContext
             var alto = Ordenes.EsAlto(orden ?? t);
             if (EsMiPropiaVoz(t, cuando) && !(alto && orden != null)) return;
             var encimaDeMi = boca!.Sonando || cuando < boca.Termino;
-            if (junta != null && orden != null && alto) { junta = null; Datos.Oido(t, "cancelada", fuerza); espera?.TrySetResult(""); Boca.Tono(false); Reposo(); return; }
+            if (junta != null && orden != null && alto) { junta = null; Datos.Oido(t, "cancelada", fuerza); espera?.TrySetResult(""); Tono(false); Reposo(); return; }
             // Lo que sigue de una frase que quedó abierta, aunque no repita «Nexus».
             if (junta != null && !descansa && (orden == null ? EsLaMisma(fuerza) : orden != "" && Ordenes.Entender(orden).Count == 0)) { Sumar(orden ?? t); return; }
             if (orden == null && encimaDeMi) return;
@@ -240,7 +374,7 @@ sealed class Nexus : ApplicationContext
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
             // Frenarlo apenas responde suele significar que entendió mal: sirve para la revisión diaria.
             if (orden != null && alto && cuando < cumplio.AddSeconds(15)) Datos.Oido(t, "lo frenó", fuerza);
-            if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Boca.Tono(false); Reposo(); return; }
+            if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Tono(false); Reposo(); return; }
             if (espera is { } e)
             {
                 // «La dos» y «Nexus, la dos» responden igual. Una orden completa, en cambio, deja la pregunta de lado.
@@ -262,7 +396,7 @@ sealed class Nexus : ApplicationContext
                 if (cuando < cumplio.AddSeconds(5) && Turno.Continua(t) is { } mas) orden = mas;
                 else if (cuando < sigue && Texto.Plano(t).Split(' ').Length >= 2) orden = t;
             }
-            if (orden == "") { boca.Callar(); llamado = DateTime.UtcNow; Boca.Tono(true); Muestra("Te escucho", "Dime", Amarillo); return; }
+            if (orden == "") { boca.Callar(); llamado = DateTime.UtcNow; Tono(true); Muestra("Te escucho", "Dime", Amarillo); return; }
             if (orden == null)
             {
                 if (dicta) { Dictado(t); return; }
@@ -304,8 +438,8 @@ sealed class Nexus : ApplicationContext
         var ordenes = Ordenes.Entender(frase);
         if (ordenes.Count == 0) { await Conversar(frase); return; }
         // Un nombre larguísimo que no existe suele ser otra orden mal cortada: eso también se piensa.
-        if (cabeza.Mente is { } piensa && ordenes.Any(o => o.Hacer == "abrir" && Texto.Plano(o.Que).Split(' ').Length >= 5 && Indice.Buscar(o.Que, o.En).Count == 0) && await Pensar(piensa, frase)) return;
-        cabeza.Mente?.Recordar(frase, Hecho(frase));
+        if (Piensa is { } piensa && ordenes.Any(o => o.Hacer == "abrir" && Texto.Plano(o.Que).Split(' ').Length >= 5 && Indice.Buscar(o.Que, o.En).Count == 0) && await Pensar(piensa, frase)) return;
+        Piensa?.Recordar(frase, Hecho(frase));
         foreach (var o in ordenes) if (!await Hacer(o)) break;
         if (boca is { Sonando: false } && espera == null) Reposo();
     }
@@ -313,7 +447,7 @@ sealed class Nexus : ApplicationContext
     // Lo que no es del computador lo responde la página de Nexus con lo que sabe.
     async Task Conversar(string frase)
     {
-        if (cabeza.Mente is { } mente)
+        if (Piensa is { } mente)
         {
             // Lo corto que la página ya conoce lo responde al instante, con los datos de la persona. Lo largo o desconocido se piensa.
             var palabras = Texto.Plano(frase).Split(' ').Length;
@@ -360,7 +494,7 @@ sealed class Nexus : ApplicationContext
         Reposo();
         return true;
     }
-    async Task<bool> Falla(string dice, string motivo) { Datos.NoPudo(pedido, motivo); Boca.Tono(false); await Di(dice); return false; }
+    async Task<bool> Falla(string dice, string motivo) { Datos.NoPudo(pedido, motivo); Tono(false); await Di(dice); return false; }
 
     void Descansar(bool si)
     {
@@ -368,7 +502,7 @@ sealed class Nexus : ApplicationContext
         dicta = false;
         QuitarMarcas();
         Soltar();
-        Boca.Tono(!si);
+        Tono(!si);
         Reposo();
         if (!si) _ = Di("Aquí estoy.");
     }
@@ -420,6 +554,10 @@ sealed class Nexus : ApplicationContext
             case "averiguar": return await Averiguar(o.Que);
             case "ver-clientes": cerebro.IrA("prospectos/claude"); return true;
             case "cancelar-busqueda": Claude.Cancelar(); await Di("Listo, dejé de buscar."); return true;
+            case "usar-celular": return await UsarCelular();
+            case "usar-computador": if (!EnCelular && !Datos.Ajustes.Celular) await Di("Ya estoy en el computador."); else await VolverAlComputador(); return true;
+            case "apagar-monitores": return await Apagar();
+            case "encender-monitores": Win.Roce(); Encender(); return true;
             case "actualizarse": return await Actualizar();
             case "ensenar":
                 if (Ordenes.Entender(o.En).Count == 0) return await Falla("Entendí la frase, pero no lo que tengo que hacer. Prueba con una orden que ya conozca.", "No entendió lo que se le enseñaba");
@@ -456,9 +594,9 @@ sealed class Nexus : ApplicationContext
             case "ir-a-pantalla" or "ventana-a-pantalla": return await APantalla(o);
 
             case "escribir": return await Escribir(o);
-            case "fin-dictado": dicta = false; Boca.Tono(false); Reposo(); return true;
+            case "fin-dictado": dicta = false; Tono(false); Reposo(); return true;
             case "borrar-ultimo":
-                if (ultimoEscrito.Length == 0) { Boca.Tono(false); return true; }
+                if (ultimoEscrito.Length == 0) { Tono(false); return true; }
                 for (var i = 0; i < ultimoEscrito.Length; i++) Win.Teclas([0x08]);
                 ultimoEscrito = "";
                 return true;
@@ -530,7 +668,7 @@ sealed class Nexus : ApplicationContext
         if (cual.Tipo == Clase.Archivo && !File.Exists(cual.Destino)) { _ = Indice.Leer(); return await Falla("Ese archivo ya no está donde lo tenía. Vuelvo a revisar tus carpetas.", "El archivo se movió"); }
         Muestra("Abriendo", cual.Nombre, Azul);
         Indice.Abrir(cual.Destino);
-        Boca.Tono(true);
+        Tono(true);
         return true;
     }
 
@@ -591,7 +729,7 @@ sealed class Nexus : ApplicationContext
         }
         Cursor.Position = new(a.X + a.Width / 2, a.Y + a.Height / 2);
         if (mueve == null && Win.Ventanas().FirstOrDefault(v => !Win.IsIconic(v) && Screen.FromHandle(v).Equals(p[n])) is var arriba && arriba != 0) Win.AlFrente(arriba);
-        Boca.Tono(true);
+        Tono(true);
         return true;
     }
 
@@ -610,7 +748,7 @@ sealed class Nexus : ApplicationContext
             if (Win.GetForegroundWindow() != v) return await Falla($"No quedó {o.En} adelante, así que no escribí nada.", "Se perdió el foco");
         }
         ultimoEscrito = "";
-        if (o.Que.Length > 0) { Escribe(o.Que); Boca.Tono(true); return true; }
+        if (o.Que.Length > 0) { Escribe(o.Que); Tono(true); return true; }
         dicta = true;
         ultimaVez = DateTime.UtcNow;
         await Di("Dime, yo escribo.");
@@ -667,7 +805,7 @@ sealed class Nexus : ApplicationContext
             return await Clic(Cursor.Position, tipo);
         }
         if (numeros == null) return await MostrarNumeros();
-        if (marcas.FirstOrDefault(m => m.N == n) is not { } marca) { Boca.Tono(false); return false; }
+        if (marcas.FirstOrDefault(m => m.N == n) is not { } marca) { Tono(false); return false; }
         QuitarMarcas();
         var d = marca.Donde;
         return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, marca.Nombre);
@@ -728,7 +866,7 @@ sealed class Nexus : ApplicationContext
     async Task<bool> AlCelular(string que)
     {
         Muestra("Al celular", que, Azul);
-        Boca.Tono(true);
+        Tono(true);
         var r = await cerebro.AlCelular(que);
         if (r == "hecho") { await Di("Listo, el celular lo está haciendo."); return true; }
         if (r == "aviso") { await Di("El celular recibió la orden, pero Nexus no estaba a la vista. Le dejó un aviso para tocar."); return true; }

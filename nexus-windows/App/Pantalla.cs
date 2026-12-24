@@ -152,6 +152,21 @@ sealed class Cuadricula : Encima
     }
 }
 
+/// <summary>Tapa una pantalla de negro, para los equipos que se dormirían si se apaga de verdad. Cualquier tecla o clic la quita.</summary>
+sealed class Oscura : Form
+{
+    readonly Point partio = Cursor.Position;
+    public Oscura(Rectangle r)
+    {
+        (FormBorderStyle, StartPosition, Bounds, BackColor, TopMost, ShowInTaskbar) = (FormBorderStyle.None, FormStartPosition.Manual, r, Color.Black, true, false);
+        Shown += (_, _) => Cursor.Hide();
+        FormClosed += (_, _) => Cursor.Show();
+        MouseDown += (_, _) => Close();
+        KeyDown += (_, _) => Close();
+        MouseMove += (_, _) => { var p = Cursor.Position; if (Math.Abs(p.X - partio.X) + Math.Abs(p.Y - partio.Y) > 40) Close(); };
+    }
+}
+
 /// <summary>El número de cada pantalla, en grande.</summary>
 sealed class NumeroPantalla : Encima
 {

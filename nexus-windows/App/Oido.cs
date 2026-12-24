@@ -121,6 +121,9 @@ sealed class Oido : IDisposable
             }
         }
         catch (ObjectDisposedException) { }
+        if (!cerrado) return;
+        vad.Dispose();
+        motor.Dispose();
     }
 
     // La fuerza de los tramos con voz, sin que cuenten las pausas.
@@ -133,7 +136,7 @@ sealed class Oido : IDisposable
     public void Dispose()
     {
         cerrado = true;
-        mic?.StopRecording();
+        try { mic?.StopRecording(); } catch (Exception e) { Datos.Registro($"Micrófono: {e.Message}"); }
         cola.CompleteAdding();
     }
 }

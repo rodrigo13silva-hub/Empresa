@@ -209,6 +209,8 @@ static class Prueba
         Es(informes == 1, "El informe llega veinte minutos después");
         d1.Borrar();
 
+        await ConCelular();
+
         // El modelo, en este mismo equipo y sin tarjeta gráfica
         Datos.Ajustes.Mente = "chica";
         using var cabeza = new Cabeza();
@@ -221,5 +223,65 @@ static class Prueba
                 var d = await mente.Pensar(dicho, "", default);
                 Es(d?.Pasos.Any(p => p.Contains(clave)) == true, $"Piensa «{dicho}»: {string.Join(" | ", d?.Pasos ?? [])} {d?.Decir} ({r.ElapsedMilliseconds} ms)");
             }
+    }
+
+    /// <summary>El celular que escucha y habla por el computador, con un adb y un celular de mentira.</summary>
+    static async Task ConCelular()
+    {
+        using var falso = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+        falso.Start();
+        Environment.SetEnvironmentVariable("NEXUS_CELULAR_FALSO", $"{((System.Net.IPEndPoint)falso.LocalEndpoint).Port}");
+        Celular.AdbFijo = Path.GetFullPath("Pruebas/bin/Debug/net10.0/Pruebas.exe");
+        byte[]? clave = null;
+        var recibe = new List<string>();
+        System.Net.Sockets.TcpClient? ultimo = null;
+        _ = Task.Run(async () =>
+        {
+            while (true)
+            {
+                var c = ultimo = await falso.AcceptTcpClientAsync();
+                try
+                {
+                    using var lee = new StreamReader(c.GetStream());
+                    using var di = new StreamWriter(c.GetStream()) { AutoFlush = true };
+                    var mio = Enlace.Nonce();
+                    var suyo = "";
+                    while (await lee.ReadLineAsync() is { } l)
+                    {
+                        var m = System.Text.Json.Nodes.JsonNode.Parse(l)!;
+                        var t = (string)m["t"]!;
+                        lock (recibe) recibe.Add(t);
+                        if (t == "hola") { suyo = (string)m["nonce"]!; await di.WriteLineAsync($$"""{"t":"hola","nonce":"{{mio}}","prueba":"{{(clave == null ? "" : Enlace.Prueba(clave, "celular", suyo, mio))}}"}"""); }
+                        else if (t == "vincular") { clave = Convert.FromHexString((string)m["clave"]!); await di.WriteLineAsync("""{"t":"vinculado"}"""); }
+                        else if (t == "prueba") await di.WriteLineAsync((string)m["valor"]! == Enlace.Prueba(clave!, "computador", suyo, mio) ? """{"t":"listo"}""" : """{"t":"no"}""");
+                        else if (t == "motores") await di.WriteLineAsync("""{"t":"puede","si":true,"mide":""}""");
+                        else if (t == "decir") { await di.WriteLineAsync($$"""{"t":"hablado","id":{{m["id"]}},"bien":true}"""); await di.WriteLineAsync("""{"t":"frase","texto":"Oye Nexus, abre Steam.","hace":1500,"fuerza":0.05}"""); }
+                        else if (t == "pulso") await di.WriteLineAsync("""{"t":"pulso"}""");
+                    }
+                }
+                catch (Exception e) when (e is IOException or ObjectDisposedException) { }
+            }
+        });
+        var cambios = new List<bool>();
+        string oyo = "";
+        async Task<bool> Hasta(Func<bool> si) { for (var i = 0; i < 300 && !si(); i++) await Task.Delay(100); return si(); }
+        var cel = new Celular(true);
+        cel.Cambio += si => { lock (cambios) cambios.Add(si); };
+        cel.Frase += (t, cuando, _) => oyo = DateTime.UtcNow - cuando > TimeSpan.FromSeconds(1.4) ? t : "sin la hora";
+        cel.Partir();
+        Es(await cel.Union == "" && clave != null, $"Se vincula con el celular: {await cel.Union}");
+        Es(await Hasta(() => cel.EnUso), "El celular queda escuchando y hablando");
+        Es(await cel.Decir("Hola") && await Hasta(() => oyo == "Oye Nexus, abre Steam."), $"Habla y oye por el celular: {oyo}");
+        ultimo!.Close();
+        Es(await Hasta(() => cambios.Contains(false)), "Nota que se soltó el cable");
+        Es(await Hasta(() => cambios is [true, false, true]), "Vuelve solo cuando lo conectan");
+        lock (recibe) Es(recibe.Count(x => x == "vincular") == 1, "La clave se acuerda una sola vez");
+        cel.Dispose();
+        await Task.Delay(500);
+        clave = new byte[32];
+        using var otro = new Celular(false);
+        otro.Partir();
+        Es((await otro.Union).Contains("no está vinculado"), $"Otro celular no puede: {await otro.Union}");
+        Environment.SetEnvironmentVariable("NEXUS_CELULAR_FALSO", null);
     }
 }

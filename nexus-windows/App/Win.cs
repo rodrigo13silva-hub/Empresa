@@ -82,8 +82,19 @@ static class Win
     }
 
     // --- Teclado y mouse ---
+    [StructLayout(LayoutKind.Sequential)] struct Toque { public uint Largo, Hora; }
+    [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref Toque t);
+    static uint mio; // Cuándo movió algo el propio Nexus.
+    /// <summary>Hace cuántos milisegundos alguien usó el teclado o el mouse. Null si lo último lo hizo Nexus.</summary>
+    public static uint? TocadoHace()
+    {
+        var t = new Toque { Largo = 8 };
+        if (!GetLastInputInfo(ref t) || t.Hora - mio + 500 < 2500) return null;
+        return (uint)Environment.TickCount - t.Hora;
+    }
     static void Enviar(Entrada[] e)
     {
+        mio = (uint)Environment.TickCount;
         if (SendInput((uint)e.Length, e, Marshal.SizeOf<Entrada>()) != e.Length) throw new InvalidOperationException("Windows no me deja escribir en esa ventana. Puede que esté abierta como administrador.");
     }
     // Con código de tecla y también de teclado físico: los juegos leen el segundo.
@@ -111,6 +122,11 @@ static class Win
         }
     }
     static void Boton(uint flags, int dato = 0) => Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = flags, Dato = (uint)dato } } }]);
+    /// <summary>Un roce del mouse: es lo que Windows reconoce para volver a encender las pantallas.</summary>
+    public static void Roce() { foreach (var d in new[] { 1, -1 }) Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = 1, Dx = d } } }]); }
+    [DllImport("powrprof.dll")] static extern uint CallNtPowerInformation(int que, nint entra, uint a, byte[] sale, uint b);
+    /// <summary>En algunos equipos portátiles, apagar la pantalla también duerme el computador.</summary>
+    public static bool DuermeConLaPantalla() { var b = new byte[76]; return CallNtPowerInformation(4, 0, 0, b, 76) == 0 && b[20] != 0; }
     public static void Clic(string tipo = "", bool baja = true, bool sube = true)
     {
         var (a, b) = tipo == "derecho" ? (8u, 16u) : (2u, 4u);

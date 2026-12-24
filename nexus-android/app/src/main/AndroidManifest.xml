@@ -44,6 +44,20 @@
             </intent-filter>
         </activity>
 
+        <!-- La abre el computador por el cable: ese permiso lo tiene adb, y ninguna app instalada. -->
+        <activity
+            android:name=".MandoActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection|uiMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:permission="android.permission.DUMP"
+            android:taskAffinity="cl.nexus.personal.mando" />
+
+        <service
+            android:name=".MandoService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|mediaPlayback" />
+
         <service
             android:name=".CompaniaService"
             android:exported="false"
