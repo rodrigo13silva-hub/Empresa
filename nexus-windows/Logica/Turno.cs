@@ -6,7 +6,7 @@ namespace Nexus;
 public static class Turno
 {
     // Órdenes que pueden traer algo más detrás, dicho libremente.
-    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google"];
+    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma"];
 
     /// <summary>Milisegundos de silencio, contados desde que se oyó el último trozo. Cero: está completa.</summary>
     public static int Espera(string dicho)

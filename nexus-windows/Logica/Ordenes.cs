@@ -15,11 +15,32 @@ public static partial class Ordenes
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ei|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         // «Hoy en Ex, abre…»: se come el final del nombre. Solo vale si sigue una orden.
         if (!m.Success) m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:oye|oe|oy|hoy|o)[\s,.]+(?:en\s+)?n?[eé]x[\s,.:;]+((?:{Verbos}).*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return m.Success ? m.Groups[1].Value.Trim() : null;
+    }
+
+    public static bool Nombra(string dicho) => Regex.IsMatch(dicho, $@"\b(?:{Yo})\b", RegexOptions.IgnoreCase);
+
+    /// <summary>Lo que se le pide cuando lo llaman de verdad: «oye Nexus», «hey Nexus» o un saludo. El nombre solo no basta. Null si no lo llamaron.</summary>
+    public static string? Llamada(string dicho)
+    {
+        const string borde = @"[\s,.:;!?¡¿]*";
+        var s = Regex.Match(dicho, $@"^{borde}((?:muy\s+)?(?:buenos\s+d[ií]as|buen\s+d[ií]a|buenas\s+(?:tardes|noches))(?:\s+(?:buenos\s+d[ií]as|buenas\s+(?:tardes|noches)))?)\b{borde}((?:en\s+)?(?:{Yo})\b)?{borde}(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (s.Success)
+        {
+            var resto = s.Groups[3].Value.Trim();
+            // «Buenos días a todos» no es para Nexus: sin su nombre, solo vale el saludo solo o seguido de una orden.
+            if (resto.Length == 0) return s.Groups[1].Value.ToLowerInvariant();
+            return TrasNombre(resto) ?? (s.Groups[2].Success || Entender(resto).Count > 0 ? resto : null);
+        }
+        var orden = TrasNombre(dicho);
+        if (orden == null) return null;
+        // Con «oye», que a veces se oye «hoy en», «o» o pegado al nombre.
+        return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
+            || Regex.IsMatch(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b", RegexOptions.IgnoreCase) ? orden : null;
     }
 
     public static bool EsAlto(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:para|parale|callate|calla|cancela|cancelar|basta|detente|alto|silencio|stop|olvidalo|nada)(?: ya)?$");
@@ -52,7 +73,7 @@ public static partial class Ordenes
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
-        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" || !Union().IsMatch(limpio))) return [sola];
+        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" || !Union().IsMatch(limpio))) return [sola];
         var partes = Union().Split(limpio);
         for (var corte = 1; corte < partes.Length; corte++)
         {
@@ -100,6 +121,7 @@ public static partial class Ordenes
             var donde = escribe.Groups["en"].Value.Trim();
             return new("escribir", escribe.Groups["que"].Value.Trim(), donde);
         }
+        if (Alarmas.Entender(crudo, DateTime.Now) != null) return new("alarma", crudo.Trim(' ', '.'));
         foreach (var (forma, hacer) in Reglas)
         {
             var m = forma.Match(t);

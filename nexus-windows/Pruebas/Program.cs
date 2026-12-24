@@ -135,6 +135,50 @@ Es("qué día es la reunión");
 Es("cuál es el volumen de ventas");
 Si(Ordenes.TrasNombre("Oenexus subel volumen.") == "subel volumen." && Ordenes.TrasNombre("Oyenexus, abre Steam") == "abre Steam", "oye pegado al nombre");
 Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
+
+// Solo se activa si lo llaman: «oye Nexus», «hey Nexus» o un saludo.
+foreach (var (dicho, quiere) in new (string, string?)[] {
+    ("Oye Nexus, abre Steam.", "abre Steam."), ("Hoy en Nexus abre Steam", "abre Steam"), ("Hey Nexus, sube el volumen", "sube el volumen"), ("Hola Nexus", ""), ("Oye Nexus.", ""), ("Oyenexus, abre Steam", "abre Steam"), ("O enexus sube el volumen.", "sube el volumen."),
+    ("Nexus abre Steam", null), ("Nexus", null), ("abre Steam", null), ("El nexus de la película", null),
+    ("Buenos días.", "buenos días"), ("Buenas noches", "buenas noches"), ("¡Buenos días, Nexus!", "buenos días"), ("Buenas tardes, abre Steam", "abre Steam"), ("Buenos días Nexus, qué hora es", "qué hora es"), ("Buenos días, oye Nexus, qué hora es", "qué hora es"),
+    ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
+    Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
+
+// Alarmas. Miércoles 23 de diciembre de 2026, 23:30.
+var noche = new DateTime(2026, 12, 23, 23, 30, 0);
+void Al(string dicho, string quiere, DateTime? cuando = null)
+{
+    var p = Alarmas.Entender(dicho, cuando ?? noche);
+    var salio = p == null ? "nada" : p.Que switch { Alarmas.Que.Poner => $"{string.Join(",", p.Alarma!.Horas.Select(h => h.ToString("HH:mm")))} {(p.Alarma.Fecha is { } f ? f.ToString("dd/MM") : string.Join("", p.Alarma.Dias.Select(d => (int)d)))}{(p.Alarma.Despertar ? " despertar" : "")}", Alarmas.Que.Posponer => $"posponer {p.Minutos}", var q => q.ToString() };
+    Si(salio == quiere, $"alarma «{dicho}»: salió {salio}, espera {quiere}");
+}
+Al("pon una alarma a las siete de la mañana", "07:00,07:05,07:10 24/12 despertar");
+Al("Despiértame mañana a las 6:30.", "06:30,06:35,06:40 24/12 despertar");
+Al("despiértame mañana a las siete y media", "07:30,07:35,07:40 24/12 despertar", new(2026, 12, 24, 0, 24, 0));
+Al("agrega alarmas a las 7, 7:10 y 7:20 de la mañana", "07:00,07:10,07:20 24/12 despertar");
+Al("agrégame alarmas a las siete, siete y diez y siete y veinte", "07:00,07:10,07:20 24/12 despertar");
+Al("pon tres alarmas desde las 6 cada 10 minutos", "06:00,06:10,06:20 24/12 despertar");
+Al("quiero que me despiertes de lunes a viernes a un cuarto para las siete", "06:45,06:50,06:55 12345 despertar");
+Al("pon una alarma todos los días a las 8", "08:00,08:05,08:10 0123456 despertar");
+Al("pon una sola alarma a las 9 y cuarto de la mañana", "09:15 24/12 despertar");
+Al("pon una alarma a las tres de la tarde", "15:00 24/12");
+Al("pon una alarma el sábado a las 10", "10:00,10:05,10:10 26/12 despertar");
+Al("alarma a las 6 y 45", "06:45,06:50,06:55 24/12 despertar");
+Al("ponme una alarma para mañana a las 7 y después me das el clima y las noticias", "07:00,07:05,07:10 24/12 despertar");
+Al("pon una alarma a las 12 de la noche", "00:00 24/12");
+Al("pon una alarma", "FaltaHora");
+Al("qué alarmas tengo", "Ver");
+Al("borra las alarmas", "Borrar");
+Al("ya desperté", "Desperte");
+Al("apágala", "Desperte");
+Al("cinco minutos más", "posponer 5");
+Al("pon una alarma en veinte minutos", "nada");
+Al("despiértame en media hora", "nada");
+Al("abre la carpeta de alarmas", "nada");
+Al("sube el volumen", "nada");
+Si(Ordenes.Entender("pon una alarma a las 7 y después me das el clima y las noticias") is [{ Hacer: "alarma" }], "la alarma no se parte");
+Si(Ordenes.Entender("escribe pon una alarma a las 7") is [{ Hacer: "escribir" }], "dictar una alarma no la pone");
+Si(new Alarma([new(23, 50), new(0, 10)], [], new(2026, 12, 23), false).Proxima(noche) is [{ Hour: 23 }, { Day: 24 }], "una serie cruza la medianoche");
 Si(Ordenes.TrasNombre("Next usas click in 14.") == "as click in 14.", "nombre pegado a la orden");
 Es("as click in 14.", "clic-numero:::14");
 Es("abresteam.", "abrir:steam::");

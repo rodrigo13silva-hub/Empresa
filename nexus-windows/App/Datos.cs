@@ -42,6 +42,8 @@ static class Datos
 
     public static readonly Preferencias Ajustes = Leer<Preferencias>("ajustes.json");
     public static void GuardarAjustes() { lock (Llave) Guardar("ajustes.json", Ajustes); }
+    public static List<Alarma> LeerAlarmas() => Leer<List<Alarma>>("alarmas.json");
+    public static void GuardarAlarmas(List<Alarma> a) { lock (Llave) Guardar("alarmas.json", a); }
 
     // Lo aprendido se vuelve a leer si cambia el archivo: así una mejora llega sin reinstalar ni reiniciar.
     static Aprendido aprendido = new();

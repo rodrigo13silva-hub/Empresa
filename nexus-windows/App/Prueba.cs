@@ -183,6 +183,29 @@ static class Prueba
         if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
         Es(await cerebro.Conoce("cómo está el clima") == "weather" && await cerebro.Conoce("explícame qué es la inflación") == "", "Sabe qué conoce la página");
 
+        // La alarma suena, se apaga al despertar y veinte minutos después llega el informe
+        var dijo = new List<string>();
+        var informes = 0;
+        var d1 = new Despertador(t => { dijo.Add(t); return Task.CompletedTask; }, () => { informes++; return Task.CompletedTask; }, _ => { }) { Ritmo = (2, 300) };
+        d1.Borrar();
+        var ya = DateTime.Now;
+        var hora = TimeOnly.FromDateTime(ya.AddSeconds(2));
+        d1.Poner(new([hora, hora.AddMinutes(5), hora.AddMinutes(10)], [], DateOnly.FromDateTime(ya), true));
+        Es(d1.Proximo(ya) is { } px && px > ya, "Sabe cuándo suena la próxima alarma");
+        d1.Revisar(ya);
+        Es(!d1.Suena, "No suena antes de tiempo");
+        d1.Revisar(ya.AddSeconds(4));
+        Es(d1.Suena, "La alarma suena");
+        for (var i = 0; i < 100 && dijo.Count == 0; i++) await Task.Delay(100);
+        Es(dijo.Count > 0 && dijo[0].StartsWith("Buenos días."), $"La alarma habla: {string.Join(" / ", dijo)}");
+        Es(d1.Desperto(ya.AddSeconds(20)), "Se apaga al decir que despertó");
+        await Task.Delay(500);
+        d1.Revisar(ya.AddMinutes(6));
+        Es(!d1.Suena && informes == 0, "Después de despertar no vuelve a sonar");
+        d1.Revisar(ya.AddMinutes(21));
+        Es(informes == 1, "El informe llega veinte minutos después");
+        d1.Borrar();
+
         // El modelo, en este mismo equipo y sin tarjeta gráfica
         Datos.Ajustes.Mente = "chica";
         using var cabeza = new Cabeza();

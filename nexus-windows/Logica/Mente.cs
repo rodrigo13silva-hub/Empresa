@@ -27,6 +27,7 @@ public sealed class Mente(HttpClient web, string url)
         - qué tengo hoy | qué tengo mañana | mis tareas | agrega la tarea TEXTO | anota TEXTO
         - recuérdame en N minutos TEXTO | cómo está el clima | va a llover mañana | noticias de TEMA
         - cuándo juega EQUIPO | clientes cerca | cotizaciones | gasté MONTO en COSA | cuánto he gastado
+        - pon una alarma a las HORA | qué alarmas tengo | borra las alarmas
         - qué hora es | qué puedes hacer
 
         "decir": lo que contestas en voz alta, en español chileno, cálido y breve, máximo dos frases.
@@ -111,7 +112,7 @@ public sealed class Mente(HttpClient web, string url)
             using var d = JsonDocument.Parse(json);
             var pasos = d.RootElement.GetProperty("pasos").EnumerateArray().Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).ToList();
             var decir = Regex.Replace((d.RootElement.GetProperty("decir").GetString() ?? "").Trim(), @"[*_#`]+|\p{Cs}+", "");
-            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
+            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
             return pasos.Count == 0 && decir.Length == 0 ? null : new(pasos, decir);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
