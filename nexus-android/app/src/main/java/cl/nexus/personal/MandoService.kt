@@ -194,7 +194,7 @@ class MandoService : Service() {
     }
 
     private fun conComputador(c: Conexion) {
-        if (cerrado) { c.cortar(); return }
+        if (cerrado || yendose) { c.cortar(); return } // Llegó justo cuando la persona pedía el celular de vuelta.
         conexion?.cortar()
         conexion = c
         conMotores = false
