@@ -5,6 +5,8 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -36,6 +38,7 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, salida: 
         .setAudioFormat(AudioFormat.Builder().setSampleRate(hertz).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
         .setBufferSizeInBytes(maxOf(minimo, hertz / 5 * 2))
         .build()
+    var entera = false
     try {
         if (salida != null) pista.preferredDevice = salida
         pista.play()
@@ -46,12 +49,15 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, salida: 
             en += n
         }
         if (!sigue()) { pista.pause(); pista.flush(); return }
+        // Lo que falta por sonar se cuenta antes de detenerla: después, varios teléfonos ya no dicen por dónde van y se esperaba de más.
+        val falta = (muestras.size - pista.playbackHeadPosition).coerceIn(0, hertz * 3 / 2) * 1000L / hertz + 150
         pista.stop() // Suena lo que queda en la fila antes de detenerse.
-        val hasta = SystemClock.elapsedRealtime() + 1500
-        while (sigue() && pista.playbackHeadPosition < muestras.size && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
-        if (!sigue()) { pista.pause(); pista.flush() }
+        val hasta = SystemClock.elapsedRealtime() + falta
+        while (sigue() && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
+        if (!sigue()) { pista.pause(); pista.flush() } else entera = true
     } finally {
-        pista.release()
+        // Por Bluetooth el final llega más tarde: se suelta después, para no comerse la última sílaba ni hacer esperar a quien sigue.
+        if (entera) Handler(Looper.getMainLooper()).postDelayed(pista::release, 1500) else pista.release()
     }
 }
 

@@ -29,7 +29,7 @@ sealed class Celular : IVoz, IDisposable
 {
     const string App = "cl.nexus.personal", Mental = "/data/local/tmp/nexus", Carpeta = Mental + "/motores";
     const int Minima = 7; // La primera versión de la app que sabe acompañar al computador.
-    const int Actual = 12; // La que viene con este programa: si el celular tiene una anterior, se le instala.
+    const int Actual = 13; // La que viene con este programa: si el celular tiene una anterior, se le instala.
     static string ArchivoClave => Path.Combine(Datos.Carpeta, "celular.clave");
 
     /// <summary>El celular quedó listo para escuchar y hablar, o dejó de estarlo.</summary>

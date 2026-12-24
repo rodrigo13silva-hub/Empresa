@@ -584,7 +584,7 @@ sealed partial class Nexus : ApplicationContext
     {
         Muestra("Pensando", frase, Azul);
         var contexto = Mente.Contexto(frase, $"son las {DateTime.Now:HH:mm} del {DateTime.Now.ToString("dddd d 'de' MMMM", Chile)}", Win.Titulo(Win.GetForegroundWindow()));
-        var (datos, _) = await Avisando(Claude.Conversar(ParaPensar, $"{Antes(frase)}({contexto})\nLo que dijo ahora: {frase}", FormaDecision, false, TimeSpan.FromSeconds(25)), 3000, "Déjame pensarlo.");
+        var (datos, _) = await Avisando(Claude.Conversar(ParaPensar, $"{Antes(frase)}({contexto})\nLo que dijo ahora: {frase}", FormaDecision, false, TimeSpan.FromSeconds(25)), 4500, "Déjame pensarlo.");
         if (datos is not { } x || Mente.Honesta(frase, Mente.Leer(x.GetRawText())) is not { } d) return false;
         // Con dudas no se adivina: se pregunta.
         if (x.TryGetProperty("seguro", out var s) && s.ValueKind == JsonValueKind.False && d.Pasos.Count > 0 && !await Confirma($"No estoy seguro de haberte entendido. ¿Quieres esto?: {string.Join(", y ", d.Pasos)}.")) return true;

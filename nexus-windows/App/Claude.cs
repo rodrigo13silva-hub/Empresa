@@ -91,10 +91,16 @@ static class Claude
         catch (Exception e) when (e is JsonException or InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { Datos.Registro($"Claude: {e.Message}"); return (null, "nada"); }
     }
     static DateTime vista = DateTime.MinValue, fallo = DateTime.MinValue;
-    /// <summary>Si se puede conversar con Claude ahora. Preguntarlo demora, así que se recuerda un rato.</summary>
-    public static async Task<bool> Lista()
+    static Task<bool>? probando;
+    /// <summary>Si se puede conversar con Claude ahora. Si ya contestó una vez, se confía hasta que falle: comprobarlo de nuevo hacía esperar cuatro segundos a quien hablaba.</summary>
+    public static Task<bool> Lista()
     {
-        if (DateTime.UtcNow - vista < TimeSpan.FromMinutes(30)) return true;
+        if (vista != DateTime.MinValue) return Task.FromResult(true);
+        // Varios preguntan a la vez al empezar una frase: basta una comprobación para todos.
+        lock (Llave) return probando is { IsCompleted: false } ya ? ya : probando = Probar();
+    }
+    static async Task<bool> Probar()
+    {
         if (DateTime.UtcNow - fallo < TimeSpan.FromMinutes(5)) return false; // Recién no pudo: no se pierde tiempo en cada frase.
         // «auth status» dice que hay cuenta aunque la sesión esté vencida: solo una pregunta de verdad lo comprueba.
         var sirve = await Estado() == "listo" && (await Conversar("Responde solo ok.", "ok", """{"type":"object","properties":{"ok":{"type":"string"}},"required":["ok"]}""", false, TimeSpan.FromSeconds(30))).error == "";
