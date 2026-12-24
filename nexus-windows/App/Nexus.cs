@@ -281,7 +281,7 @@ sealed class Nexus : ApplicationContext
             // Saludó y siguió hablando de otra cosa: estaba hablando con alguien más.
             if (saludo && trozos > 2 && Ordenes.Llamada(completa) == null) { Reposo(); return; }
             completa = Turno.SinCierre(completa);
-            Datos.Oido(completa, "orden", fuerza, trozos - 1);
+            Datos.Oido(completa, "orden", fuerza, trozos - 1, t); // «t» trae el nombre tal como se oyó, para afinar el llamado.
             await Cumplir(completa);
             cumplio = DateTime.UtcNow;
         }

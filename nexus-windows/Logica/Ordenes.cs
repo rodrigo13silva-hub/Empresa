@@ -22,6 +22,15 @@ public static partial class Ordenes
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
+    // Cómo se oye «oye Nexus» cuando sale pegado o cambiado: «Oi nexus», «Heinexus», «O inexor», «Hoy en Exo». Exige el llamado delante y nada más parecido.
+    [GeneratedRegex(@"^\s*(?:oye|oy|oi|oj|hoy|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|next|nix)\b")] private static partial Regex Parecido();
+    static string? MalOido(string dicho)
+    {
+        // Letra por letra, para que lo que sigue al nombre quede tal como se dijo.
+        var llano = string.Concat(dicho.Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c.ToString().Normalize(System.Text.NormalizationForm.FormD)[0]) : ' '));
+        return Parecido().Match(llano) is { Success: true } m ? dicho[m.Length..].Trim(' ', ',', '.', ':', ';', '!', '?', '¡', '¿') : null;
+    }
+
     public static bool Nombra(string dicho) => Regex.IsMatch(dicho, $@"\b(?:{Yo})\b", RegexOptions.IgnoreCase);
 
     /// <summary>Lo que se le pide cuando lo llaman de verdad: «oye Nexus», «hey Nexus» o un saludo. El nombre solo no basta. Null si no lo llamaron.</summary>
@@ -37,7 +46,7 @@ public static partial class Ordenes
             return TrasNombre(resto) ?? (s.Groups[2].Success || Entender(resto).Count > 0 ? resto : null);
         }
         var orden = TrasNombre(dicho);
-        if (orden == null) return null;
+        if (orden == null) return MalOido(dicho);
         // Con «oye», que a veces se oye «hoy en», «o» o pegado al nombre.
         return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
             || Regex.IsMatch(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b", RegexOptions.IgnoreCase) ? orden : null;

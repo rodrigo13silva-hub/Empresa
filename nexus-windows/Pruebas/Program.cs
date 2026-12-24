@@ -151,6 +151,15 @@ foreach (var (dicho, quiere) in new (string, string?)[] {
     ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
     Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
 
+// El nombre mal oído
+foreach (var x in new[] { "O inexus, abre Steam", "O inexor. Abre Steam", "Ojeneks, abre Steam", "Oi Nexus, abre Steam", "Heinexus abre Steam", "Oye next, abre Steam", "Hoy en Exo abre Steam" })
+    Si(Ordenes.Llamada(x)?.TrimEnd('.') is "abre Steam" or "Abre Steam", $"llamado: {x} -> {Ordenes.Llamada(x)}");
+foreach (var x in new[] { "hoy en la tarde voy", "oye no entiendo nada", "hoy necesito los anexos", "o en Excel mejor", "oye, el nexo entre los dos", "ok, en eso estamos", "hoy inicio el trabajo", "oye, próxima semana hablamos" })
+    Si(Ordenes.Llamada(x) == null, $"no lo llaman: {x}");
+foreach (var x in new[] { "manda al celular", "necesito que me busques", "quiero que cierres", "dime cuántos clientes", "si llueve mañana" })
+    Si(Turno.Espera(x) >= 4000, $"a medias: {x} {Turno.Espera(x)}");
+Si(Turno.Espera("qué hora es") == 0 && Turno.Espera("sí, abre Steam") < 2000, "completas");
+
 // Buscar por dentro
 Es("busca clientes en la zona de Rengo", "clientes::Rengo:");
 Es("busques clientes de construcción en la comuna de San Vicente", "clientes:construcción:San Vicente:");
