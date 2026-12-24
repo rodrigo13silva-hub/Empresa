@@ -358,6 +358,8 @@ const WALKED = /\b(?:(?:mi|la) (?:ruta|zona|camino|recorrido)|el (?:camino|recor
 function askFirms(t) {
   const quote = t.match(/^(?:envia(?:le|r|rle)?|manda(?:le|r|rle)?|haz(?:le)?|prepara(?:le)?|pide(?:le)?|cotiza(?:le)?|quiero (?:enviar|mandar)(?:le)?)(?: (?:una |la )?cotizacion)?(?: (?:a|al|para) (.+))?$/);
   if (quote && (/\bcotizacion\b/.test(t) || /^cotizale? (?:a|al)\b/.test(t))) return { do: 'askQuote', name: quote[1] ?? '' };
+  // «Busca en Google clientes para mi empresa»: pide clientes por conquistar, no los que ya tiene.
+  if (/^(?:(?:necesito|quiero|me gustaria) que )?(?:me )?(?:busca|busques|buscar|encuentra|encuentres|consigue|consigas)(?:me)? (?:en (?:google|internet|la web) )?(?:mas |nuevos )?clientes (?:en (?:google|internet|la web) )?para (?:rys|mi (?:empresa|negocio|pyme|tienda))\b/.test(t)) return { do: 'prospects', day: 'hoy', here: false, comuna: '', wide: true };
   const m = t.match(FIRMS);
   if (!m) return null;
   const tail = m[2] ?? '';

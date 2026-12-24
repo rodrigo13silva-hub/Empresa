@@ -21,6 +21,21 @@
   },
   {
    "formas": [
+    "te puedo ordenar ciertos trabajos",
+    "te puedo pedir cosas",
+    "te puedo dar órdenes",
+    "te puedo ordenar cosas",
+    "me puedes ayudar",
+    "puedes trabajar para mí",
+    "te puedo encargar algo"
+   ],
+   "respuestas": [
+    "¡Para eso estoy! Puedo armar tu ruta, anotar visitas, buscar clientes, llevar tus gastos y tareas, y ponerte música. Pide nomás.",
+    "Encárgame lo que quieras. Parte por algo fácil: «busca clientes para mi empresa», o «qué tengo hoy»."
+   ]
+  },
+  {
+   "formas": [
     "cuántos tristes tigres tragaban trigo en un trigal",
     "cuántos tristes tigres trigaban trigo en un trigal",
     "tres tristes tigres",

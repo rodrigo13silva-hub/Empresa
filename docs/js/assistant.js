@@ -34,6 +34,7 @@ import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VID
 import { allRoutines } from './rutinas.js';
 import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
+import { isDesk } from './equipo.js';
 import { errorText, isoDay, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
@@ -848,6 +849,11 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         return;
       }
       case 'prospects': {
+        if (order.wide && isDesk()) {
+          location.hash = 'prospectos/claude';
+          await say('Te abrí la búsqueda de clientes con Claude. Revisa la zona y aprieta Buscar.');
+          return;
+        }
         const at = order.here && !order.comuna ? await preciseSpot() : null;
         if (stop.signal.aborted) return;
         if (order.here && !order.comuna && !at) { await say('No pude ver dónde estamos. Revisa el permiso de ubicación en Ajustes.'); return; }

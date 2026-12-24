@@ -57,6 +57,7 @@ export function review({ failed = [], heard = [], log = [] }, since = '') {
     reintentos: retries,
     repetidas: repeated,
     frenadas: stopped,
+    corregidas: misses.filter((m) => m.motivo === 'La persona dijo que no era eso').map((m) => m.frase),
     noTomadas: lines.filter((x) => x.que.startsWith('sin nombre')).map((x) => x.frase),
     pensadas: lines.filter((x) => x.que.startsWith('pensó')).map((x) => ({ dijo: x.frase, hizo: x.que.slice(7) })),
     errores: log.filter((l) => (!since || l.slice(0, 19) > since) && !/^\S+ (?:Índice|Orden recibida|Micrófono)/.test(l)),

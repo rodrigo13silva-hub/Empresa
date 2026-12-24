@@ -47,5 +47,10 @@
  {"di": "quiero ver videos de fútbol", "haz": "videos"},
  {"di": "mándale un correo a Pedro", "haz": "unknown"},
  {"di": "cuál es la capital de Australia", "haz": "unknown"},
- {"di": "anota que aprendiste mucho", "haz": "note"}
+ {"di": "anota que aprendiste mucho", "haz": "note"},
+ {"di": "necesito que busques en Google clientes para mi empresa. ¿Puedes hacerlo?", "haz": "prospects"},
+ {"di": "busca clientes para mi empresa", "haz": "prospects"},
+ {"di": "te puedo ordenar ciertos trabajos", "haz": "talk"},
+ {"di": "busca clientes en Rancagua", "haz": "firms"},
+ {"di": "mis clientes", "haz": "firms"}
 ]
