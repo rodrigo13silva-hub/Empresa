@@ -213,6 +213,8 @@ sealed class Nexus : ApplicationContext
             if (orden == null && encimaDeMi) return;
 
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
+            // Frenarlo apenas responde suele significar que entendió mal: sirve para la revisión diaria.
+            if (orden != null && alto && cuando < cumplio.AddSeconds(15)) Datos.Oido(t, "lo frenó", fuerza);
             if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Boca.Tono(false); Reposo(); return; }
             if (espera is { } e)
             {

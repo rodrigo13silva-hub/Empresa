@@ -1,5 +1,5 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
-import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
+import { agendaText, improvements, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
 import { addShortcut, remember, teach } from './aprendizaje.js';
 import { findApp, loadApps, openApp, openUrl, searchApp, whyNot } from './apps.js';
 import { addTimer, askTimer, chime, clearTimers, onTimer, spokenTime, tellTimers, timerText } from './avisos.js';
@@ -1010,6 +1010,12 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
           if (!stop.signal.aborted) await tellAll('Empresas', parts, 'firms');
         });
         return;
+      case 'improved': {
+        const { fecha, hecho = [], falta = [] } = await improvements() ?? {};
+        if (!hecho.length) { await say('Todavía no tengo mejoras que contarte.'); return; }
+        await say(`${fecha === isoDay(new Date()) ? 'Hoy' : `El ${longDay(fecha)}`} mejoré ${hecho.length === 1 ? 'una cosa' : `${hecho.length} cosas`}. ${hecho.join(' ')}${falta.length ? ` Me falta: ${falta.join(' ')}` : ''}`);
+        return;
+      }
       case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data), 'quotes')); return;
       case 'call': {
         const site = /^(?:ell[oa]s?|el|ese|esa|ahi)$/.test(plain(order.name)) ? lastSite : search(order.name).sure ? await pickSite(order.name) : null;

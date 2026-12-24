@@ -415,6 +415,8 @@ function grasp(text, items) {
   const t = plain(said);
   const ask = t.match(/^(?:ayuda(?:me)?|que (?:mas )?(?:te )?puedo (?:decir|pedir|preguntar)\w*|que sabes hacer)\b(?: (?:de|del|con|sobre))?\s*(.*)$/);
   if (ask) return { do: 'help', topic: ask[1] };
+  // «¿Qué mejoraste hoy?»: lo que cambió en Nexus, no lo que aprendió la persona.
+  if (/^(?:(?:dime|cuentame) )?(?:que (?:has mejorado|mejoraste|aprendiste|has aprendido|cambio en ti|hay de nuevo en ti|novedades tienes)|en que (?:mejoraste|has mejorado)|tus mejoras|informe de mejoras)(?: (?:tu|hoy|ayer|esta semana|nexus|nexo|nexos))*$/.test(t)) return { do: 'improved' };
   // Lo del viaje.
   const plainOrder = TRAVEL[t];
   if (plainOrder) return { do: plainOrder };

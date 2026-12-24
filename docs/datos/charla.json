@@ -1,1 +1,52 @@
-{"version":1,"respuestas":[]}
+{
+ "version": 1,
+ "respuestas": [
+  {
+   "formas": [
+    "me escuchaste",
+    "escuchaste lo que dije",
+    "escuchaste lo que te dije",
+    "me estás escuchando",
+    "me oíste",
+    "me estás oyendo",
+    "estás ahí",
+    "me escuchas"
+   ],
+   "respuestas": [
+    "Te escucho. Si me perdí algo, dímelo de nuevo, que a veces me distraigo con el ruido…",
+    "¡Aquí estoy, con las orejas paradas! Repíteme lo último, por si se me fue.",
+    "Te oigo fuerte y claro. ¿Qué necesitas?",
+    "Sí, te escucho. Si no te respondí, fue porque no dijiste mi nombre o porque me hice el leso…"
+   ]
+  },
+  {
+   "formas": [
+    "cuántos tristes tigres tragaban trigo en un trigal",
+    "cuántos tristes tigres trigaban trigo en un trigal",
+    "tres tristes tigres",
+    "tres tristes tigres tragaban trigo en un trigal",
+    "di un trabalenguas",
+    "dime un trabalenguas",
+    "sabes algún trabalenguas"
+   ],
+   "respuestas": [
+    "Tres tristes tigres. Y con lo que comían, yo también andaría triste…",
+    "Eran tres, tragaban trigo en un trigal, y nunca nadie les ofreció un asado…",
+    "Pablito clavó un clavito. ¿Qué clavito clavó Pablito? Ahora tú, y sin trampa…",
+    "El cielo está enladrillado. ¿Quién lo desenladrillará? Yo no, que ando con la rodilla mala…"
+   ]
+  },
+  {
+   "formas": [
+    "mándale un correo",
+    "manda un correo",
+    "envía un correo",
+    "mándale un whatsapp",
+    "manda un whatsapp"
+   ],
+   "respuestas": [
+    "Todavía no sé mandar mensajes por mi cuenta. Dime «abre WhatsApp» o «abre Gmail» y te dejo ahí."
+   ]
+  }
+ ]
+}
