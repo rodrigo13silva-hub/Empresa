@@ -183,9 +183,9 @@ static class Prueba
         if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
         Es(await cerebro.Conoce("cómo está el clima") == "weather" && await cerebro.Conoce("explícame qué es la inflación") == "", "Sabe qué conoce la página");
 
-        var foto = Path.Combine(carpeta, "pantalla.png");
-        Nexus.Foto(Screen.PrimaryScreen!, foto);
-        Es(new FileInfo(foto).Length > 1000, "Saca un pantallazo");
+        var captura = Path.Combine(carpeta, "pantalla.png");
+        Nexus.Foto(Screen.PrimaryScreen!, captura);
+        Es(new FileInfo(captura).Length > 1000, "Saca un pantallazo");
         // La alarma suena, se apaga al despertar y veinte minutos después llega el informe
         var dijo = new List<string>();
         var informes = 0;
