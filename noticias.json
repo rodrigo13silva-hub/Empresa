@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-24T16:38:36+00:00",
+ "actualizado": "2026-12-24T22:03:48+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,28 @@
    ],
    "items": [
     {
-     "id": "5e321486de9ef9ef",
-     "titulo": "Niña de dos años murió por desnutrición severa en Iquique: sus padres serán formalizados",
-     "texto": "Una niña de dos años falleció este jueves luego de ingresar con un cuadro de desnutrición severa al Hospital Regional Ernesto Torres Galdames de Iquique, situación que derivó en la detención de sus padres, quienes serán…",
+     "id": "ae43cda3b8e5b23a",
+     "titulo": "Contaminación del Mapocho obligó a cerrar preventivamente un sector del Parque Los Reyes",
+     "texto": "La Municipalidad de Santiago dispuso este jueves el cierre preventivo del sector 2 del Parque Los Reyes, debido a los posibles riesgos para la salud asociados a la contaminación del río Mapocho.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-tarapaca/nina-de-dos-anos-murio-por-desnutricion-severa-en-iquique-sus-padres/2026-12-24/124848.html",
-     "fecha": "2026-12-24T15:48:48+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/contaminacion-del-mapocho-obligo-a-cerrar-preventivamente-un-sector-del/2026-12-24/184457.html",
+     "fecha": "2026-12-24T21:44:57+00:00"
+    },
+    {
+     "id": "7712363660c18340",
+     "titulo": "Medio ambiente: la contradicción vital del gobierno",
+     "texto": "Medio ambiente: la contradicción vital del gobierno",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/24/medio-ambiente-la-contradiccion-vital-del-gobierno/?utm_source=rss&utm_medium=rss&utm_campaign=medio-ambiente-la-contradiccion-vital-del-gobierno",
+     "fecha": "2026-12-24T17:18:08+00:00"
+    },
+    {
+     "id": "d61450f5f51e8b13",
+     "titulo": "Gobierno aumenta exigencias de seguridad a Los Bronces y ratifica clausura hasta que cumpla todas",
+     "texto": "El ministro de Minería, Daniel Mas, catalogó esta jornada como un \"desastre ecológico\" a la contingencia climática en el río Mapocho tras los derrames químicos de la mina Los Bronces, y afirmó que el Gobierno aumentó…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/gobierno-aumenta-exigencias-de-seguridad-a-los-bronces-y-ratifica/2026-12-24/181158.html",
+     "fecha": "2026-12-24T21:11:58+00:00"
     },
     {
      "id": "2d5077daa2d992d9",
@@ -28,12 +44,12 @@
      "fecha": "2026-12-24T15:43:25+00:00"
     },
     {
-     "id": "2e2004bd031becaa",
-     "titulo": "Gobierno se querella contra Anglo American por Ley de Seguridad del Estado",
-     "texto": "El ministro de Minería, Daniel Mas, anunció este jueves que el Gobierno decidió presentar una querella contra la minera Anglo American por Ley de Seguridad del Estado debido a la contaminación del Río Mapocho causada…",
+     "id": "6953771bcda88ece",
+     "titulo": "Renuncia masiva sacude a órgano consultivo externo de Anglo American",
+     "texto": "Una renuncia masiva sacudió al Consejo de Sostenibilidad y Cuenta Pública de Anglo American, luego de que sus seis integrantes externos abandonaran la instancia en medio de la emergencia provocada por los derrames de la…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/gobierno-se-querella-contra-anglo-american-por-ley-de-seguridad-del-estado/2026-12-24/124453.html",
-     "fecha": "2026-12-24T15:44:53+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/renuncia-masiva-sacude-a-organo-consultivo-externo-de-anglo-american/2026-12-24/174509.html",
+     "fecha": "2026-12-24T20:45:09+00:00"
     },
     {
      "id": "4f85a3307505194b",
@@ -42,22 +58,58 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/23/radar-23-12-26/?utm_source=rss&utm_medium=rss&utm_campaign=radar-23-12-26",
      "fecha": "2026-12-23T23:03:33+00:00"
+    }
+   ]
+  },
+  {
+   "id": "finanzas",
+   "titulo": "Finanzas",
+   "claves": [
+    "finanzas",
+    "dólar",
+    "uf",
+    "cobre"
+   ],
+   "items": [
+    {
+     "id": "dolar-20261224",
+     "titulo": "Dólar observado",
+     "texto": "El dólar observado está en mil diecisiete pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-24T03:00:00+00:00"
     },
     {
-     "id": "871ad130be63bc0f",
-     "titulo": "Anglo American asegura que \"hará lo correcto\" y compensará efectos en Los Bronces",
-     "texto": "Anglo American informó este jueves que las actividades de extracción y producción en el yacimiento Los Bronces permanecen suspendidas, en cumplimiento de lo ordenado por la Superintendencia del Medio Ambiente (SMA) y la…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/anglo-american-asegura-que-hara-lo-correcto-y-compensara-efectos-en/2026-12-24/124120.html",
-     "fecha": "2026-12-24T15:41:20+00:00"
+     "id": "uf-20261224",
+     "titulo": "UF",
+     "texto": "La UF está en cuarenta y un mil seiscientos veintidós pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-24T03:00:00+00:00"
     },
     {
-     "id": "c38e698be2015c81",
-     "titulo": "Consejo de Defensa del Estado decide no querellarse contra Andrés Chadwick en la arista donde se indaga a Manuel Guerra",
-     "texto": "Consejo de Defensa del Estado decide no querellarse contra Andrés Chadwick en la arista donde se indaga a Manuel Guerra",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/23/consejo-de-defensa-del-estado-decide-no-querellarse-contra-andres-chadwick-en-la-arista-donde-se-indaga-a-manuel-guerra/?utm_source=rss&utm_medium=rss&utm_campaign=consejo-de-defensa-del-estado-decide-no-querellarse-contra-andres-chadwick-en-la-arista-donde-se-indaga-a-manuel-guerra",
-     "fecha": "2026-12-23T15:01:56+00:00"
+     "id": "euro-20261224",
+     "titulo": "Euro",
+     "texto": "El euro está en mil ochenta y seis pesos.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-24T03:00:00+00:00"
+    },
+    {
+     "id": "libra_cobre-20261224",
+     "titulo": "Cobre",
+     "texto": "La libra de cobre está en cinco coma treinta y nueve dólares.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-24T03:00:00+00:00"
+    },
+    {
+     "id": "tpm-20261224",
+     "titulo": "Tasa del Banco Central",
+     "texto": "La tasa del Banco Central es de cuatro coma setenta y cinco por ciento.",
+     "fuente": "mindicador.cl, con datos del Banco Central",
+     "url": "https://mindicador.cl/",
+     "fecha": "2026-12-24T03:00:00+00:00"
     }
    ]
   },
@@ -71,52 +123,52 @@
    ],
    "items": [
     {
-     "id": "6d407879ff8f0bb8",
-     "titulo": "Roban $2,6 millones y una veintena de celulares desde la Municipalidad de Rengo",
-     "texto": "Un robo afectó a dependencias de la Municipalidad de Rengo durante la noche del miércoles y quedó al descubierto la mañana de este jueves 24 de diciembre, luego de que desconocidos sustrajeran aproximadamente $2.600.000…",
+     "id": "59e9c3eabb898731",
+     "titulo": "Juan Leiva y Diego Carreño renovaron por más desafíos en O’Higgins",
+     "texto": "Como un regalo de navidad, este jueves, el Capo informó de la renovación de dos futbolistas de cara a la temporada 2027.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/roban-26-millones-y-una-veintena-de-celulares-desde-la-municipalidad-de-rengo/",
-     "fecha": "2026-12-24T16:15:10+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/24/juan-leiva-y-diego-carreno-renovaron-por-mas-desafios-en-ohiggins/",
+     "fecha": "2026-12-24T20:37:52+00:00"
     },
     {
-     "id": "6d7715d99e44347d",
-     "titulo": "¿De dónde vienen los ritos de la Navidad?",
-     "texto": "El árbol, el Viejito Pascuero, los regalos y las plantas que adornan los hogares tienen historias que se remontan a antiguas tradiciones europeas y americanas.",
+     "id": "db19e0d710b41440",
+     "titulo": "CEO de OpenAI, pide a Washington crear una agencia que vele por la seguridad de la IA",
+     "texto": "Asegura que la compañía ha frenado el ritmo de mejora de capacidades para centrarse en la seguridad y la protección El artículo CEO de OpenAI, pide a Washington crear una agencia que vele por la seguridad de la IA se…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/de-donde-vienen-los-ritos-de-la-navidad-2/",
-     "fecha": "2026-12-24T16:01:18+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/24/ceo-de-openai-pide-a-washington-crear-una-agencia-que-vele-por-la-seguridad-de-la-ia/",
+     "fecha": "2026-12-24T19:46:06+00:00"
     },
     {
-     "id": "8ab2fc0d617329b3",
-     "titulo": "Centro Vivo Navideño llenó de danza y música la Plaza Los Héroes de Rancagua",
-     "texto": "Fotos: Marco Lara Con el fin de revitalizar la zona céntrica de nuestra ciudad, la Corporación de la Cultura y las Artes y la Ilustre Municipalidad de Rancagua cuentan con una entretenida programación navideña que…",
+     "id": "487590cb18935bdd",
+     "titulo": "La ONU pide a EEUU que «cumpla estrictamente» con sus obligaciones y no expulse a miles de refugiados somalíes",
+     "texto": "Turk muestra su \"consternación\" por los planes y reclama a Washington que \"no siga adelante\" con esta iniciativa El artículo La ONU pide a EEUU que «cumpla estrictamente» con sus obligaciones y no expulse a miles de…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/centro-vivo-navideno-lleno-de-danza-y-musica-la-plaza-los-heroes-de-rancagua/",
-     "fecha": "2026-12-24T15:53:07+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/24/la-onu-pide-a-eeuu-que-cumpla-estrictamente-con-sus-obligaciones-y-no-expulse-a-miles-de-refugiados-somalies/",
+     "fecha": "2026-12-24T19:43:10+00:00"
     },
     {
-     "id": "5364336253e1ee00",
-     "titulo": "Deportivo Fernández es campeón regional en categoría “Superdorados”",
-     "texto": "El miércoles 23 de diciembre, en el estadio municipal Augusto Rodríguez de San Vicente de Tagua Tagua, se disputó la gran final regional de la categoría “Superdorados”, competencia organizada bajo el alero de la…",
+     "id": "d7507abf0d56cc24",
+     "titulo": "Rusia prohíbe la entrada a 150 representantes europeos en respuesta a las últimas sanciones de la UE",
+     "texto": "(EUROPA PRESS) – El Gobierno de Rusia ha anunciado este jueves la prohibición de entrada al país a 146 representantes de instituciones europeas, incluidos de Estados miembros de la UE y de otros países del continente…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/deportivo-fernandez-es-campeon-regional-en-categoria-superdorados/",
-     "fecha": "2026-12-24T15:14:25+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/24/rusia-prohibe-la-entrada-a-150-representantes-europeos-en-respuesta-a-las-ultimas-sanciones-de-la-ue/",
+     "fecha": "2026-12-24T19:41:24+00:00"
     },
     {
-     "id": "88e527f7c684117c",
-     "titulo": "EDITORIAL: ¿Será una noche de paz?",
-     "texto": "Son miles las personas que se atropellan en las calles y en los centros comerciales para comprar, a última hora, algún regalo navideño para sus seres queridos.",
+     "id": "1785269aab9dca93",
+     "titulo": "Agrupación K’ÁITEN representó a Rancagua en festival folclórico de La Unión",
+     "texto": "La compañía artística participó en la versión 36 del encuentro «Encuentro con Nuestras Raíces», con una delegación de 26 integrantes.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/editorial-sera-una-noche-de-paz-3/",
-     "fecha": "2026-12-24T14:40:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/24/agrupacion-kaiten-represento-a-rancagua-en-festival-folclorico-de-la-union/",
+     "fecha": "2026-12-24T19:19:14+00:00"
     },
     {
-     "id": "43cb186798f98951",
-     "titulo": "Revisa los horarios de las misas de Navidad 2026 en la Región de O’Higgins",
-     "texto": "Parroquias de distintas comunas realizarán celebraciones de Nochebuena y Navidad los días 24 y 25 de diciembre.",
+     "id": "efa71063dffb7df7",
+     "titulo": "Betsala en Chile: qué mirar sobre depósitos, retiros y soporte en español",
+     "texto": "Cuando se abre una cuenta en una casa de apuestas online en Chile, casi siempre se echa un vistazo antes a las cuotas del fin de semana o al tamaño del bono de bienvenida.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/revisa-los-horarios-de-las-misas-de-navidad-2026-en-la-region-de-ohiggins/",
-     "fecha": "2026-12-24T13:44:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/24/betsala-en-chile-que-mirar-sobre-depositos-retiros-y-soporte-en-espanol/",
+     "fecha": "2026-12-24T19:16:34+00:00"
     }
    ]
   },
@@ -129,6 +181,30 @@
    ],
    "items": [
     {
+     "id": "96c3829a1764a0a4",
+     "titulo": "Las espectaculares imágenes de la última superluna de 2026 que iluminó el cielo nocturno en todo el mundo",
+     "texto": "La superluna de diciembre, conocida como la Luna Fría, fue la más grande del año y la mayor desde 2018.",
+     "fuente": "BBC Mundo",
+     "url": "https://www.bbc.com/mundo/articles/cke88yg2ld7yo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-24T17:52:38+00:00"
+    },
+    {
+     "id": "80c53039043eabdf",
+     "titulo": "Belén celebra la Navidad con la esperanza de días mejores",
+     "texto": "Entre celebraciones religiosas y una menor afluencia de turistas, los cristianos palestinos conmemoran la Navidad en Cisjordania, marcada por la violencia, la ocupación y la incertidumbre sobre el futuro.",
+     "fuente": "DW Español",
+     "url": "https://www.dw.com/es/belén-celebra-la-navidad-con-la-esperanza-de-días-mejores/a-80293510?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-24T21:40:00+00:00"
+    },
+    {
+     "id": "0154b4a9c21d5831",
+     "titulo": "Sudán lanza una amplia campaña de vacunación contra la polio en plena guerra",
+     "texto": "A pesar de los combates, el país concluye la segunda fase de una campaña de vacunación en 12 estados, con el objetivo de proteger a 6,6 millones de niños menores de cinco años.",
+     "fuente": "Noticias ONU",
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542333",
+     "fecha": "2026-12-24T12:00:00+00:00"
+    },
+    {
      "id": "823bd18434181413",
      "titulo": "El \"detective\" Dumbledore y lugares nunca antes vistos de Hogwarts: qué sorpresas trae la nueva serie de Harry Potter",
      "texto": "Los dos primeros capítulos de la nueva versión de la saga se estrenarán el día de Navidad.",
@@ -137,44 +213,20 @@
      "fecha": "2026-12-24T15:43:56+00:00"
     },
     {
-     "id": "2b183398bf70dfb7",
-     "titulo": "Mukbang: ¿por qué nos gusta ver comer a desconocidos?",
-     "texto": "De la compañía y el placer sensorial a la excitación sexual: repasamos lo que dice la ciencia sobre uno de los fenómenos gastronómicos más populares de internet.",
+     "id": "75d11c7eb8688918",
+     "titulo": "Trump rebaja las expectativas sobre una intervención en Cuba",
+     "texto": "Aunque ha aumentado la tensión entre Washington y La Habana, el mandatario estadounidense dijo que aún no ha decidido si recurrirá a la fuerza militar y que la presión podría provocar la caída del Gobierno cubano.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/mukbang-¿por-qué-nos-gusta-ver-comer-a-desconocidos/a-80282392?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-24T16:10:00+00:00"
+     "url": "https://www.dw.com/es/trump-rebaja-las-expectativas-sobre-una-intervención-en-cuba/a-80293237?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-24T18:34:00+00:00"
     },
     {
-     "id": "55825e0176602fdb",
-     "titulo": "La Asamblea General de la ONU nombra a Catherine Pollard Secretaria General interina",
-     "texto": "Natural de Guyana, la veterana funcionaria se convierte en la primera mujer en dirigir las Naciones Unidas.",
+     "id": "a5185607c13bbb66",
+     "titulo": "Ante el auge de la ciberdelincuencia, la ONU insta a los Estados a ratificar su tratado",
+     "texto": "Desde los programas de secuestro de datos hasta los centros de estafas del sudeste asiático, las redes criminales aprovechan las tecnologías digitales para expandir sus actividades más allá de las fronteras.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542331",
-     "fecha": "2026-12-23T12:00:00+00:00"
-    },
-    {
-     "id": "b966a65eaab8a7be",
-     "titulo": "\"Quizá celebremos que estamos vivos\": la Navidad en La Guaira, la zona devastada por dos terremotos en Venezuela",
-     "texto": "BBC Mundo visita La Guaira seis meses después de los devastadores terremotos que dejaron miles de muertos.",
-     "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cqp833lknnkmo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-24T13:06:52+00:00"
-    },
-    {
-     "id": "41e9c1e87fe74be7",
-     "titulo": "Steinmeier: democracia alemana, \"más fuerte de lo que algunos piensan\"",
-     "texto": "El presidente de Alemania dio su último discurso navideño antes de dejar el cargo en marzo.",
-     "fuente": "DW Español",
-     "url": "https://www.dw.com/es/steinmeier-democracia-alemana-más-fuerte-de-lo-que-algunos-piensan/a-80292818?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-24T14:38:00+00:00"
-    },
-    {
-     "id": "1d6ea6978e2f2723",
-     "titulo": "Guterres pide convertir la tregua de Navidad en un alto el fuego en Ucrania",
-     "texto": "A pocos días de concluir su mandato, el responsable de la ONU insta a Kyiv y Moscú a aprovechar las pausas anunciadas por Navidad y Año Nuevo para negociar un verdadero alto el fuego.",
-     "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542330",
-     "fecha": "2026-12-23T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542332",
+     "fecha": "2026-12-24T12:00:00+00:00"
     }
    ]
   },
@@ -194,14 +246,6 @@
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/cartas-al-director/el-rastro-que-falta-para-evaluar-la-ley-karin",
      "fecha": "2026-12-24T00:55:02+00:00"
-    },
-    {
-     "id": "2e2004bd031becaa",
-     "titulo": "Gobierno se querella contra Anglo American por Ley de Seguridad del Estado",
-     "texto": "El ministro de Minería, Daniel Mas, anunció este jueves que el Gobierno decidió presentar una querella contra la minera Anglo American por Ley de Seguridad del Estado debido a la contaminación del Río Mapocho causada…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/gobierno-se-querella-contra-anglo-american-por-ley-de-seguridad-del-estado/2026-12-24/124453.html",
-     "fecha": "2026-12-24T15:44:53+00:00"
     }
    ]
   },
@@ -220,7 +264,7 @@
      "texto": "Hoy en Rancagua, entre nueve y veinticuatro grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-24T16:38:36+00:00"
+     "fecha": "2026-12-24T22:03:48+00:00"
     },
     {
      "id": "clima-santiago-20261224",
@@ -228,7 +272,7 @@
      "texto": "Hoy en Santiago, entre doce y veintiocho grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-24T16:38:36+00:00"
+     "fecha": "2026-12-24T22:03:48+00:00"
     }
    ]
   }
