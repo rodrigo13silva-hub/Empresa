@@ -50,6 +50,8 @@ static class Datos
     public static readonly Preferencias Ajustes = Leer<Preferencias>("ajustes.json");
     public static void GuardarAjustes() { lock (Llave) Guardar("ajustes.json", Ajustes); }
     public static List<Alarma> LeerAlarmas() => Leer<List<Alarma>>("alarmas.json");
+    public static HashSet<DateTime> LeerCalladas() => Leer<HashSet<DateTime>>("calladas.json");
+    public static void GuardarCalladas(HashSet<DateTime> c) { lock (Llave) Guardar("calladas.json", c); }
     public static void GuardarAlarmas(List<Alarma> a) { lock (Llave) Guardar("alarmas.json", a); }
 
     // Lo aprendido se vuelve a leer si cambia el archivo: así una mejora llega sin reinstalar ni reiniciar.
@@ -81,14 +83,14 @@ static class Datos
         lock (Llave) File.AppendAllText(En("no-pudo.jsonl"), JsonSerializer.Serialize(new { cuando = (cuando ?? DateTime.Now).ToString("s"), llego = DateTime.Now.ToString("s"), frase, motivo, donde, veces, programa = donde == "computador" ? Win.Programa(Win.GetForegroundWindow()) : "" }, Linea) + "\n");
     }
     /// <summary>Lo último que se le dijo a Nexus, tal como lo oyó, para saber si falló el oído o la comprensión. Solo en este computador, y solo las últimas 300.</summary>
-    public static void Oido(string frase, string que, float fuerza, int trozos = 1, string? crudo = null)
+    public static void Oido(string frase, string que, float fuerza, int trozos = 1, string? crudo = null, double? demora = null)
     {
         try
         {
             lock (Llave)
             {
                 var ruta = En("oido.jsonl");
-                File.AppendAllText(ruta, JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, que, fuerza = Math.Round(fuerza, 4), trozos, crudo }, Linea) + "\n");
+                File.AppendAllText(ruta, JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, que, fuerza = Math.Round(fuerza, 4), trozos, crudo, demora = demora is { } s ? Math.Round(s, 1) : (double?)null }, Linea) + "\n");
                 if (++oidas % 50 == 1 && File.ReadAllLines(ruta) is { Length: > 300 } l) File.WriteAllLines(ruta, l[^300..]);
             }
         }

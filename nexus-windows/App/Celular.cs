@@ -28,7 +28,7 @@ interface IVoz
 sealed class Celular : IVoz, IDisposable
 {
     const string App = "cl.nexus.personal", Mental = "/data/local/tmp/nexus", Carpeta = Mental + "/motores";
-    const int Minima = 7; // La primera versión de la app que sabe acompañar al computador.
+    const int Minima = 8; // Si la app del celular es anterior, se le instala la que viene con este programa.
     static string ArchivoClave => Path.Combine(Datos.Carpeta, "celular.clave");
 
     /// <summary>El celular quedó listo para escuchar y hablar, o dejó de estarlo.</summary>
@@ -192,10 +192,27 @@ sealed class Celular : IVoz, IDisposable
                     if (si != EnUso) { EnUso = si; Datos.Registro(si ? $"Celular: escucha y habla por mí. {m["mide"]}" : "Celular: no puede escuchar"); Cambio?.Invoke(si); }
                     break;
                 case "adios": Adios?.Invoke(); break;
+                case "toque": Toque?.Invoke(); break;
+                case "pulso": if (m["bateria"] is { } b) Bateria((int)b, (bool?)m["carga"] == true); break;
                 case "registro": Datos.Registro($"Celular: {m["texto"]}"); break;
             }
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException or NullReferenceException or ArgumentNullException) { Datos.Registro($"Celular, mensaje raro: {e.Message}"); }
+    }
+
+    /// <summary>Alguien tocó la pantalla del celular.</summary>
+    public event Action? Toque;
+    int nivel = -1;
+    DateTime anotada;
+    /// <summary>Por el cable del computador puede entrar menos corriente de la que gasta: queda anotado, para saber si aguanta la noche.</summary>
+    void Bateria(int va, bool carga)
+    {
+        var baja = va <= 20 && (nivel > 20 || nivel < 0);
+        nivel = va;
+        if (!baja && DateTime.UtcNow - anotada < TimeSpan.FromMinutes(30)) return;
+        anotada = DateTime.UtcNow;
+        Datos.Registro($"Celular: batería {va} %{(carga ? "" : ", sin cargar")}");
+        if (baja) Mostrar("Me queda poca batería", $"{va} %. Enchúfame a un puerto con más corriente", 1);
     }
 
     void Soltar()

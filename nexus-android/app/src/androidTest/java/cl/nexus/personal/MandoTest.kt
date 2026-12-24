@@ -156,6 +156,8 @@ class MandoTest {
             hasta("queda en calma") { MandoService.vista.reposo }
             SystemClock.sleep(1000)
             foto("mando-reposo")
+            equipo.click(equipo.displayWidth / 2, equipo.displayHeight / 2)
+            pc.espera("toque")
         }
         hasta("nota que se soltó el cable") { MandoService.vista.estado == "Sin el computador" }
         Computador().use { pc ->

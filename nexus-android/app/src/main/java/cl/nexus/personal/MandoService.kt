@@ -13,6 +13,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -229,7 +230,7 @@ class MandoService : Service() {
 
     private fun recibir(t: String, m: JSONObject) {
         when (t) {
-            "pulso" -> decirle(JSONObject().put("t", "pulso"))
+            "pulso" -> getSystemService(BatteryManager::class.java).let { decirle(JSONObject().put("t", "pulso").put("bateria", it.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).put("carga", it.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) > 0)) }
             "motores" -> hilo.post { conMotores = true; revisar() }
             "decir" -> hablar(m)
             "callar" -> callar()
@@ -323,6 +324,9 @@ class MandoService : Service() {
     }
 
     // --- Terminar ---
+
+    /** Tocaron la pantalla: si suena la alarma, se calla. */
+    fun toque() = decirle(JSONObject().put("t", "toque"))
 
     /** La persona quiere el celular de vuelta. */
     fun despedirse() {
