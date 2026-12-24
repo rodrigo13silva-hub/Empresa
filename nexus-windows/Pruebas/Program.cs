@@ -14,6 +14,21 @@ if (args is ["-p", ..])
     return 0;
 }
 
+// Hace de adb con un celular de mentira para la prueba de App/Celular.cs.
+if (Environment.GetEnvironmentVariable("NEXUS_CELULAR_FALSO") is { } puertoFalso)
+{
+    var linea = string.Join(" ", args);
+    Console.WriteLine(linea switch
+    {
+        "devices" => "List of devices attached\nFALSO\tdevice",
+        _ when linea.Contains("dumpsys") => "    versionCode=7 minSdk=26",
+        _ when linea.Contains("forward tcp:0") => puertoFalso,
+        _ when linea.Contains("MemTotal") => "MemTotal:  3000000 kB\n/dev/x 100 50 50 50% /data",
+        _ => "",
+    });
+    return 0;
+}
+
 var malas = 0;
 var total = 0;
 void Es(string dicho, params string[] espera)
@@ -171,6 +186,11 @@ Es("busca el archivo de clientes", "abrir:clientes:archivo:");
 Es("averigua cuánto cuesta un kilo de algodón", "averiguar:cuánto cuesta un kilo de algodón::");
 Es("escúchame", "escuchar-largo:::");
 Es("me cortas las palabras", "paciencia:mas::");
+foreach (var x in new[] { "apaga los monitores", "apaga las pantallas", "apágame los dos monitores", "apaga la pantalla", "pon las pantallas en negro" }) Es(x, "apagar-monitores:::");
+foreach (var x in new[] { "enciende los monitores", "prende la pantalla" }) Es(x, "encender-monitores:::");
+foreach (var x in new[] { "usa el celular antiguo", "pásate al celular", "usa el celular como pantalla", "escúchame por el celular" }) Es(x, "usar-celular:::");
+foreach (var x in new[] { "vuelve al computador", "deja de usar el celular", "escúchame desde el computador" }) Es(x, "usar-computador:::");
+Es("apaga el computador", "equipo:apaga::");
 Si(Turno.Espera("necesito que me ayudes con una cosa que tiene que ver con el trabajo") >= 4000, "espera a quien habla largo");
 Si(Turno.Espera("te voy a explicar cómo quiero que busques los clientes") >= 7000, "espera una explicación");
 Si(Turno.Espera("quiero que hagas esto y lo otro. Eso es todo.") == 0 && Turno.SinCierre("Quiero que hagas esto. Eso es todo.") == "Quiero que hagas esto.", "eso es todo");
@@ -217,6 +237,7 @@ Es("abresteam.", "abrir:steam::");
 Es("Adclick en 14.", "clic-numero:::14");
 Es("Adclicken 14.", "clic-numero:::14");
 Es("Has clicken 14.", "clic-numero:::14");
+Es("ask click en 14.", "clic-numero:::14");
 Es("saca un pantallazo de la segunda pantalla", "pantallazo:::2");
 Es("toma una captura de la pantalla dos", "pantallazo:::2");
 Es("saca un pantallazo", "pantallazo:::");
@@ -245,6 +266,46 @@ Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el clie
 Si(Turno.EsperaRespuesta("Sí.") == 0 && Turno.EsperaRespuesta("La dos") == 0 && Turno.EsperaRespuesta("No") == 0 && Turno.EsperaRespuesta("Viña San Pedro y") >= 3000, "respuestas");
 Si(Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]) is "hoy me toca ir a Rancagua, después a San Fernando y a Santa Cruz.", "unir: " + Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]));
 Si(Turno.Continua("y pon música") == "pon música" && Turno.Continua("ya veremos") == null, "continúa");
+
+// El cable con el celular: solo se obedece a quien demuestra tener la clave.
+async Task<(Enlace.Estado pc, string cel, List<string> llegan)> Cable(byte[]? delComputador, byte[]? delCelular, bool copia = false)
+{
+    var oye = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+    oye.Start();
+    using var c = new System.Net.Sockets.TcpClient();
+    var une = c.ConnectAsync("127.0.0.1", ((System.Net.IPEndPoint)oye.LocalEndpoint).Port);
+    using var s = await oye.AcceptTcpClientAsync();
+    await une;
+    using var lee = new StreamReader(s.GetStream());
+    using var di = new StreamWriter(s.GetStream()) { AutoFlush = true };
+    using var e = new Enlace(c.GetStream());
+    using var tope = new CancellationTokenSource(3000);
+    string De(string l, string campo) => (string?)System.Text.Json.Nodes.JsonNode.Parse(l)![campo] ?? "";
+    var celular = Task.Run(async () =>
+    {
+        var suyo = De((await lee.ReadLineAsync())!, "nonce");
+        var mio = Enlace.Nonce();
+        await di.WriteLineAsync($$"""{"t":"hola","nonce":"{{mio}}","prueba":"{{(delCelular == null ? "" : Enlace.Prueba(delCelular, copia ? "computador" : "celular", suyo, mio))}}"}""");
+        if (await lee.ReadLineAsync() is not { } l || De(l, "valor") != Enlace.Prueba(delCelular ?? [], "computador", suyo, mio)) return "desconocido";
+        await di.WriteLineAsync("""{"t":"listo"}""");
+        await di.WriteLineAsync("""{"t":"frase","texto":"mañana, ¿sí?"}""");
+        await lee.ReadLineAsync();
+        s.Close();
+        return "conocido";
+    });
+    var r = Enlace.Estado.Rechazado;
+    try { r = await e.Saludar(delComputador, tope.Token); } catch (Exception x) when (x is IOException or OperationCanceledException) { }
+    var llegan = new List<string>();
+    if (r == Enlace.Estado.Listo) await e.Atender(m => llegan.Add((string)m["texto"]!), TimeSpan.FromSeconds(2)); else c.Close();
+    return (r, await celular, llegan);
+}
+var (llave, ajena) = (new byte[32], Enumerable.Repeat((byte)7, 32).ToArray());
+var bien = await Cable(llave, llave);
+Si(bien is { pc: Enlace.Estado.Listo, cel: "conocido" } && bien.llegan is ["mañana, ¿sí?"], $"el cable une los dos equipos: {bien.pc} {bien.cel}");
+Si((await Cable(llave, ajena)).pc == Enlace.Estado.SinVincular && (await Cable(llave, null)).pc == Enlace.Estado.SinVincular && (await Cable(null, llave)).pc == Enlace.Estado.SinVincular, "otro celular no entra");
+Si((await Cable(llave, llave, copia: true)).pc == Enlace.Estado.SinVincular, "no basta con repetir lo del computador");
+// El mismo cálculo se comprueba en la app de Android.
+Si(Enlace.Prueba(llave, "celular", "aa", "bb") == "04b8e72d603d8a4edb9c736cc54a070f8398e632ee3a36b57544dc900264f8a3", $"cálculo fijo: {Enlace.Prueba(llave, "celular", "aa", "bb")}");
 
 string[] cosas = ["Steam", "Steam Support Center", "Google Chrome", "Sid Meier's Civilization VI", "Sid Meier's Civilization V", "WhatsApp", "Visual Studio Code", "Excel", "Bloc de notas", "Cotización RYS mayo 2026.pdf", "Claude", "Calculadora", "Calendario", "Discord", "PowerPoint"];
 void Halla(string dicho, params string[] espera)

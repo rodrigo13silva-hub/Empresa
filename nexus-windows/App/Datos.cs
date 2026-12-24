@@ -17,6 +17,11 @@ class Preferencias
     public string Mente { get; set; } = "auto";
     /// <summary>Cuánto espera antes de dar por terminada una frase. 1 es lo normal, 2 es el doble.</summary>
     public double Paciencia { get; set; } = 1;
+    /// <summary>El celular conectado por cable escucha y habla por el computador.</summary>
+    public bool Celular { get; set; }
+    public string CelularSerie { get; set; } = "";
+    /// <summary>Dónde está adb, si ya se encontró.</summary>
+    public string Adb { get; set; } = "";
 }
 
 /// <summary>Lo que Nexus guarda en el computador, junto al programa. Nada de esto sale de aquí por su cuenta.</summary>

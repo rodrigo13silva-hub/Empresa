@@ -70,7 +70,7 @@ public static partial class Ordenes
     {
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
-        limpio = Regex.Replace(limpio, @"^h?a[sz] cli(?:c|ck|k)?\s?(?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
+        limpio = Regex.Replace(limpio, @"^h?a(?:[sz]|sk) cli(?:c|ck|k)?\s?(?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^ad\s?cli(?:c|ck|k)\s?(?:en|in)\s+", "haz clic en ", RegexOptions.IgnoreCase);
         // «Abre Steam» suena igual que «abres team», o sale todo pegado.
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra)(?=(?:steam|claude|spotify|whatsapp|youtube|chrome|excel|word|discord)\b)", "$1 ", RegexOptions.IgnoreCase);
@@ -211,6 +211,11 @@ public static partial class Ordenes
         F("responde(?:me)? mas rapido|no esperes tanto|contesta mas rapido|espera menos", "paciencia", "menos");
         F("muestramel[oa]s|(?:muestrame|abre|quiero ver) (?:los clientes|las empresas|el resultado|lo) que (?:encontraste|hallaste)|muestrame lo que encontraste|muestrame los clientes nuevos", "ver-clientes");
         F("cancela la busqueda|deja de buscar", "cancelar-busqueda");
+        // El celular antiguo que escucha y habla por el computador.
+        F("(?:usa|ocupa|conecta(?:te)? (?:a|con)|pasa(?:te)? a|cambia(?:te)? a|muda(?:te)? a|trabaja (?:en|desde|con)|escucha(?:me)? (?:en|desde|por|con)) ?(?:el |mi |al |a mi |el otro |mi otro )?(?:celular|telefono)(?: (?:antiguo|viejo|samsung))?(?: (?:como pantalla|como segunda pantalla|para escuchar(?:me)?))?|pasa(?:te)? al celular|cambia(?:te)? al celular|conecta(?:te)? al celular", "usar-celular");
+        F("(?:vuelve|pasa(?:te)?|cambia(?:te)?) (?:al|a mi) (?:computador|pc)|(?:deja de (?:usar|ocupar)|no uses(?: mas)?|desconecta(?:te)?(?: de)?l?) ?(?:el |mi )?(?:celular|telefono)(?: (?:antiguo|viejo))?|escucha(?:me)? (?:en|desde|por|con) (?:el|mi) (?:computador|pc)", "usar-computador");
+        F($"(?:apaga|oscurece)(?:r|me)? (?:(?:la|las|el|los|todas las|todos los|mis?|ambos|ambas|las dos|los dos) )?{Pant}(?: del (?:computador|pc))?|(?:pon|deja)(?:me)? (?:(?:la|las|el|los) )?{Pant} en negro", "apagar-monitores");
+        F($"(?:enciende|prende|despierta)(?:r|me)? (?:(?:la|las|el|los|todas las|todos los|mis?|ambos|ambas) )?{Pant}(?: del (?:computador|pc))?", "encender-monitores");
         F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|(?:apaga|cancela|silencia|corta) el (?:microfono|micro)", "descansar");
         F("despierta|vuelve|escucha(?:me)?|estas ahi", "despertar");
         F("presentate(?: .*)?|quien eres", "presentarse");
@@ -343,7 +348,7 @@ public static partial class Ordenes
 
     [GeneratedRegex(@"^(?:por favor|porfa|porfavor|me puedes|puedes|podr[ií]as|quiero que|necesito que|ahora|ya)[\s,]+|[\s,]+(?:por favor|porfa|porfavor|gracias)[.!]?$", RegexOptions.IgnoreCase)] private static partial Regex Cortesia();
     [GeneratedRegex($@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|ah[ií]|automáticamente)\s+)?(?=(?:{Verbos}))|[,.;]\s+(?=(?:{Verbos}))", RegexOptions.IgnoreCase)] private static partial Regex Union();
-    [GeneratedRegex(@"^(?:h?a[szd]\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
+    [GeneratedRegex(@"^(?:h?a(?:[szd]|sk)\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
     [GeneratedRegex(@"^cuando (?:yo )?(?:te )?diga[\s,:]+(.+?)[\s,]+(?:tienes que|quiero que|t[uú]|haz|significa|quiere decir)[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Ensenar();
     [GeneratedRegex(@"^(?:escribe|escribir|escr[ií]beme|anota ah[ií]|dicta)(?:[\s,]+en (?:el |la )?(?<en>[\wÁ-ú]+(?: (?!lo |que |esto)[\wÁ-ú]+)?)(?=[\s,:]+(?:lo siguiente|esto|que)\b|\s*[,:]|$))?(?:[\s,:]+(?:lo siguiente|esto))?(?:[\s,:.]+(?<que>.+))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Escribir();
     [GeneratedRegex(@"[\w-]+(?:\.[\w-]+)*\.(?:cl|com|net|org|io|ai|gob|tv|es|app|dev)(?:\.\w{2})?(?:/\S*)?$")] private static partial Regex Direccion();

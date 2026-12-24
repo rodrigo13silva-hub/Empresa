@@ -27,11 +27,37 @@ import java.util.concurrent.Future
 import kotlin.math.abs
 import kotlin.math.sqrt
 
+/** Hace sonar un audio y vuelve al terminar, o apenas [sigue] deja de cumplirse. */
+fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: () -> Boolean) {
+    val minimo = AudioTrack.getMinBufferSize(hertz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    val pista = AudioTrack.Builder()
+        .setAudioAttributes(atributos)
+        .setAudioFormat(AudioFormat.Builder().setSampleRate(hertz).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+        .setBufferSizeInBytes(maxOf(minimo, hertz / 5 * 2))
+        .build()
+    try {
+        pista.play()
+        var en = 0
+        while (en < muestras.size && sigue()) {
+            val n = pista.write(muestras, en, minOf(hertz / 20, muestras.size - en))
+            if (n < 0) throw IOException("El parlante respondió $n")
+            en += n
+        }
+        if (!sigue()) { pista.pause(); pista.flush(); return }
+        pista.stop() // Suena lo que queda en la fila antes de detenerse.
+        val hasta = SystemClock.elapsedRealtime() + 1500
+        while (sigue() && pista.playbackHeadPosition < muestras.size && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
+        if (!sigue()) { pista.pause(); pista.flush() }
+    } finally {
+        pista.release()
+    }
+}
+
 /**
  * Voces naturales que se calculan dentro del teléfono, sin internet ni costo una vez descargadas.
  * El modelo es Supertonic 3 (licencia OpenRAIL-M) y corre con sherpa-onnx (Apache 2.0).
  */
-class VozPropia(private val context: Context, private val atributos: AudioAttributes) {
+class VozPropia(private val context: Context, private val atributos: AudioAttributes, private val donde: File? = null) {
     private class Audio(val muestras: ShortArray, val hertz: Int)
 
     private val calculo = Executors.newSingleThreadExecutor()
@@ -47,10 +73,10 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     /** Las de 32 bits son demasiado lentas, y el APK no trae el motor para ellas. */
     val sirve = Process.is64Bit()
     // Si la app se cerró de golpe mientras cargaba el motor, no se vuelve a intentar: Nexus sigue con la voz del teléfono.
-    private val cargando = File(context.filesDir, "voz-cargando")
+    private val cargando = File(context.filesDir, if (donde == null) "voz-cargando" else "voz-mando-cargando")
     private val fallida = cargando.exists()
     @Volatile private var probada = false
-    fun lista() = sirve && carpeta().exists() && (!fallida || probada)
+    fun lista() = sirve && carpeta().exists() && (donde != null || !fallida || probada)
 
     /** Deja el motor cargado, para que la primera frase no espere. */
     fun cargar() { if (lista()) calculo.execute { runCatching { motor() }.onFailure { Log.w(TAG, "No cargó", it) } } }
@@ -111,34 +137,12 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         return ShortArray(x.size) { (x[it] * fuerza * Short.MAX_VALUE).toInt().toShort() }
     }
 
-    private fun sonar(a: Audio, mio: Int) {
-        val minimo = AudioTrack.getMinBufferSize(a.hertz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-        val pista = AudioTrack.Builder()
-            .setAudioAttributes(atributos)
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(a.hertz).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
-            .setBufferSizeInBytes(maxOf(minimo, a.hertz / 5 * 2))
-            .build()
-        try {
-            pista.play()
-            var en = 0
-            while (en < a.muestras.size && mio == turno) {
-                val n = pista.write(a.muestras, en, minOf(a.hertz / 20, a.muestras.size - en))
-                if (n < 0) throw IOException("El parlante respondió $n")
-                en += n
-            }
-            if (mio != turno) { pista.pause(); pista.flush(); return }
-            pista.stop() // Suena lo que queda en la fila antes de detenerse.
-            val hasta = SystemClock.elapsedRealtime() + 1500
-            while (mio == turno && pista.playbackHeadPosition < a.muestras.size && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
-            if (mio != turno) { pista.pause(); pista.flush() }
-        } finally {
-            pista.release()
-        }
-    }
+    private fun sonar(a: Audio, mio: Int) = tocar(a.muestras, a.hertz, atributos) { mio == turno }
 
     // --- Descarga ---
 
-    private fun carpeta() = File(context.filesDir, "voz-propia")
+    /** [donde]: una copia que dejó el computador. Si no, la que se descarga aquí. */
+    private fun carpeta() = donde ?: File(context.filesDir, "voz-propia")
 
     private fun motor(): OfflineTts = motor ?: run {
         if (!lista()) throw IOException("Falta descargar la voz")
@@ -165,7 +169,7 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         if (!sirve) throw IOException("Teléfono de 32 bits")
         if (!carpeta().exists()) descargar(avance)
         probada = true // La persona lo pidió: vale la pena probar de nuevo.
-        return try { calculo.submit(Callable { medir() }).get() } catch (e: Exception) { carpeta().deleteRecursively(); throw e }
+        return try { calculo.submit(Callable { medir() }).get() } catch (e: Exception) { if (donde == null) carpeta().deleteRecursively(); throw e }
     }
 
     private fun medir(): Float {

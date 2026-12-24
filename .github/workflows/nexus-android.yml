@@ -26,6 +26,17 @@ jobs:
       - name: Compilar
         working-directory: nexus-android
         run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - uses: actions/cache@v5
+        with: { path: ~/motores, key: motores-celular-1 }
+      - name: Los motores de voz, como los deja el computador
+        run: |
+          [ -f ~/motores/listo ] && exit 0
+          mkdir -p ~/motores/oido ~/motores/voz; cd ~/motores
+          U=https://github.com/k2-fsa/sherpa-onnx/releases/download
+          curl -fsSL $U/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj --strip-components=1 -C oido
+          curl -fsSL $U/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj --strip-components=1 -C voz
+          curl -fsSL -o silencio.onnx $U/asr-models/silero_vad.onnx
+          rm -rf oido/test_wavs; echo 1 > listo; ls -l . oido voz
       - name: Probar en un Android simulado
         run: |
           export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $ANDROID_AVD_HOME
@@ -42,9 +53,15 @@ jobs:
           adb logcat -c; adb logcat > logcat.txt &
           cd nexus-android/app/build/outputs/apk
           adb install -r debug/app-debug.apk && adb install -r androidTest/debug/app-debug-androidTest.apk
+          adb shell mkdir -p /data/local/tmp/nexus; adb push ~/motores /data/local/tmp/nexus/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/nexus
           adb shell am instrument -w cl.nexus.personal.prueba.test/androidx.test.runner.AndroidJUnitRunner | tee ~/pruebas.txt
           adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
-          grep 'NexusPrueba\|NexusOido\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
+          for f in $(find ~/fotos -name 'mando-*.jpg'); do echo "FOTO $(basename $f) $(base64 -w0 $f)"; done || true
+          # Como llega el computador de verdad: abre la pantalla con adb y entra por el cable.
+          adb shell am start -W -n cl.nexus.personal.prueba/cl.nexus.personal.MandoActivity; sleep 5
+          P=$(adb forward tcp:0 localabstract:cl.nexus.personal.prueba.mando)
+          python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1',$P),10); s.sendall(b'{\"t\":\"hola\",\"nonce\":\"'+b'c'*32+b'\"}\n'); r=s.recv(500); print(r); sys.exit(b'nonce' not in r)"
+          grep 'NexusPrueba\|NexusOido\|NexusMando\|sherpa-onnx\|AndroidRuntime\|F DEBUG\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
           grep -q '^OK (' ~/pruebas.txt || grep 'TestRunner: started\|TestRunner: failed\|chromium\|cr_' $GITHUB_WORKSPACE/logcat.txt | grep -B25 'TestRunner: failed' | cut -c1-300 || true
           grep -q '^OK (' ~/pruebas.txt
           # El APK publicado, tal como lo recibe la persona: encima del anterior. Es para ARM, que este simulador traduce.
