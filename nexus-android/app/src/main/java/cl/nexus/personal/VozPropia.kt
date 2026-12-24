@@ -2,8 +2,11 @@ package cl.nexus.personal
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -27,15 +30,17 @@ import java.util.concurrent.Future
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** Hace sonar un audio y vuelve al terminar, o apenas [sigue] deja de cumplirse. */
-fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: () -> Boolean) {
+/** Hace sonar un audio y vuelve al terminar, o apenas [sigue] deja de cumplirse. [salida]: por cuál parlante, si no da lo mismo. */
+fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, salida: AudioDeviceInfo? = null, sigue: () -> Boolean) {
     val minimo = AudioTrack.getMinBufferSize(hertz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
     val pista = AudioTrack.Builder()
         .setAudioAttributes(atributos)
         .setAudioFormat(AudioFormat.Builder().setSampleRate(hertz).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
         .setBufferSizeInBytes(maxOf(minimo, hertz / 5 * 2))
         .build()
+    var entera = false
     try {
+        if (salida != null) pista.preferredDevice = salida
         pista.play()
         var en = 0
         while (en < muestras.size && sigue()) {
@@ -44,12 +49,15 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: (
             en += n
         }
         if (!sigue()) { pista.pause(); pista.flush(); return }
+        // Lo que falta por sonar se cuenta antes de detenerla: después, varios teléfonos ya no dicen por dónde van y se esperaba de más.
+        val falta = (muestras.size - pista.playbackHeadPosition).coerceIn(0, hertz * 3 / 2) * 1000L / hertz + 150
         pista.stop() // Suena lo que queda en la fila antes de detenerse.
-        val hasta = SystemClock.elapsedRealtime() + 1500
-        while (sigue() && pista.playbackHeadPosition < muestras.size && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
-        if (!sigue()) { pista.pause(); pista.flush() }
+        val hasta = SystemClock.elapsedRealtime() + falta
+        while (sigue() && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
+        if (!sigue()) { pista.pause(); pista.flush() } else entera = true
     } finally {
-        pista.release()
+        // Por Bluetooth el final llega más tarde: se suelta después, para no comerse la última sílaba ni hacer esperar a quien sigue.
+        if (entera) Handler(Looper.getMainLooper()).postDelayed(pista::release, 1500) else pista.release()
     }
 }
 
@@ -57,7 +65,7 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: (
  * Voces naturales que se calculan dentro del teléfono, sin internet ni costo una vez descargadas.
  * El modelo es Supertonic 3 (licencia OpenRAIL-M) y corre con sherpa-onnx (Apache 2.0).
  */
-class VozPropia(private val context: Context, private val atributos: AudioAttributes, private val donde: File? = null) {
+class VozPropia(private val context: Context, private val atributos: AudioAttributes, private val donde: File? = null, private val salida: () -> AudioDeviceInfo? = { null }) {
     private class Audio(val muestras: ShortArray, val hertz: Int)
 
     private val calculo = Executors.newSingleThreadExecutor()
@@ -116,6 +124,11 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
 
     private fun calcular(texto: String, voz: Int, ritmo: Float): Audio {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val copia = copia(texto, voz, ritmo)
+        return copia?.let(::leer) ?: generar(texto, voz, ritmo).also { a -> copia?.let { escribir(it, a) } }
+    }
+
+    private fun generar(texto: String, voz: Int, ritmo: Float): Audio {
         val m = motor()
         val antes = SystemClock.elapsedRealtime()
         val r = m.generateWithConfig(texto, GenerationConfig(speed = ritmo, sid = voz, numSteps = pasos, extra = mapOf("lang" to "es")))
@@ -128,6 +141,32 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         return Audio(nivelar(r.samples), r.sampleRate)
     }
 
+    // Las frases cortas se repiten: ya calculadas suenan al tiro. Solo al acompañar al computador, donde se cuentan los segundos.
+    private val guardadas by lazy { File(context.cacheDir, "frases").apply { mkdirs() } }
+    private fun copia(texto: String, voz: Int, ritmo: Float) = if (donde == null || texto.length > 90) null else
+        File(guardadas, MessageDigest.getInstance("SHA-256").digest("$voz|$ritmo|$texto".toByteArray()).joinToString("") { "%02x".format(it) })
+    private fun leer(f: File): Audio? = runCatching {
+        if (!f.exists()) return null
+        val b = java.nio.ByteBuffer.wrap(f.readBytes())
+        val hertz = b.int
+        val x = ShortArray(b.remaining() / 2)
+        b.asShortBuffer().get(x)
+        f.setLastModified(System.currentTimeMillis())
+        Audio(x, hertz).takeIf { x.isNotEmpty() && hertz in 8000..48000 }
+    }.getOrNull()
+    private fun escribir(f: File, a: Audio) = runCatching {
+        val b = java.nio.ByteBuffer.allocate(4 + a.muestras.size * 2).putInt(a.hertz)
+        b.asShortBuffer().put(a.muestras)
+        val nuevo = File(f.path + ".nuevo")
+        nuevo.writeBytes(b.array())
+        nuevo.renameTo(f)
+        val todas = guardadas.listFiles().orEmpty()
+        if (todas.size > 300) todas.sortedBy { it.lastModified() }.take(100).forEach { it.delete() }
+    }.let { }
+
+    /** Deja listas varias frases, sin decirlas. */
+    fun guardar(textos: List<String>, voz: Int, ritmo: Float) = textos.forEach { t -> calculo.execute { if (copia(t, voz, ritmo)?.exists() == false) runCatching { calcular(t, voz, ritmo) } } }
+
     /** Todas las frases al mismo volumen, sin saturar. */
     private fun nivelar(x: FloatArray): ShortArray {
         var suma = 0.0
@@ -137,7 +176,7 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         return ShortArray(x.size) { (x[it] * fuerza * Short.MAX_VALUE).toInt().toShort() }
     }
 
-    private fun sonar(a: Audio, mio: Int) = tocar(a.muestras, a.hertz, atributos) { mio == turno }
+    private fun sonar(a: Audio, mio: Int) = tocar(a.muestras, a.hertz, atributos, salida()) { mio == turno }
 
     // --- Descarga ---
 
@@ -173,9 +212,10 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     }
 
     private fun medir(): Float {
-        calcular("Hola.", 9, 1f) // La primera vez siempre demora más.
+        // Aparte de las frases ya guardadas: si salieran de ahí, el motor quedaría sin cargar y la primera respuesta lo esperaría.
+        generar("Hola.", 9, 1f) // La primera vez siempre demora más.
         val antes = SystemClock.elapsedRealtime()
-        val a = calcular("Todo listo. Desde ahora te acompaño con esta voz.", 9, 1f)
+        val a = generar("Todo listo. Desde ahora te acompaño con esta voz.", 9, 1f)
         return (SystemClock.elapsedRealtime() - antes) * a.hertz / 1000f / a.muestras.size
     }
 

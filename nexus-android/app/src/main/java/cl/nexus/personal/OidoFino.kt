@@ -18,7 +18,7 @@ import kotlin.math.sqrt
  * El mismo oído de Nexus en el computador: entiende cualquier frase, no solo una lista. Pesa bastante más que [Oido],
  * por eso solo se carga cuando este celular escucha por el computador. El audio no se guarda ni sale de aquí.
  */
-class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, private val hablando: (Boolean) -> Unit) {
+class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, private val avisar: (String) -> Unit, private val hablando: (Boolean) -> Unit) {
     private val vad = Vad(config = VadModelConfig(
         sileroVadModelConfig = SileroVadModelConfig(model = "$carpeta/silencio.onnx", threshold = 0.5f, minSilenceDuration = PAUSA, minSpeechDuration = 0.2f, windowSize = TROZO, maxSpeechDuration = 25f),
         sampleRate = Oido.HERTZ, numThreads = 1,
@@ -81,26 +81,57 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         runCatching { fuente?.cerrar() }
     }
 
+    /**
+     * Sube la voz de quien habla lejos, hasta seis veces y sin saturar, solo para el detector de voz, que no nota lo muy bajo.
+     * Lo que se transcribe es el audio tal cual: si el volumen cambia a mitad de una palabra, se entiende otra cosa.
+     */
+    private fun acercar(x: FloatArray): FloatArray {
+        val mayor = x.maxOf { kotlin.math.abs(it) }
+        tope = maxOf(mayor, tope * 0.996f) // Olvida un golpe en unos diez segundos.
+        val veces = (0.5f / maxOf(tope, 0.001f)).coerceIn(1f, 6f)
+        return FloatArray(x.size) { x[it] * veces }
+    }
+    private var tope = CALLADO
+
+    // El audio original, para cortar de ahí lo que el detector marcó. Cuenta igual que él: todo lo que se le ha entregado.
+    private val original = FloatArray(Oido.HERTZ * 40)
+    private var dados = 0L
+    private fun recortar(desde: Long, cuantas: Int) = FloatArray(cuantas) { val k = desde + it; if (k < 0 || k < dados - original.size || k >= dados) 0f else original[(k % original.size).toInt()] }
+
     private fun entender() {
         val resto = FloatArray(TROZO)
         var hay = 0
         var hablaba = false
+        var seguido = 0
+        var avisado = -600_000L
         while (sigue) {
             val x = cola.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS) ?: continue
             for (v in x) {
                 resto[hay++] = v
                 if (hay < TROZO) continue
                 hay = 0
-                vad.acceptWaveform(resto.copyOf())
+                for (y in resto) original[(dados++ % original.size).toInt()] = y
+                vad.acceptWaveform(acercar(resto))
             }
             val habla = vad.isSpeechDetected()
+            // Una tele o un juego sin pausas dejaba el detector juntando audio por minutos, y mientras tanto no se oía nada más.
+            seguido = if (habla) seguido + x.size else 0
+            val corta = seguido >= corrido * Oido.HERTZ
+            if (corta) {
+                vad.flush()
+                // Con la tele prendida toda la tarde, basta anotarlo de vez en cuando.
+                if (SystemClock.elapsedRealtime() > avisado + 600_000) { avisado = SystemClock.elapsedRealtime(); avisar("Oigo un sonido sin pausas, como una tele. Lo corto cada $corrido segundos") }
+            }
             if (habla && !hablaba) { hablaba = true; hablando(true) }
             while (!vad.empty()) {
-                val muestras = vad.front().samples
+                val muestras = vad.front().let { recortar(it.start.toLong(), it.samples.size) }
                 vad.pop()
+                tope = CALLADO // Cada frase con su propio volumen: después de una fuerte, a la de lejos se le perdía el comienzo.
                 val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - (PAUSA * 1000).toLong()
                 try { transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras)) } } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
             }
+            // Desde cero también la cuenta de muestras, que es la que ubica cada frase en el audio original.
+            if (corta) { vad.reset(); dados = 0; hay = 0; seguido = 0 }
             // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
             if (!habla && hablaba) { hablaba = false; hablando(false) }
         }
@@ -113,8 +144,11 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
     }
 
     companion object {
+        /** Segundos de voz sin pausa antes de cortar. */
+        @Volatile var corrido = 20
         private const val TAG = "NexusOidoFino"
         private const val PAUSA = 0.8f
+        private const val CALLADO = 0.1f
         private const val TROZO = 512
     }
 }

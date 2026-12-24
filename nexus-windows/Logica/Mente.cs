@@ -11,15 +11,18 @@ public record Decision(List<string> Pasos, string Decir);
 /// <summary>Un modelo de lenguaje que corre en este computador. Traduce lo que se dijo libremente a órdenes conocidas: no maneja nada por su cuenta, y lo que propone pasa por las mismas reglas y confirmaciones.</summary>
 public sealed class Mente(HttpClient web, string url)
 {
+    /// <summary>Las mismas instrucciones sirven para el modelo local y para Claude.</summary>
+    public static string Instrucciones => Base;
     const string Base = """
         Eres Nexus, el asistente de voz de una persona chilena que maneja su computador y su celular solo hablando. Recibes lo que se oyó por el micrófono, que puede traer palabras mal oídas o repetidas.
         Responde solo con JSON: {"pasos": [...], "decir": "..."}.
 
         "pasos": las órdenes que cumplen lo pedido, en orden, escritas EXACTAMENTE con una de estas formas:
-        - abre NOMBRE | juega NOMBRE | cierra NOMBRE | abre la carpeta NOMBRE | abre el archivo NOMBRE
+        - abre NOMBRE | juega NOMBRE | cierra NOMBRE | abre la carpeta NOMBRE | abre el archivo NOMBRE | dónde está la carpeta NOMBRE | dónde está el archivo NOMBRE
         - cambia a la pantalla N | pasa esta ventana a la pantalla N | maximiza | minimiza
         - escribe TEXTO | escribe en PROGRAMA lo siguiente: TEXTO | aprieta TECLA | copia | pega | guarda
         - muestra los números | haz clic en BOTÓN | baja la página | sube la página
+        - en la pantalla, TAREA (para manejar lo que está a la vista en un juego, un programa o una página: mover una pieza, elegir una opción, llenar un cuadro, entrar a un enlace; TAREA lleva todo lo que pidió)
         - sube el volumen | baja el volumen | volumen al N | pausa | siguiente canción
         - pon ALGO en YouTube | busca ALGO en Google
         - en el celular, ORDEN
@@ -42,6 +45,7 @@ public sealed class Mente(HttpClient web, string url)
         - Lo que pide anotar o dejar apuntado es «anota». Usa «escribe» solo si pide escribir o dictar en un programa.
         - No inventes noticias, precios, resultados, clientes ni datos de la persona. No digas que hiciste algo.
         - Cambia N, NOMBRE, LUGAR y las demás mayúsculas por lo que dijo. Lo que viene entre paréntesis es solo contexto: no lo uses si no hace falta.
+        - Si no sabes cómo se llama exactamente una carpeta, un archivo o un programa, pon igual lo que dijo: Nexus lo busca.
         - No agregues pasos que no pidió. Usa la conversación anterior para entender «eso», «el otro» o «también».
         """;
 
@@ -77,11 +81,20 @@ public sealed class Mente(HttpClient web, string url)
     public async Task<Decision?> Pensar(string dicho, string contexto, CancellationToken fin) =>
         Honesta(dicho, await Pedir(dicho, contexto, false, fin)) ?? Honesta(dicho, await Pedir(dicho, contexto, true, fin)); // Si no supo qué hacer ni qué decir, que al menos converse.
 
+    static readonly (string paso, string dicho)[] Nombradas =
+    [
+        ("^que hora es", @"\bhoras?\b"),
+        ("^(?:cambia a la|pasa esta ventana a la) pantalla", @"\b(?:pantalla|monitor)"),
+        ("^pon una alarma", @"\b(?:alarma|desp[ie]|levant|avis|recuerd|record)"),
+    ];
+
     /// <summary>Lo que el modelo no puede hacer: cerrar algo sin que se lo pidan, ni decir que hizo lo que no hizo.</summary>
     public static Decision? Honesta(string dicho, Decision? d)
     {
         if (d == null) return null;
         if (d.Pasos.Any(p => Regex.IsMatch(Texto.Plano(p), "^(?:cierra|apaga|borra|elimina)")) && !Regex.IsMatch(Texto.Plano(dicho), @"\b(?:cierr|cierra|cerr|ciera|apag|borr|elimin|sal\b|sale|salte|quita|saca|termin|mata)")) return null;
+        // Ni órdenes que nadie nombró: «ya me oyes bien» no pregunta la hora.
+        if (d.Pasos.Any(p => Nombradas.Any(n => Regex.IsMatch(Texto.Plano(p), n.paso) && !Regex.IsMatch(Texto.Plano(dicho), n.dicho)))) return null;
         if (d.Pasos.Count > 0) return d with { Decir = "" }; // Cada orden avisa su propio resultado.
         return Regex.IsMatch(Texto.Plano(d.Decir), @"^(?:(?:listo|hecho|ok|ya)\b.{0,3})?(?:ya )?(?:(?:te|lo|la|le|se|los|las) )*(?!que\b|se\b|de\b)[a-z]{2,}e\b(?: |$)") && Regex.IsMatch(Texto.Plano(d.Decir), "^(?:listo|hecho|ya )")
             ? d with { Decir = "Eso todavía no lo sé hacer. Lo dejé anotado para aprenderlo." } : d;
@@ -113,7 +126,7 @@ public sealed class Mente(HttpClient web, string url)
             using var d = JsonDocument.Parse(json);
             var pasos = d.RootElement.GetProperty("pasos").EnumerateArray().Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).ToList();
             var decir = Regex.Replace((d.RootElement.GetProperty("decir").GetString() ?? "").Trim(), @"[*_#`]+|\p{Cs}+", "");
-            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|RUBRO|PREGUNTA|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
+            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|RUBRO|PREGUNTA|COSA|TAREA|N)\b"))) return null; // Copió el molde sin llenarlo.
             return pasos.Count == 0 && decir.Length == 0 ? null : new(pasos, decir);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }

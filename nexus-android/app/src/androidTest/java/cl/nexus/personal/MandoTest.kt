@@ -4,6 +4,8 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.RECORD_AUDIO
 import android.content.Intent
 import android.graphics.Bitmap
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
 import android.os.SystemClock
@@ -59,6 +61,7 @@ class MandoTest {
     private class Grabacion : Fuente {
         @Volatile private var voz = ByteArray(0)
         @Volatile private var en = -1
+        val habla get() = en >= 0
         fun hablar(b: ByteArray) { voz = b; en = 0 }
         override fun leer(bloque: ShortArray): Int {
             SystemClock.sleep(bloque.size * 1000L / Oido.HERTZ)
@@ -141,11 +144,32 @@ class MandoTest {
             assertTrue("$puede", puede.getBoolean("si"))
             Log.i("NexusPrueba", "Mando: ${puede.getString("mide")}")
             SystemClock.sleep(1000)
-            grabacion.hablar(ins.context.assets.open("oye.wav").use { it.readBytes() }.drop(44).toByteArray())
+            val voz = ins.context.assets.open("calculadora.wav").use { it.readBytes() }.drop(44).toByteArray()
+            grabacion.hablar(voz)
             assertTrue(pc.espera("hablando").getBoolean("si"))
             val frase = pc.espera("frase")
-            assertTrue("$frase", frase.getString("texto").contains(Regex("(?i)nex")) && frase.getLong("hace") in 500..60_000 && frase.getDouble("fuerza") > 0)
-            pc.manda("t" to "decir", "id" to 7, "texto" to "Hola. Ya estoy aquí.", "voz" to 9, "ritmo" to 1.05)
+            assertTrue("$frase", frase.getString("texto").contains(Regex("(?i)nexus.*calculadora")) && frase.getLong("hace") in 500..60_000 && frase.getDouble("fuerza") > 0)
+            // La misma frase desde lejos, a un octavo del volumen: se tiene que oír, y entender igual.
+            grabacion.hablar(ByteArray(voz.size).also { lejos ->
+                for (i in 0 until voz.size - 1 step 2) { val v = ((voz[i].toInt() and 0xff) or (voz[i + 1].toInt() shl 8)) / 8; lejos[i] = v.toByte(); lejos[i + 1] = (v shr 8).toByte() }
+            })
+            val lejana = pc.espera("frase")
+            assertTrue("$lejana", lejana.getString("texto").contains(Regex("(?i)nexus.*calculadora")) && lejana.getDouble("fuerza") < frase.getDouble("fuerza") / 4)
+            // Con una tele de fondo, que no hace pausas, tiene que seguir entregando y volver a oír apenas se calla.
+            OidoFino.corrido = 4
+            grabacion.hablar(ByteArray(12 * Oido.HERTZ * 2) { voz[8000 + it % 48000] })
+            assertTrue(pc.espera("registro").getString("texto").contains("sin pausas"))
+            hasta("se calla la tele", 60) { !grabacion.habla }
+            SystemClock.sleep(2000)
+            grabacion.hablar(voz)
+            while (!pc.espera("frase").getString("texto").contains(Regex("(?i)nexus.*calculadora"))) Unit
+            OidoFino.corrido = 20
+            pc.manda("t" to "decir", "id" to 7, "texto" to "Hola. Ya estoy aquí, al lado del computador, y te respondo por este parlante.", "voz" to 9, "ritmo" to 1.05)
+            // Con el volumen de las teclas del costado. Android no deja ver aquí por cuál parlante sale.
+            val audio = app.getSystemService(AudioManager::class.java)
+            hasta("habla con el volumen multimedia", 60) {
+                audio.activePlaybackConfigurations.any { c -> c.audioAttributes.usage == AudioAttributes.USAGE_MEDIA && c.audioAttributes.contentType == AudioAttributes.CONTENT_TYPE_SPEECH }
+            }
             pc.espera("hablado").let { assertTrue("$it", it.getInt("id") == 7 && it.getBoolean("bien")) }
             pc.manda("t" to "sonido", "id" to 8, "hz" to 24000, "datos" to Base64.encodeToString(ByteArray(24000), Base64.NO_WRAP))
             pc.espera("hablado").let { assertTrue("$it", it.getInt("id") == 8 && it.getBoolean("bien")) }

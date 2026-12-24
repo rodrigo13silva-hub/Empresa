@@ -7,10 +7,16 @@ if (args is ["auth", "status"]) { Console.WriteLine("""{"loggedIn":true,"authMet
 if (args is ["-p", ..])
 {
     Console.InputEncoding = Console.OutputEncoding = new System.Text.UTF8Encoding(false);
-    var pedido = Console.In.ReadToEnd();
+    // Como el de verdad, abierto de antemano: espera una línea y contesta con otra.
+    var abierto = args.Contains("--input-format");
+    var contenido = abierto ? System.Text.Json.JsonDocument.Parse(Console.In.ReadLine() ?? "{}").RootElement.GetProperty("message").GetProperty("content") : default;
+    // Con una foto, contesta cuánto pesa: así se sabe que llegó entera.
+    var pedido = !abierto ? Console.In.ReadToEnd() : contenido.ValueKind == System.Text.Json.JsonValueKind.String ? contenido.GetString()!
+        : $"{contenido[1].GetProperty("text").GetString()} {contenido[0].GetProperty("source").GetProperty("media_type").GetString()} {contenido[0].GetProperty("source").GetProperty("data").GetBytesFromBase64().Length} {args[Array.IndexOf(args, "--model") + 1]}";
+    if (abierto) Console.WriteLine("""{"type":"system","subtype":"init"}""");
     if (pedido == "tope") Console.WriteLine("""{"is_error":true,"subtype":"success","result":"You've hit your session limit"}""");
     else if (pedido == "espera") Thread.Sleep(60000);
-    else Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { is_error = false, structured_output = new { pedido, forma = args[Array.IndexOf(args, "--json-schema") + 1], herramientas = args[Array.IndexOf(args, "--tools") + 1], clave = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") ?? "" } }));
+    else Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { type = "result", is_error = false, structured_output = new { pedido, forma = args[Array.IndexOf(args, "--json-schema") + 1], herramientas = args[Array.IndexOf(args, "--tools") + 1], clave = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") ?? "" } }));
     return 0;
 }
 
@@ -46,6 +52,16 @@ Es("Abre Steam.", "abrir:steam::");
 Es("abre Steam y en biblioteca reproduce el juego Civilization", "abrir:steam::", "abrir:civilization:juego:");
 Es("Juega Civilization seis", "abrir:civilization seis:juego:");
 Es("abre la carpeta de cotizaciones", "abrir:cotizaciones:carpeta:");
+Es("dónde está la carpeta de contratos", "ubicar:contratos:carpeta:");
+Es("¿sabes dónde guardé el archivo del arriendo?", "ubicar:arriendo:archivo:");
+Es("dónde está la planilla de sueldos", "ubicar:planilla sueldos:archivo:");
+Es("en la pantalla, mueve ese peón dos casillas", "en-pantalla:mueve ese peon dos casillas::");
+Es("en la página entra a las noticias", "en-pantalla:entra a las noticias::");
+Es("en el juego, elige continuar", "en-pantalla:elige continuar::");
+Es("dónde está el cliente de mañana");
+Es("reprográmalo para mañana a las cinco");
+Es("no, todavía no");
+Es("sí, voy a ir");
 Es("abre el archivo lista de precios 2026", "abrir:lista de precios 2026:archivo:");
 Es("búscame el archivo contrato de arriendo", "abrir:contrato de arriendo:archivo:");
 Es("¿Qué hora es?", "hora:::");
@@ -160,16 +176,16 @@ Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
 
 // Solo se activa si lo llaman: «oye Nexus», «hey Nexus» o un saludo.
 foreach (var (dicho, quiere) in new (string, string?)[] {
-    ("Oye Nexus, abre Steam.", "abre Steam."), ("Hoy en Nexus abre Steam", "abre Steam"), ("Hey Nexus, sube el volumen", "sube el volumen"), ("Hola Nexus", ""), ("Oye Nexus.", ""), ("Oyenexus, abre Steam", "abre Steam"), ("O enexus sube el volumen.", "sube el volumen."),
-    ("Nexus abre Steam", null), ("Nexus", null), ("abre Steam", null), ("El nexus de la película", null),
+    ("Oye Nexus, abre Steam.", "abre Steam."), ("Hoy en Nexus abre Steam", "abre Steam"), ("Y en Nexus, abre la calculadora.", "abre la calculadora."), ("Hey Nexus, sube el volumen", "sube el volumen"), ("Hola Nexus", ""), ("Oye Nexus.", ""), ("Oyenexus, abre Steam", "abre Steam"), ("O enexus sube el volumen.", "sube el volumen."),
+    ("Nexus abre Steam", null), ("Nexus", null), ("abre Steam", null), ("El nexus de la película", null), ("Y Nexus se quedó pegado", null),
     ("Buenos días.", "buenos días"), ("Buenas noches", "buenas noches"), ("¡Buenos días, Nexus!", "buenos días"), ("Buenas tardes, abre Steam", "abre Steam"), ("Buenos días Nexus, qué hora es", "qué hora es"), ("Buenos días, oye Nexus, qué hora es", "qué hora es"),
     ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
     Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
 
 // El nombre mal oído
-foreach (var x in new[] { "O inexus, abre Steam", "O inexor. Abre Steam", "Ojeneks, abre Steam", "Oi Nexus, abre Steam", "Heinexus abre Steam", "Oye next, abre Steam", "Hoy en Exo abre Steam" })
+foreach (var x in new[] { "O inexus, abre Steam", "O inexor. Abre Steam", "Ojeneks, abre Steam", "Oi Nexus, abre Steam", "Heinexus abre Steam", "Oye next, abre Steam", "Hoy en Exo abre Steam", "Hoi Nexus, abre Steam", "O ennekus, abre Steam", "One exus abre Steam", "Hojeneksus, abre Steam", "Vojenneksus, abre Steam", "O yeah Nexus, abre Steam", "O inneksus, abre Steam", "Orenxus abre Steam" })
     Si(Ordenes.Llamada(x)?.TrimEnd('.') is "abre Steam" or "Abre Steam", $"llamado: {x} -> {Ordenes.Llamada(x)}");
-foreach (var x in new[] { "hoy en la tarde voy", "oye no entiendo nada", "hoy necesito los anexos", "o en Excel mejor", "oye, el nexo entre los dos", "ok, en eso estamos", "hoy inicio el trabajo", "oye, próxima semana hablamos" })
+foreach (var x in new[] { "hoy en la tarde voy", "oye no entiendo nada", "hoy necesito los anexos", "o en Excel mejor", "oye, el nexo entre los dos", "ok, en eso estamos", "hoy inicio el trabajo", "oye, próxima semana hablamos", "oro en exceso", "ordena los anexos", "o necesito ayuda", "oh, el nexo es ese", "o ennegrece la foto" })
     Si(Ordenes.Llamada(x) == null, $"no lo llaman: {x}");
 foreach (var x in new[] { "manda al celular", "necesito que me busques", "quiero que cierres", "dime cuántos clientes", "si llueve mañana" })
     Si(Turno.Espera(x) >= 4000, $"a medias: {x} {Turno.Espera(x)}");
@@ -249,6 +265,26 @@ Es("toma una captura de la pantalla dos", "pantallazo:::2");
 Es("saca un pantallazo", "pantallazo:::");
 Es("alarma a las siete de la mañana", "alarma:alarma a las siete de la mañana::");
 Si(Ordenes.Entender("abre Clouri y escribe lo siguiente. Necesito una planilla.") is [{ Hacer: "abrir", Que: "claude" }, { Hacer: "escribir", En: "claude" }], "Clouri y escribe");
+Es("quiero que me digas jefe", "trato:jefe::"); Es("llámame capitán", "trato:capitán::"); Es("no me digas por mi nombre", "trato:::"); Si(new[] { "quiero que me digas la hora", "llámame mañana", "quiero que me digas cuánto he gastado" }.All(x => Ordenes.Entender(x).All(o => o.Hacer != "trato")), "pedir un dato no cambia el trato");
+string Libro(string x) => Libros.Buscar(x, Libros.Respuestas)?.Di[0] ?? "nada";
+Si(Libro("Hola, buenos días.") == "buenos días" && Libro("¿Cómo estai?") == "cómo estás" && Libro("cómo estás po") == "cómo estás" && Libro("como estaz") == "cómo estás" && Libro("Muchas gracias, Nexus") == "gracias", "el libro reconoce las variantes");
+Si(Libro("buenos días a todos los del equipo") == "nada" && Libro("hola abre Steam") == "nada" && Libro("estoy cansado de este juego") == "nada", "el libro no contesta lo que no es");
+Si(Libros.Respuestas.All(p => p.Di.Count > 0 && p.Responde.Count > 0) && Libros.Respuestas.SelectMany(p => p.Di).GroupBy(Texto.Plano).All(g => g.Count() == 1), "ninguna frase del libro está dos veces");
+Si(Libros.Respuestas.SelectMany(p => p.Di).All(d => Ordenes.Entender(d).Count == 0 || Ordenes.Entender(d)[0].Hacer is "presentarse"), "el libro no tapa órdenes");
+Si(Libros.Revisar("buenos días", "¡Buenas tardes, Ana! ¿Cómo vas?", "Ana", "") == "¡Buenos días! ¿Cómo vas?" && Libros.Revisar("hola, buenas noches", "Buenos días. Dime.", "Ana", "") == "Buenas noches. Dime.", "el saludo es el mismo que dio la persona");
+Si(Libros.Revisar("qué hago", "Ana, tienes dos visitas.", "Ana", "") == "Tienes dos visitas." && Libros.Revisar("qué hago", "Listo, Ana.", "Ana", "jefe") == "Listo, jefe." && Libros.Revisar("quién es", "Ana Pérez es tu clienta.", "Ana", "") == "Ana Pérez es tu clienta.", "no la nombra a cada rato, y no toca otros nombres");
+var ahoraLibro = new DateTime(2026, 1, 5, 12, 0, 0);
+Charla[] charlas = [new(ahoraLibro.AddDays(-9), "cotiza poleras para la viña", "Dejé la nota."), new(ahoraLibro.AddDays(-8), "pon música", "youtube"), new(ahoraLibro.AddMinutes(-5), "abre Excel", "abrir excel")];
+Si(Libros.Contexto("sigue con la cotización de poleras y la viña", charlas, ahoraLibro) is var cx && cx.Contains("abre Excel") && !cx.Contains("pon música"), "el contexto trae lo reciente");
+Si(Libros.Contexto("faltan las poleras del cotiza anterior", charlas, ahoraLibro).Contains("la viña"), "el contexto trae lo antiguo que habla de lo mismo");
+foreach (var x in new[] { "¿Me escuchas?", "ya me oyes bien", "Ya me oyes.", "¿y ahora me oyes bien?", "¿sigues ahí?", "probando, uno, dos, tres" }) Es(x, "aqui:::");
+Es("pregúntale a Claude cuánto demora en secarse el cuero", "claude:cuánto demora en secarse el cuero::");
+Es("Consulta con Claude: qué tela aguanta más el cloro", "claude:qué tela aguanta más el cloro::");
+Es("quiero hablar con Claude", "claude:::");
+Es("pregúntale a Claude cómo abro un archivo y después cierra la puerta", "claude:cómo abro un archivo y después cierra la puerta::");
+Es("escribe en Claude lo siguiente: hola", "escribir:hola:Claude:");
+Si(Mente.Honesta("ya me oyes bien", new(["qué hora es"], "")) == null && Mente.Honesta("dime la hora porfa", new(["qué hora es"], "")) != null, "no inventa que pidió la hora");
+Si(Mente.Honesta("debieras hablarme a través del celular", new(["cambia a la pantalla 1"], "")) == null && Mente.Honesta("pásame al otro monitor", new(["cambia a la pantalla 2"], "")) != null, "no inventa un cambio de pantalla");
 Es("abre Steam en Biblioteca Reproduce el juego Civilization.", "abrir:steam::", "abrir:civilization:juego:");
 Si(Mente.Honesta("córtale a la música", new(["cierra Chrome"], "Ya la corté.")) == null && Mente.Honesta("ciérrame el juego", new(["cierra Civilization"], "Listo.")) is { Decir: "", Pasos.Count: 1 }, "no cierra lo que no le pidieron");
 Si(Mente.Honesta("transfiérele plata a Juan", new([], "Listo, ya te mandé esos cincuenta mil pesos a Juan."))!.Decir.StartsWith("Eso todavía no") && Mente.Honesta("x", new([], "La capital de Australia es Canberra."))!.Decir.StartsWith("La capital") && Mente.Honesta("x", new([], "Ya que preguntas, me encanta el fútbol."))!.Decir.StartsWith("Ya que"), "no dice que hizo lo que no hizo");
@@ -330,6 +366,24 @@ Halla("cotizacion de mayo", "Cotización RYS mayo 2026.pdf");
 Halla("clod");
 Halla("photoshop");
 string[] Pal(string x) => Texto.Palabras(x);
+// Lo que se ve en la pantalla: solo valen gestos completos, dentro de la foto y con botones que existen.
+Jugada Jugar(string j) => Maniobra.Leer(System.Text.Json.JsonDocument.Parse(j).RootElement, 3, 800, 600);
+Si(Jugar("""{"gestos":[{"que":"arrastrar","x":10,"y":500,"x2":10,"y2":400,"delicado":false}],"listo":true,"decir":"","pregunta":""}""") is { Listo: true, Gestos: [{ Que: "arrastrar", X: 10, Y2: 400 }] }, "mueve una pieza");
+Si(Jugar("""{"gestos":[{"que":"tocar","n":2,"delicado":true},{"que":"tocar","n":7,"delicado":false},{"que":"tecla","texto":"enter","delicado":false}],"listo":true,"decir":"","pregunta":""}""") is { Listo: false, Gestos: [{ N: 2, Delicado: true }] }, "un botón que no existe corta lo que sigue");
+Si(Jugar("""{"gestos":[{"que":"tocar","x":900,"y":5,"delicado":false}],"listo":true}""") is { Listo: false, Gestos.Count: 0 } && Jugar("""{"gestos":[{"que":"ejecutar","texto":"cmd","delicado":false}],"listo":true}""").Gestos.Count == 0, "fuera de la foto o desconocido no vale");
+Si(Maniobra.TeclaPermitida("enter") && Maniobra.TeclaPermitida("control+c") && !Maniobra.TeclaPermitida("windows+r") && !Maniobra.TeclaPermitida("alt+f4") && !Maniobra.TeclaPermitida("control+w") && !Maniobra.TeclaPermitida("control+shift+escape"), "teclas que no se usan solas");
+Si(Maniobra.Escala(2560, 1440) == 0.5 && Maniobra.Escala(900, 700) == 1, "la foto se achica solo si es grande");
+
+// Lo que se nombra a medias: se juntan los parecidos y Claude elige un número de la lista.
+(string n, string c)[] disco = [("Remuneraciones 2026.xlsx", @"D:\Oficina\Personal"), ("Contrato bodega.pdf", @"D:\Oficina\Contratos"), ("IMG_2231.jpg", @"D:\Fotos\Playa enero"), ("Informe.docx", @"D:\Oficina"), ("Manual lavadora.pdf", @"D:\Casa")];
+List<string> Posibles(string dicho) => [.. Rastro.Candidatos(dicho, disco, x => Pal(x.n), x => x.c, 3).Select(x => x.n)];
+Si(Posibles("el contrato que firmé por la bodega") is ["Contrato bodega.pdf", ..], $"lo nombra a medias: {string.Join(", ", Posibles("el contrato que firmé por la bodega"))}");
+Si(Posibles("las fotos de la playa") is ["IMG_2231.jpg"], $"lo encuentra por su carpeta: {string.Join(", ", Posibles("las fotos de la playa"))}");
+Si(Posibles("sueldos").Count == 0 && Posibles("sueldos remuneraciones planilla") is ["Remuneraciones 2026.xlsx"], "con otras palabras aparece");
+Hallazgo Leido(string j, int n) => Rastro.Leer(System.Text.Json.JsonDocument.Parse(j).RootElement, n);
+Si(Leido("""{"elegidos":[9,2,2,0],"seguro":true,"buscar":[]}""", 3) is { Elegidos: [2], Seguro: true }, "un número que no está en la lista no vale");
+Si(Leido("""{"elegidos":[],"seguro":true,"buscar":["pago"," "]}""", 3) is { Elegidos.Count: 0, Seguro: false, Buscar: ["pago"] } && Leido("{}", 3).Elegidos.Count == 0, "sin elegidos no hay seguridad");
+Si(Rastro.Cambia("la última cotización") && !Rastro.Cambia("la cotización de la viña"), "lo último no se memoriza");
 var muchos = Enumerable.Range(0, 200_000).Select(i => $"Cotización {i} cliente Viña San {(char)('a' + i % 26)}{i % 977}.pdf").Append("Contrato de arriendo bodega.pdf").Select(x => (x, p: Pal(x))).ToList();
 var reloj = System.Diagnostics.Stopwatch.StartNew();
 Si(Texto.Elegir("contrato de arriendo", muchos, x => x.p, minimo: 0.8) is [("Contrato de arriendo bodega.pdf", _)], "buscar entre muchos");

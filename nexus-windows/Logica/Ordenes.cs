@@ -8,22 +8,22 @@ public record Orden(string Hacer, string Que = "", string En = "", int? N = null
 /// <summary>Convierte una frase en órdenes, con reglas propias. No usa internet.</summary>
 public static partial class Ordenes
 {
-    // El motor no conoce «Nexus» y a veces junta el «oye»: «hoy en Nexus», «o en Exus».
+    // El motor no conoce «Nexus» y a veces junta el «oye»: «hoy en Nexus», «o en Exus», «y en Nexus».
     const string Yo = @"n[eé]x[uo][sx]?|n?[eé]n?xus|n[eé][csz]+[uo]s|lexus|n[eé]ctus|neksus|nexxus|next\s?us";
     const string Verbos = "abr|abre|abri|inici|ejecut|lanz|jueg|jug|reproduc|escrib|dict|cierr|cerr|cambi|pas|muev|mand|llev|maximiz|minimiz|aprie|aprét|apret|presion|puls|haz|sub|baj|busc|copi|peg|envi|enví|guard|selec|muestr|mostr|pon|ve |and|entr|en (?:la )?biblioteca";
 
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ei|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|y|hola|hey|jey|hei|ei|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         // «Hoy en Ex, abre…»: se come el final del nombre. Solo vale si sigue una orden.
         if (!m.Success) m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:oye|oe|oy|hoy|o)[\s,.]+(?:en\s+)?n?[eé]x[\s,.:;]+((?:{Verbos}).*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
-    // Cómo se oye «oye Nexus» cuando sale pegado o cambiado: «Oi nexus», «Heinexus», «O inexor», «Hoy en Exo». Exige el llamado delante y nada más parecido.
-    [GeneratedRegex(@"^\s*(?:oye|oy|oi|oj|hoy|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|next|nix)\b")] private static partial Regex Parecido();
+    // Cómo se oye «oye Nexus» cuando sale pegado o cambiado: «Oi nexus», «Heinexus», «O inexor», «Hoy en Exo», «One exus», «O ennekus». Exige el llamado delante y nada más parecido.
+    [GeneratedRegex(@"^\s*(?:o yeah|oye|oy|oi|hoi|hoj|voj|oj|hoy|one|or|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|[ei]n{1,2}eks?us|nekus|enxus|next|nix)\b")] private static partial Regex Parecido();
     static string? MalOido(string dicho)
     {
         // Letra por letra, para que lo que sigue al nombre quede tal como se dijo.
@@ -48,7 +48,7 @@ public static partial class Ordenes
         var orden = TrasNombre(dicho);
         if (orden == null) return MalOido(dicho);
         // Con «oye», que a veces se oye «hoy en», «o» o pegado al nombre.
-        return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
+        return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|(?:y\s+)?en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
             || Regex.IsMatch(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b", RegexOptions.IgnoreCase) ? orden : null;
     }
 
@@ -83,7 +83,7 @@ public static partial class Ordenes
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
-        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" || !Union().IsMatch(limpio))) return [sola];
+        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" or "claude" || !Union().IsMatch(limpio))) return [sola];
         var partes = Union().Split(limpio);
         for (var corte = 1; corte < partes.Length; corte++)
         {
@@ -113,7 +113,7 @@ public static partial class Ordenes
     static Orden? Una(string crudo)
     {
         if (Regla(crudo) is not { } o) return null;
-        if (o.Hacer is "abrir" or "cerrar" or "ir-a-ventana" or "ventana-a-pantalla" && SeOye.TryGetValue(Texto.Plano(o.Que), out var bien)) return o with { Que = bien };
+        if (o.Hacer is "abrir" or "ubicar" or "cerrar" or "ir-a-ventana" or "ventana-a-pantalla" && SeOye.TryGetValue(Texto.Plano(o.Que), out var bien)) return o with { Que = bien };
         return o.En.Length > 0 && SeOye.TryGetValue(Texto.Plano(o.En), out bien) ? o with { En = bien } : o;
     }
 
@@ -132,6 +132,9 @@ public static partial class Ordenes
             return new("escribir", escribe.Groups["que"].Value.Trim(), donde);
         }
         if (Clientes(crudo) is { } busca) return busca;
+        // Conversar con Claude. «Escribe en Claude» es otra cosa: eso dicta en su ventana.
+        var claude = Regex.Match(crudo, @"^(?:(?:preg[uú]nta|cons[uú]lta)(?:r|le|lo|les)?(?:\s+(?:algo|esto|una cosa|lo siguiente))?\s+(?:a|con)|(?:quiero\s+)?(?:habla|conversa)r?\s+con|(?:con[eé]cta(?:me|te)?|comun[ií]ca(?:me|te)?)\s+con)\s+(?:claude|cloud|clod|claud|cl[oa]ude?|clau|claudio|claudia)\b[\s,.:;]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (claude.Success) return new("claude", claude.Groups[1].Value.Trim(' ', '.', ','));
         var averigua = Regex.Match(crudo, @"^(?:(?:averigua|averíguame|averiguame|investiga|investígame|investigame)|busca(?:me)?\s+(?:t[uú]|por dentro|internamente|con claude))[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (averigua.Success) return new("averiguar", averigua.Groups[1].Value.Trim(' ', '.'));
         if (Alarmas.Entender(crudo, DateTime.Now) != null) return new("alarma", crudo.Trim(' ', '.'));
@@ -218,6 +221,9 @@ public static partial class Ordenes
         F($"(?:enciende|prende|despierta)(?:r|me)? (?:(?:la|las|el|los|todas las|todos los|mis?|ambos|ambas) )?{Pant}(?: del (?:computador|pc))?", "encender-monitores");
         F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|(?:apaga|cancela|silencia|corta) el (?:microfono|micro)", "descansar");
         F("despierta|vuelve|escucha(?:me)?|estas ahi", "despertar");
+        F("(?:(?:y|ya|si|ahora|entonces|a ver) )*me (?:escuchas|oyes|copias|entiendes|estas (?:escuchando|oyendo|entendiendo))(?: (?:bien|ahora|si|ya|o no))*|(?:sigues|andas) ahi|hay alguien(?: ahi)?|probando(?: (?:uno|dos|tres|probando))*", "aqui");
+        R("(?:(?:(?:quiero|prefiero) que )?me (?:digas|llames)|(?:puedes|podrias) (?:decirme|llamarme)|llamame) (?!(?:a|al|manana|hoy|luego|despues|cuando|la|el|los|las|lo|que|si|por|como|cuanto|cuantos|donde|quien|cual|algo|todo|mas|noticias|chistes)\\b)([a-z]+)", (_, crudo) => new("trato", crudo.Trim(' ', '.', '!').Split(' ') is var p && p.Length > 1 && Texto.Plano(p[^2]) is "digas" or "llames" or "decirme" or "llamarme" or "llamame" ? p[^1].ToLowerInvariant() : string.Join(' ', p[^2..]).ToLowerInvariant()));
+        F("no me (?:digas|llames|nombres) (?:mas )?(?:por )?(?:mi nombre|asi)|no me nombres(?: mas| tanto)?|no digas mi nombre", "trato");
         F("presentate(?: .*)?|quien eres", "presentarse");
         F("ayuda|ayudame|que (?:puedes|sabes) hacer|que te puedo (?:decir|pedir)|comandos|muestra(?:me)? (?:la ayuda|los comandos)", "ayuda");
         F("(?:muestra(?:me)?|abre|abrete|muestrate) ?(?:tu ventana|nexus|la ventana de nexus)?(?<=ventana|nexus|muestrate|abrete)", "ver-nexus");
@@ -316,12 +322,16 @@ public static partial class Ordenes
         R("(?:aprieta|apreta|presiona|pulsa|oprime|dale|teclea|tecla)(?: a)?(?: la)?(?: tecla)? (.+?)(?: (\\S+) veces)?", (m, _) => Combinacion(m.Groups[1].Value) is { } k ? new("teclas", k, "", m.Groups[2].Length > 0 ? Math.Clamp(Texto.Numero(m.Groups[2].Value) ?? 1, 1, 50) : null) : null);
         F("(?:abre )?(?:el )?acceso por voz", "acceso-por-voz");
 
+        // Manejar lo que se ve, con los ojos de Claude.
+        R("(?:en (?:la |esta |el |este )?(?:pantalla|pagina|juego|ventana|programa)|mira (?:la pantalla|el juego|la pagina) y|con lo que ves)(?: que tengo(?: abiert[oa]| al frente)?)? (?!(?:numero |uno|dos|tres|cuatro|\\d))(.+)", (m, _) => new("en-pantalla", m.Groups[1].Value));
+
         // Dictado
         F("dicta(?:me|r|do)?|(?:empieza|comienza|activa|modo)(?: (?:a|el))? (?:dictar|dictado|escribir)|toma(?:r)? dictado|escribe(?: lo que (?:te )?(?:digo|diga|voy a dictar|te dicte|te voy a dictar))?", "escribir");
         F("(?:termina|fin|deja|para|cierra|detiene)(?: (?:el|del|de))? (?:dictado|dictar|escribir)", "fin-dictado");
 
         // Abrir. Va al final: «abre» acepta cualquier nombre.
         const string Abre = "(?:abre(?:me)?|abrir|inicia|iniciar|ejecuta|lanza|entra (?:a|en)|muestra(?:me)?)";
+        R("(?:(?:sabes )?(?:en )?donde (?:esta|estan|quedo|quedaron|tengo|tenia|guarde|deje|puse)|ubica(?:me)?) (?:el |la |los |las |mi |mis |un |una )?(carpeta|archivo|documento|pdf|excel|word|planilla|foto|imagen|video)s? (?:de |del |que se llama |llamad[oa] )?(.+)", (m, _) => new("ubicar", m.Groups[1].Value is "carpeta" or "archivo" or "documento" ? m.Groups[2].Value : $"{m.Groups[1].Value} {m.Groups[2].Value}", m.Groups[1].Value == "carpeta" ? "carpeta" : "archivo"));
         R($"{Abre} (?:la |mi |una )?carpeta (?:de |que se llama |llamada )?(.+)", (m, _) => new("abrir", m.Groups[1].Value, "carpeta"));
         R($"{Abre} (?:el |mi |un )?(?:archivo|documento|pdf|excel|word|foto|imagen|video)(?! y )(?: de| que se llama| llamado)? (.+)|(?:busca|encuentra)(?:me)? (?:el |mi |un )?(?:archivo|documento|pdf)(?: de| que se llama| llamado)? (.+)", (m, _) => new("abrir", m.Groups[1].Value + m.Groups[2].Value, "archivo"));
         R("(?:en (?:la )?biblioteca )?(?:(?:abre|inicia|ejecuta|lanza|reproduce|pon|juega|corre)(?:me)?(?: a| al)? (?:el |un )?juego(?: de)?|juega(?: al?)?|quiero jugar(?: al?)?|juguemos(?: al?)?|jugar(?: al?)?) (.+?)(?: en (?:steam|epic|la biblioteca))?", (m, _) => new("abrir", m.Groups[1].Value, "juego"));

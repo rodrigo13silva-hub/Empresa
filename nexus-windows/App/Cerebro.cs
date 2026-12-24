@@ -19,6 +19,7 @@ sealed class Cerebro : Form
     public Action? Callar;
     public Func<Task<string>>? Dictar;
     public Action? DejarDeDictar;
+    public Func<bool>? Libre;
     /// <summary>La página avisó que no supo qué responder a la última pregunta.</summary>
     public string Duda { get; set; } = "";
 
@@ -76,6 +77,7 @@ sealed class Cerebro : Form
                 case "callar": Callar?.Invoke(); break;
                 case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
+                case "libre": Enviar(new { t = "libre", id, r = Libre?.Invoke() ?? true }); break;
                 case "claude": Enviar(new { t = "claude", id, r = await ConClaude(m) }); break;
                 case "dudas":
                     foreach (var d in m.GetProperty("lista").EnumerateArray())
@@ -98,6 +100,10 @@ sealed class Cerebro : Form
             case "buscar":
                 var (datos, error) = await Claude.Buscar(m.GetProperty("pedido").GetString()!, m.GetProperty("forma").GetRawText());
                 return new { datos, error };
+            case "entender": // Una pregunta corta, sin herramientas ni búsqueda.
+                if (!await Claude.Lista()) return new { error = "falta" };
+                var (entendido, falla) = await Claude.Conversar(m.GetProperty("instrucciones").GetString()!, m.GetProperty("pedido").GetString()!, m.GetProperty("forma").GetRawText(), false, TimeSpan.FromSeconds(8));
+                return new { datos = entendido, error = falla };
             default: return new { error = "nada" };
         }
     }

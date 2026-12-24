@@ -143,6 +143,29 @@ static class Indice
         return Texto.Elegir(t, quiere, x => x.Palabras, x => x.Tipo == Clase.Carpeta ? 0.02 : 0, 0.8);
     }
 
+    /// <summary>Lo que se le muestra a Claude cuando el nombre no calzó: solo nombres parecidos, nunca el contenido ni la lista completa.</summary>
+    public static List<Cosa> Posibles(string dicho, string tipo, int tope = 50)
+    {
+        List<Cosa> salida = tipo is "" or "juego" ? [.. programas.Where(x => tipo == "" || x.Tipo == Clase.Juego).Take(150)] : [];
+        if (tipo != "juego") salida.AddRange(Rastro.Candidatos(dicho, archivos, x => x.Palabras, x => Path.GetDirectoryName(x.Destino) ?? "", tope));
+        return salida;
+    }
+    public static Cosa? En(string destino) => programas.Concat(archivos).FirstOrDefault(x => x.Destino == destino) is { } c && Existe(c) ? c : null;
+    public static bool Existe(Cosa c) => c.Tipo switch { Clase.Archivo => File.Exists(c.Destino), Clase.Carpeta => c.Destino.StartsWith("shell:") || Directory.Exists(c.Destino), _ => true };
+    static readonly string Casa = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    /// <summary>Una línea de la lista para Claude, sin el nombre de usuario de Windows.</summary>
+    public static string Linea(Cosa c, int n)
+    {
+        if (c.Tipo is Clase.Programa or Clase.Juego) return $"{n}. {(c.Tipo == Clase.Juego ? "juego" : "programa")} «{c.Nombre}»";
+        var donde = Path.GetDirectoryName(c.Destino) ?? "";
+        if (donde.StartsWith(Casa, StringComparison.OrdinalIgnoreCase)) donde = "~" + donde[Casa.Length..];
+        var fecha = "";
+        try { fecha = $" ({File.GetLastWriteTime(c.Destino):yyyy-MM-dd})"; } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return $"{n}. {(c.Tipo == Clase.Carpeta ? "carpeta" : "archivo")} «{c.Nombre}» en {donde}{fecha}";
+    }
+    /// <summary>Abre la carpeta donde está, con la cosa ya elegida.</summary>
+    public static void Mostrar(Cosa c) => Process.Start("explorer.exe", $"/select,\"{c.Destino}\"")?.Dispose();
+
     public static void Abrir(string destino)
     {
         if (destino.StartsWith("shell:")) { Process.Start("explorer.exe", destino)?.Dispose(); return; }

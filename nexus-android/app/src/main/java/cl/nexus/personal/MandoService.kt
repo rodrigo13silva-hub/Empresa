@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.LocalServerSocket
 import android.net.LocalSocket
@@ -126,7 +127,8 @@ class MandoService : Service() {
     private val hilo = Handler(Looper.getMainLooper())
     private val cargas = Executors.newSingleThreadExecutor() // Cargar los motores demora varios segundos.
     private val sonidos = Executors.newSingleThreadExecutor()
-    private val atributos = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
+    // Con el volumen multimedia, el de las teclas del costado. Samsung tiene otro para los asistentes, escondido, que puede estar en cero.
+    private val atributos = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private var puerta: LocalServerSocket? = null
     @Volatile private var conexion: Conexion? = null
     @Volatile private var cerrado = false
@@ -144,6 +146,8 @@ class MandoService : Service() {
     override fun onBind(intent: Intent?) = null
     /** Aquí los deja el computador con adb: solo él puede escribir, y la app los puede leer. */
     private fun carpeta() = File("/data/local/tmp/nexus/motores")
+    /** El parlante del propio celular: la persona lo tiene al lado, aunque haya un equipo Bluetooth unido. */
+    private fun parlante() = getSystemService(AudioManager::class.java).getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
 
     override fun onCreate() {
         actual = this
@@ -234,6 +238,7 @@ class MandoService : Service() {
             "motores" -> hilo.post { conMotores = true; revisar() }
             "decir" -> hablar(m)
             "callar" -> callar()
+            "guarda" -> m.getJSONArray("frases").let { f -> voz?.guardar(List(f.length()) { f.getString(it) }, m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat()) }
             "tono" -> tono(m.getBoolean("sube"))
             "sonido" -> sonido(m)
             "muestra" -> {
@@ -256,8 +261,11 @@ class MandoService : Service() {
             try {
                 if (oido == null) {
                     val antes = SystemClock.elapsedRealtime()
-                    val o = OidoFino(carpeta(), ::oyo) { si -> decirle(JSONObject().put("t", "hablando").put("si", si)) }
-                    val v = VozPropia(applicationContext, atributos, File(carpeta(), "voz"))
+                    val o = OidoFino(carpeta(), ::oyo, { t -> decirle(JSONObject().put("t", "registro").put("texto", t)) }) { si ->
+                        decirle(JSONObject().put("t", "hablando").put("si", si))
+                        hilo.post { alOir?.invoke(si) }
+                    }
+                    val v = VozPropia(applicationContext, atributos, File(carpeta(), "voz"), ::parlante)
                     if (!v.lista()) throw IOException("Falta la voz")
                     val carga = SystemClock.elapsedRealtime() - antes
                     mide = "Cargó en %.1f s. Por cada segundo hablado, oír toma %.2f s y hablar %.2f s".format(carga / 1000f, o.medir(), v.preparar { })
@@ -309,7 +317,7 @@ class MandoService : Service() {
             val f = if (it < HZ * 0.09) (if (sube) 660 else 520) else (if (sube) 880 else 390)
             (0.14 * sin(2 * PI * f * it / HZ) * min(1.0, (HZ * 0.2 - it) / (HZ * 0.06)) * Short.MAX_VALUE).toInt().toShort()
         }
-        sonidos.execute { runCatching { tocar(x, HZ, atributos) { true } } }
+        sonidos.execute { runCatching { tocar(x, HZ, atributos, parlante()) { true } } }
     }
 
     /** Las campanas de la alarma. Suenan como alarma, aunque el celular esté en silencio. */
@@ -318,7 +326,7 @@ class MandoService : Service() {
         val b = Base64.decode(m.getString("datos"), Base64.DEFAULT)
         val x = ShortArray(b.size / 2) { ((b[it * 2].toInt() and 0xff) or (b[it * 2 + 1].toInt() shl 8)).toShort() }
         sonidos.execute {
-            val bien = runCatching { tocar(x, m.getInt("hz"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()) { mio == turno } }.isSuccess
+            val bien = runCatching { tocar(x, m.getInt("hz"), AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(), parlante()) { mio == turno } }.isSuccess
             if (mio == turno) decirle(JSONObject().put("t", "hablado").put("id", m.getInt("id")).put("bien", bien))
         }
     }
@@ -371,6 +379,8 @@ class MandoService : Service() {
         var vista = Vista()
             private set
         var alCambiar: ((Vista) -> Unit)? = null
+        /** Empezó o terminó de oír una voz. */
+        var alOir: ((Boolean) -> Unit)? = null
         var alTerminar: (() -> Unit)? = null
 
         /** Solo se puede pedir con la pantalla de acompañar a la vista: Android no presta el micrófono de otra forma. */

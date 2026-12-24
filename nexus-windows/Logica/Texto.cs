@@ -89,7 +89,7 @@ public static partial class Texto
         return Regex.Replace(s, @"(.)\1+", "$1");
     }
 
-    static double Igualdad(string a, string b)
+    internal static double Igualdad(string a, string b)
     {
         if (a == b) return 1;
         if (char.IsDigit(a[0]) || char.IsDigit(b[0])) return 0;

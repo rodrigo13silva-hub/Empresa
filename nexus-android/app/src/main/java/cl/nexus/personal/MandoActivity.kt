@@ -11,6 +11,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -51,11 +52,13 @@ class MandoActivity : Activity() {
     override fun onCreate(guardado: Bundle?) {
         super.onCreate(guardado)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        volumeControlStream = AudioManager.STREAM_MUSIC // Las teclas del costado mueven el volumen con que habla.
         if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true) }
         else @Suppress("DEPRECATION") window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         armar()
         MandoService.alCambiar = ::pintar
+        MandoService.alOir = ::oyendo
         MandoService.alTerminar = { finishAndRemoveTask() }
         pintar(MandoService.vista)
     }
@@ -80,7 +83,7 @@ class MandoActivity : Activity() {
         estado = letra(20f, Color.rgb(255, 90, 80))
         texto = letra(26f, Color.rgb(225, 225, 225))
         letras = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(estado); addView(texto) }
-        volver = boton("Volver al celular", false).apply { visibility = View.INVISIBLE; setOnClickListener { MandoService.actual?.despedirse() ?: finishAndRemoveTask() } }
+        volver = boton("Que Nexus deje este celular", false).apply { visibility = View.INVISIBLE; setOnClickListener { MandoService.actual?.despedirse() ?: finishAndRemoveTask() } }
         pregunta = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -115,6 +118,14 @@ class MandoActivity : Activity() {
         val vivo = !v.reposo || v.pregunta
         logo.vivo = vivo
         window.attributes = window.attributes.apply { screenBrightness = if (vivo) 0.6f else 0.08f }
+    }
+
+    /** En calma, muestra que le está llegando una voz, sin aclarar la pantalla: de noche no debe alumbrar. */
+    private fun oyendo(si: Boolean) {
+        if (!MandoService.vista.reposo || MandoService.vista.pregunta) return
+        hilo.removeCallbacks(apagarLetras)
+        if (si) { estado.text = "Te oigo"; texto.text = "Empieza con «oye Nexus»"; letras.visibility = View.VISIBLE }
+        hilo.postDelayed(apagarLetras, if (si) 30_000 else 4000)
     }
 
     @SuppressLint("ClickableViewAccessibility") // El toque solo muestra el botón, y el botón sí es accesible.
@@ -156,7 +167,7 @@ class MandoActivity : Activity() {
 
     override fun onDestroy() {
         hilo.removeCallbacksAndMessages(null)
-        if (MandoService.alCambiar == ::pintar) { MandoService.alCambiar = null; MandoService.alTerminar = null }
+        if (MandoService.alCambiar == ::pintar) { MandoService.alCambiar = null; MandoService.alTerminar = null; MandoService.alOir = null }
         super.onDestroy()
     }
 }
