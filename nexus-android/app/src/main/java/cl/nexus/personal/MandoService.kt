@@ -194,6 +194,7 @@ class MandoService : Service() {
     }
 
     private fun conComputador(c: Conexion) {
+        if (cerrado) { c.cortar(); return }
         conexion?.cortar()
         conexion = c
         conMotores = false
@@ -203,6 +204,7 @@ class MandoService : Service() {
     }
 
     private fun sinComputador() {
+        if (cerrado) return // El cable se cortó porque el servicio terminó.
         conexion = null
         callar()
         cargas.execute { oido?.parar() }
@@ -246,7 +248,7 @@ class MandoService : Service() {
     /** Si ya está todo, empieza a escuchar por el computador. */
     private fun revisar() {
         val para = conexion
-        if (para == null || !conMotores) return
+        if (para == null || !conMotores || cerrado) return
         if (!tiene(Manifest.permission.RECORD_AUDIO)) { ver(Vista("Falta un permiso", "Toca la pantalla y permite el micrófono", 1)); return }
         mostrarAviso()
         cargas.execute {

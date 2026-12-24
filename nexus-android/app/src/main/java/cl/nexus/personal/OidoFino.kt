@@ -57,9 +57,10 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         hilos = listOf(Thread(::grabar, "mando-microfono"), Thread(::entender, "mando-oido")).onEach { it.start() }
     }
 
+    /** Vuelve cuando ya nadie usa los motores: soltarlos a mitad de una frase cerraría la app. */
     fun parar() {
         val antes = synchronized(this) { sigue = false; hilos.also { hilos = emptyList() } }
-        antes.forEach { if (it !== Thread.currentThread()) it.join(4000) }
+        antes.forEach { if (it !== Thread.currentThread()) it.join() }
     }
 
     fun cerrar() { parar(); vad.release(); motor.release() }
