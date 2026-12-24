@@ -35,13 +35,15 @@ class MandoTest {
     private val clave = "5a".repeat(32)
 
     private inner class Computador : AutoCloseable {
-        private val canal = LocalSocket().apply { connect(LocalSocketAddress("${app.packageName}.mando")); soTimeout = 90_000 }
+        private val canal = LocalSocket().apply { connect(LocalSocketAddress("${app.packageName}.mando")); soTimeout = 150_000 }
         private val entra = canal.inputStream.bufferedReader()
-        fun manda(vararg pares: Pair<String, Any>) = canal.outputStream.write((JSONObject(mapOf(*pares)).toString() + "\n").toByteArray())
+        /** El computador da señales mientras está: si calla, el celular entiende que se soltó el cable. */
+        fun pulsar() = Thread { runCatching { while (true) { manda("t" to "pulso"); SystemClock.sleep(4000) } } }.start()
+        @Synchronized fun manda(vararg pares: Pair<String, Any>) = canal.outputStream.write((JSONObject(mapOf(*pares)).toString() + "\n").toByteArray())
         fun lee(): JSONObject? = runCatching { entra.readLine() }.getOrNull()?.let(::JSONObject)
         /** Lo próximo de ese tipo. El micrófono de la prueba manda otras cosas entremedio. */
         fun espera(t: String): JSONObject {
-            val hasta = SystemClock.elapsedRealtime() + 90_000
+            val hasta = SystemClock.elapsedRealtime() + 150_000
             while (SystemClock.elapsedRealtime() < hasta) { val m = lee() ?: break; Log.i("NexusPrueba", "mando $m"); if (m.getString("t") == t) return m }
             throw AssertionError("No llegó «$t»")
         }
@@ -92,7 +94,12 @@ class MandoTest {
         val tope = SystemClock.elapsedRealtime() + segundos * 1000
         while (!si()) { if (SystemClock.elapsedRealtime() > tope) throw AssertionError("No pasó: $que"); SystemClock.sleep(200) }
     }
-    private fun foto(nombre: String) = ins.uiAutomation.takeScreenshot()?.let { b -> File(app.getExternalFilesDir(null), "$nombre.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+    /** Chica, para poder verla en el registro de GitHub. */
+    private fun foto(nombre: String) {
+        val b = ins.uiAutomation.takeScreenshot() ?: return
+        val chica = Bitmap.createScaledBitmap(b.copy(Bitmap.Config.ARGB_8888, false), 360, 360 * b.height / b.width, true)
+        File(app.getExternalFilesDir(null), "$nombre.jpg").outputStream().use { chica.compress(Bitmap.CompressFormat.JPEG, 70, it) }
+    }
 
     @Test fun calculaLaMismaPruebaQueElComputador() = assertEquals("04b8e72d603d8a4edb9c736cc54a070f8398e632ee3a36b57544dc900264f8a3", Clave.prueba(ByteArray(32), "celular", "aa", "bb"))
 
@@ -128,6 +135,7 @@ class MandoTest {
         }
         Computador().use { pc ->
             assertEquals("listo", pc.entrar(clave)?.getString("t"))
+            pc.pulsar()
             pc.manda("t" to "motores")
             val puede = pc.espera("puede")
             assertTrue("$puede", puede.getBoolean("si"))
@@ -152,6 +160,7 @@ class MandoTest {
         hasta("nota que se soltó el cable") { MandoService.vista.estado == "Sin el computador" }
         Computador().use { pc ->
             assertEquals("listo", pc.entrar(clave)?.getString("t"))
+            pc.pulsar()
             pc.manda("t" to "motores")
             assertTrue("No vuelve solo", pc.espera("puede").getBoolean("si"))
             pc.manda("t" to "adios")

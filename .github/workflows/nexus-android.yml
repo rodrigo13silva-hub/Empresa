@@ -56,7 +56,7 @@ jobs:
           adb shell mkdir -p /data/local/tmp/nexus; adb push ~/motores /data/local/tmp/nexus/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/nexus
           adb shell am instrument -w cl.nexus.personal.prueba.test/androidx.test.runner.AndroidJUnitRunner | tee ~/pruebas.txt
           adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
-          for f in $(find ~/fotos -name 'mando-*.png'); do echo "FOTO $(basename $f) $(convert $f -resize 360x -quality 70 jpg:- | base64 -w0)"; done || true
+          for f in $(find ~/fotos -name 'mando-*.jpg'); do echo "FOTO $(basename $f) $(base64 -w0 $f)"; done || true
           # Como llega el computador de verdad: abre la pantalla con adb y entra por el cable.
           adb shell am start -W -n cl.nexus.personal.prueba/cl.nexus.personal.MandoActivity; sleep 5
           P=$(adb forward tcp:0 localabstract:cl.nexus.personal.prueba.mando)

@@ -127,7 +127,8 @@ class MandoService : Service() {
     private val sonidos = Executors.newSingleThreadExecutor()
     private val atributos = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     private var puerta: LocalServerSocket? = null
-    private var conexion: Conexion? = null
+    @Volatile private var conexion: Conexion? = null
+    @Volatile private var cerrado = false
     private var despierto: PowerManager.WakeLock? = null
     @Volatile private var oido: OidoFino? = null
     @Volatile private var voz: VozPropia? = null
@@ -204,8 +205,7 @@ class MandoService : Service() {
     private fun sinComputador() {
         conexion = null
         callar()
-        val o = oido
-        cargas.execute { o?.parar() }
+        cargas.execute { oido?.parar() }
         ver(Vista("Sin el computador", "Espero que vuelva el cable", 1))
         if (yendose) return
         hilo.removeCallbacks(rendirse)
@@ -245,7 +245,8 @@ class MandoService : Service() {
 
     /** Si ya está todo, empieza a escuchar por el computador. */
     private fun revisar() {
-        if (conexion == null || !conMotores) return
+        val para = conexion
+        if (para == null || !conMotores) return
         if (!tiene(Manifest.permission.RECORD_AUDIO)) { ver(Vista("Falta un permiso", "Toca la pantalla y permite el micrófono", 1)); return }
         mostrarAviso()
         cargas.execute {
@@ -260,6 +261,7 @@ class MandoService : Service() {
                     oido = o
                     voz = v
                 }
+                if (conexion !== para || cerrado) return@execute // Se cortó mientras cargaba: el micrófono no puede quedar abierto para nadie.
                 oido?.empezar()
                 val audio = getSystemService(AudioManager::class.java)
                 // Con el volumen en cero nadie lo oiría hablar.
@@ -336,14 +338,14 @@ class MandoService : Service() {
 
     override fun onDestroy() {
         actual = null
+        cerrado = true
         hilo.removeCallbacksAndMessages(null)
         runCatching { puerta?.close() }
         // Cerrar no despierta a quien espera en la puerta: se le toca.
         if (puerta != null) runCatching { LocalSocket().use { it.connect(android.net.LocalSocketAddress("$packageName.mando")) } }
         conexion?.cortar()
         turno++
-        val (o, v) = oido to voz
-        cargas.execute { o?.cerrar(); v?.cerrar() }
+        cargas.execute { oido?.cerrar(); voz?.cerrar() } // Después de lo que esté cargando.
         cargas.shutdown()
         sonidos.shutdown()
         despierto?.let { if (it.isHeld) it.release() }
