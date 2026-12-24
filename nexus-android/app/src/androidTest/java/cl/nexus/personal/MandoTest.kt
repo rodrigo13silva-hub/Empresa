@@ -82,9 +82,9 @@ class MandoTest {
     }
 
     @After fun cerrar() {
+        Oido.abrirFuente = microfonoReal
         ins.runOnMainSync { MandoService.actual?.despedirse() }
         hasta("termina") { MandoService.actual == null }
-        Oido.abrirFuente = microfonoReal
         Clave.olvidar(app)
     }
 
@@ -107,7 +107,7 @@ class MandoTest {
         Computador().use {
             it.manda("t" to "hola", "nonce" to "c".repeat(32)); it.lee()
             it.manda("t" to "vincular", "clave" to clave)
-            equipo.wait(Until.findObject(By.text("No").clickable(true)), 10_000).click()
+            equipo.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)no"))), 10_000).click()
             assertEquals("no", it.lee()?.getString("t"))
         }
         assertNull(Clave.leer(app))

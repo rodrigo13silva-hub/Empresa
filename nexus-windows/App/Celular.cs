@@ -27,7 +27,7 @@ interface IVoz
 /// </summary>
 sealed class Celular : IVoz, IDisposable
 {
-    const string App = "cl.nexus.personal", Carpeta = $"/sdcard/Android/data/{App}/files/motores", Mental = "/data/local/tmp/nexus";
+    const string App = "cl.nexus.personal", Mental = "/data/local/tmp/nexus", Carpeta = Mental + "/motores";
     const int Minima = 7; // La primera versión de la app que sabe acompañar al computador.
     static string ArchivoClave => Path.Combine(Datos.Carpeta, "celular.clave");
 
@@ -170,7 +170,7 @@ sealed class Celular : IVoz, IDisposable
                     var (c, dijo) = await De(900, "push", Modelos.Ruta(piezas[i]), $"{Carpeta}/{piezas[i]}");
                     if (c != 0) { Datos.Registro($"Celular: no pude pasar {piezas[i]}. {dijo}"); Mostrar("No pude prepararme", "Revisa que quede espacio en el celular", 1); return; }
                 }
-                await De(20, "shell", $"echo {marca} > {Carpeta}/listo");
+                await De(20, "shell", $"chmod -R a+rX {Mental} && echo {marca} > {Carpeta}/listo");
             }
             Mostrar("Preparándome", "Cargo el oído y la voz", 2);
             await Enviar(new() { ["t"] = "motores" });

@@ -133,17 +133,18 @@ class MandoService : Service() {
     @Volatile private var voz: VozPropia? = null
     private var conMotores = false
     private var mide = ""
+    private var yendose = false // Ya se despidió: que se corte el cable no lo hace esperar.
     private var tipos = 0
     private var pregunta: ((Boolean) -> Unit)? = null
     @Volatile private var turno = 0 // Cambia al callar: lo que venía sonando se detiene.
     private val rendirse = Runnable { terminar() }
 
     override fun onBind(intent: Intent?) = null
-    private fun carpeta() = File(getExternalFilesDir(null) ?: filesDir, "motores")
+    /** Aquí los deja el computador con adb: solo él puede escribir, y la app los puede leer. */
+    private fun carpeta() = File("/data/local/tmp/nexus/motores")
 
     override fun onCreate() {
         actual = this
-        carpeta().mkdirs() // El computador deja aquí los motores.
         getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CANAL, "Acompañar al computador", NotificationManager.IMPORTANCE_LOW))
         hilo.postDelayed(rendirse, ESPERA_MS)
     }
@@ -206,6 +207,7 @@ class MandoService : Service() {
         val o = oido
         cargas.execute { o?.parar() }
         ver(Vista("Sin el computador", "Espero que vuelva el cable", 1))
+        if (yendose) return
         hilo.removeCallbacks(rendirse)
         hilo.postDelayed(rendirse, ESPERA_MS)
     }
@@ -321,6 +323,8 @@ class MandoService : Service() {
     /** La persona quiere el celular de vuelta. */
     fun despedirse() {
         decirle(JSONObject().put("t", "adios"))
+        yendose = true
+        hilo.removeCallbacks(rendirse)
         hilo.postDelayed(rendirse, 300)
     }
 

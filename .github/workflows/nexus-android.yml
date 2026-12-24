@@ -53,14 +53,15 @@ jobs:
           adb logcat -c; adb logcat > logcat.txt &
           cd nexus-android/app/build/outputs/apk
           adb install -r debug/app-debug.apk && adb install -r androidTest/debug/app-debug-androidTest.apk
-          M=/sdcard/Android/data/cl.nexus.personal.prueba/files; adb shell mkdir -p $M; adb push ~/motores $M/ | tail -1
+          adb shell mkdir -p /data/local/tmp/nexus; adb push ~/motores /data/local/tmp/nexus/ | tail -1; adb shell chmod -R a+rX /data/local/tmp/nexus
           adb shell am instrument -w cl.nexus.personal.prueba.test/androidx.test.runner.AndroidJUnitRunner | tee ~/pruebas.txt
-          mkdir -p ~/fotos; for f in $(adb shell ls $M/ | tr -d '\r' | grep png); do adb pull $M/$f ~/fotos/ > /dev/null; done
+          adb pull /sdcard/Android/data/cl.nexus.personal.prueba/files ~/fotos || true
+          for f in $(find ~/fotos -name 'mando-*.png'); do echo "FOTO $(basename $f) $(convert $f -resize 360x -quality 70 jpg:- | base64 -w0)"; done || true
           # Como llega el computador de verdad: abre la pantalla con adb y entra por el cable.
           adb shell am start -W -n cl.nexus.personal.prueba/cl.nexus.personal.MandoActivity; sleep 5
           P=$(adb forward tcp:0 localabstract:cl.nexus.personal.prueba.mando)
           python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1',$P),10); s.sendall(b'{\"t\":\"hola\",\"nonce\":\"'+b'c'*32+b'\"}\n'); r=s.recv(500); print(r); sys.exit(b'nonce' not in r)"
-          grep 'NexusPrueba\|NexusOido\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
+          grep 'NexusPrueba\|NexusOido\|NexusMando\|sherpa-onnx\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
           grep -q '^OK (' ~/pruebas.txt || grep 'TestRunner: started\|TestRunner: failed\|chromium\|cr_' $GITHUB_WORKSPACE/logcat.txt | grep -B25 'TestRunner: failed' | cut -c1-300 || true
           grep -q '^OK (' ~/pruebas.txt
           # El APK publicado, tal como lo recibe la persona: encima del anterior. Es para ARM, que este simulador traduce.
