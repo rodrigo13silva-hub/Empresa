@@ -26,7 +26,7 @@ static class Claude
             .Select(c => Path.Combine(c.Trim('"'), "claude.exe")).FirstOrDefault(File.Exists);
     }
 
-    static async Task<(int codigo, string salida, string error)> Correr(string programa, string[] argumentos, string entrada, TimeSpan tope, bool cancelable = false)
+    static Process Abrir(string programa, IEnumerable<string> argumentos)
     {
         // Una carpeta vacía: ahí no hay archivos ni instrucciones que Claude pueda leer.
         var carpeta = Directory.CreateDirectory(Path.Combine(Datos.Carpeta, "claude")).FullName;
@@ -38,7 +38,12 @@ static class Claude
             StandardInputEncoding = utf8, StandardOutputEncoding = utf8, StandardErrorEncoding = utf8,
         };
         foreach (var p in Pagadas) i.Environment.Remove(p);
-        using var proceso = Process.Start(i)!;
+        return Process.Start(i)!;
+    }
+
+    static async Task<(int codigo, string salida, string error)> Correr(string programa, string[] argumentos, string entrada, TimeSpan tope, bool cancelable = false)
+    {
+        using var proceso = Abrir(programa, argumentos);
         if (cancelable) andando = proceso;
         try
         {
@@ -97,24 +102,64 @@ static class Claude
         return sirve;
     }
 
+    // Abrir el programa toma unos dos segundos. Se deja abierto mientras la persona termina de hablar, y así contesta en cerca de uno.
+    static readonly Lock Llave = new();
+    static Process? abierto;
+    static string para = "";
+    static System.Threading.Timer? olvido;
+    public static void Calentar(string instrucciones, string forma, bool busca)
+    {
+        if (Encontrar() is not { } programa) return;
+        lock (Llave)
+        {
+            var esta = $"{busca}|{forma}|{instrucciones}";
+            if (abierto is { HasExited: false } && para == esta) return;
+            Matar(abierto);
+            abierto = null;
+            List<string> a = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--json-schema", forma, "--model", busca ? "sonnet" : "haiku", "--tools", busca ? "WebSearch" : ""];
+            if (busca) a.AddRange(["--allowedTools", "WebSearch"]);
+            a.AddRange(["--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--system-prompt", instrucciones]);
+            try { abierto = Abrir(programa, a); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Datos.Registro($"Claude: {e.Message}"); return; }
+            abierto.ErrorDataReceived += (_, _) => { };
+            abierto.BeginErrorReadLine();
+            para = esta;
+            // Si al final no hizo falta, no se queda ocupando memoria.
+            olvido?.Dispose();
+            olvido = new(_ => Enfriar(), null, TimeSpan.FromMinutes(3), Timeout.InfiniteTimeSpan);
+        }
+    }
+    public static void Enfriar() { lock (Llave) { Matar(abierto); abierto = null; } }
+    static void Matar(Process? p)
+    {
+        if (p == null) return;
+        try { if (!p.HasExited) p.Kill(true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { /* ya terminó */ }
+        p.Dispose();
+    }
+
     /// <summary>Una pregunta corta, con respuesta en segundos. Sin herramientas no puede ni buscar; con «busca» solo lee la web.</summary>
     public static async Task<(JsonElement? datos, string error)> Conversar(string instrucciones, string pedido, string forma, bool busca, TimeSpan tope)
     {
-        if (Encontrar() is not { } programa) return (null, "falta");
+        Process? p = null;
         try
         {
-            List<string> a = ["-p", "--output-format", "json", "--json-schema", forma, "--model", busca ? "sonnet" : "haiku", "--tools", busca ? "WebSearch" : ""];
-            if (busca) a.AddRange(["--allowedTools", "WebSearch"]);
-            a.AddRange(["--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--system-prompt", instrucciones]);
+            Calentar(instrucciones, forma, busca);
+            lock (Llave) { p = abierto; abierto = null; }
+            if (p == null) return (null, "falta");
             var reloj = Stopwatch.StartNew();
-            var (_, salida, error) = await Correr(programa, [.. a], pedido, tope);
-            Datos.Registro($"Claude: contestó en {reloj.ElapsedMilliseconds} ms{(error == "tope" ? ", muy tarde" : "")}");
-            if (error == "tope") return (null, "demora");
+            await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { type = "user", message = new { role = "user", content = pedido } }));
+            p.StandardInput.Close();
+            var salida = "";
+            using var corte = new CancellationTokenSource(tope);
+            try { while (await p.StandardOutput.ReadLineAsync(corte.Token) is { } l) if (l.StartsWith('{') && l.Contains("\"type\":\"result\"")) { salida = l; break; } }
+            catch (OperationCanceledException) { Datos.Registro("Claude: no contestó a tiempo"); return (null, "demora"); }
+            Datos.Registro($"Claude: contestó en {reloj.ElapsedMilliseconds} ms");
+            if (salida.Length == 0) { (vista, fallo) = (DateTime.MinValue, DateTime.UtcNow); return (null, "nada"); }
             if (Leer(salida) is var (datos, falla) && falla.Length > 0) { (vista, fallo) = (DateTime.MinValue, DateTime.UtcNow); return (null, falla); }
             vista = DateTime.UtcNow;
             return (datos, "");
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { Datos.Registro($"Claude: {e.Message}"); (vista, fallo) = (DateTime.MinValue, DateTime.UtcNow); return (null, "nada"); }
+        finally { Matar(p); }
     }
 
     static (JsonElement? datos, string error) Leer(string salida)

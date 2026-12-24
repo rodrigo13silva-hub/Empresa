@@ -37,6 +37,9 @@ static class Prueba
         Es((await Claude.Buscar("tope", "{}")).error == "limite", "Avisa si el plan llegó a su tope");
         var (charla, _) = await Claude.Conversar("Sé breve", "¿Qué tal?", """{"type":"object"}""", false, TimeSpan.FromSeconds(20));
         Es(charla?.GetProperty("pedido").GetString() == "¿Qué tal?" && charla?.GetProperty("herramientas").GetString() == "" && charla?.GetProperty("clave").GetString() == "", $"Conversa con Claude sin herramientas ni clave pagada: {charla}");
+        Claude.Calentar("Sé breve", "{}", false);
+        await Task.Delay(1500);
+        Es((await Claude.Conversar("Sé breve", "segunda", "{}", false, TimeSpan.FromSeconds(20))).datos?.GetProperty("pedido").GetString() == "segunda", "Contesta con el que quedó abierto de antes");
         Es((await Claude.Conversar("Sé breve", "espera", "{}", true, TimeSpan.FromSeconds(1))).error == "demora", "No espera a Claude para siempre");
         var larga = Claude.Buscar("espera", "{}");
         for (var i = 0; i < 50 && !larga.IsCompleted; i++) { await Task.Delay(200); Claude.Cancelar(); }
