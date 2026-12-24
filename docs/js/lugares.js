@@ -26,6 +26,7 @@ export const nearest = (here, names) => names.filter((n) => COMUNAS[n])
   .sort((a, b) => a.km - b.km);
 
 export const distanceTo = (here, comuna) => Math.round(kmBetween(here, COMUNAS[comuna]));
+export const comunaSpot = (name) => COMUNAS[name];
 export const comunas = () => Object.keys(COMUNAS).sort((a, b) => a.localeCompare(b, 'es'));
 // La comuna de la tabla que queda más cerca, si está a menos de 80 kilómetros.
 export const comunaAt = (here) => { const near = nearest(here, comunas())[0]; return near.km < 80 ? near.name : ''; };
