@@ -31,9 +31,13 @@ export function newsSegments(sections, { limit = 12, fresh = false } = {}) {
   for (let turn = 0; picked.size < limit && queues.some((q) => q.items[turn]); turn++) {
     for (const q of queues) if (q.items[turn] && picked.size < limit) picked.add(q.items[turn]);
   }
-  return queues.flatMap(({ s, items }) => items.filter((i) => picked.has(i)).map((i, n) => ({
-    id: i.id, text: `${n ? '' : `${s.titulo}. `}${i.titulo.replace(/[.\s]+$/, '')}. ${i.texto && i.texto !== i.titulo ? i.texto : ''} ${i.fuente ? `Según ${i.fuente}.` : ''}`.replace(/\s+/g, ' ').trim(),
-  })));
+  // La fuente se dice una vez cuando varias seguidas son de la misma, y no se repite un título que ya está en el texto.
+  return queues.flatMap(({ s, items }) => items.filter((i) => picked.has(i)).map((i, n, list) => {
+    const title = i.titulo.replace(/[.\s]+$/, '');
+    const body = i.texto && i.texto !== i.titulo ? i.texto : '';
+    const from = i.fuente && list[n + 1]?.fuente !== i.fuente ? `Según ${i.fuente}.` : '';
+    return { id: i.id, text: [n ? '' : `${s.titulo}.`, body.toLowerCase().includes(title.toLowerCase()) ? '' : `${title}.`, body, from].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim() };
+  }));
 }
 
 export async function agendaText(tomorrow = false) {

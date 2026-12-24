@@ -177,7 +177,9 @@ export function routeUrl(rows) {
   return `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: points.at(-1), ...(points.length > 1 && { waypoints: points.slice(0, -1).join('|') }), travelmode: 'driving', dir_action: 'navigate' })}`;
 }
 
-const LEAD = /^(?:(?:y|e|a|al|en|por|donde|despues|luego|tambien|ademas|primero|hoy|me toca|toca|tengo que|hay que|debo|quiero|voy a|voy|vamos a|vamos|ir a|ir|pasar a|pasar por|pasar|visitar a|visitar|ver a|donde|los|las|clientes?|apr|la|el) )+(?=\S)/;
+const LEAD = /^(?:(?:en la (?:manana|tarde|noche)|a la vuelta|mira|bueno|oye|y|e|a|al|en|por|donde|despues|luego|tambien|ademas|primero|hoy|me toca|toca|tengo que|hay que|debo|quiero|voy a|voy|vamos a|vamos|ir a|ir|pasar a|pasar por|pasar|paso a|paso por|paso|parto por|visitar a|visitar|ver a|donde|los|las|clientes?|apr|la|el) )+(?=\S)/;
+// Palabras de paso, que no son un lugar: «en la tarde voy a».
+const JOIN = /^(?:(?:en|la|el|manana|tarde|noche|vuelta|voy|vamos|paso|pasamos|tengo|que|ir|a|al|por|hoy|dia|mira|bueno|despues|luego|temprano|termino|final) ?)+$/;
 // Los lugares nombrados en una frase: «La Viña, El Molino y después La Esquina». Devuelve { found, doubt, missing }.
 export function placesIn(said) {
   const found = [];
@@ -202,7 +204,7 @@ export function placesIn(said) {
     const got = [];
     let sure1 = false;
     let loose = [];
-    const drop = () => { const w = bare(loose.join(' ')); if (w.length > 3) got.push(w); loose = []; };
+    const drop = () => { const w = bare(loose.join(' ')); if (w.length > 3 && !JOIN.test(w)) got.push(w); loose = []; };
     for (let i = 0; i < words.length;) {
       let len = Math.min(7, words.length - i);
       while (len > 0 && !(words.slice(i, i + len).join('').length > 3 && !/^(?:de|del|la|el)$/.test(words[i + len - 1]) && search(words.slice(i, i + len).join(' ')).sure)) len--;

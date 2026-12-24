@@ -48,7 +48,7 @@ export function askSong(said) {
   const thing = rest.match(THING);
   if (!advice && !thing) return null;
   const noun = thing?.[0].trim() ?? '';
-  const about = rest.slice(thing?.[0].length ?? 0).replace(/^(?:de|del) /, '').trim();
+  const about = rest.slice(thing?.[0].length ?? 0).replace(/^(?:de|del) /, '').replace(/^(?:(?:la )?musica (?:de |del )?)+(?=\S)/, '').trim();
   const open = /\b(?:de|del|para)$/.test(noun);
   // «Busca la canción Gasolina» trae el título: se busca tal cual. Y «busca música» pregunta cuál.
   if (!advice && !open && (about || /^musica$/.test(noun))) return null;
@@ -69,7 +69,7 @@ function fresh(list) {
 }
 // Qué recomendar: { text, query }. text completa la frase «Te recomiendo…».
 export function recommend(said, many = false) {
-  const about = plain(said ?? '').replace(/^(?:musica|cancion|canciones) (?:de )?/, '');
+  const about = plain(said ?? '').replace(/^(?:(?:musica|cancion|canciones|algo) (?:de )?)+/, '');
   const style = styleOf(about);
   if (style) {
     if (many || !style.songs.length) {
@@ -111,7 +111,7 @@ function several(list, differ = false) {
   return chosen;
 }
 export function suggest(said = '') {
-  const about = plain(said).replace(/^(?:musica|cancion|canciones) (?:de )?/, '');
+  const about = plain(said).replace(/^(?:(?:musica|cancion|canciones|algo) (?:de )?)+/, '');
   const style = styleOf(about) ?? STYLES.find((s) => plain(s.name) === about);
   if (style) {
     const songs = style.artists ? style.artists.map(best) : several(SONGS.filter((s) => s.style === style.name)).map(card);
