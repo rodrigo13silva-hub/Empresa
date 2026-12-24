@@ -72,5 +72,7 @@
   };
   window.chrome.webview.addEventListener('message', ({ data }) => { recibir[data.t]?.(data); });
   window.addEventListener('nexusduda', (e) => enviar('duda', { texto: String(e.detail) }));
-  window.NexusPC = { version: 2, claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
+  // Lo que no supo el celular, cuando está vinculado.
+  window.addEventListener('nexusdudas', (e) => enviar('dudas', { lista: e.detail }));
+  window.NexusPC = { version: 3, claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
 })();

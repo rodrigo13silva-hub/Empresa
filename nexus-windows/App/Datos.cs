@@ -70,10 +70,10 @@ static class Datos
         }
     }
 
-    /// <summary>Lo que se le pidió a Nexus y no pudo hacer. Es la base del informe semanal.</summary>
-    public static void NoPudo(string frase, string motivo)
+    /// <summary>Lo que se le pidió a Nexus y no pudo hacer. Es la base de la revisión diaria.</summary>
+    public static void NoPudo(string frase, string motivo, string donde = "computador", DateTime? cuando = null, int veces = 1)
     {
-        lock (Llave) File.AppendAllText(En("no-pudo.jsonl"), JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, motivo, programa = Win.Programa(Win.GetForegroundWindow()) }, Linea) + "\n");
+        lock (Llave) File.AppendAllText(En("no-pudo.jsonl"), JsonSerializer.Serialize(new { cuando = (cuando ?? DateTime.Now).ToString("s"), llego = DateTime.Now.ToString("s"), frase, motivo, donde, veces, programa = donde == "computador" ? Win.Programa(Win.GetForegroundWindow()) : "" }, Linea) + "\n");
     }
     /// <summary>Lo último que se le dijo a Nexus, tal como lo oyó, para saber si falló el oído o la comprensión. Solo en este computador, y solo las últimas 300.</summary>
     public static void Oido(string frase, string que, float fuerza, int trozos = 1)

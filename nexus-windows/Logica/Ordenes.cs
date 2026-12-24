@@ -140,6 +140,8 @@ public static partial class Ordenes
         const string Web = @"en (?:google|internet|la web)|por dentro|internamente|con claude";
         var m = Regex.Match(crudo, $@"^(?:me\s+)?(?:busc|busqu|encuentr|encontr|consig|consegu)\w*\s+(?:(?:{Web}|t[uú]|m[aá]s|un[oa]s|algun[oa]s|otr[oa]s|{Nuevos})\s+)*(?:clientes|empresas|prospectos|compradores)\b(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (!m.Success) return null;
+        // «Busca clientes de poleras en Google» pide ver Google, no un trabajo por dentro.
+        if (Regex.IsMatch(m.Groups[1].Value, @"\ben (?:google|internet|la web)[\s.?!]*$", RegexOptions.IgnoreCase) && !Regex.IsMatch(m.Groups[1].Value, @"\bpara (?:mi|la|rys|r y s)\b", RegexOptions.IgnoreCase)) return null;
         // «¿Puedes hacerlo?» no es parte de lo pedido.
         var resto = Regex.Replace(Regex.Split(m.Groups[1].Value, @"[.?!¿¡]+\s*")[0], $@"\b(?:{Web}|(?:para|a) (?:mi (?:empresa|negocio)|la empresa|rys|r y s|m[ií])|{Nuevos})\b", " ", RegexOptions.IgnoreCase);
         resto = Regex.Replace(resto, @"\s+", " ").Trim(' ', ',');
@@ -199,7 +201,7 @@ public static partial class Ordenes
         F("responde(?:me)? mas rapido|no esperes tanto|contesta mas rapido|espera menos", "paciencia", "menos");
         F("muestramel[oa]s|(?:muestrame|abre|quiero ver) (?:los clientes|las empresas|el resultado|lo) que (?:encontraste|hallaste)|muestrame lo que encontraste|muestrame los clientes nuevos", "ver-clientes");
         F("cancela la busqueda|deja de buscar", "cancelar-busqueda");
-        F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|apaga el microfono", "descansar");
+        F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|(?:apaga|cancela|silencia|corta) el (?:microfono|micro)", "descansar");
         F("despierta|vuelve|escucha(?:me)?|estas ahi", "despertar");
         F("presentate(?: .*)?|quien eres", "presentarse");
         F("ayuda|ayudame|que (?:puedes|sabes) hacer|que te puedo (?:decir|pedir)|comandos|muestra(?:me)? (?:la ayuda|los comandos)", "ayuda");
@@ -251,7 +253,7 @@ public static partial class Ordenes
 
         // Internet
         R("(?:busca(?:me)?|pon(?:me)?|reproduce|muestra(?:me)?) (.+?) en (?:el )?you ?tube|(?:busca(?:me)?|pon(?:me)?) en you ?tube (.+)", (m, _) => new("youtube", m.Groups[1].Value + m.Groups[2].Value));
-        R("(?:busca(?:me)?|averigua) (.+?) en (?:google|internet|la web)|(?:busca(?:me)?|averigua) en (?:google|internet|la web) (.+)|googlea (.+)", (m, _) => new("google", m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value));
+        R("(?:busca(?:me)?|averigua) (.+?) en (?:google|internet|la web)|(?:busca(?:me)?|averigua) en (?:google|internet|la web) (.+)|googlea (.+)", (m, _) => (m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value) is var que && Regex.IsMatch(que, @"\bclientes para (?:rys|mi (?:empresa|negocio|pyme|tienda))\b") ? null : new("google", que)); // Eso lo busca Nexus, no Google.
         R("(?:abre|anda a|ve a|entra a)(?: la| el)?(?: (?:pagina|sitio|web)(?: web)?)?(?: de)? .+", (_, crudo) => Direccion().Match(crudo.Replace(" punto ", ".").Replace(" ", "").ToLowerInvariant()) is { Success: true } d && Regex.IsMatch(crudo, @"\w(?:\.| punto )\w", RegexOptions.IgnoreCase) ? new("pagina", Regex.Replace(d.Value, "^(?:abre|andaa|vea|entraa)?(?:la|el)?(?:pagina|página|sitio)?(?:web)?(?:de)?", "")) : null);
 
         // Mouse

@@ -238,6 +238,8 @@ sealed class Nexus : ApplicationContext
             if (orden == null && encimaDeMi) return;
 
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
+            // Frenarlo apenas responde suele significar que entendió mal: sirve para la revisión diaria.
+            if (orden != null && alto && cuando < cumplio.AddSeconds(15)) Datos.Oido(t, "lo frenó", fuerza);
             if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Boca.Tono(false); Reposo(); return; }
             if (espera is { } e)
             {
@@ -246,6 +248,14 @@ sealed class Nexus : ApplicationContext
                 if (orden != "" && (Texto.SoloNumero(orden) != null || Ordenes.EsSi(orden) || Ordenes.Entender(orden).Count == 0)) { e.TrySetResult(orden); return; }
             }
             if (orden == null && DateTime.UtcNow - llamado < TimeSpan.FromSeconds(8)) orden = t;
+            // «No, equivocado»: entendió otra cosa. Queda en el informe, y lo que diga ahora se toma como la orden correcta.
+            if (!dicta && cuando < cumplio.AddSeconds(15) && (orden != null || EsLaMisma(fuerza)) && Turno.Corrige(orden ?? t) is { } corregida)
+            {
+                Datos.NoPudo(pedido, "La persona dijo que no era eso");
+                Datos.Oido(t, "corrigió", fuerza);
+                if (corregida.Length == 0) { await Di("Perdona, entendí mal. ¿Qué querías?"); sigue = DateTime.UtcNow.AddSeconds(10); return; }
+                orden = corregida;
+            }
             // Una conversación no exige repetir el nombre en cada frase.
             if (orden == null && !dicta && numeros == null && cuadros == null && EsLaMisma(fuerza))
             {
