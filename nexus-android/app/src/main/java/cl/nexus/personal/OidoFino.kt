@@ -91,7 +91,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         val veces = (0.5f / maxOf(tope, 0.001f)).coerceIn(1f, 6f)
         return FloatArray(x.size) { x[it] * veces }
     }
-    private var tope = 0.1f
+    private var tope = CALLADO
 
     // El audio original, para cortar de ahí lo que el detector marcó. Cuenta igual que él: todo lo que se le ha entregado.
     private val original = FloatArray(Oido.HERTZ * 40)
@@ -116,6 +116,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
             while (!vad.empty()) {
                 val muestras = vad.front().let { recortar(it.start.toLong(), it.samples.size) }
                 vad.pop()
+                tope = CALLADO // Cada frase con su propio volumen: después de una fuerte, a la de lejos se le perdía el comienzo.
                 val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - (PAUSA * 1000).toLong()
                 try { transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras)) } } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
             }
@@ -133,6 +134,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
     companion object {
         private const val TAG = "NexusOidoFino"
         private const val PAUSA = 0.8f
+        private const val CALLADO = 0.1f
         private const val TROZO = 512
     }
 }
