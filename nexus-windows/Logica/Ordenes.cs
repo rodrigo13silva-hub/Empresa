@@ -283,7 +283,7 @@ public static partial class Ordenes
 
     [GeneratedRegex(@"^(?:por favor|porfa|porfavor|me puedes|puedes|podr[ií]as|quiero que|necesito que|ahora|ya)[\s,]+|[\s,]+(?:por favor|porfa|porfavor|gracias)[.!]?$", RegexOptions.IgnoreCase)] private static partial Regex Cortesia();
     [GeneratedRegex($@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|ah[ií]|automáticamente)\s+)?(?=(?:{Verbos}))|[,.;]\s+(?=(?:{Verbos}))", RegexOptions.IgnoreCase)] private static partial Regex Union();
-    [GeneratedRegex(@"^(?:h?a[sz]\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
+    [GeneratedRegex(@"^(?:h?a[szd]\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
     [GeneratedRegex(@"^cuando (?:yo )?(?:te )?diga[\s,:]+(.+?)[\s,]+(?:tienes que|quiero que|t[uú]|haz|significa|quiere decir)[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Ensenar();
     [GeneratedRegex(@"^(?:escribe|escribir|escr[ií]beme|anota ah[ií]|dicta)(?:[\s,]+en (?:el |la )?(?<en>[\wÁ-ú]+(?: (?!lo |que |esto)[\wÁ-ú]+)?)(?=[\s,:]+(?:lo siguiente|esto|que)\b|\s*[,:]|$))?(?:[\s,:]+(?:lo siguiente|esto))?(?:[\s,:.]+(?<que>.+))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Escribir();
     [GeneratedRegex(@"[\w-]+(?:\.[\w-]+)*\.(?:cl|com|net|org|io|ai|gob|tv|es|app|dev)(?:\.\w{2})?(?:/\S*)?$")] private static partial Regex Direccion();

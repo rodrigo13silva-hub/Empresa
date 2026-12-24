@@ -138,6 +138,7 @@ Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
 Si(Ordenes.TrasNombre("Next usas click in 14.") == "as click in 14.", "nombre pegado a la orden");
 Es("as click in 14.", "clic-numero:::14");
 Es("abresteam.", "abrir:steam::");
+Es("Adclick en 14.", "clic-numero:::14");
 Es("abre Steam en Biblioteca Reproduce el juego Civilization.", "abrir:steam::", "abrir:civilization:juego:");
 Si(Mente.Honesta("córtale a la música", new(["cierra Chrome"], "Ya la corté.")) == null && Mente.Honesta("ciérrame el juego", new(["cierra Civilization"], "Listo.")) is { Decir: "", Pasos.Count: 1 }, "no cierra lo que no le pidieron");
 Si(Mente.Honesta("transfiérele plata a Juan", new([], "Listo, ya te mandé esos cincuenta mil pesos a Juan."))!.Decir.StartsWith("Eso todavía no") && Mente.Honesta("x", new([], "La capital de Australia es Canberra."))!.Decir.StartsWith("La capital") && Mente.Honesta("x", new([], "Ya que preguntas, me encanta el fútbol."))!.Decir.StartsWith("Ya que"), "no dice que hizo lo que no hizo");
