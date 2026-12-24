@@ -49,6 +49,8 @@ jobs:
           E=$!; sleep 15; kill -0 $E
           timeout 300 $S/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           adb() { $S/platform-tools/adb "$@"; }
+          # Recién encendido, el simulador puede avisar que otra app no responde, y ese recuadro tapa lo que se prueba.
+          adb shell settings put global hide_error_dialogs 1
           adb reverse tcp:8000 tcp:8000
           adb logcat -c; adb logcat > logcat.txt &
           cd nexus-android/app/build/outputs/apk
@@ -63,6 +65,7 @@ jobs:
           python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1',$P),10); s.sendall(b'{\"t\":\"hola\",\"nonce\":\"'+b'c'*32+b'\"}\n'); r=s.recv(500); print(r); sys.exit(b'nonce' not in r)"
           grep 'NexusPrueba\|NexusOido\|NexusMando\|sherpa-onnx\|AndroidRuntime\|F DEBUG\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
           grep -q '^OK (' ~/pruebas.txt || grep 'TestRunner: started\|TestRunner: failed\|chromium\|cr_' $GITHUB_WORKSPACE/logcat.txt | grep -B25 'TestRunner: failed' | cut -c1-300 || true
+          grep -q '^OK (' ~/pruebas.txt || grep 'ANR in\|ActivityTaskManager: START\|ActivityTaskManager: Displayed\|TestRunner: started\|TestRunner: failed\|Background activity' $GITHUB_WORKSPACE/logcat.txt | grep -B12 'TestRunner: failed\|ANR in' | cut -c1-260 || true
           grep -q '^OK (' ~/pruebas.txt
           # El APK publicado, tal como lo recibe la persona: encima del anterior. Es para ARM, que este simulador traduce.
           git -C $GITHUB_WORKSPACE fetch --depth 1 origin ${{ github.base_ref }}
