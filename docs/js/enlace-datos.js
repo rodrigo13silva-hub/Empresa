@@ -12,6 +12,7 @@ const LISTS = {
   bitacora: { row: 'bitacora', field: 'list', id: (x) => x.id, sort: (a, b) => a.from - b.from },
   viaje: { row: 'viajes', field: 'list', id: (x) => String(x.from), sort: (a, b) => a.from - b.from },
   lugar: { row: 'lugares', field: 'sitios', id: (x) => x.id },
+  hallada: { row: 'halladas', field: 'list', id: (x) => x.id, sort: (a, b) => a.at - b.at },
   rutina: { row: 'rutinas', field: 'list', id: (x) => x.id },
   duda: { row: 'aprendizaje', field: 'pending', id: (x) => x.text, sort: (a, b) => a.at - b.at },
   respuesta: { row: 'aprendizaje', field: 'learned', id: (x) => x.formas[0] },

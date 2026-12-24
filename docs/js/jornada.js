@@ -92,15 +92,18 @@ export function kmToPath(p, a, b) {
   return Math.hypot(px - t * bx, py - t * by);
 }
 let last = null;
-// Por dónde se anduvo, para buscar empresas cerca del camino. Solo la última semana: [latitud, longitud, minuto].
+// Por dónde se anduvo, para buscar empresas cerca del camino. Solo la última semana:
+// [latitud, longitud, minuto en que llegó, último minuto en que seguía ahí].
 const TRACK_DAYS = 7;
 export const trackOf = async (key = todayKey()) => (await get('datos', 'recorridos'))?.days?.[key] ?? [];
 async function keepTrack(here, now) {
   const days = (await get('datos', 'recorridos'))?.days ?? {};
   const key = isoDay(new Date(now));
   const day = days[key] ??= [];
-  if (day.length && kmBetween(day.at(-1), here) < 0.3) return;
-  day.push([Number(here[0].toFixed(4)), Number(here[1].toFixed(4)), Math.round(now / MIN)]);
+  const at = day.at(-1);
+  const min = Math.round(now / MIN);
+  if (at && kmBetween(at, here) < 0.3) { if (min <= (at[3] ?? at[2])) return; at[3] = min; await put('datos', { id: 'recorridos', days }); return; }
+  day.push([Number(here[0].toFixed(4)), Number(here[1].toFixed(4)), min]);
   for (const old of Object.keys(days).sort().slice(0, -TRACK_DAYS)) delete days[old];
   await put('datos', { id: 'recorridos', days });
 }
@@ -286,7 +289,7 @@ export async function dayView({ id, arg, rerender }) {
   };
   const doubtful = rows.filter((r) => !r.state && r.when);
   return h('div', { class: 'page' }, h('header', { class: 'top' }, back('hoy'), h('h1', {}, today ? 'Mi ruta de hoy' : 'Mi ruta')),
-    h('p', { class: 'meta' }, today ? 'Marca ✓ donde estuviste y ✕ donde no. Con Conducir abierto se suman los APR y clientes que te queden cerca.' : longDay(key)),
+    h('p', { class: 'meta' }, today ? 'Marca ✓ donde estuviste y ✕ donde no. Mientras Nexus está abierto o atento se suman los APR y clientes que te queden cerca.' : longDay(key)),
     today && h('form', { class: 'add', onsubmit: add }, input, h('button', { class: 'round', 'aria-label': 'Agregar parada' }, icon('plus'))),
     wait.length > 0 && h('button', { class: 'sign wide', onclick: () => openUrl(routeUrl(wait)) }, icon('drive'), h('span', {}, h('strong', {}, wait.length === 1 ? `Ir a ${wait[0].name}` : `Ir a las ${wait.length} paradas`), h('span', {}, wait.length === 1 ? wait[0].comuna : 'En el orden de abajo, el más corto en línea recta'))),
     group('Te falta', rows.filter((r) => !r.state && !r.when)),
@@ -295,7 +298,7 @@ export async function dayView({ id, arg, rerender }) {
     group('No fui', rows.filter((r) => r.state === 'no')),
     !rows.length && h('p', { class: 'hint' }, today ? 'Todavía no hay paradas. Al conducir di «hoy me toca» y los lugares, uno tras otro.' : 'Ese día no quedó nada.'),
     rows.length > 0 && h('div', { class: 'actions end' }, h('a', { class: 'btn', href: `#jornada/${key}/terminar` }, icon('tick'), closed ? 'Revisar el cierre' : 'Terminar'), h('a', { class: 'btn quiet', href: '#bitacora' }, 'Ver la bitácora')),
-    h('a', { class: 'btn quiet', href: `#prospectos/${key}` }, icon('bag'), 'Clientes nuevos cerca'));
+    h('a', { class: 'btn quiet', href: `#prospectos/${key}` }, icon('bag'), 'Buscar clientes en esta ruta'));
 }
 
 // El cierre: qué se hizo en cada lugar visitado. Lo que se escribe se lee al tiro, para corregirlo ahí mismo.

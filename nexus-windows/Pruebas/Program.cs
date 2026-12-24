@@ -2,6 +2,17 @@
 using Nexus;
 
 if (args is ["--mente", var url]) return await PruebaMente.Correr(url);
+// Hace de Claude Code para la prueba de App/Claude.cs: contesta con lo mismo que recibió.
+if (args is ["auth", "status"]) { Console.WriteLine("""{"loggedIn":true,"authMethod":"claude.ai"}"""); return 0; }
+if (args is ["-p", ..])
+{
+    Console.InputEncoding = Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+    var pedido = Console.In.ReadToEnd();
+    if (pedido == "tope") Console.WriteLine("""{"is_error":true,"subtype":"success","result":"You've hit your session limit"}""");
+    else if (pedido == "espera") Thread.Sleep(60000);
+    else Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { is_error = false, structured_output = new { pedido, forma = args[Array.IndexOf(args, "--json-schema") + 1], herramientas = args[Array.IndexOf(args, "--tools") + 1], clave = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") ?? "" } }));
+    return 0;
+}
 
 var malas = 0;
 var total = 0;

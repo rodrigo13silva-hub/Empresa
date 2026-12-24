@@ -10,7 +10,7 @@ import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', visits: true, around: 'clientes', care: {} };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', visits: true, trail: true, around: 'clientes', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -122,6 +122,7 @@ export async function settingsView({ signal, rerender }) {
         [...new Set([0, 30, 45, 60, 90, 120, 150, 180, everyOf(c.id)])].sort((a, b) => a - b).map((n) => h('option', { value: String(n), selected: everyOf(c.id) === n }, n ? `Cada ${n} minutos` : 'No recordar'))))),
       h('p', { class: 'hint' }, 'Suenan con Conducir abierto. Responde «ya lo hice» o «aplázalo diez minutos».')),
     h('section', {}, h('h2', {}, 'En el camino'),
+      window.NexusApp && select('trail', 'Anotar por dónde ando', [[true, 'Sí, para buscar clientes en mi ruta'], [false, 'Solo con Conducir abierto']]),
       select('visits', 'Al irme de un cliente', [[true, 'Preguntarme si fue una visita'], [false, 'Solo dejar la parada en la bitácora']]),
       select('around', 'Al pasar cerca de un APR o cliente', [['clientes', 'Decirme solo los clientes'], ['todos', 'Decirme todos'], ['nada', 'Solo sumarlos a mi ruta']]),
       h('div', { class: 'field' }, h('span', {}, 'Ubicación'),

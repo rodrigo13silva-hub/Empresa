@@ -23,7 +23,12 @@
   definir(window, 'SpeechRecognition', Dictado);
   definir(window, 'webkitSpeechRecognition', Dictado);
 
+  // El Claude de la persona, para buscar en la web. Cada pedido espera su respuesta.
+  const pedidos = new Map();
+  const claude = (que, datos) => new Promise((listo) => { const id = ++serie; pedidos.set(id, listo); enviar('claude', { id, que, ...datos }); });
+
   const recibir = {
+    claude({ id, r }) { pedidos.get(id)?.(r); pedidos.delete(id); },
     hablado({ id }) { const u = dichas.get(id); dichas.delete(id); u?.onend?.(new Event('end')); },
     dictado({ id, texto }) {
       if (dictando?.id !== id) return;
@@ -58,5 +63,5 @@
   };
   window.chrome.webview.addEventListener('message', ({ data }) => { recibir[data.t]?.(data); });
   window.addEventListener('nexusduda', (e) => enviar('duda', { texto: String(e.detail) }));
-  window.NexusPC = { version: 1 };
+  window.NexusPC = { version: 2, claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
 })();

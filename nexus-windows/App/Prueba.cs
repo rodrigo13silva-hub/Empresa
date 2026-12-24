@@ -27,6 +27,19 @@ static class Prueba
 
     static async Task Todo(Form v)
     {
+        // La búsqueda con Claude, con un programa de mentira que contesta lo que recibió
+        Claude.Programa = Path.GetFullPath("Pruebas/bin/Debug/net10.0/Pruebas.exe");
+        Environment.SetEnvironmentVariable("ANTHROPIC_API_KEY", "de-mentira");
+        Es(await Claude.Estado() == "listo", "Sabe si la cuenta de Claude está puesta");
+        var (eco, falla) = await Claude.Buscar("Viñas de «Peumo»\nsegunda línea", """{"type":"object"}""");
+        Es(falla == "" && eco?.GetProperty("pedido").GetString() == "Viñas de «Peumo»\nsegunda línea" && eco?.GetProperty("forma").GetString() == """{"type":"object"}""", $"Le pasa la búsqueda a Claude y trae la respuesta: {eco} {falla}");
+        Es(eco?.GetProperty("herramientas").GetString() == "WebSearch,WebFetch" && eco?.GetProperty("clave").GetString() == "", "Claude solo puede buscar, y no usa una clave pagada");
+        Es((await Claude.Buscar("tope", "{}")).error == "limite", "Avisa si el plan llegó a su tope");
+        var larga = Claude.Buscar("espera", "{}");
+        for (var i = 0; i < 50 && !larga.IsCompleted; i++) { await Task.Delay(200); Claude.Cancelar(); }
+        Es(larga.IsCompleted && (await larga).error == "cancelado", "Se puede cancelar");
+        Claude.Programa = null;
+
         // Oído y voz
         var ultimo = "";
         await Modelos.Preparar(t => { if (t != ultimo && t.EndsWith("00 MB")) Anota(t); ultimo = t; });
