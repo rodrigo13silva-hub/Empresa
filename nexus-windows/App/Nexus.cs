@@ -50,7 +50,7 @@ sealed class Nexus : ApplicationContext
         var inicio = new ToolStripMenuItem("Partir junto con Windows") { Checked = ParteSolo };
         inicio.Click += (_, _) => inicio.Checked = ParteSolo = !ParteSolo;
         menu.Items.Add(inicio);
-        menu.Items.Add("Usar el celular, o volver al computador", null, (_, _) => _ = Datos.Ajustes.Celular ? VolverAlComputador() : UsarCelular());
+        menu.Items.Add("Usar el celular, o volver al computador", null, (_, _) => _ = Datos.Ajustes.Celular ? VolverAlComputador("desde el menú") : UsarCelular());
         menu.Items.Add("Abrir la carpeta de datos", null, (_, _) => Indice.Abrir(Datos.Carpeta));
         menu.Items.Add("Apagar la alarma", null, (_, _) => despertador!.Desperto(DateTime.Now));
         menu.Items.Add("Cerrar Nexus", null, (_, _) => Salir());
@@ -158,7 +158,7 @@ sealed class Nexus : ApplicationContext
         nuevo.Hablando += si => hilo.Post(_ => { if (cel == nuevo) habla = si; }, null);
         // Medio dormido, tocar la pantalla es más fácil que hablar. Calla esta vez, y las siguientes suenan igual.
         nuevo.Toque += () => hilo.Post(_ => { if (cel == nuevo && despertador.Suena) { despertador.Callar(); boca!.Callar(); Reposo(); } }, null);
-        nuevo.Adios += () => hilo.Post(_ => { if (cel == nuevo) _ = VolverAlComputador(); }, null);
+        nuevo.Adios += () => hilo.Post(_ => { if (cel == nuevo) _ = VolverAlComputador("desde el celular"); }, null);
         nuevo.Cambio += si => hilo.Post(async _ => { try { if (cel == nuevo) await Cambiar(nuevo, si); } catch (Exception e) { Datos.Registro($"Cambio al celular: {e}"); } }, null);
         nuevo.Partir();
     }
@@ -193,8 +193,9 @@ sealed class Nexus : ApplicationContext
         if (cel == c && c.EnUso) { while (boca != c) await Task.Delay(100); await Di("Listo, ahora te escucho y te hablo desde aquí. Tu computador queda libre para jugar."); }
         return true;
     }
-    async Task VolverAlComputador()
+    async Task VolverAlComputador(string quien)
     {
+        Datos.Registro($"Vuelvo al computador: lo pidieron {quien}");
         Datos.Ajustes.Celular = false;
         Datos.GuardarAjustes();
         var c = cel;
@@ -488,7 +489,7 @@ sealed class Nexus : ApplicationContext
         foreach (var paso in d.Pasos)
         {
             var o = Ordenes.Entender(paso);
-            if (o.Any(x => x.Hacer is "ensenar" or "actualizarse")) return await Falla("Eso prefiero que me lo pidas directamente.", $"El modelo propuso «{paso}»");
+            if (o.Any(x => x.Hacer is "ensenar" or "actualizarse" or "usar-celular" or "usar-computador")) return await Falla("Eso prefiero que me lo pidas directamente.", $"El modelo propuso «{paso}»");
             if (o.Count > 0) { foreach (var x in o) if (!await Hacer(x)) return true; continue; }
             if (!await cerebro.Preguntar(paso) || cerebro.Duda.Length > 0) { await Falla($"Entendí que querías esto: {paso}. Pero todavía no me resulta.", $"El modelo propuso «{paso}»"); return true; }
         }
@@ -558,7 +559,7 @@ sealed class Nexus : ApplicationContext
             case "ver-clientes": cerebro.IrA("prospectos/claude"); return true;
             case "cancelar-busqueda": Claude.Cancelar(); await Di("Listo, dejé de buscar."); return true;
             case "usar-celular": return await UsarCelular();
-            case "usar-computador": if (!EnCelular && !Datos.Ajustes.Celular) await Di("Ya estoy en el computador."); else await VolverAlComputador(); return true;
+            case "usar-computador": if (!EnCelular && !Datos.Ajustes.Celular) await Di("Ya estoy en el computador."); else await VolverAlComputador("por voz"); return true;
             case "apagar-monitores": return await Apagar();
             case "encender-monitores": Win.Roce(); Encender(); return true;
             case "actualizarse": return await Actualizar();

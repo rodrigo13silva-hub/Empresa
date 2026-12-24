@@ -82,7 +82,7 @@ class MandoActivity : Activity() {
         estado = letra(20f, Color.rgb(255, 90, 80))
         texto = letra(26f, Color.rgb(225, 225, 225))
         letras = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(estado); addView(texto) }
-        volver = boton("Volver al celular", false).apply { visibility = View.INVISIBLE; setOnClickListener { MandoService.actual?.despedirse() ?: finishAndRemoveTask() } }
+        volver = boton("Que Nexus deje este celular", false).apply { visibility = View.INVISIBLE; setOnClickListener { MandoService.actual?.despedirse() ?: finishAndRemoveTask() } }
         pregunta = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
