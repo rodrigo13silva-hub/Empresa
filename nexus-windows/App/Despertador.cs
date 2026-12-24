@@ -64,7 +64,9 @@ sealed class Despertador(Func<string, Task> decir, Func<Task> informar, Action<s
             for (var i = 0; i < Ritmo.vueltas && !mio.IsCancellationRequested; i++)
             {
                 muestra(manana ? "Di «ya desperté», o «cinco minutos más»" : "Di «apágala»");
-                await Boca.Sonar(Campanas(0.10f + 0.06f * i), 24000, mio.Token);
+                // Sin campanas igual habla: una alarma no puede quedarse callada por un error de sonido.
+                try { await Boca.Sonar(Campanas(0.10f + 0.06f * i), 24000, mio.Token); }
+                catch (Exception e) when (e is not OperationCanceledException) { Datos.Registro($"Campanas: {e.Message}"); }
                 if (mio.IsCancellationRequested) break;
                 await decir((manana ? "Buenos días. " : "") + Nexus.Hora(DateTime.Now) + (i > 0 ? "" : manana ? " Cuando despiertes, avísame." : " Esta es tu alarma."));
                 try { await Task.Delay(Ritmo.espera, mio.Token); } catch (TaskCanceledException) { }
@@ -91,7 +93,7 @@ sealed class Despertador(Func<string, Task> decir, Func<Task> informar, Action<s
             v.Mute = mudo;
             return estaba;
         }
-        catch (COMException) { return (null, false); }
+        catch (Exception e) { Datos.Registro($"Volumen: {e.Message}"); return (null, false); }
     }
 
     /// <summary>Campanas suaves que suben, unos cuatro segundos.</summary>

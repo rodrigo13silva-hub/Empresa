@@ -33,7 +33,7 @@ public static class Turno
         if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 3000 : t.Split(' ').Length >= 7 ? 1200 : 0;
         // Listas, notas y rutas: se dictan de a pedazos.
         if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 4500;
-        return t.Split(' ').Length switch { <= 4 => 1200, <= 8 => 2500, _ => 4000 };
+        return t.Split(' ').Length switch { <= 4 => 1500, <= 8 => 2500, _ => 4000 };
     }
 
     /// <summary>Al responder una pregunta: un sí, un número o una opción corta se toman de inmediato.</summary>
