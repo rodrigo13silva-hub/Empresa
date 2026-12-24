@@ -207,7 +207,18 @@ static class Prueba
         Es(!d1.Suena && informes == 0, "Después de despertar no vuelve a sonar");
         d1.Revisar(ya.AddMinutes(21));
         Es(informes == 1, "El informe llega veinte minutos después");
-        d1.Borrar();
+        Es(Datos.LeerAlarmas().Count == 0, "La alarma de una vez se borra al despertar");
+        // La de todos los días queda, pero hoy no vuelve a sonar aunque Nexus se cierre y se abra
+        Datos.GuardarCalladas([]);
+        Despertador Otro() => new(t => Task.CompletedTask, () => Task.CompletedTask, _ => { }) { Ritmo = (1, 100) };
+        var d2 = Otro();
+        d2.Poner(new([hora, hora.AddMinutes(5)], [.. Enum.GetValues<DayOfWeek>()], null, true));
+        d2.Revisar(ya); d2.Revisar(ya.AddSeconds(4)); d2.Desperto(ya.AddSeconds(20));
+        var d3 = Otro();
+        d3.Revisar(ya.AddMinutes(4)); d3.Revisar(ya.AddMinutes(6));
+        Es(d3.Lista.Count == 1 && !d3.Suena, "Despertar se recuerda aunque Nexus se reinicie");
+        Es(d3.Proximo(ya.AddMinutes(20)) is { } otroDia && otroDia > ya.AddHours(12), "La alarma diaria queda para mañana");
+        d3.Borrar();
 
         await ConCelular();
 
@@ -272,6 +283,10 @@ static class Prueba
         Es(await cel.Union == "" && clave != null, $"Se vincula con el celular: {await cel.Union}");
         Es(await Hasta(() => cel.EnUso), "El celular queda escuchando y hablando");
         Es(await cel.Decir("Hola") && await Hasta(() => oyo == "Oye Nexus, abre Steam."), $"Habla y oye por el celular: {oyo}");
+        var toco = false;
+        cel.Toque += () => toco = true;
+        await ultimo!.GetStream().WriteAsync("{\"t\":\"toque\"}\n"u8.ToArray());
+        Es(await Hasta(() => toco), "Nota que tocaron la pantalla del celular");
         ultimo!.Close();
         Es(await Hasta(() => cambios.Contains(false)), "Nota que se soltó el cable");
         Es(await Hasta(() => cambios is [true, false, true]), "Vuelve solo cuando lo conectan");

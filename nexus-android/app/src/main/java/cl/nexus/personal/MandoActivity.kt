@@ -10,6 +10,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -59,13 +60,27 @@ class MandoActivity : Activity() {
         pintar(MandoService.vista)
     }
 
+    /** Los mismos botones que en la app y la página: redondeados, y el principal en verde. */
+    private fun boton(t: String, principal: Boolean) = Button(this).apply {
+        val d = resources.displayMetrics.density
+        text = t
+        textSize = 18f
+        isAllCaps = false
+        stateListAnimator = null
+        setTextColor(Color.WHITE)
+        background = GradientDrawable().apply { cornerRadius = 8 * d; setColor(if (principal) Color.rgb(0, 88, 63) else Color.rgb(31, 37, 38)) }
+        minHeight = (56 * d).toInt()
+        setPadding((22 * d).toInt(), 0, (22 * d).toInt(), 0)
+        layoutParams = LinearLayout.LayoutParams(-2, -2).apply { setMargins((8 * d).toInt(), 0, (8 * d).toInt(), 0) }
+    }
+
     private fun armar() {
         val d = resources.displayMetrics.density
         fun letra(sp: Float, color: Int) = TextView(this).apply { textSize = sp; gravity = Gravity.CENTER; setTextColor(color); setPadding(0, (4 * d).toInt(), 0, 0) }
         estado = letra(20f, Color.rgb(255, 90, 80))
         texto = letra(26f, Color.rgb(225, 225, 225))
         letras = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; addView(estado); addView(texto) }
-        volver = Button(this).apply { text = "Volver al celular"; visibility = View.INVISIBLE; setOnClickListener { MandoService.actual?.despedirse() ?: finishAndRemoveTask() } }
+        volver = boton("Volver al celular", false).apply { visibility = View.INVISIBLE; setOnClickListener { MandoService.actual?.despedirse() ?: finishAndRemoveTask() } }
         pregunta = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -75,7 +90,7 @@ class MandoActivity : Activity() {
             addView(letra(28f, Color.WHITE).apply { text = "¿Dejar que este celular maneje tu computador?" })
             addView(letra(18f, Color.LTGRAY).apply { text = "Va a escuchar y hablar por el computador que está conectado al cable. Acepta solo si se lo acabas de pedir a Nexus."; setPadding(0, (12 * d).toInt(), 0, (24 * d).toInt()) })
             val botones = LinearLayout(context).apply { gravity = Gravity.CENTER }
-            for ((t, si) in listOf("No" to false, "Sí, unirlos" to true)) botones.addView(Button(context).apply { text = t; textSize = 20f; setOnClickListener { MandoService.actual?.responder(si) } })
+            for ((t, si) in listOf("No" to false, "Sí, unirlos" to true)) botones.addView(boton(t, si).apply { setOnClickListener { MandoService.actual?.responder(si) } })
             addView(botones)
         }
         logo = Logo(this)
@@ -106,6 +121,7 @@ class MandoActivity : Activity() {
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         if (e.action == MotionEvent.ACTION_DOWN) {
             volver.visibility = View.VISIBLE
+            MandoService.actual?.toque()
             hilo.removeCallbacks(esconder)
             hilo.postDelayed(esconder, 6000)
             if (!tiene(Manifest.permission.RECORD_AUDIO)) pedir()

@@ -61,7 +61,7 @@ sealed class Nexus : ApplicationContext
         cerebro.Dictar = () => Oir(10);
         cerebro.DejarDeDictar = () => espera?.TrySetResult("");
         Turno.Paciencia = Math.Clamp(Datos.Ajustes.Paciencia, 0.5, 3);
-        despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t, Amarillo)) { Campana = (x, hz, fin) => boca is { } b ? b.Sonar(x, hz, fin) : Boca.Sonar(x, hz, fin) };
+        despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t + (EnCelular ? ". O toca la pantalla para callarla" : ""), Amarillo)) { Campana = (x, hz, fin) => boca is { } b ? b.Sonar(x, hz, fin) : Boca.Sonar(x, hz, fin) };
         _ = Partir();
     }
 
@@ -156,6 +156,8 @@ sealed class Nexus : ApplicationContext
         cel = nuevo;
         nuevo.Frase += (t, cuando, fuerza) => hilo.Post(_ => { if (cel == nuevo) Oyo(t, cuando, fuerza); }, null);
         nuevo.Hablando += si => hilo.Post(_ => { if (cel == nuevo) habla = si; }, null);
+        // Medio dormido, tocar la pantalla es más fácil que hablar. Calla esta vez, y las siguientes suenan igual.
+        nuevo.Toque += () => hilo.Post(_ => { if (cel == nuevo && despertador.Suena) { despertador.Callar(); boca!.Callar(); Reposo(); } }, null);
         nuevo.Adios += () => hilo.Post(_ => { if (cel == nuevo) _ = VolverAlComputador(); }, null);
         nuevo.Cambio += si => hilo.Post(async _ => { try { if (cel == nuevo) await Cambiar(nuevo, si); } catch (Exception e) { Datos.Registro($"Cambio al celular: {e}"); } }, null);
         nuevo.Partir();
@@ -415,7 +417,7 @@ sealed class Nexus : ApplicationContext
             // Saludó y siguió hablando de otra cosa: estaba hablando con alguien más.
             if (saludo && trozos > 2 && Ordenes.Llamada(completa) == null) { Reposo(); return; }
             completa = Turno.SinCierre(completa);
-            Datos.Oido(completa, "orden", fuerza, trozos - 1, t); // «t» trae el nombre tal como se oyó, para afinar el llamado.
+            Datos.Oido(completa, "orden", fuerza, trozos - 1, t, (DateTime.UtcNow - cuando).TotalSeconds); // «t» trae el nombre tal como se oyó, para afinar el llamado.
             await Cumplir(completa);
             cumplio = DateTime.UtcNow;
         }
