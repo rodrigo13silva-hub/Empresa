@@ -100,7 +100,7 @@ Es("Cancela el micrófono.", "descansar:::");
 Es("busca en Google más clientes para mi negocio, por favor", "clientes:::");
 Es("busca clientes de poleras en Google", "google:clientes de poleras::");
 Si(Turno.Corrige("No, equivocado.") == "" && Turno.Corrige("No, equivocado. Necesito que abras Excel.") == "Necesito que abras Excel." && Turno.Corrige("eso no, cierra Chrome") == "cierra Chrome", "corrección");
-Si(Turno.Corrige("No, equivocado. Necesito que busques tú dentro de. Ay, no, equivocado. Cancela el micrófono.") == "Cancela el micrófono.", "corrige dos veces");
+Si(Turno.Corrige("No, equivocado. Abre la. No, equivocado. Cierra Chrome.") == "Cierra Chrome.", "corrige dos veces");
 Si(Turno.Corrige("no") == null && Turno.Corrige("eso no lo sabía") == null && Turno.Corrige("no sé si está equivocado el precio") == null && Turno.Corrige("abre Excel") == null, "no toda negación corrige");
 
 // Dicho a la chilena.
@@ -206,6 +206,8 @@ Si(Ordenes.TrasNombre("Next usas click in 14.") == "as click in 14.", "nombre pe
 Es("as click in 14.", "clic-numero:::14");
 Es("abresteam.", "abrir:steam::");
 Es("Adclick en 14.", "clic-numero:::14");
+Es("Adclicken 14.", "clic-numero:::14");
+Si(Ordenes.Entender("abre Clouri y escribe lo siguiente. Necesito una planilla.") is [{ Hacer: "abrir", Que: "claude" }, { Hacer: "escribir", En: "claude" }], "Clouri y escribe");
 Es("abre Steam en Biblioteca Reproduce el juego Civilization.", "abrir:steam::", "abrir:civilization:juego:");
 Si(Mente.Honesta("córtale a la música", new(["cierra Chrome"], "Ya la corté.")) == null && Mente.Honesta("ciérrame el juego", new(["cierra Civilization"], "Listo.")) is { Decir: "", Pasos.Count: 1 }, "no cierra lo que no le pidieron");
 Si(Mente.Honesta("transfiérele plata a Juan", new([], "Listo, ya te mandé esos cincuenta mil pesos a Juan."))!.Decir.StartsWith("Eso todavía no") && Mente.Honesta("x", new([], "La capital de Australia es Canberra."))!.Decir.StartsWith("La capital") && Mente.Honesta("x", new([], "Ya que preguntas, me encanta el fútbol."))!.Decir.StartsWith("Ya que"), "no dice que hizo lo que no hizo");

@@ -62,6 +62,7 @@ public static partial class Ordenes
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
         limpio = Regex.Replace(limpio, @"^h?a[sz] clic?k? (?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
+        limpio = Regex.Replace(limpio, @"^ad\s?cli(?:c|ck|k)\s?(?:en|in)\s+", "haz clic en ", RegexOptions.IgnoreCase);
         // «Abre Steam» suena igual que «abres team», o sale todo pegado.
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra)(?=(?:steam|claude|spotify|whatsapp|youtube|chrome|excel|word|discord)\b)", "$1 ", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^abres\s+s?team\b", "abre Steam", RegexOptions.IgnoreCase);
@@ -69,7 +70,7 @@ public static partial class Ordenes
         // «Abre Steam y en biblioteca…» pierde la «y» al oírse.
         limpio = Regex.Replace(limpio, @"^(abre steam)[\s,.]+en (?:la )?biblioteca[\s,.]+(?=(?:reproduc|abr|jueg|jug|pon|inici|lanz|ejecut))", "$1 y en biblioteca ", RegexOptions.IgnoreCase);
         // Y «abre Claude y escribe», que «abre Claudia escribe».
-        limpio = Regex.Replace(limpio, @"^(abre|anda a|ve a)\s+(?:claudia?|cloudy?|clody?)\s+(?=(?:escrib|dict))", "$1 Claude y ", RegexOptions.IgnoreCase);
+        limpio = Regex.Replace(limpio, @"^(abre|anda a|ve a)\s+cl(?:au|ou?)[dr]\w{0,2}\s+(?:y\s+)?(?=(?:escrib|dict))", "$1 Claude y ", RegexOptions.IgnoreCase);
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
