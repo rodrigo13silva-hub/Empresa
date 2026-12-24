@@ -238,6 +238,7 @@ class MandoService : Service() {
             "motores" -> hilo.post { conMotores = true; revisar() }
             "decir" -> hablar(m)
             "callar" -> callar()
+            "guarda" -> m.getJSONArray("frases").let { f -> voz?.guardar(List(f.length()) { f.getString(it) }, m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat()) }
             "tono" -> tono(m.getBoolean("sube"))
             "sonido" -> sonido(m)
             "muestra" -> {
@@ -260,7 +261,10 @@ class MandoService : Service() {
             try {
                 if (oido == null) {
                     val antes = SystemClock.elapsedRealtime()
-                    val o = OidoFino(carpeta(), ::oyo) { si -> decirle(JSONObject().put("t", "hablando").put("si", si)) }
+                    val o = OidoFino(carpeta(), ::oyo) { si ->
+                        decirle(JSONObject().put("t", "hablando").put("si", si))
+                        hilo.post { alOir?.invoke(si) }
+                    }
                     val v = VozPropia(applicationContext, atributos, File(carpeta(), "voz"), ::parlante)
                     if (!v.lista()) throw IOException("Falta la voz")
                     val carga = SystemClock.elapsedRealtime() - antes
@@ -375,6 +379,8 @@ class MandoService : Service() {
         var vista = Vista()
             private set
         var alCambiar: ((Vista) -> Unit)? = null
+        /** Empezó o terminó de oír una voz. */
+        var alOir: ((Boolean) -> Unit)? = null
         var alTerminar: (() -> Unit)? = null
 
         /** Solo se puede pedir con la pantalla de acompañar a la vista: Android no presta el micrófono de otra forma. */

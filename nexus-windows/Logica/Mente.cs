@@ -11,6 +11,8 @@ public record Decision(List<string> Pasos, string Decir);
 /// <summary>Un modelo de lenguaje que corre en este computador. Traduce lo que se dijo libremente a órdenes conocidas: no maneja nada por su cuenta, y lo que propone pasa por las mismas reglas y confirmaciones.</summary>
 public sealed class Mente(HttpClient web, string url)
 {
+    /// <summary>Las mismas instrucciones sirven para el modelo local y para Claude.</summary>
+    public static string Instrucciones => Base;
     const string Base = """
         Eres Nexus, el asistente de voz de una persona chilena que maneja su computador y su celular solo hablando. Recibes lo que se oyó por el micrófono, que puede traer palabras mal oídas o repetidas.
         Responde solo con JSON: {"pasos": [...], "decir": "..."}.
@@ -77,11 +79,20 @@ public sealed class Mente(HttpClient web, string url)
     public async Task<Decision?> Pensar(string dicho, string contexto, CancellationToken fin) =>
         Honesta(dicho, await Pedir(dicho, contexto, false, fin)) ?? Honesta(dicho, await Pedir(dicho, contexto, true, fin)); // Si no supo qué hacer ni qué decir, que al menos converse.
 
+    static readonly (string paso, string dicho)[] Nombradas =
+    [
+        ("^que hora es", @"\bhoras?\b"),
+        ("^(?:cambia a la|pasa esta ventana a la) pantalla", @"\b(?:pantalla|monitor)"),
+        ("^pon una alarma", @"\b(?:alarma|desp[ie]|levant|avis|recuerd|record)"),
+    ];
+
     /// <summary>Lo que el modelo no puede hacer: cerrar algo sin que se lo pidan, ni decir que hizo lo que no hizo.</summary>
     public static Decision? Honesta(string dicho, Decision? d)
     {
         if (d == null) return null;
         if (d.Pasos.Any(p => Regex.IsMatch(Texto.Plano(p), "^(?:cierra|apaga|borra|elimina)")) && !Regex.IsMatch(Texto.Plano(dicho), @"\b(?:cierr|cierra|cerr|ciera|apag|borr|elimin|sal\b|sale|salte|quita|saca|termin|mata)")) return null;
+        // Ni órdenes que nadie nombró: «ya me oyes bien» no pregunta la hora.
+        if (d.Pasos.Any(p => Nombradas.Any(n => Regex.IsMatch(Texto.Plano(p), n.paso) && !Regex.IsMatch(Texto.Plano(dicho), n.dicho)))) return null;
         if (d.Pasos.Count > 0) return d with { Decir = "" }; // Cada orden avisa su propio resultado.
         return Regex.IsMatch(Texto.Plano(d.Decir), @"^(?:(?:listo|hecho|ok|ya)\b.{0,3})?(?:ya )?(?:(?:te|lo|la|le|se|los|las) )*(?!que\b|se\b|de\b)[a-z]{2,}e\b(?: |$)") && Regex.IsMatch(Texto.Plano(d.Decir), "^(?:listo|hecho|ya )")
             ? d with { Decir = "Eso todavía no lo sé hacer. Lo dejé anotado para aprenderlo." } : d;

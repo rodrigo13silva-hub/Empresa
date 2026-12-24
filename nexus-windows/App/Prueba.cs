@@ -35,6 +35,9 @@ static class Prueba
         Es(falla == "" && eco?.GetProperty("pedido").GetString() == "Viñas de «Peumo»\nsegunda línea" && eco?.GetProperty("forma").GetString() == """{"type":"object"}""", $"Le pasa la búsqueda a Claude y trae la respuesta: {eco} {falla}");
         Es(eco?.GetProperty("herramientas").GetString() == "WebSearch,WebFetch" && eco?.GetProperty("clave").GetString() == "", "Claude solo puede buscar, y no usa una clave pagada");
         Es((await Claude.Buscar("tope", "{}")).error == "limite", "Avisa si el plan llegó a su tope");
+        var (charla, _) = await Claude.Conversar("Sé breve", "¿Qué tal?", """{"type":"object"}""", false, TimeSpan.FromSeconds(20));
+        Es(charla?.GetProperty("pedido").GetString() == "¿Qué tal?" && charla?.GetProperty("herramientas").GetString() == "" && charla?.GetProperty("clave").GetString() == "", $"Conversa con Claude sin herramientas ni clave pagada: {charla}");
+        Es((await Claude.Conversar("Sé breve", "espera", "{}", true, TimeSpan.FromSeconds(1))).error == "demora", "No espera a Claude para siempre");
         var larga = Claude.Buscar("espera", "{}");
         for (var i = 0; i < 50 && !larga.IsCompleted; i++) { await Task.Delay(200); Claude.Cancelar(); }
         Es(larga.IsCompleted && (await larga).error == "cancelado", "Se puede cancelar");

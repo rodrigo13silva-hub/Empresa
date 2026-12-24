@@ -71,7 +71,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         val bloque = ShortArray(Oido.HERTZ / 25)
         while (sigue) {
             val n = try { (fuente ?: Oido.abrirFuente().also { fuente = it }).leer(bloque) } catch (e: Exception) { Log.w(TAG, "Micrófono", e); -1 }
-            if (n > 0) { cola.offer(FloatArray(n) { bloque[it] / 32768f }); continue }
+            if (n > 0) { cola.offer(acercar(FloatArray(n) { bloque[it] / 32768f })); continue }
             if (n == 0) continue
             // Otra app lo tomó, o Android reinició el audio: se vuelve a intentar sin rendirse.
             runCatching { fuente?.cerrar() }
@@ -80,6 +80,15 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         }
         runCatching { fuente?.cerrar() }
     }
+
+    /** Sube la voz de quien habla lejos, hasta seis veces y sin saturar: el detector de voz no nota lo muy bajo. */
+    private fun acercar(x: FloatArray): FloatArray {
+        val mayor = x.maxOf { kotlin.math.abs(it) }
+        tope = maxOf(mayor, tope * 0.995f) // Olvida un golpe en unos diez segundos.
+        val veces = (0.5f / maxOf(tope, 0.001f)).coerceIn(1f, 6f)
+        return if (veces == 1f) x else FloatArray(x.size) { x[it] * veces }
+    }
+    private var tope = 0.1f
 
     private fun entender() {
         val resto = FloatArray(TROZO)

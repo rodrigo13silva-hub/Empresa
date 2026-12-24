@@ -58,6 +58,7 @@ class MandoActivity : Activity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         armar()
         MandoService.alCambiar = ::pintar
+        MandoService.alOir = ::oyendo
         MandoService.alTerminar = { finishAndRemoveTask() }
         pintar(MandoService.vista)
     }
@@ -119,6 +120,14 @@ class MandoActivity : Activity() {
         window.attributes = window.attributes.apply { screenBrightness = if (vivo) 0.6f else 0.08f }
     }
 
+    /** En calma, muestra que le está llegando una voz, sin aclarar la pantalla: de noche no debe alumbrar. */
+    private fun oyendo(si: Boolean) {
+        if (!MandoService.vista.reposo || MandoService.vista.pregunta) return
+        hilo.removeCallbacks(apagarLetras)
+        if (si) { estado.text = "Te oigo"; texto.text = "Empieza con «oye Nexus»"; letras.visibility = View.VISIBLE }
+        hilo.postDelayed(apagarLetras, if (si) 30_000 else 4000)
+    }
+
     @SuppressLint("ClickableViewAccessibility") // El toque solo muestra el botón, y el botón sí es accesible.
     override fun dispatchTouchEvent(e: MotionEvent): Boolean {
         if (e.action == MotionEvent.ACTION_DOWN) {
@@ -158,7 +167,7 @@ class MandoActivity : Activity() {
 
     override fun onDestroy() {
         hilo.removeCallbacksAndMessages(null)
-        if (MandoService.alCambiar == ::pintar) { MandoService.alCambiar = null; MandoService.alTerminar = null }
+        if (MandoService.alCambiar == ::pintar) { MandoService.alCambiar = null; MandoService.alTerminar = null; MandoService.alOir = null }
         super.onDestroy()
     }
 }

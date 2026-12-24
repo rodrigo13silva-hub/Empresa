@@ -5,7 +5,6 @@ import android.Manifest.permission.RECORD_AUDIO
 import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
 import android.media.AudioManager
 import android.net.LocalSocket
 import android.net.LocalSocketAddress
@@ -149,10 +148,10 @@ class MandoTest {
             val frase = pc.espera("frase")
             assertTrue("$frase", frase.getString("texto").contains(Regex("(?i)nex")) && frase.getLong("hace") in 500..60_000 && frase.getDouble("fuerza") > 0)
             pc.manda("t" to "decir", "id" to 7, "texto" to "Hola. Ya estoy aquí, al lado del computador, y te respondo por este parlante.", "voz" to 9, "ritmo" to 1.05)
-            // Con el volumen de las teclas del costado, y por el parlante del propio celular.
+            // Con el volumen de las teclas del costado. Android no deja ver aquí por cuál parlante sale.
             val audio = app.getSystemService(AudioManager::class.java)
-            hasta("habla con el volumen multimedia, por su parlante", 60) {
-                audio.activePlaybackConfigurations.any { c -> c.audioAttributes.usage == AudioAttributes.USAGE_MEDIA && c.audioAttributes.contentType == AudioAttributes.CONTENT_TYPE_SPEECH && c.audioDeviceInfo?.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
+            hasta("habla con el volumen multimedia", 60) {
+                audio.activePlaybackConfigurations.any { c -> c.audioAttributes.usage == AudioAttributes.USAGE_MEDIA && c.audioAttributes.contentType == AudioAttributes.CONTENT_TYPE_SPEECH }
             }
             pc.espera("hablado").let { assertTrue("$it", it.getInt("id") == 7 && it.getBoolean("bien")) }
             pc.manda("t" to "sonido", "id" to 8, "hz" to 24000, "datos" to Base64.encodeToString(ByteArray(24000), Base64.NO_WRAP))

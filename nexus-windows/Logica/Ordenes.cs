@@ -83,7 +83,7 @@ public static partial class Ordenes
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
-        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" || !Union().IsMatch(limpio))) return [sola];
+        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" or "claude" || !Union().IsMatch(limpio))) return [sola];
         var partes = Union().Split(limpio);
         for (var corte = 1; corte < partes.Length; corte++)
         {
@@ -132,6 +132,9 @@ public static partial class Ordenes
             return new("escribir", escribe.Groups["que"].Value.Trim(), donde);
         }
         if (Clientes(crudo) is { } busca) return busca;
+        // Conversar con Claude. «Escribe en Claude» es otra cosa: eso dicta en su ventana.
+        var claude = Regex.Match(crudo, @"^(?:(?:preg[uú]nta|cons[uú]lta)(?:r|le|lo|les)?(?:\s+(?:algo|esto|una cosa|lo siguiente))?\s+(?:a|con)|(?:quiero\s+)?(?:habla|conversa)r?\s+con|(?:con[eé]cta(?:me|te)?|comun[ií]ca(?:me|te)?)\s+con)\s+(?:claude|cloud|clod|claud|cl[oa]ude?|clau|claudio|claudia)\b[\s,.:;]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (claude.Success) return new("claude", claude.Groups[1].Value.Trim(' ', '.', ','));
         var averigua = Regex.Match(crudo, @"^(?:(?:averigua|averíguame|averiguame|investiga|investígame|investigame)|busca(?:me)?\s+(?:t[uú]|por dentro|internamente|con claude))[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         if (averigua.Success) return new("averiguar", averigua.Groups[1].Value.Trim(' ', '.'));
         if (Alarmas.Entender(crudo, DateTime.Now) != null) return new("alarma", crudo.Trim(' ', '.'));
@@ -218,6 +221,9 @@ public static partial class Ordenes
         F($"(?:enciende|prende|despierta)(?:r|me)? (?:(?:la|las|el|los|todas las|todos los|mis?|ambos|ambas) )?{Pant}(?: del (?:computador|pc))?", "encender-monitores");
         F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|(?:apaga|cancela|silencia|corta) el (?:microfono|micro)", "descansar");
         F("despierta|vuelve|escucha(?:me)?|estas ahi", "despertar");
+        F("(?:(?:y|ya|si|ahora|entonces|a ver) )*me (?:escuchas|oyes|copias|entiendes|estas (?:escuchando|oyendo|entendiendo))(?: (?:bien|ahora|si|ya|o no))*|(?:sigues|andas) ahi|hay alguien(?: ahi)?|probando(?: (?:uno|dos|tres|probando))*", "aqui");
+        R("(?:(?:(?:quiero|prefiero) que )?me (?:digas|llames)|(?:puedes|podrias) (?:decirme|llamarme)|llamame) (?!(?:a|al|manana|hoy|luego|despues|cuando|la|el|los|las|lo|que|si|por|como|cuanto|cuantos|donde|quien|cual|algo|todo|mas|noticias|chistes)\\b)([a-z]+)", (_, crudo) => new("trato", crudo.Trim(' ', '.', '!').Split(' ') is var p && p.Length > 1 && Texto.Plano(p[^2]) is "digas" or "llames" or "decirme" or "llamarme" or "llamame" ? p[^1].ToLowerInvariant() : string.Join(' ', p[^2..]).ToLowerInvariant()));
+        F("no me (?:digas|llames|nombres) (?:mas )?(?:por )?(?:mi nombre|asi)|no me nombres(?: mas| tanto)?|no digas mi nombre", "trato");
         F("presentate(?: .*)?|quien eres", "presentarse");
         F("ayuda|ayudame|que (?:puedes|sabes) hacer|que te puedo (?:decir|pedir)|comandos|muestra(?:me)? (?:la ayuda|los comandos)", "ayuda");
         F("(?:muestra(?:me)?|abre|abrete|muestrate) ?(?:tu ventana|nexus|la ventana de nexus)?(?<=ventana|nexus|muestrate|abrete)", "ver-nexus");

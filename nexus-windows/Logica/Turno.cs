@@ -6,7 +6,7 @@ namespace Nexus;
 public static class Turno
 {
     // Órdenes que pueden traer algo más detrás, dicho libremente.
-    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma", "clientes", "averiguar"];
+    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma", "clientes", "averiguar", "claude"];
     /// <summary>Cuánto más lento o más rápido espera, según lo que pidió la persona.</summary>
     public static double Paciencia { get; set; } = 1;
     const string Cierre = @"(?:eso es todo|eso seria todo|eso nomas|nada mas|termine|ya termine|listo nexus|fin del mensaje)";

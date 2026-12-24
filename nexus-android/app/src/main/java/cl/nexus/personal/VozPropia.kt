@@ -118,6 +118,8 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
 
     private fun calcular(texto: String, voz: Int, ritmo: Float): Audio {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
+        val copia = copia(texto, voz, ritmo)
+        copia?.let(::leer)?.let { return it }
         val m = motor()
         val antes = SystemClock.elapsedRealtime()
         val r = m.generateWithConfig(texto, GenerationConfig(speed = ritmo, sid = voz, numSteps = pasos, extra = mapOf("lang" to "es")))
@@ -127,8 +129,34 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         // Con menos pasos suena casi igual y demora la mitad.
         if (razon > LENTA) pasos = PASOS_RAPIDOS
         Log.i(TAG, "Voz $voz: %.1f s de audio, razón %.2f, %d pasos".format(duro / 1000, razon, pasos))
-        return Audio(nivelar(r.samples), r.sampleRate)
+        return Audio(nivelar(r.samples), r.sampleRate).also { a -> copia?.let { escribir(it, a) } }
     }
+
+    // Las frases cortas se repiten: ya calculadas suenan al tiro. Solo al acompañar al computador, donde se cuentan los segundos.
+    private val guardadas by lazy { File(context.cacheDir, "frases").apply { mkdirs() } }
+    private fun copia(texto: String, voz: Int, ritmo: Float) = if (donde == null || texto.length > 90) null else
+        File(guardadas, MessageDigest.getInstance("SHA-256").digest("$voz|$ritmo|$texto".toByteArray()).joinToString("") { "%02x".format(it) })
+    private fun leer(f: File): Audio? = runCatching {
+        if (!f.exists()) return null
+        val b = java.nio.ByteBuffer.wrap(f.readBytes())
+        val hertz = b.int
+        val x = ShortArray(b.remaining() / 2)
+        b.asShortBuffer().get(x)
+        f.setLastModified(System.currentTimeMillis())
+        Audio(x, hertz).takeIf { x.isNotEmpty() && hertz in 8000..48000 }
+    }.getOrNull()
+    private fun escribir(f: File, a: Audio) = runCatching {
+        val b = java.nio.ByteBuffer.allocate(4 + a.muestras.size * 2).putInt(a.hertz)
+        b.asShortBuffer().put(a.muestras)
+        val nuevo = File(f.path + ".nuevo")
+        nuevo.writeBytes(b.array())
+        nuevo.renameTo(f)
+        val todas = guardadas.listFiles().orEmpty()
+        if (todas.size > 300) todas.sortedBy { it.lastModified() }.take(100).forEach { it.delete() }
+    }.let { }
+
+    /** Deja listas varias frases, sin decirlas. */
+    fun guardar(textos: List<String>, voz: Int, ritmo: Float) = textos.forEach { t -> calculo.execute { if (copia(t, voz, ritmo)?.exists() == false) runCatching { calcular(t, voz, ritmo) } } }
 
     /** Todas las frases al mismo volumen, sin saturar. */
     private fun nivelar(x: FloatArray): ShortArray {

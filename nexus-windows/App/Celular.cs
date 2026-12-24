@@ -262,6 +262,8 @@ sealed class Celular : IVoz, IDisposable
         _ = Enviar(new() { ["t"] = "callar" });
         foreach (var k in dichos.Keys) if (dichos.TryRemove(k, out var d)) d.TrySetResult(false);
     }
+    /// <summary>Deja frases ya dichas en el celular, para que después suenen sin esperar.</summary>
+    public void Guardar(params string[] frases) => _ = Enviar(new() { ["t"] = "guarda", ["frases"] = new JsonArray([.. frases.Select(f => (JsonNode)f)]), ["voz"] = Datos.Ajustes.Voz, ["ritmo"] = Datos.Ajustes.Ritmo });
     public void Tono(bool sube) => _ = Enviar(new() { ["t"] = "tono", ["sube"] = sube });
     public async Task Sonar(float[] x, int hz, CancellationToken fin)
     {
@@ -332,8 +334,9 @@ sealed class Celular : IVoz, IDisposable
             foreach (var frase in new[] { "hola", "está muy fuerte esto", "por qué el cielo es azul" })
             {
                 r.Restart();
-                try { using var tope = new CancellationTokenSource(TimeSpan.FromMinutes(4)); await mente.Pensar(frase, "", tope.Token); } catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { }
-                demora.Add(r.ElapsedMilliseconds);
+                var bien = true;
+                try { using var tope = new CancellationTokenSource(TimeSpan.FromMinutes(4)); await mente.Pensar(frase, "", tope.Token); } catch (Exception e) when (e is HttpRequestException or OperationCanceledException) { bien = false; }
+                demora.Add(bien ? r.ElapsedMilliseconds : 999999); // Fallar al tiro no es ser rápido.
             }
             var sirve = demora[1] < 15000;
             Datos.Registro($"Celular: modelo listo en {carga} ms. Respuestas: {string.Join(", ", demora)} ms. {(sirve ? "Se usa" : "Es muy lento y no se usa")}");

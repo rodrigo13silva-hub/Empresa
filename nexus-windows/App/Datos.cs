@@ -4,11 +4,12 @@ using System.Text.Json;
 namespace Nexus;
 
 record Atajo(List<string> Di, string Haz);
-record Respuesta(List<string> Di, List<string> Responde);
-class Aprendido { public List<Atajo> Atajos { get; set; } = []; public List<Respuesta> Respuestas { get; set; } = []; }
+class Aprendido { public List<Atajo> Atajos { get; set; } = []; public List<Pagina> Respuestas { get; set; } = []; }
 class Preferencias
 {
     public string Nombre { get; set; } = "";
+    /// <summary>Cómo quiere que le digan. Vacío: sin nombre.</summary>
+    public string Trato { get; set; } = "jefe";
     public int Voz { get; set; } = 9;
     public float Ritmo { get; set; } = 1.05f;
     public bool InicioPreguntado { get; set; }
@@ -74,6 +75,39 @@ static class Datos
             s.Atajos.RemoveAll(a => a.Di.Any(d => Texto.Plano(d) == Texto.Plano(di)));
             s.Atajos.Add(new([di], haz));
             Guardar("aprendido.json", s);
+        }
+    }
+
+    // El libro de lo conversado. Vive solo en este computador, con las últimas dos mil.
+    static List<Charla>? conversado;
+    public static IReadOnlyList<Charla> Conversado()
+    {
+        lock (Llave)
+        {
+            if (conversado != null) return [.. conversado];
+            conversado = [];
+            try
+            {
+                foreach (var l in File.Exists(En("conversado.jsonl")) ? File.ReadAllLines(En("conversado.jsonl")) : [])
+                    try { if (JsonSerializer.Deserialize<Charla>(l) is { Dijo: not null, Hizo: not null } c) conversado.Add(c); } catch (JsonException) { /* una línea cortada */ }
+            }
+            catch (IOException e) { Registro($"Libro: {e.Message}"); }
+            if (conversado.Count > 2000)
+            {
+                conversado = conversado[^2000..];
+                try { File.WriteAllLines(En("conversado.jsonl"), conversado.Select(c => JsonSerializer.Serialize(c))); } catch (IOException e) { Registro($"Libro: {e.Message}"); }
+            }
+            return [.. conversado];
+        }
+    }
+    public static void Conversar(string dijo, string hizo)
+    {
+        Conversado();
+        var c = new Charla(DateTime.Now, dijo, hizo);
+        lock (Llave)
+        {
+            conversado!.Add(c);
+            try { File.AppendAllText(En("conversado.jsonl"), JsonSerializer.Serialize(c) + "\n"); } catch (IOException e) { Registro($"Libro: {e.Message}"); }
         }
     }
 
