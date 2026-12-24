@@ -71,7 +71,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         val bloque = ShortArray(Oido.HERTZ / 25)
         while (sigue) {
             val n = try { (fuente ?: Oido.abrirFuente().also { fuente = it }).leer(bloque) } catch (e: Exception) { Log.w(TAG, "Micrófono", e); -1 }
-            if (n > 0) { cola.offer(acercar(FloatArray(n) { bloque[it] / 32768f })); continue }
+            if (n > 0) { cola.offer(FloatArray(n) { bloque[it] / 32768f }); continue }
             if (n == 0) continue
             // Otra app lo tomó, o Android reinició el audio: se vuelve a intentar sin rendirse.
             runCatching { fuente?.cerrar() }
@@ -81,14 +81,22 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         runCatching { fuente?.cerrar() }
     }
 
-    /** Sube la voz de quien habla lejos, hasta seis veces y sin saturar: el detector de voz no nota lo muy bajo. */
+    /**
+     * Sube la voz de quien habla lejos, hasta seis veces y sin saturar, solo para el detector de voz, que no nota lo muy bajo.
+     * Lo que se transcribe es el audio tal cual: si el volumen cambia a mitad de una palabra, se entiende otra cosa.
+     */
     private fun acercar(x: FloatArray): FloatArray {
         val mayor = x.maxOf { kotlin.math.abs(it) }
-        tope = maxOf(mayor, tope * 0.995f) // Olvida un golpe en unos diez segundos.
+        tope = maxOf(mayor, tope * 0.996f) // Olvida un golpe en unos diez segundos.
         val veces = (0.5f / maxOf(tope, 0.001f)).coerceIn(1f, 6f)
-        return if (veces == 1f) x else FloatArray(x.size) { x[it] * veces }
+        return FloatArray(x.size) { x[it] * veces }
     }
     private var tope = 0.1f
+
+    // El audio original, para cortar de ahí lo que el detector marcó. Cuenta igual que él: todo lo que se le ha entregado.
+    private val original = FloatArray(Oido.HERTZ * 40)
+    private var dados = 0L
+    private fun recortar(desde: Long, cuantas: Int) = FloatArray(cuantas) { val k = desde + it; if (k < 0 || k < dados - original.size || k >= dados) 0f else original[(k % original.size).toInt()] }
 
     private fun entender() {
         val resto = FloatArray(TROZO)
@@ -100,12 +108,13 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
                 resto[hay++] = v
                 if (hay < TROZO) continue
                 hay = 0
-                vad.acceptWaveform(resto.copyOf())
+                for (y in resto) original[(dados++ % original.size).toInt()] = y
+                vad.acceptWaveform(acercar(resto))
             }
             val habla = vad.isSpeechDetected()
             if (habla && !hablaba) { hablaba = true; hablando(true) }
             while (!vad.empty()) {
-                val muestras = vad.front().samples
+                val muestras = vad.front().let { recortar(it.start.toLong(), it.samples.size) }
                 vad.pop()
                 val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - (PAUSA * 1000).toLong()
                 try { transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras)) } } catch (e: Exception) { Log.w(TAG, "No entendió", e) }

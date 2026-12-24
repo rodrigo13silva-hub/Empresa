@@ -143,10 +143,17 @@ class MandoTest {
             assertTrue("$puede", puede.getBoolean("si"))
             Log.i("NexusPrueba", "Mando: ${puede.getString("mide")}")
             SystemClock.sleep(1000)
-            grabacion.hablar(ins.context.assets.open("oye.wav").use { it.readBytes() }.drop(44).toByteArray())
+            val voz = ins.context.assets.open("oye.wav").use { it.readBytes() }.drop(44).toByteArray()
+            grabacion.hablar(voz)
             assertTrue(pc.espera("hablando").getBoolean("si"))
             val frase = pc.espera("frase")
             assertTrue("$frase", frase.getString("texto").contains(Regex("(?i)nex")) && frase.getLong("hace") in 500..60_000 && frase.getDouble("fuerza") > 0)
+            // La misma frase desde lejos, a un octavo del volumen: se tiene que oír, y entender igual.
+            grabacion.hablar(ByteArray(voz.size).also { lejos ->
+                for (i in 0 until voz.size - 1 step 2) { val v = ((voz[i].toInt() and 0xff) or (voz[i + 1].toInt() shl 8)) / 8; lejos[i] = v.toByte(); lejos[i + 1] = (v shr 8).toByte() }
+            })
+            val lejana = pc.espera("frase")
+            assertTrue("$lejana", lejana.getString("texto").contains(Regex("(?i)nex")) && lejana.getDouble("fuerza") < frase.getDouble("fuerza") / 4)
             pc.manda("t" to "decir", "id" to 7, "texto" to "Hola. Ya estoy aquí, al lado del computador, y te respondo por este parlante.", "voz" to 9, "ritmo" to 1.05)
             // Con el volumen de las teclas del costado. Android no deja ver aquí por cuál parlante sale.
             val audio = app.getSystemService(AudioManager::class.java)
