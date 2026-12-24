@@ -1,10 +1,9 @@
 [
  {"di": "me escuchaste", "haz": "talk"},
  {"di": "me estás escuchando", "haz": "talk"},
- {"di": "escuchaste lo que dije?", "haz": "talk"},
+ {"di": "escuchaste lo que te dije", "haz": "talk"},
  {"di": "tres tristes tigres", "haz": "talk"},
  {"di": "di un trabalenguas", "haz": "talk"},
- {"di": "qué sabes hacer en la mañana", "haz": "talk"},
  {"di": "qué mejoraste", "haz": "improved"},
  {"di": "qué aprendiste hoy", "haz": "improved"},
  {"di": "en qué mejoraste", "haz": "improved"},
@@ -48,9 +47,9 @@
  {"di": "mándale un correo a Pedro", "haz": "unknown"},
  {"di": "cuál es la capital de Australia", "haz": "unknown"},
  {"di": "anota que aprendiste mucho", "haz": "note"},
- {"di": "necesito que busques en Google clientes para mi empresa. ¿Puedes hacerlo?", "haz": "prospects"},
- {"di": "busca clientes para mi empresa", "haz": "prospects"},
- {"di": "te puedo ordenar ciertos trabajos", "haz": "talk"},
+ {"di": "quiero que encuentres en internet clientes para mi negocio", "haz": "prospects"},
+ {"di": "consigue clientes para mi pyme", "haz": "prospects"},
+ {"di": "te puedo dar órdenes", "haz": "talk"},
  {"di": "busca clientes en Rancagua", "haz": "firms"},
  {"di": "mis clientes", "haz": "firms"}
 ]

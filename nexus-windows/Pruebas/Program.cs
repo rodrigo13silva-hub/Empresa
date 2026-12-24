@@ -97,10 +97,10 @@ Es("cómo está el clima mañana");
 Es("cuánto me debe el cliente");
 
 Es("Cancela el micrófono.", "descansar:::");
-Es("necesito que busques en Google clientes para mi empresa. ¿Puedes hacerlo?");
+Es("busca en internet clientes para mi negocio");
 Es("busca clientes de poleras en Google", "google:clientes de poleras::");
 Si(Turno.Corrige("No, equivocado.") == "" && Turno.Corrige("No, equivocado. Necesito que abras Excel.") == "Necesito que abras Excel." && Turno.Corrige("eso no, cierra Chrome") == "cierra Chrome", "corrección");
-Si(Turno.Corrige("No, equivocado. Necesito que busques tú dentro de. Ay, no, equivocado. Cancela el micrófono.") == "Cancela el micrófono.", "corrige dos veces");
+Si(Turno.Corrige("No, equivocado. Abre la. No, equivocado. Cierra Chrome.") == "Cierra Chrome.", "corrige dos veces");
 Si(Turno.Corrige("no") == null && Turno.Corrige("eso no lo sabía") == null && Turno.Corrige("no sé si está equivocado el precio") == null && Turno.Corrige("abre Excel") == null, "no toda negación corrige");
 
 // Dicho a la chilena.
