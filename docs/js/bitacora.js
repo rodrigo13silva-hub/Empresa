@@ -8,7 +8,6 @@ import { lasting } from './viaje.js';
 const MIN = 60000;
 export const STAY = 6; // Minutos quieto para contar como parada: menos que eso es un semáforo o una barrera.
 const MOVED = 0.25; // Kilómetros para dar por hecho que se fue.
-const GAP = 25 * MIN; // Sin noticias del GPS por más rato, lo que pasó entre medio no se supone.
 const KEEP = 3000;
 
 export const entries = async () => (await get('datos', 'bitacora'))?.list ?? [];
@@ -40,14 +39,15 @@ export async function importEntries(list) {
 export async function preciseSpot() {
   if (!await locationReady()) return null;
   return new Promise((done) => {
-    navigator.geolocation.getCurrentPosition(({ coords }) => done(coords.accuracy > 400 ? null : [coords.latitude, coords.longitude]), () => done(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 20000 });
+    navigator.geolocation.getCurrentPosition(({ coords }) => done(coords.accuracy > 400 ? null : Object.assign([coords.latitude, coords.longitude], { error: coords.accuracy })), () => done(null), { enableHighAccuracy: true, timeout: 20000, maximumAge: 20000 });
   });
 }
 
 // Sigue una posición tras otra. Devuelve { state, left }: left es la parada que acaba de terminar.
 export function follow(state, here, now) {
-  if (!state?.at || now - state.last > GAP && kmBetween(state.at, here) > MOVED) return { state: { at: here, from: now, last: now }, left: null };
+  if (!state?.at) return { state: { at: here, from: now, last: now }, left: null };
   if (kmBetween(state.at, here) <= MOVED) return { state: { ...state, last: now }, left: null };
+  // La parada dura hasta la última vez que se le vio ahí, aunque después se haya perdido la señal.
   const left = state.last - state.from >= STAY * MIN ? { at: state.at, from: state.from, to: state.last } : null;
   return { state: { at: here, from: now, last: now }, left };
 }
@@ -67,6 +67,12 @@ export function siteAt(at) {
   return allSites().filter((s) => Number.isFinite(s.lat)).map((s) => ({ s, km: kmBetween(at, [s.lat, s.lon]) })).filter((x) => x.km <= reach(x.s))
     // Una empresa pegada a la parada gana a un APR a un kilómetro; entre parecidos, el cliente.
     .sort((a, b) => a.km - rankOf(a.s) * 0.1 - (b.km - rankOf(b.s) * 0.1))[0]?.s ?? null;
+}
+// La parada que terminó sin que nadie pregunte: si fue donde un APR o cliente, queda como probable visita para confirmarla después.
+export async function keepStop(stay) {
+  const site = siteAt(stay.at);
+  if (site && await closeVisit(stay, site)) return;
+  await addEntry({ ...stay, comuna: site?.comuna ?? comunaOf(stay.at), ...(site && { name: site.nombre, site: site.id }), visit: false });
 }
 export const comunaOf = (at) => (at ? comunaAt(at) : '');
 
