@@ -2,6 +2,7 @@ package cl.nexus.personal
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Process
@@ -27,8 +28,8 @@ import java.util.concurrent.Future
 import kotlin.math.abs
 import kotlin.math.sqrt
 
-/** Hace sonar un audio y vuelve al terminar, o apenas [sigue] deja de cumplirse. */
-fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: () -> Boolean) {
+/** Hace sonar un audio y vuelve al terminar, o apenas [sigue] deja de cumplirse. [salida]: por cuál parlante, si no da lo mismo. */
+fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, salida: AudioDeviceInfo? = null, sigue: () -> Boolean) {
     val minimo = AudioTrack.getMinBufferSize(hertz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
     val pista = AudioTrack.Builder()
         .setAudioAttributes(atributos)
@@ -36,6 +37,7 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: (
         .setBufferSizeInBytes(maxOf(minimo, hertz / 5 * 2))
         .build()
     try {
+        if (salida != null) pista.preferredDevice = salida
         pista.play()
         var en = 0
         while (en < muestras.size && sigue()) {
@@ -57,7 +59,7 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, sigue: (
  * Voces naturales que se calculan dentro del teléfono, sin internet ni costo una vez descargadas.
  * El modelo es Supertonic 3 (licencia OpenRAIL-M) y corre con sherpa-onnx (Apache 2.0).
  */
-class VozPropia(private val context: Context, private val atributos: AudioAttributes, private val donde: File? = null) {
+class VozPropia(private val context: Context, private val atributos: AudioAttributes, private val donde: File? = null, private val salida: () -> AudioDeviceInfo? = { null }) {
     private class Audio(val muestras: ShortArray, val hertz: Int)
 
     private val calculo = Executors.newSingleThreadExecutor()
@@ -137,7 +139,7 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         return ShortArray(x.size) { (x[it] * fuerza * Short.MAX_VALUE).toInt().toShort() }
     }
 
-    private fun sonar(a: Audio, mio: Int) = tocar(a.muestras, a.hertz, atributos) { mio == turno }
+    private fun sonar(a: Audio, mio: Int) = tocar(a.muestras, a.hertz, atributos, salida()) { mio == turno }
 
     // --- Descarga ---
 
