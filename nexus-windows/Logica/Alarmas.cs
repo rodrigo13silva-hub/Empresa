@@ -20,7 +20,7 @@ public sealed record Alarma(List<TimeOnly> Horas, List<DayOfWeek> Dias, DateOnly
     }
 }
 
-/// <summary>Entiende lo que se pide sobre alarmas. Lo que es «en 20 minutos» queda para los avisos de la página.</summary>
+/// <summary>Entiende lo que se pide sobre alarmas. «Avísame en 20 minutos», sin nombrar una alarma, queda para los avisos de la página.</summary>
 public static class Alarmas
 {
     public enum Que { Poner, FaltaHora, Ver, Borrar, Desperte, Posponer }
@@ -40,7 +40,17 @@ public static class Alarmas
         if (nombra && Regex.IsMatch(t, @"^(?:que|cuales|cuantas|tengo|hay|dime|mis|las|muestrame|revisa|a que hora)\b") && !Regex.IsMatch(t, @"\ba las? \d")) return new(Que.Ver);
         var pone = nombra && Regex.IsMatch(t, @"^(?:(?:quiero|necesito|me gustaria)\b.*|(?:me )?(?:pon|pongas?|agreg|crea|cree|program|configur|dej|activ|anad|sum|fij|haz|coloc|prende)\w*\b.*|(?:una |\d )?alarmas? .*)");
         if (!pone && !despierta) return null;
-        if (Regex.IsMatch(t, @"\ben (?:\d+|media|un[ao]?) (?:minuto|hora|rato)") && !Regex.IsMatch(t, @"\blas? \d")) return null;
+        // «En 20 minutos», «en media hora», «en una hora y media»: se cuenta desde ahora.
+        if (!Regex.IsMatch(t, @"\blas? \d") && Regex.Match(t, @"\b(?:en|dentro de) (?:(?<h>\d+|una) horas?(?: (?:y |con )?(?:(?<m>\d+)(?: minutos?)?|(?<f>media|cuarto)))?|(?<m>\d+|un) minuti?t?os?|(?<f>media) hora|(?<f>1 cuarto|un cuarto|cuarto) de hora|(?<r>un rat(?:o|ito)))\b") is { Success: true } r)
+        {
+            int N(string g) => r.Groups[g].Value is "" ? 0 : int.TryParse(r.Groups[g].Value, out var x) ? x : 1;
+            var falta = N("h") * 60 + N("m") + (r.Groups["f"].Value == "media" ? 30 : r.Groups["f"].Success ? 15 : 0) + (r.Groups["r"].Success ? 15 : 0);
+            if (falta is < 1 or > 24 * 60) return new(Que.FaltaHora);
+            var a = ahora.AddMinutes(falta);
+            var suena = new TimeOnly(a.Hour, a.Minute, a.Second);
+            // «Despiértame» insiste, como las de la mañana. Una alarma para sacar algo del horno, no.
+            return new(Que.Poner, new(despierta ? [suena, suena.AddMinutes(5), suena.AddMinutes(10)] : [suena], [], DateOnly.FromDateTime(a), despierta));
+        }
 
         var horas = Horas(t, ahora, out var periodo);
         if (horas.Count == 0) return new(Que.FaltaHora);

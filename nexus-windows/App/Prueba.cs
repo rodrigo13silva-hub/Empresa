@@ -267,7 +267,7 @@ static class Prueba
                         else if (t == "prueba") await di.WriteLineAsync((string)m["valor"]! == Enlace.Prueba(clave!, "computador", suyo, mio) ? """{"t":"listo"}""" : """{"t":"no"}""");
                         else if (t == "motores") await di.WriteLineAsync("""{"t":"puede","si":true,"mide":""}""");
                         else if (t == "decir") { await di.WriteLineAsync($$"""{"t":"hablado","id":{{m["id"]}},"bien":true}"""); await di.WriteLineAsync("""{"t":"frase","texto":"Oye Nexus, abre Steam.","hace":1500,"fuerza":0.05}"""); }
-                        else if (t == "pulso") await di.WriteLineAsync("""{"t":"pulso"}""");
+                        else if (t == "pulso") await di.WriteLineAsync("""{"t":"pulso","bateria":15,"carga":false}""");
                     }
                 }
                 catch (Exception e) when (e is IOException or ObjectDisposedException) { }
@@ -283,6 +283,7 @@ static class Prueba
         Es(await cel.Union == "" && clave != null, $"Se vincula con el celular: {await cel.Union}");
         Es(await Hasta(() => cel.EnUso), "El celular queda escuchando y hablando");
         Es(await cel.Decir("Hola") && await Hasta(() => oyo == "Oye Nexus, abre Steam."), $"Habla y oye por el celular: {oyo}");
+        Es(await Hasta(() => File.ReadAllText(Path.Combine(Datos.Carpeta, "registro.txt")).Contains("batería 15 %, sin cargar")), "Anota la batería del celular");
         var toco = false;
         cel.Toque += () => toco = true;
         await ultimo!.GetStream().WriteAsync("{\"t\":\"toque\"}\n"u8.ToArray());
