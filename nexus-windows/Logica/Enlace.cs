@@ -78,7 +78,7 @@ public sealed class Enlace(Stream canal) : IDisposable
             }
             catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException) { }
         });
-        try { while (await Recibir(fin.Token) is { } m) if (De(m, "t") != "pulso") llega(m); }
+        try { while (await Recibir(fin.Token) is { } m) llega(m); } // El pulso también trae noticias: la batería.
         catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException) { }
         finally { fin.Cancel(); await pulso; }
     }

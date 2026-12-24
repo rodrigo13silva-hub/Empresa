@@ -351,6 +351,7 @@ sealed class Nexus : ApplicationContext
     DateTime antesHablo = DateTime.MinValue; // Cuándo terminó lo último que se oyó, fuera para quien fuera.
     public async void Oyo(string t, DateTime cuando, float fuerza)
     {
+        var entro = DateTime.UtcNow; // Lo que pasa después de esto es espera, no oído.
         try
         {
             var orden0 = Ordenes.TrasNombre(t);
@@ -417,7 +418,7 @@ sealed class Nexus : ApplicationContext
             // Saludó y siguió hablando de otra cosa: estaba hablando con alguien más.
             if (saludo && trozos > 2 && Ordenes.Llamada(completa) == null) { Reposo(); return; }
             completa = Turno.SinCierre(completa);
-            Datos.Oido(completa, "orden", fuerza, trozos - 1, t, (DateTime.UtcNow - cuando).TotalSeconds); // «t» trae el nombre tal como se oyó, para afinar el llamado.
+            Datos.Oido(completa, "orden", fuerza, trozos - 1, t, (DateTime.UtcNow - cuando).TotalSeconds, (entro - cuando).TotalSeconds); // «t» trae el nombre tal como se oyó, para afinar el llamado.
             await Cumplir(completa);
             cumplio = DateTime.UtcNow;
         }
