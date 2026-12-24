@@ -33,12 +33,15 @@ const base = () => [
 // Un Gmail de mentira que entiende solo las búsquedas que usa el lector.
 function gmail(mails, calls) {
   const from = (m) => m.payload.headers.find((x) => x.name === 'From')?.value ?? '';
+  const subject = (m) => m.payload.headers.find((x) => x.name === 'Subject')?.value ?? '';
   const match = (m, q) => {
     const sent = m.labelIds.includes('SENT');
     const time = Number(m.internalDate) / 1000;
     if (/in:sent/.test(q) && !sent) return false;
     if (/-from:me/.test(q) && sent) return false;
-    if (/from:mailer-daemon/.test(q) && !/mailer-daemon/.test(from(m))) return false;
+    if (/from:\(mailer-daemon/.test(q) && !/mailer-daemon|postmaster/i.test(from(m))) return false;
+    if (/subject:failure/.test(q) && !/failure/i.test(subject(m))) return false;
+    if (/-subject:delay/.test(q) && /delay/i.test(subject(m))) return false;
     if (/label:rys-prospeccion/.test(q) && !m.labelIds.includes('L1')) return false;
     const [after, before] = [q.match(/after:(\d+)/), q.match(/before:(\d+)/)];
     return !(after && time < Number(after[1])) && !(before && time >= Number(before[1]));
@@ -77,6 +80,12 @@ test('dice cuántos catálogos salieron hoy, a qué empresas y cuáles no llegar
   const { parts } = await tellMails(box, { kind: 'enviado' });
   assert.equal(parts.join(' '), 'Hoy se enviaron 3 catálogos: a Viña Uno & Hijos y Packing Dos. Uno no llegó porque la dirección no existe: Hotel Tres.');
   assert.match((await tellMails(box, { kind: 'enviado', when: 'ayer' })).parts[0], /^Ayer se envió un catálogo: a Clínica Cuatro\.$/);
+});
+
+test('reconoce el rebote de otros servidores, y no cuenta como rebote un atraso', async (t) => {
+  serve(t, [...base(), mail('b6', 'ca2', at(0, 8), { From: 'Mail Delivery System <Mailer-Daemon@servidor.ejemplo>', Subject: 'Mail delivery failed: returning message to sender' }, 'permanent error', ['INBOX']),
+    mail('b7', 'ca1', at(0, 8), { From: 'Mail Delivery Subsystem <mailer-daemon@googlemail.com>', Subject: 'Delivery Status Notification (Delay)' }, 'demora', ['INBOX'])]);
+  assert.match((await tellMails(box, { kind: 'enviado' })).parts[0], /: a Viña Uno & Hijos\. 2 no llegaron .*Packing Dos y Hotel Tres|: a Viña Uno & Hijos\. 2 no llegaron .*Hotel Tres y Packing Dos/);
 });
 
 test('si hoy no ha salido nada, cuenta el último envío', async (t) => {

@@ -30,7 +30,7 @@ function revisar(p) {
   var lista = Gmail.Users.Messages.list('me', { q: '-from:me -in:chats -category:promotions -category:social' + plazo + (busca ? ' ' + busca : ''), maxResults: 60 });
   // Una respuesta o un rebote queda en la misma conversación del catálogo: así se reconoce sin depender de etiquetas.
   var catalogos = conversaciones('in:sent -to:me label:rys-prospeccion newer_than:120d');
-  var rebotes = conversaciones('from:mailer-daemon subject:failure newer_than:120d');
+  var rebotes = conversaciones('from:(mailer-daemon OR postmaster) -subject:delay newer_than:120d');
   var llegados = (lista.messages || []).filter(function (m) { return !(catalogos[m.threadId] && rebotes[m.threadId]); });
   var salida = {
     cuenta: Gmail.Users.getProfile('me').emailAddress,
