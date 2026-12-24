@@ -100,6 +100,13 @@ sealed class Numeros : Encima
         return await Task.WhenAny(t, Task.Delay(1500)) == t ? await t : "";
     }
 
+    /// <summary>Si el cursor está en un cuadro de clave.</summary>
+    public static async Task<bool> EnClave()
+    {
+        var t = Task.Run(() => { try { return AutomationElement.FocusedElement?.Current.IsPassword == true; } catch { return false; } });
+        return await Task.WhenAny(t, Task.Delay(1500)) == t && await t;
+    }
+
     static bool EsTexto(AutomationElement x) => x.Current.ControlType == ControlType.Edit || (x.Current.ControlType == ControlType.Document && x.Current.IsKeyboardFocusable);
     /// <summary>Deja el cursor en un cuadro de texto de la ventana, si no lo está ya.</summary>
     public static async Task IrAlTexto(nint ventana)

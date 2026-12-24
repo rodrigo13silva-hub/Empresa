@@ -8,7 +8,7 @@ using NAudio.CoreAudioApi;
 namespace Nexus;
 
 /// <summary>Une todo: recibe cada frase, decide si es para Nexus, la cumple y responde.</summary>
-sealed class Nexus : ApplicationContext
+sealed partial class Nexus : ApplicationContext
 {
     static readonly Color Verde = Color.FromArgb(60, 200, 110), Rojo = Color.FromArgb(230, 60, 50), Azul = Color.FromArgb(70, 150, 255), Gris = Color.Gray, Amarillo = Color.Gold;
     readonly SynchronizationContext hilo;
@@ -398,6 +398,7 @@ sealed class Nexus : ApplicationContext
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
             // Frenarlo apenas responde suele significar que entendió mal: sirve para la revisión diaria.
             if (orden != null && alto && cuando < cumplio.AddSeconds(15)) Datos.Oido(t, "lo frenó", fuerza);
+            if (alto && (orden != null || EsLaMisma(fuerza))) maniobra++;
             if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Tono(false); Reposo(); return; }
             if (espera is { } e)
             {
@@ -458,6 +459,7 @@ sealed class Nexus : ApplicationContext
     public async Task Cumplir(string frase)
     {
         pedido = enCurso = frase;
+        maniobra++;
         dije.Clear();
         var hizo = "";
         try { hizo = await Cumplir(frase, 0); }
@@ -673,6 +675,7 @@ sealed class Nexus : ApplicationContext
             case "despertar": await Di("Aquí estoy, dime."); return true;
             case "presentarse": await Di("Soy Nexus. Manejo este computador con la voz. Abro programas, juegos y archivos, escribo lo que me dictan, y hago de mouse y de teclado para quien no puede o no quiere usar las manos."); return true;
             case "que-veo":
+                if (await Claude.Lista()) return await QueSeVe();
                 var frente = Win.Titulo(Win.GetForegroundWindow()).Trim();
                 await Di(frente.Length == 0 ? "Ahora mismo no veo ninguna ventana al frente." : $"Veo que tienes al frente {frente}. Sé qué programa es y puedo apretar teclas o hacer clic por ti, pero todavía no entiendo la imagen, así que no sé cómo va la partida.");
                 return true;
@@ -760,6 +763,7 @@ sealed class Nexus : ApplicationContext
                 QuitarMarcas();
                 return await Clic(Cursor.Position, o.Que);
             case "clic-numero": return await Numero(o.N!.Value, o.Que, true);
+            case "en-pantalla": return await EnPantalla(o.Que);
             case "clic-en": return await ClicEn(o.Que, o.En);
             case "mover":
                 var p = Cursor.Position;
@@ -1023,6 +1027,7 @@ sealed class Nexus : ApplicationContext
     async Task<bool> ClicEn(string que, string tipo)
     {
         var hay = Texto.Elegir(que, await Numeros.Leer(Win.GetForegroundWindow()), m => m.Nombre, minimo: 0.8);
+        if (hay.Count == 0 && Datos.Ajustes.VePantalla && await Claude.Lista()) return await EnPantalla($"haz {(tipo.Length > 0 ? $"clic {tipo}" : "clic")} en {que}"); // Los juegos no dicen cómo se llaman sus botones, pero se ven.
         if (hay.Count == 0) return await Falla($"No veo {que} en esta ventana. Prueba con números o cuadrícula.", "No encontró el botón");
         if (hay.Count > 1) { Marcar([.. hay.Select((m, i) => m with { N = i + 1 })]); await Di("Hay varios. Dime el número."); return true; }
         var d = hay[0].Donde;

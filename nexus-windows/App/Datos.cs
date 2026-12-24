@@ -21,6 +21,8 @@ class Preferencias
     /// <summary>El celular conectado por cable escucha y habla por el computador.</summary>
     public bool Celular { get; set; }
     public string CelularSerie { get; set; } = "";
+    /// <summary>La persona aceptó que Claude vea una foto de la ventana cuando pide algo sobre ella.</summary>
+    public bool VePantalla { get; set; }
     /// <summary>Dónde está adb, si ya se encontró.</summary>
     public string Adb { get; set; } = "";
 }

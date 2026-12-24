@@ -322,6 +322,9 @@ public static partial class Ordenes
         R("(?:aprieta|apreta|presiona|pulsa|oprime|dale|teclea|tecla)(?: a)?(?: la)?(?: tecla)? (.+?)(?: (\\S+) veces)?", (m, _) => Combinacion(m.Groups[1].Value) is { } k ? new("teclas", k, "", m.Groups[2].Length > 0 ? Math.Clamp(Texto.Numero(m.Groups[2].Value) ?? 1, 1, 50) : null) : null);
         F("(?:abre )?(?:el )?acceso por voz", "acceso-por-voz");
 
+        // Manejar lo que se ve, con los ojos de Claude.
+        R("(?:en (?:la |esta |el |este )?(?:pantalla|pagina|juego|ventana|programa)|mira (?:la pantalla|el juego|la pagina) y|con lo que ves)(?: que tengo(?: abiert[oa]| al frente)?)? (?!(?:numero |uno|dos|tres|cuatro|\\d))(.+)", (m, _) => new("en-pantalla", m.Groups[1].Value));
+
         // Dictado
         F("dicta(?:me|r|do)?|(?:empieza|comienza|activa|modo)(?: (?:a|el))? (?:dictar|dictado|escribir)|toma(?:r)? dictado|escribe(?: lo que (?:te )?(?:digo|diga|voy a dictar|te dicte|te voy a dictar))?", "escribir");
         F("(?:termina|fin|deja|para|cierra|detiene)(?: (?:el|del|de))? (?:dictado|dictar|escribir)", "fin-dictado");

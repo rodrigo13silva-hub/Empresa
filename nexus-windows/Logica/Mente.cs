@@ -22,6 +22,7 @@ public sealed class Mente(HttpClient web, string url)
         - cambia a la pantalla N | pasa esta ventana a la pantalla N | maximiza | minimiza
         - escribe TEXTO | escribe en PROGRAMA lo siguiente: TEXTO | aprieta TECLA | copia | pega | guarda
         - muestra los números | haz clic en BOTÓN | baja la página | sube la página
+        - en la pantalla, TAREA (para manejar lo que está a la vista en un juego, un programa o una página: mover una pieza, elegir una opción, llenar un cuadro, entrar a un enlace; TAREA lleva todo lo que pidió)
         - sube el volumen | baja el volumen | volumen al N | pausa | siguiente canción
         - pon ALGO en YouTube | busca ALGO en Google
         - en el celular, ORDEN
@@ -125,7 +126,7 @@ public sealed class Mente(HttpClient web, string url)
             using var d = JsonDocument.Parse(json);
             var pasos = d.RootElement.GetProperty("pasos").EnumerateArray().Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).ToList();
             var decir = Regex.Replace((d.RootElement.GetProperty("decir").GetString() ?? "").Trim(), @"[*_#`]+|\p{Cs}+", "");
-            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|RUBRO|PREGUNTA|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
+            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|RUBRO|PREGUNTA|COSA|TAREA|N)\b"))) return null; // Copió el molde sin llenarlo.
             return pasos.Count == 0 && decir.Length == 0 ? null : new(pasos, decir);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }

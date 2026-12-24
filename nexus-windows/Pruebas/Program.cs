@@ -9,7 +9,10 @@ if (args is ["-p", ..])
     Console.InputEncoding = Console.OutputEncoding = new System.Text.UTF8Encoding(false);
     // Como el de verdad, abierto de antemano: espera una línea y contesta con otra.
     var abierto = args.Contains("--input-format");
-    var pedido = abierto ? System.Text.Json.JsonDocument.Parse(Console.In.ReadLine() ?? "{}").RootElement.GetProperty("message").GetProperty("content").GetString()! : Console.In.ReadToEnd();
+    var contenido = abierto ? System.Text.Json.JsonDocument.Parse(Console.In.ReadLine() ?? "{}").RootElement.GetProperty("message").GetProperty("content") : default;
+    // Con una foto, contesta cuánto pesa: así se sabe que llegó entera.
+    var pedido = !abierto ? Console.In.ReadToEnd() : contenido.ValueKind == System.Text.Json.JsonValueKind.String ? contenido.GetString()!
+        : $"{contenido[1].GetProperty("text").GetString()} {contenido[0].GetProperty("source").GetProperty("media_type").GetString()} {contenido[0].GetProperty("source").GetProperty("data").GetBytesFromBase64().Length} {args[Array.IndexOf(args, "--model") + 1]}";
     if (abierto) Console.WriteLine("""{"type":"system","subtype":"init"}""");
     if (pedido == "tope") Console.WriteLine("""{"is_error":true,"subtype":"success","result":"You've hit your session limit"}""");
     else if (pedido == "espera") Thread.Sleep(60000);
@@ -52,6 +55,9 @@ Es("abre la carpeta de cotizaciones", "abrir:cotizaciones:carpeta:");
 Es("dónde está la carpeta de contratos", "ubicar:contratos:carpeta:");
 Es("¿sabes dónde guardé el archivo del arriendo?", "ubicar:arriendo:archivo:");
 Es("dónde está la planilla de sueldos", "ubicar:planilla sueldos:archivo:");
+Es("en la pantalla, mueve ese peón dos casillas", "en-pantalla:mueve ese peon dos casillas::");
+Es("en la página entra a las noticias", "en-pantalla:entra a las noticias::");
+Es("en el juego, elige continuar", "en-pantalla:elige continuar::");
 Es("dónde está el cliente de mañana");
 Es("reprográmalo para mañana a las cinco");
 Es("no, todavía no");
@@ -360,6 +366,14 @@ Halla("cotizacion de mayo", "Cotización RYS mayo 2026.pdf");
 Halla("clod");
 Halla("photoshop");
 string[] Pal(string x) => Texto.Palabras(x);
+// Lo que se ve en la pantalla: solo valen gestos completos, dentro de la foto y con botones que existen.
+Jugada Jugar(string j) => Maniobra.Leer(System.Text.Json.JsonDocument.Parse(j).RootElement, 3, 800, 600);
+Si(Jugar("""{"gestos":[{"que":"arrastrar","x":10,"y":500,"x2":10,"y2":400,"delicado":false}],"listo":true,"decir":"","pregunta":""}""") is { Listo: true, Gestos: [{ Que: "arrastrar", X: 10, Y2: 400 }] }, "mueve una pieza");
+Si(Jugar("""{"gestos":[{"que":"tocar","n":2,"delicado":true},{"que":"tocar","n":7,"delicado":false},{"que":"tecla","texto":"enter","delicado":false}],"listo":true,"decir":"","pregunta":""}""") is { Listo: false, Gestos: [{ N: 2, Delicado: true }] }, "un botón que no existe corta lo que sigue");
+Si(Jugar("""{"gestos":[{"que":"tocar","x":900,"y":5,"delicado":false}],"listo":true}""") is { Listo: false, Gestos.Count: 0 } && Jugar("""{"gestos":[{"que":"ejecutar","texto":"cmd","delicado":false}],"listo":true}""").Gestos.Count == 0, "fuera de la foto o desconocido no vale");
+Si(Maniobra.TeclaPermitida("enter") && Maniobra.TeclaPermitida("control+c") && !Maniobra.TeclaPermitida("windows+r") && !Maniobra.TeclaPermitida("alt+f4") && !Maniobra.TeclaPermitida("control+w") && !Maniobra.TeclaPermitida("control+shift+escape"), "teclas que no se usan solas");
+Si(Maniobra.Escala(2560, 1440) == 0.5 && Maniobra.Escala(900, 700) == 1, "la foto se achica solo si es grande");
+
 // Lo que se nombra a medias: se juntan los parecidos y Claude elige un número de la lista.
 (string n, string c)[] disco = [("Remuneraciones 2026.xlsx", @"D:\Oficina\Personal"), ("Contrato bodega.pdf", @"D:\Oficina\Contratos"), ("IMG_2231.jpg", @"D:\Fotos\Playa enero"), ("Informe.docx", @"D:\Oficina"), ("Manual lavadora.pdf", @"D:\Casa")];
 List<string> Posibles(string dicho) => [.. Rastro.Candidatos(dicho, disco, x => Pal(x.n), x => x.c, 3).Select(x => x.n)];

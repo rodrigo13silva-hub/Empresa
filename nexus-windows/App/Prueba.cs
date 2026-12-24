@@ -37,6 +37,9 @@ static class Prueba
         Es((await Claude.Buscar("tope", "{}")).error == "limite", "Avisa si el plan llegó a su tope");
         var (charla, _) = await Claude.Conversar("Sé breve", "¿Qué tal?", """{"type":"object"}""", false, TimeSpan.FromSeconds(20));
         Es(charla?.GetProperty("pedido").GetString() == "¿Qué tal?" && charla?.GetProperty("herramientas").GetString() == "" && charla?.GetProperty("clave").GetString() == "", $"Conversa con Claude sin herramientas ni clave pagada: {charla}");
+        var (vio, escala, vacia) = Nexus.FotoDe(v.Bounds);
+        var (vista, _) = await Claude.Conversar("Mira", "¿Qué ves?", """{"type":"object"}""", false, TimeSpan.FromSeconds(20), vio);
+        Es(!vacia && escala is > 0 and <= 1 && vista?.GetProperty("pedido").GetString() == $"¿Qué ves? image/jpeg {vio.Length} sonnet" && vista?.GetProperty("herramientas").GetString() == "", $"Le muestra la ventana a Claude: {vista}");
         Claude.Calentar("Sé breve", "{}", false);
         await Task.Delay(1500);
         Es((await Claude.Conversar("Sé breve", "segunda", "{}", false, TimeSpan.FromSeconds(20))).datos?.GetProperty("pedido").GetString() == "segunda", "Contesta con el que quedó abierto de antes");
@@ -157,6 +160,14 @@ static class Prueba
         await Numeros.IrAlTexto(v.Handle);
         await Task.Delay(300);
         Es(caja.Focused, "Encuentra el cuadro para escribir");
+        Es(!await Numeros.EnClave(), "Un cuadro normal no es una clave");
+        var secreta = new TextBox { UseSystemPasswordChar = true, Dock = DockStyle.Top };
+        v.Controls.Add(secreta);
+        secreta.Focus();
+        await Task.Delay(300);
+        Es(await Numeros.EnClave(), "Reconoce un cuadro de clave, para no escribir ahí");
+        v.Controls.Remove(secreta);
+        caja.Focus();
         var marcas = await Numeros.Leer(v.Handle);
         var m = Texto.Elegir("guardar cambios", marcas, x => x.Nombre);
         Es(m.Count == 1, $"Encuentra el botón entre {marcas.Count}");

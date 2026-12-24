@@ -107,16 +107,16 @@ static class Claude
     static Process? abierto;
     static string para = "";
     static System.Threading.Timer? olvido;
-    public static void Calentar(string instrucciones, string forma, bool busca)
+    public static void Calentar(string instrucciones, string forma, bool busca, bool mira = false)
     {
         if (Encontrar() is not { } programa) return;
         lock (Llave)
         {
-            var esta = $"{busca}|{forma}|{instrucciones}";
+            var esta = $"{busca}|{mira}|{forma}|{instrucciones}";
             if (abierto is { HasExited: false } && para == esta) return;
             Matar(abierto);
             abierto = null;
-            List<string> a = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--json-schema", forma, "--model", busca ? "sonnet" : "haiku", "--tools", busca ? "WebSearch" : ""];
+            List<string> a = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--json-schema", forma, "--model", busca || mira ? "sonnet" : "haiku", "--tools", busca ? "WebSearch" : ""];
             if (busca) a.AddRange(["--allowedTools", "WebSearch"]);
             a.AddRange(["--permission-mode", "dontAsk", "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence", "--system-prompt", instrucciones]);
             try { abierto = Abrir(programa, a); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or InvalidOperationException) { Datos.Registro($"Claude: {e.Message}"); return; }
@@ -137,16 +137,17 @@ static class Claude
     }
 
     /// <summary>Una pregunta corta, con respuesta en segundos. Sin herramientas no puede ni buscar; con «busca» solo lee la web.</summary>
-    public static async Task<(JsonElement? datos, string error)> Conversar(string instrucciones, string pedido, string forma, bool busca, TimeSpan tope)
+    public static async Task<(JsonElement? datos, string error)> Conversar(string instrucciones, string pedido, string forma, bool busca, TimeSpan tope, byte[]? foto = null)
     {
         Process? p = null;
         try
         {
-            Calentar(instrucciones, forma, busca);
+            Calentar(instrucciones, forma, busca, foto != null);
             lock (Llave) { p = abierto; abierto = null; }
             if (p == null) return (null, "falta");
             var reloj = Stopwatch.StartNew();
-            await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { type = "user", message = new { role = "user", content = pedido } }));
+            object contenido = foto == null ? pedido : new object[] { new { type = "image", source = new { type = "base64", media_type = "image/jpeg", data = Convert.ToBase64String(foto) } }, new { type = "text", text = pedido } };
+            await p.StandardInput.WriteLineAsync(JsonSerializer.Serialize(new { type = "user", message = new { role = "user", content = contenido } }));
             p.StandardInput.Close();
             var salida = "";
             using var corte = new CancellationTokenSource(tope);
