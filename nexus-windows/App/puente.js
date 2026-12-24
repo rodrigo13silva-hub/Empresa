@@ -52,6 +52,15 @@
       window.dispatchEvent(new CustomEvent('nexusconoce', { detail }));
       enviar('conoce', { id, que: detail.que });
     },
+    ir({ texto }) { location.hash = texto; },
+    async clientes({ id, texto }) {
+      const detail = JSON.parse(texto);
+      const e = new CustomEvent('nexusclientes', { detail, cancelable: true });
+      window.dispatchEvent(e);
+      let r = null;
+      if (e.defaultPrevented) { try { r = await detail.done; } catch { /* se avisa que no se pudo */ } }
+      enviar('clientes', { id, r });
+    },
     async celular({ id, texto }) {
       const detail = { text: texto };
       const e = new CustomEvent('nexuscelular', { detail, cancelable: true });

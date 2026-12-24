@@ -78,7 +78,7 @@ sealed class Cerebro : Form
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
                 case "claude": Enviar(new { t = "claude", id, r = await ConClaude(m) }); break;
                 case "duda": Duda = m.GetProperty("texto").GetString()!; break;
-                case "respondida" or "celular" or "conoce": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
+                case "respondida" or "celular" or "conoce" or "clientes": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
             }
         }
         catch (Exception x) { Datos.Registro($"Mensaje de la página: {x.Message}"); }
@@ -119,6 +119,9 @@ sealed class Cerebro : Form
     }
     /// <summary>Qué haría la página con esta frase, sin hacerlo. Vacío si no la conoce o si no está.</summary>
     public async Task<string> Conoce(string texto) => await Pedir("conocer", texto, 3) is { } r && r.GetProperty("que").GetString() is { } q && q is not ("unknown" or "nothing") ? q : "";
+    /// <summary>Busca empresas con el Claude de la persona y las guarda en Clientes nuevos. Puede tardar varios minutos. Null si la página no está.</summary>
+    public async Task<string?> Clientes(string que, string donde) => await Pedir("clientes", JsonSerializer.Serialize(new { que, donde }), 660) is { } r ? r.GetProperty("r").GetString() : null;
+    public void IrA(string lugar) { if (listo) Enviar(new { t = "ir", texto = lugar }); Ver(); }
     public async Task<string> AlCelular(string texto) => await Pedir("celular", texto, 75) is { } r ? r.GetProperty("r").GetString()! : listo ? "sin-respuesta" : "sin-pagina";
     public void Ver() { Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal; Win.AlFrente(Handle); }
 }

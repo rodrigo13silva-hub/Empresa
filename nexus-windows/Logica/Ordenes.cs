@@ -73,7 +73,7 @@ public static partial class Ordenes
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
-        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" || !Union().IsMatch(limpio))) return [sola];
+        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" || !Union().IsMatch(limpio))) return [sola];
         var partes = Union().Split(limpio);
         for (var corte = 1; corte < partes.Length; corte++)
         {
@@ -121,6 +121,9 @@ public static partial class Ordenes
             var donde = escribe.Groups["en"].Value.Trim();
             return new("escribir", escribe.Groups["que"].Value.Trim(), donde);
         }
+        if (Clientes(crudo) is { } busca) return busca;
+        var averigua = Regex.Match(crudo, @"^(?:(?:averigua|averíguame|averiguame|investiga|investígame|investigame)|busca(?:me)?\s+(?:t[uú]|por dentro|internamente|con claude))[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (averigua.Success) return new("averiguar", averigua.Groups[1].Value.Trim(' ', '.'));
         if (Alarmas.Entender(crudo, DateTime.Now) != null) return new("alarma", crudo.Trim(' ', '.'));
         foreach (var (forma, hacer) in Reglas)
         {
@@ -128,6 +131,22 @@ public static partial class Ordenes
             if (m.Success && hacer(m, crudo) is { } o) return o;
         }
         return null;
+    }
+
+    /// <summary>«Busca clientes de construcción en la comuna de Rengo»: qué empresas y dónde. Los de «cerca de aquí» o «mi ruta» los sabe la página.</summary>
+    static Orden? Clientes(string crudo)
+    {
+        const string Nuevos = @"nuev[oa]s|posibles|potenciales";
+        const string Web = @"en (?:google|internet|la web)|por dentro|internamente|con claude";
+        var m = Regex.Match(crudo, $@"^(?:me\s+)?(?:busc|busqu|encuentr|encontr|consig|consegu)\w*\s+(?:(?:{Web}|t[uú]|m[aá]s|un[oa]s|algun[oa]s|otr[oa]s|{Nuevos})\s+)*(?:clientes|empresas|prospectos|compradores)\b(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (!m.Success) return null;
+        // «¿Puedes hacerlo?» no es parte de lo pedido.
+        var resto = Regex.Replace(Regex.Split(m.Groups[1].Value, @"[.?!¿¡]+\s*")[0], $@"\b(?:{Web}|(?:para|a) (?:mi (?:empresa|negocio)|la empresa|rys|r y s|m[ií])|{Nuevos})\b", " ", RegexOptions.IgnoreCase);
+        resto = Regex.Replace(resto, @"\s+", " ").Trim(' ', ',');
+        if (Regex.IsMatch(Texto.Plano(resto), @"\b(?:aqui|aca|cerca de mi|mi (?:ruta|camino|recorrido|zona)|donde (?:fui|anduve|estuve|pase)|cerca)$|^cerca\b(?! de )|\bcerca de (?:aqui|aca|mi|donde)\b")) return null;
+        var d = Regex.Match(resto, @"^(?<q>.*?)\s*\b(?:(?:en|por|cerca de|alrededor de)|de(?= la (?:zona|comuna|ciudad|regi[oó]n|provincia)| el sector|l sector))l?\s+(?:(?:la|el|las|los)\s+)?(?:(?:zonas?|comunas?|sector|ciudad|regi[oó]n|provincia|alrededores|parte)\s+(?:del?\s+)?)?(?<d>\S.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var que = Regex.Replace(d.Success ? d.Groups["q"].Value : resto, @"^(?:del? (?:rubro|[aá]rea)(?: del?)?|de|del|que (?:sean|tengan|trabajen con))\s+", "", RegexOptions.IgnoreCase).Trim(' ', ',');
+        return new("clientes", que, d.Success ? d.Groups["d"].Value.Trim(' ', ',', '.') : "");
     }
 
     static Orden? EnCelular(string crudo)
@@ -175,6 +194,11 @@ public static partial class Ordenes
         const string Pant = "(?:pantallas?|monitor(?:es)?)";
 
         // Conversación y control de Nexus
+        F("(?:oye )?(?:escuchame|pon atencion|necesito explicarte|quiero explicarte)(?: bien| con atencion)?(?: (?:algo|una cosa))?|te (?:voy a|quiero|tengo que) (?:explicar|contar|decir)(?: (?:algo|una cosa|varias cosas))?(?: (?:largo|larga))?", "escuchar-largo");
+        F("no me (?:interrumpas|cortes|entrecortes|apures)|me (?:cortas|interrumpes|entrecortas|estas cortando)(?: las palabras| la palabra)?|espera(?:me)? mas(?: tiempo)?(?: (?:antes de responder|a que termine))?|dame mas tiempo(?: para hablar)?|ten(?:me)? (?:mas )?paciencia", "paciencia", "mas");
+        F("responde(?:me)? mas rapido|no esperes tanto|contesta mas rapido|espera menos", "paciencia", "menos");
+        F("muestramel[oa]s|(?:muestrame|abre|quiero ver) (?:los clientes|las empresas|el resultado|lo) que (?:encontraste|hallaste)|muestrame lo que encontraste|muestrame los clientes nuevos", "ver-clientes");
+        F("cancela la busqueda|deja de buscar", "cancelar-busqueda");
         F("descansa|duermete|deja de (?:escuchar|oir)(?:me)?|no (?:me )?escuches(?: mas)?|apaga el microfono", "descansar");
         F("despierta|vuelve|escucha(?:me)?|estas ahi", "despertar");
         F("presentate(?: .*)?|quien eres", "presentarse");

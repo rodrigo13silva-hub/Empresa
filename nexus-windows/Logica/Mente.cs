@@ -27,6 +27,7 @@ public sealed class Mente(HttpClient web, string url)
         - qué tengo hoy | qué tengo mañana | mis tareas | agrega la tarea TEXTO | anota TEXTO
         - recuérdame en N minutos TEXTO | cómo está el clima | va a llover mañana | noticias de TEMA
         - cuándo juega EQUIPO | clientes cerca | cotizaciones | gasté MONTO en COSA | cuánto he gastado
+        - busca clientes de RUBRO en LUGAR | averigua PREGUNTA (para algo que hay que buscar en internet)
         - pon una alarma a las HORA | qué alarmas tengo | borra las alarmas
         - qué hora es | qué puedes hacer
 
@@ -94,7 +95,7 @@ public sealed class Mente(HttpClient web, string url)
         mensajes.Add(M("user", contexto.Length > 0 ? $"({contexto})\n{dicho}" : dicho));
         var pide = new JsonObject
         {
-            ["messages"] = mensajes, ["temperature"] = 0, ["max_tokens"] = 300, ["cache_prompt"] = true,
+            ["messages"] = mensajes, ["temperature"] = 0, ["max_tokens"] = 600, ["cache_prompt"] = true,
             ["chat_template_kwargs"] = new JsonObject { ["enable_thinking"] = false },
             ["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "decision", ["schema"] = JsonNode.Parse((conversar ? """{"type":"object","properties":{"pasos":{"type":"array","items":{"type":"string"},"maxItems":0},"decir":{"type":"string","minLength":12,"maxLength":400}},"required":["pasos","decir"],"additionalProperties":false}""" : """{"type":"object","properties":{"pasos":{"type":"array","items":{"type":"string","maxLength":900},"maxItems":6},"decir":{"type":"string","maxLength":400}},"required":["pasos","decir"],"additionalProperties":false}""")) } },
         };
@@ -112,7 +113,7 @@ public sealed class Mente(HttpClient web, string url)
             using var d = JsonDocument.Parse(json);
             var pasos = d.RootElement.GetProperty("pasos").EnumerateArray().Select(x => (x.GetString() ?? "").Trim()).Where(x => x.Length > 0).ToList();
             var decir = Regex.Replace((d.RootElement.GetProperty("decir").GetString() ?? "").Trim(), @"[*_#`]+|\p{Cs}+", "");
-            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
+            if (pasos.Any(p => Regex.IsMatch(p, @"\b(?:ALGO|NOMBRE|TEXTO|LUGAR|PROGRAMA|TECLA|BOTÓN|ORDEN|TEMA|EQUIPO|MONTO|HORA|RUBRO|PREGUNTA|COSA|N)\b"))) return null; // Copió el molde sin llenarlo.
             return pasos.Count == 0 && decir.Length == 0 ? null : new(pasos, decir);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException) { return null; }

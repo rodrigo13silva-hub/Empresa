@@ -144,6 +144,22 @@ foreach (var (dicho, quiere) in new (string, string?)[] {
     ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
     Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
 
+// Buscar por dentro
+Es("busca clientes en la zona de Rengo", "clientes::Rengo:");
+Es("busques clientes de construcción en la comuna de San Vicente", "clientes:construcción:San Vicente:");
+Es("Quiero que encuentres en internet compradores para mi negocio. ¿Se puede?", "clientes:::");
+Es("busca empresas nuevas de la zona de Curicó y Talca", "clientes::Curicó y Talca:");
+Es("encuéntrame viñas", "");
+Es("busca clientes cerca de aquí", "");
+Es("busca el archivo de clientes", "abrir:clientes:archivo:");
+Es("averigua cuánto cuesta un kilo de algodón", "averiguar:cuánto cuesta un kilo de algodón::");
+Es("escúchame", "escuchar-largo:::");
+Es("me cortas las palabras", "paciencia:mas::");
+Si(Turno.Espera("necesito que me ayudes con una cosa que tiene que ver con el trabajo") >= 4000, "espera a quien habla largo");
+Si(Turno.Espera("te voy a explicar cómo quiero que busques los clientes") >= 7000, "espera una explicación");
+Si(Turno.Espera("quiero que hagas esto y lo otro. Eso es todo.") == 0 && Turno.SinCierre("Quiero que hagas esto. Eso es todo.") == "Quiero que hagas esto.", "eso es todo");
+Si(Turno.Espera("abre Steam") == 0, "lo corto responde al tiro");
+
 // Alarmas. Miércoles 23 de diciembre de 2026, 23:30.
 var noche = new DateTime(2026, 12, 23, 23, 30, 0);
 void Al(string dicho, string quiere, DateTime? cuando = null)
@@ -202,7 +218,7 @@ Si(Ordenes.Delicado("Pagar ahora") && Ordenes.Delicado("Eliminar") && !Ordenes.D
 // Cuánto esperar antes de dar por terminada una frase.
 Si(Turno.Espera("abre Steam.") == 0 && Turno.Espera("sube el volumen") == 0 && Turno.Espera("qué hora es") == 0, "lo corto se cumple de inmediato");
 Si(Turno.Espera("hoy me toca ir a Rancagua.") >= 2500 && Turno.Espera("hoy me toca ir a Rancagua y a") >= 3000 && Turno.Espera("la ruta de hoy es,") >= 3000, "la ruta espera");
-Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and < 1500, "a medias");
+Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and <= 2500, "a medias");
 Si(Turno.EsperaRespuesta("Sí.") == 0 && Turno.EsperaRespuesta("La dos") == 0 && Turno.EsperaRespuesta("No") == 0 && Turno.EsperaRespuesta("Viña San Pedro y") >= 3000, "respuestas");
 Si(Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]) is "hoy me toca ir a Rancagua, después a San Fernando y a Santa Cruz.", "unir: " + Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]));
 Si(Turno.Continua("y pon música") == "pon música" && Turno.Continua("ya veremos") == null, "continúa");

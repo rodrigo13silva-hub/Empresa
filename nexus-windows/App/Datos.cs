@@ -15,6 +15,8 @@ class Preferencias
     public bool Panel { get; set; } = true;
     /// <summary>«auto» elige según la memoria. También «grande», «chica» o «no».</summary>
     public string Mente { get; set; } = "auto";
+    /// <summary>Cuánto espera antes de dar por terminada una frase. 1 es lo normal, 2 es el doble.</summary>
+    public double Paciencia { get; set; } = 1;
 }
 
 /// <summary>Lo que Nexus guarda en el computador, junto al programa. Nada de esto sale de aquí por su cuenta.</summary>

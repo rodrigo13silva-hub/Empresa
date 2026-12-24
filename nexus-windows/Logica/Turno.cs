@@ -6,26 +6,39 @@ namespace Nexus;
 public static class Turno
 {
     // Órdenes que pueden traer algo más detrás, dicho libremente.
-    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma"];
+    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma", "clientes", "averiguar"];
+    /// <summary>Cuánto más lento o más rápido espera, según lo que pidió la persona.</summary>
+    public static double Paciencia { get; set; } = 1;
+    const string Cierre = @"(?:eso es todo|eso seria todo|eso nomas|nada mas|termine|ya termine|listo nexus|fin del mensaje)";
+    const string Explica = @"(?:te (?:voy a|quiero|tengo que) (?:explicar|contar|decir)|escuchame|pon atencion|necesito explicarte|quiero explicarte)";
 
     /// <summary>Milisegundos de silencio, contados desde que se oyó el último trozo. Cero: está completa.</summary>
-    public static int Espera(string dicho)
+    public static int Espera(string dicho) => (int)(Base(dicho) * Paciencia);
+
+    /// <summary>Para una explicación larga: espera hasta que diga «eso es todo» o se quede callado un buen rato.</summary>
+    public static int EsperaLarga(string dicho) => Regex.IsMatch(Texto.Plano(dicho), $@"\b{Cierre}$") ? 0 : (int)(7000 * Math.Max(1, Paciencia));
+
+    /// <summary>Quita el «eso es todo» del final.</summary>
+    public static string SinCierre(string dicho) => Regex.Match(dicho, @"^(.*?\S)[\s,;]+(?:eso es todo|eso ser[ií]a todo|eso nom[aá]s|(?:ya )?termin[eé]|listo nexus|fin del mensaje)[\s.!]*$", RegexOptions.IgnoreCase | RegexOptions.Singleline) is { Success: true } m ? m.Groups[1].Value : dicho;
+
+    static int Base(string dicho)
     {
         var t = Texto.Plano(dicho);
-        if (t.Length == 0) return 0;
+        if (t.Length == 0 || Regex.IsMatch(t, $@" {Cierre}$")) return 0;
+        if (Regex.IsMatch(t, $"^{Explica}\\b.*") && t.Split(' ').Length > 5) return 7000;
         // «…y», «…a», «…hasta», una coma o unos puntos suspensivos: quedó a medias.
         var limpio = dicho.TrimEnd();
-        if (limpio.EndsWith(',') || limpio.EndsWith("...") || limpio.EndsWith('…') || Regex.IsMatch(t, @"\b(?:y|e|o|u|ni|a|al|de|del|en|con|sin|para|pa|por|que|la|el|los|las|un|una|mi|mis|su|hasta|desde|hacia|donde|cuando|despues|luego|tambien|entonces|ademas|porque|pero|eh|em|este|mmm|o sea)$")) return 3500;
+        if (limpio.EndsWith(',') || limpio.EndsWith("...") || limpio.EndsWith('…') || Regex.IsMatch(t, @"\b(?:y|e|o|u|ni|a|al|de|del|en|con|sin|para|pa|por|que|la|el|los|las|un|una|mi|mis|su|hasta|desde|hacia|donde|cuando|despues|luego|tambien|entonces|ademas|porque|pero|eh|em|este|mmm|o sea)$")) return 5000;
         var o = Ordenes.Entender(dicho);
-        if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 1500 : 0;
+        if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 3000 : t.Split(' ').Length >= 7 ? 1200 : 0;
         // Listas, notas y rutas: se dictan de a pedazos.
-        if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 2600;
-        return t.Split(' ').Length switch { <= 4 => 700, <= 8 => 1100, _ => 1900 };
+        if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 4500;
+        return t.Split(' ').Length switch { <= 4 => 1200, <= 8 => 2500, _ => 4000 };
     }
 
     /// <summary>Al responder una pregunta: un sí, un número o una opción corta se toman de inmediato.</summary>
     public static int EsperaRespuesta(string dicho) =>
-        Ordenes.EsSi(dicho) && Texto.Plano(dicho).Split(' ').Length <= 3 || Texto.SoloNumero(dicho) != null || Regex.IsMatch(Texto.Plano(dicho), "^(?:no|nopo|nada|ninguno|ninguna|cancela)$") ? 0 : Math.Max(900, Espera(dicho));
+        Ordenes.EsSi(dicho) && Texto.Plano(dicho).Split(' ').Length <= 3 || Texto.SoloNumero(dicho) != null || Regex.IsMatch(Texto.Plano(dicho), "^(?:no|nopo|nada|ninguno|ninguna|cancela)$") ? 0 : Math.Max(1200, Espera(dicho));
 
     /// <summary>Une los trozos como una sola frase: sin el punto que el motor pone en cada pausa ni la mayúscula que le sigue.</summary>
     public static string Unir(IEnumerable<string> trozos)

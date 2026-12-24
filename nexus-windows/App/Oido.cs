@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using SherpaOnnx;
 
@@ -8,10 +9,12 @@ namespace Nexus;
 sealed class Oido : IDisposable
 {
     const int Hertz = 16000;
+    const float Pausa = 0.8f; // Con menos, parte las palabras de quien habla lento.
     readonly BlockingCollection<float[]> cola = new(400);
     readonly VoiceActivityDetector vad;
     readonly OfflineRecognizer motor;
-    WaveInEvent? mic;
+    IWaveIn? mic;
+    int fallas; // Seguidas. Un corte corto se arregla solo y no se muestra.
     volatile bool cerrado;
     /// <summary>El texto, cuándo empezó a decirse y con qué fuerza llegó.</summary>
     public event Action<string, DateTime, float>? Frase;
@@ -23,7 +26,7 @@ sealed class Oido : IDisposable
         var v = new VadModelConfig { SampleRate = Hertz, NumThreads = 1 };
         v.SileroVad.Model = Modelos.Ruta("silencio.onnx");
         v.SileroVad.Threshold = 0.5f;
-        v.SileroVad.MinSilenceDuration = 0.65f;
+        v.SileroVad.MinSilenceDuration = Pausa;
         v.SileroVad.MinSpeechDuration = 0.2f;
         v.SileroVad.MaxSpeechDuration = 25;
         vad = new(v, 60);
@@ -51,25 +54,28 @@ sealed class Oido : IDisposable
         if (cerrado) return;
         try
         {
-            var m = new WaveInEvent { WaveFormat = new(Hertz, 16, 1), BufferMilliseconds = 40 };
+            // Si una forma de abrirlo falla, la vuelta siguiente prueba con la otra.
+            IWaveIn m = fallas % 2 == 0 ? new WaveInEvent { WaveFormat = new(Hertz, 16, 1), BufferMilliseconds = 40 } : new WasapiCapture(WasapiCapture.GetDefaultCaptureDevice(), true, 40) { WaveFormat = new(Hertz, 16, 1) };
             m.DataAvailable += (_, e) => Recibir(e.Buffer, e.BytesRecorded);
             m.RecordingStopped += (_, e) =>
             {
                 m.Dispose();
                 if (cerrado || mic != m) return;
                 mic = null;
-                Problema?.Invoke("Se desconectó el micrófono. Lo busco de nuevo.");
+                Datos.Registro($"Micrófono: se detuvo. {e.Exception?.Message}");
                 _ = Reintentar();
             };
             mic = m;
             m.StartRecording();
-            Problema?.Invoke("");
+            if (fallas >= 3) Problema?.Invoke("");
+            if (fallas > 0) Datos.Registro($"Micrófono: listo tras {fallas} intentos.");
+            fallas = 0;
         }
         catch (Exception e)
         {
             mic = null;
-            Datos.Registro($"Micrófono: {e.Message}");
-            Problema?.Invoke("No encuentro el micrófono. Revisa que esté conectado y permitido en Windows.");
+            if (++fallas <= 2) Datos.Registro($"Micrófono: {e.Message}");
+            if (fallas == 3) Problema?.Invoke("No puedo abrir el micrófono. Revisa que esté conectado, permitido en Windows y que otro programa no lo tenga tomado.");
             _ = Reintentar();
         }
     }
@@ -102,7 +108,7 @@ sealed class Oido : IDisposable
                 {
                     var muestras = vad.Front().Samples;
                     vad.Pop();
-                    var empezo = DateTime.UtcNow.AddSeconds(-(double)muestras.Length / Hertz - 0.65);
+                    var empezo = DateTime.UtcNow.AddSeconds(-(double)muestras.Length / Hertz - Pausa);
                     try
                     {
                         var texto = Transcribir(muestras);

@@ -55,6 +55,7 @@ sealed class Nexus : ApplicationContext
         cerebro.Callar = () => boca?.Callar();
         cerebro.Dictar = () => Oir(10);
         cerebro.DejarDeDictar = () => espera?.TrySetResult("");
+        Turno.Paciencia = Math.Clamp(Datos.Ajustes.Paciencia, 0.5, 3);
         despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t, Amarillo));
         _ = Partir();
     }
@@ -149,7 +150,7 @@ sealed class Nexus : ApplicationContext
         Boca.Tono(true);
         await Task.WhenAny(mia.Task, Task.Delay(segundos * 1000));
         // Si justo está hablando, se le deja terminar.
-        for (var i = 0; i < 300 && !mia.Task.IsCompleted && (habla || junta != null); i++) await Task.Delay(200);
+        for (var i = 0; i < 1600 && !mia.Task.IsCompleted && (habla || junta != null); i++) await Task.Delay(200);
         if (espera == mia) espera = null;
         mia.TrySetResult("");
         Reposo();
@@ -178,7 +179,7 @@ sealed class Nexus : ApplicationContext
         var mia = junta = [primero];
         cuanto = espera;
         hasta = DateTime.UtcNow.AddMilliseconds(espera(primero));
-        var tope = DateTime.UtcNow.AddSeconds(90);
+        var tope = DateTime.UtcNow.AddMinutes(5);
         if (hasta > DateTime.UtcNow) Muestra("Te sigo escuchando", primero, Amarillo);
         var desde = DateTime.MaxValue; // Desde cuándo se oye algo sin que llegue ninguna palabra.
         while (junta == mia && DateTime.UtcNow < tope && (DateTime.UtcNow < hasta || habla))
@@ -241,7 +242,7 @@ sealed class Nexus : ApplicationContext
             if (espera is { } e)
             {
                 // «La dos» y «Nexus, la dos» responden igual. Una orden completa, en cambio, deja la pregunta de lado.
-                if (orden == null) { if (await Completar(t, Turno.EsperaRespuesta) is { } dicha) { Datos.Oido(dicha, "respuesta", fuerza); e.TrySetResult(dicha); } return; }
+                if (orden == null) { if (await Completar(t, largo ? Turno.EsperaLarga : Turno.EsperaRespuesta) is { } dicha) { Datos.Oido(dicha, "respuesta", fuerza); e.TrySetResult(dicha); } return; }
                 if (orden != "" && (Texto.SoloNumero(orden) != null || Ordenes.EsSi(orden) || Ordenes.Entender(orden).Count == 0)) { e.TrySetResult(orden); return; }
             }
             if (orden == null && DateTime.UtcNow - llamado < TimeSpan.FromSeconds(8)) orden = t;
@@ -269,6 +270,7 @@ sealed class Nexus : ApplicationContext
             if (await Completar(orden, x => { trozos++; return saludo ? Math.Max(1300, Turno.Espera(x)) : Turno.Espera(x); }) is not { } completa) return;
             // Saludó y siguió hablando de otra cosa: estaba hablando con alguien más.
             if (saludo && trozos > 2 && Ordenes.Llamada(completa) == null) { Reposo(); return; }
+            completa = Turno.SinCierre(completa);
             Datos.Oido(completa, "orden", fuerza, trozos - 1);
             await Cumplir(completa);
             cumplio = DateTime.UtcNow;
@@ -398,6 +400,16 @@ sealed class Nexus : ApplicationContext
             case "reindexar": await Di("Vuelvo a revisar tus programas y archivos."); await Indice.Leer(); return true;
             case "reiniciarse": Process.Start(Environment.ProcessPath!, "--espera"); Salir(); return true;
             case "alarma": return await PonerAlarma(o.Que);
+            case "escuchar-largo": return await Explicacion();
+            case "paciencia":
+                Turno.Paciencia = Datos.Ajustes.Paciencia = Math.Round(Math.Clamp(Turno.Paciencia * (o.Que == "mas" ? 1.5 : 0.7), 0.5, 3), 2);
+                Datos.GuardarAjustes();
+                await Di(o.Que == "mas" ? "Perdona. Desde ahora te espero más. Si vas a hablar largo, di primero, escúchame." : "Ya, voy a responder más rápido.");
+                return true;
+            case "clientes": return await Clientes(o.Que, o.En);
+            case "averiguar": return await Averiguar(o.Que);
+            case "ver-clientes": cerebro.IrA("prospectos/claude"); return true;
+            case "cancelar-busqueda": Claude.Cancelar(); await Di("Listo, dejé de buscar."); return true;
             case "actualizarse": return await Actualizar();
             case "ensenar":
                 if (Ordenes.Entender(o.En).Count == 0) return await Falla("Entendí la frase, pero no lo que tengo que hacer. Prueba con una orden que ya conozca.", "No entendió lo que se le enseñaba");
@@ -719,6 +731,71 @@ sealed class Nexus : ApplicationContext
         Process.Start(new ProcessStartInfo(Path.Combine(Datos.Raiz, "..", "Instalar Nexus.cmd")) { UseShellExecute = true, WindowStyle = ProcessWindowStyle.Minimized })?.Dispose();
         Salir();
         return true;
+    }
+
+    // --- Trabajos por dentro ---
+    bool largo; // Está escuchando una explicación: no se corta en las pausas.
+    async Task<bool> Explicacion()
+    {
+        largo = true;
+        string dicho;
+        try { await boca!.Decir("Te escucho con calma. Cuando termines, di, eso es todo."); dicho = Turno.SinCierre(await Oir(20, "Di «eso es todo» cuando termines")); }
+        finally { largo = false; }
+        if (Texto.Plano(dicho).Length == 0 || Ordenes.EsAlto(dicho) || Ordenes.Entender(dicho) is [{ Hacer: "escuchar-largo" }]) { await Di("No alcancé a oírte nada. Llámame cuando quieras."); return true; }
+        pedido = dicho;
+        await Cumplir(dicho);
+        return true;
+    }
+
+    /// <summary>Los trabajos largos usan el Claude de la persona. False si todavía no está listo.</summary>
+    async Task<bool> HayClaude()
+    {
+        var estado = await Claude.Estado();
+        if (estado == "listo") return true;
+        if (estado == "pagado") { await Di("Tu Claude está usando una clave que se paga aparte, así que no la uso. Entra con tu cuenta."); return false; }
+        if (await Confirma($"Para buscar en internet por dentro uso tu cuenta de Claude, y falta {(estado == "falta" ? "instalar su programa oficial" : "que entres con tu cuenta")}. ¿Abro la ventana para hacerlo?"))
+        {
+            Claude.Preparar();
+            await Di("Sigue los pasos de la ventana. Cuando termines, pídemelo de nuevo.");
+        }
+        return false;
+    }
+
+    async Task<bool> Clientes(string que, string donde)
+    {
+        if (donde.Length == 0) donde = Regex.Replace(await Pregunta("¿En qué comuna o zona los busco?"), @"^(?:en|por)\s+(?:la\s+)?(?:(?:comuna|zona)\s+de\s+)?", "", RegexOptions.IgnoreCase).Trim(' ', '.');
+        if (donde.Length == 0 || Ordenes.EsAlto(donde)) { await Di("Entonces no busco. Dime la comuna cuando quieras."); return true; }
+        if (!await HayClaude()) return true;
+        await Di($"Voy a buscar {(que.Length > 0 ? $"empresas de {que}" : "clientes")} en {donde}. Trabajo por dentro y te aviso cuando termine.");
+        _ = Despues(async () => await cerebro.Clientes(que, donde) ?? "No pude hacer la búsqueda de clientes. Prueba de nuevo en un rato.");
+        return true;
+    }
+
+    const string FormaRespuesta = """{"type":"object","required":["respuesta"],"properties":{"respuesta":{"type":"string"}}}""";
+    async Task<bool> Averiguar(string que)
+    {
+        if (!await HayClaude()) return true;
+        await Di("Lo averiguo por dentro y te aviso.");
+        _ = Despues(async () =>
+        {
+            var (datos, error) = await Claude.Buscar($"Busca en la web y responde en español de Chile, para leer en voz alta: máximo cuatro frases, sin listas, enlaces ni símbolos. Usa solo lo que encuentres y di de cuándo es el dato si puede cambiar. Si no lo encuentras, dilo.\n\nPregunta: {que}", FormaRespuesta);
+            if (datos is { } d && d.TryGetProperty("respuesta", out var r) && r.GetString() is { Length: > 0 } dice) return dice;
+            return error switch { "ocupado" => "Todavía estoy con la búsqueda anterior. Pídemelo cuando termine.", "limite" => "Tu plan de Claude llegó a su límite por ahora. Prueba más tarde.", "cancelado" => "", _ => $"No pude averiguar lo de {que}." };
+        });
+        return true;
+    }
+
+    /// <summary>Cuenta el resultado de un trabajo sin interrumpir a la persona.</summary>
+    async Task Despues(Func<Task<string>> trabajo)
+    {
+        string dice;
+        try { dice = await trabajo(); } catch (Exception e) { Datos.Registro($"Trabajo: {e.Message}"); dice = "No pude terminar lo que me pediste."; }
+        if (dice.Length == 0) return;
+        while (dicta || espera != null || junta != null || habla || boca!.Sonando || despertador.Suena) await Task.Delay(500);
+        sigue = DateTime.UtcNow.AddSeconds(8);
+        await Di(dice);
+        sigue = DateTime.UtcNow.AddSeconds(8);
+        Reposo();
     }
 
     // --- Alarmas ---
