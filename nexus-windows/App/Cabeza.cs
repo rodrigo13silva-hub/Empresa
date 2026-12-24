@@ -65,23 +65,33 @@ sealed class Cabeza : IDisposable
         }
         // Solo atiende a este computador, y con una clave distinta en cada partida.
         var clave = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
-        var i = new ProcessStartInfo(Modelos.Ruta("mente/llama-server.exe")) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Modelos.Ruta("mente") };
+        var i = new ProcessStartInfo(Modelos.Ruta("mente/llama-server.exe")) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = Modelos.Ruta("mente") };
         foreach (var a in new[] { "-m", Modelos.Ruta(modelo), "--host", "127.0.0.1", "--port", $"{Puerto}", "-c", "6144", "--parallel", "1", "--jinja", "--reasoning-budget", "0", "--no-webui",
-            "-ngl", grafica ? "99" : "0", "-t", $"{Math.Clamp(Environment.ProcessorCount / 2, 2, 8)}", "--sleep-idle-seconds", "900" }) i.ArgumentList.Add(a);
+            "-ngl", grafica ? "99" : "0", "-t", $"{Math.Clamp(Environment.ProcessorCount / 2, 2, 8)}", "--sleep-idle-seconds", "900", "--no-warmup" }) i.ArgumentList.Add(a);
+        if (!grafica) foreach (var a in new[] { "--device", "none" }) i.ArgumentList.Add(a); // Una tarjeta chica no ayuda, y prepararla puede tardar minutos.
         i.Environment["LLAMA_API_KEY"] = clave;
         var p = motor = Process.Start(i)!;
+        // Lo último que dijo el motor, para saber por qué no parte. No incluye lo que se le pregunta.
+        var dijo = new Queue<string>();
+        void Oye(object _, DataReceivedEventArgs e) { if (e.Data is { Length: > 0 } t) lock (dijo) { dijo.Enqueue(t); if (dijo.Count > 60) dijo.Dequeue(); } }
+        p.OutputDataReceived += Oye;
+        p.ErrorDataReceived += Oye;
+        p.BeginOutputReadLine();
+        p.BeginErrorReadLine();
         File.WriteAllText(Pid, $"{p.Id}");
         try { p.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
         web.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", clave);
         var url = $"http://127.0.0.1:{Puerto}";
         var r = Stopwatch.StartNew();
-        while (r.Elapsed < TimeSpan.FromMinutes(3) && !p.HasExited)
+        while (r.Elapsed < TimeSpan.FromMinutes(12) && !p.HasExited && !cerrado)
         {
             try { if ((await web.GetAsync(url + "/health")).IsSuccessStatusCode) { Mente = new(web, url); break; } } catch (HttpRequestException) { }
             await Task.Delay(500);
         }
         if (Mente == null)
         {
+            if (cerrado) return;
+            lock (dijo) File.WriteAllLines(Path.Combine(Datos.Carpeta, "mente.log"), dijo);
             Datos.Registro($"El modelo no partió{(p.HasExited ? $", código {p.ExitCode}" : "")}");
             if (!p.HasExited) p.Kill();
             if (grafica) await Levantar(modelo, false); // Con el procesador solo, siempre se puede.

@@ -452,6 +452,7 @@ sealed class Nexus : ApplicationContext
                 await Task.Delay(2500);
                 avisos.ForEach(a => a.Dispose());
                 return true;
+            case "pantallazo": return await Pantallazo(o.N ?? 1);
             case "ir-a-pantalla" or "ventana-a-pantalla": return await APantalla(o);
 
             case "escribir": return await Escribir(o);
@@ -550,6 +551,23 @@ sealed class Nexus : ApplicationContext
         Win.ShowWindow(h, que switch { "maximizar" => 3, "minimizar" => 6, _ => 9 });
     }
 
+    async Task<bool> Pantallazo(int cual)
+    {
+        var p = Pantallas();
+        if (cual < 1 || cual > p.Count) { await Di(p.Count == 1 ? "Solo veo una pantalla conectada." : $"Solo veo {Cifra(p.Count)} pantallas."); return false; }
+        var donde = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Nexus")).FullName;
+        panel.Hide(); // Que no salga en la foto.
+        await Task.Delay(200);
+        Foto(p[cual - 1], Path.Combine(donde, $"Pantalla {cual} {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png"));
+        await Di("Listo. Quedó en tus imágenes, en la carpeta Nexus.");
+        return true;
+    }
+    public static void Foto(Screen s, string ruta)
+    {
+        using var foto = new Bitmap(s.Bounds.Width, s.Bounds.Height);
+        using (var g = Graphics.FromImage(foto)) g.CopyFromScreen(s.Bounds.Location, Point.Empty, foto.Size);
+        foto.Save(ruta);
+    }
     async Task<bool> APantalla(Orden o)
     {
         var p = Pantallas();

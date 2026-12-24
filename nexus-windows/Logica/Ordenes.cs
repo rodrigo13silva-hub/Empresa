@@ -61,7 +61,7 @@ public static partial class Ordenes
     {
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
-        limpio = Regex.Replace(limpio, @"^h?a[sz] clic?k? (?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
+        limpio = Regex.Replace(limpio, @"^h?a[sz] cli(?:c|ck|k)?\s?(?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^ad\s?cli(?:c|ck|k)\s?(?:en|in)\s+", "haz clic en ", RegexOptions.IgnoreCase);
         // «Abre Steam» suena igual que «abres team», o sale todo pegado.
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra)(?=(?:steam|claude|spotify|whatsapp|youtube|chrome|excel|word|discord)\b)", "$1 ", RegexOptions.IgnoreCase);
@@ -226,6 +226,8 @@ public static partial class Ordenes
         R($"(?:pasa|mueve|manda|lleva|envia|pon|cambia)(?:r|me|la|lo)?(?: (?:esta ventana|esto|la ventana|el programa|eso))? (?:a|al|en) (?:la |el )?(?:otra|otro|siguiente) {Pant}", (_, c) => new("ventana-a-pantalla", "", "", null));
         R($"(?:pasa|mueve|manda|lleva|envia|pon)(?:r|me|la|lo)?(?: (.+?))? (?:a|al|en) (?:la |el )?{Pant}(?: numero)? (.+)", (m, _) =>
             Texto.SoloNumero(m.Groups[2].Value) is { } n ? new("ventana-a-pantalla", Regex.Replace(m.Groups[1].Value, "^(?:esta ventana|esto|la ventana|el programa|eso|la ventana de|el|la)(?: |$)", ""), "", n) : null);
+        R($"(?:(?:saca|sacame|toma|tomame|haz|hazme|guarda|captura)(?: (?:un|una|el|la))? )?(?:pantallazo|screenshot|captura(?: de pantalla)?|foto (?:de|a) (?:la )?pantalla)(?: (?:(?:de|a|en) )?(?:la |el )?(?:{Pant}(?: numero)? )?(.+?)(?: {Pant})?)?", (m, _) =>
+            m.Groups[1].Value is "" or "completa" or "principal" ? new("pantallazo") : m.Groups[1].Value == "otra" ? new("pantallazo", "", "", 2) : Texto.SoloNumero(m.Groups[1].Value) is { } n ? new("pantallazo", "", "", n) : null);
         R($"(?:(?:cambia(?:te|me)?|ve|anda|vamos|salta|ir|pasa|pasate) (?:a |al |de )?)?(?:la |el )?{Pant}(?: numero)? (.+)", (m, _) => Texto.SoloNumero(m.Groups[1].Value) is { } n ? new("ir-a-pantalla", "", "", n) : null);
         R($"(?:cambia(?:te|me)?|ve|anda|vamos|salta) (?:a |al |de )?(?:la |el )?(?:otra |otro )?{Pant}", (_, _) => new("ir-a-pantalla"));
         F("maximiza(?:r|la|lo)?(?: (?:esta |la )?(?:ventana|pantalla))?|agranda(?:r)? (?:la |esta )?ventana", "ventana", "maximizar");
