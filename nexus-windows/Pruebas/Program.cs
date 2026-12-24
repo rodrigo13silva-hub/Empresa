@@ -97,7 +97,7 @@ Es("cómo está el clima mañana");
 Es("cuánto me debe el cliente");
 
 Es("Cancela el micrófono.", "descansar:::");
-Es("busca en internet clientes para mi negocio");
+Es("busca en Google más clientes para mi negocio, por favor", "clientes:::");
 Es("busca clientes de poleras en Google", "google:clientes de poleras::");
 Si(Turno.Corrige("No, equivocado.") == "" && Turno.Corrige("No, equivocado. Necesito que abras Excel.") == "Necesito que abras Excel." && Turno.Corrige("eso no, cierra Chrome") == "cierra Chrome", "corrección");
 Si(Turno.Corrige("No, equivocado. Abre la. No, equivocado. Cierra Chrome.") == "Cierra Chrome.", "corrige dos veces");
@@ -142,10 +142,77 @@ Es("qué día es la reunión");
 Es("cuál es el volumen de ventas");
 Si(Ordenes.TrasNombre("Oenexus subel volumen.") == "subel volumen." && Ordenes.TrasNombre("Oyenexus, abre Steam") == "abre Steam", "oye pegado al nombre");
 Si(Ordenes.TrasNombre("Hoy fui al centro") == null, "hoy");
+
+// Solo se activa si lo llaman: «oye Nexus», «hey Nexus» o un saludo.
+foreach (var (dicho, quiere) in new (string, string?)[] {
+    ("Oye Nexus, abre Steam.", "abre Steam."), ("Hoy en Nexus abre Steam", "abre Steam"), ("Hey Nexus, sube el volumen", "sube el volumen"), ("Hola Nexus", ""), ("Oye Nexus.", ""), ("Oyenexus, abre Steam", "abre Steam"), ("O enexus sube el volumen.", "sube el volumen."),
+    ("Nexus abre Steam", null), ("Nexus", null), ("abre Steam", null), ("El nexus de la película", null),
+    ("Buenos días.", "buenos días"), ("Buenas noches", "buenas noches"), ("¡Buenos días, Nexus!", "buenos días"), ("Buenas tardes, abre Steam", "abre Steam"), ("Buenos días Nexus, qué hora es", "qué hora es"), ("Buenos días, oye Nexus, qué hora es", "qué hora es"),
+    ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
+    Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
+
+// Buscar por dentro
+Es("busca clientes en la zona de Rengo", "clientes::Rengo:");
+Es("busques clientes de construcción en la comuna de San Vicente", "clientes:construcción:San Vicente:");
+Es("Quiero que encuentres en internet compradores para mi negocio. ¿Se puede?", "clientes:::");
+Es("busca empresas nuevas de la zona de Curicó y Talca", "clientes::Curicó y Talca:");
+Es("encuéntrame viñas", "");
+Es("busca clientes cerca de aquí", "");
+Es("busca el archivo de clientes", "abrir:clientes:archivo:");
+Es("averigua cuánto cuesta un kilo de algodón", "averiguar:cuánto cuesta un kilo de algodón::");
+Es("escúchame", "escuchar-largo:::");
+Es("me cortas las palabras", "paciencia:mas::");
+Si(Turno.Espera("necesito que me ayudes con una cosa que tiene que ver con el trabajo") >= 4000, "espera a quien habla largo");
+Si(Turno.Espera("te voy a explicar cómo quiero que busques los clientes") >= 7000, "espera una explicación");
+Si(Turno.Espera("quiero que hagas esto y lo otro. Eso es todo.") == 0 && Turno.SinCierre("Quiero que hagas esto. Eso es todo.") == "Quiero que hagas esto.", "eso es todo");
+Si(Turno.Espera("abre Steam") == 0, "lo corto responde al tiro");
+
+// Alarmas. Miércoles 23 de diciembre de 2026, 23:30.
+var noche = new DateTime(2026, 12, 23, 23, 30, 0);
+void Al(string dicho, string quiere, DateTime? cuando = null)
+{
+    var p = Alarmas.Entender(dicho, cuando ?? noche);
+    var salio = p == null ? "nada" : p.Que switch { Alarmas.Que.Poner => $"{string.Join(",", p.Alarma!.Horas.Select(h => h.ToString("HH:mm")))} {(p.Alarma.Fecha is { } f ? f.ToString("dd/MM") : string.Join("", p.Alarma.Dias.Select(d => (int)d)))}{(p.Alarma.Despertar ? " despertar" : "")}", Alarmas.Que.Posponer => $"posponer {p.Minutos}", var q => q.ToString() };
+    Si(salio == quiere, $"alarma «{dicho}»: salió {salio}, espera {quiere}");
+}
+Al("pon una alarma a las siete de la mañana", "07:00,07:05,07:10 24/12 despertar");
+Al("Despiértame mañana a las 6:30.", "06:30,06:35,06:40 24/12 despertar");
+Al("despiértame mañana a las siete y media", "07:30,07:35,07:40 24/12 despertar", new(2026, 12, 24, 0, 24, 0));
+Al("agrega alarmas a las 7, 7:10 y 7:20 de la mañana", "07:00,07:10,07:20 24/12 despertar");
+Al("agrégame alarmas a las siete, siete y diez y siete y veinte", "07:00,07:10,07:20 24/12 despertar");
+Al("pon tres alarmas desde las 6 cada 10 minutos", "06:00,06:10,06:20 24/12 despertar");
+Al("quiero que me despiertes de lunes a viernes a un cuarto para las siete", "06:45,06:50,06:55 12345 despertar");
+Al("pon una alarma todos los días a las 8", "08:00,08:05,08:10 0123456 despertar");
+Al("pon una sola alarma a las 9 y cuarto de la mañana", "09:15 24/12 despertar");
+Al("pon una alarma a las tres de la tarde", "15:00 24/12");
+Al("pon una alarma el sábado a las 10", "10:00,10:05,10:10 26/12 despertar");
+Al("alarma a las 6 y 45", "06:45,06:50,06:55 24/12 despertar");
+Al("ponme una alarma para mañana a las 7 y después me das el clima y las noticias", "07:00,07:05,07:10 24/12 despertar");
+Al("pon una alarma a las 12 de la noche", "00:00 24/12");
+Al("pon una alarma", "FaltaHora");
+Al("qué alarmas tengo", "Ver");
+Al("borra las alarmas", "Borrar");
+Al("ya desperté", "Desperte");
+Al("apágala", "Desperte");
+Al("cinco minutos más", "posponer 5");
+Al("pon una alarma en veinte minutos", "nada");
+Al("despiértame en media hora", "nada");
+Al("abre la carpeta de alarmas", "nada");
+Al("sube el volumen", "nada");
+Si(Ordenes.Entender("pon una alarma a las 7 y después me das el clima y las noticias") is [{ Hacer: "alarma" }], "la alarma no se parte");
+Si(Ordenes.Entender("escribe pon una alarma a las 7") is [{ Hacer: "escribir" }], "dictar una alarma no la pone");
+Si(new Alarma([new(23, 50), new(0, 10)], [], new(2026, 12, 23), false).Proxima(noche) is [{ Hour: 23 }, { Day: 24 }], "una serie cruza la medianoche");
 Si(Ordenes.TrasNombre("Next usas click in 14.") == "as click in 14.", "nombre pegado a la orden");
 Es("as click in 14.", "clic-numero:::14");
 Es("abresteam.", "abrir:steam::");
 Es("Adclick en 14.", "clic-numero:::14");
+Es("Adclicken 14.", "clic-numero:::14");
+Es("Has clicken 14.", "clic-numero:::14");
+Es("saca un pantallazo de la segunda pantalla", "pantallazo:::2");
+Es("toma una captura de la pantalla dos", "pantallazo:::2");
+Es("saca un pantallazo", "pantallazo:::");
+Es("alarma a las siete de la mañana", "alarma:alarma a las siete de la mañana::");
+Si(Ordenes.Entender("abre Clouri y escribe lo siguiente. Necesito una planilla.") is [{ Hacer: "abrir", Que: "claude" }, { Hacer: "escribir", En: "claude" }], "Clouri y escribe");
 Es("abre Steam en Biblioteca Reproduce el juego Civilization.", "abrir:steam::", "abrir:civilization:juego:");
 Si(Mente.Honesta("córtale a la música", new(["cierra Chrome"], "Ya la corté.")) == null && Mente.Honesta("ciérrame el juego", new(["cierra Civilization"], "Listo.")) is { Decir: "", Pasos.Count: 1 }, "no cierra lo que no le pidieron");
 Si(Mente.Honesta("transfiérele plata a Juan", new([], "Listo, ya te mandé esos cincuenta mil pesos a Juan."))!.Decir.StartsWith("Eso todavía no") && Mente.Honesta("x", new([], "La capital de Australia es Canberra."))!.Decir.StartsWith("La capital") && Mente.Honesta("x", new([], "Ya que preguntas, me encanta el fútbol."))!.Decir.StartsWith("Ya que"), "no dice que hizo lo que no hizo");
@@ -165,7 +232,7 @@ Si(Ordenes.Delicado("Pagar ahora") && Ordenes.Delicado("Eliminar") && !Ordenes.D
 // Cuánto esperar antes de dar por terminada una frase.
 Si(Turno.Espera("abre Steam.") == 0 && Turno.Espera("sube el volumen") == 0 && Turno.Espera("qué hora es") == 0, "lo corto se cumple de inmediato");
 Si(Turno.Espera("hoy me toca ir a Rancagua.") >= 2500 && Turno.Espera("hoy me toca ir a Rancagua y a") >= 3000 && Turno.Espera("la ruta de hoy es,") >= 3000, "la ruta espera");
-Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and < 1500, "a medias");
+Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and <= 2500, "a medias");
 Si(Turno.EsperaRespuesta("Sí.") == 0 && Turno.EsperaRespuesta("La dos") == 0 && Turno.EsperaRespuesta("No") == 0 && Turno.EsperaRespuesta("Viña San Pedro y") >= 3000, "respuestas");
 Si(Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]) is "hoy me toca ir a Rancagua, después a San Fernando y a Santa Cruz.", "unir: " + Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]));
 Si(Turno.Continua("y pon música") == "pon música" && Turno.Continua("ya veremos") == null, "continúa");

@@ -114,7 +114,7 @@ function finder(sites) {
 // also: dónde está ahora, para sumarlo a la ruta del día.
 export async function findProspects({ key = todayKey(), here = null, comuna = '', claude = false, also = null, reach } = {}) {
   const [data, seen, found, last] = await Promise.all([directory(), marks(), foundFirms(), reached()]);
-  if (!data) return { empty: 'directorio', list: [], known: [] };
+  if (!data && !claude) return { empty: 'directorio', list: [], known: [] };
   const zone = comuna || claude ? null : here ? { stops: [{ at: here, when: 0 }], near: [], track: [], reach } : await zoneOf(key);
   if (also && zone) zone.stops.push({ at: also, when: 0 });
   if (zone && !zone.stops.length && !zone.near.length && !zone.track.length) return { empty: 'recorrido', list: [], known: [], agentes: data.agentes };
@@ -126,8 +126,8 @@ export async function findProspects({ key = todayKey(), here = null, comuna = ''
   const own = finder(mine);
   const list = [];
   const known = new Map();
-  const contacts = new Map((data.contactos ?? []).map((c) => [c[0], c]));
-  const gone = new Set((data.contactos ?? []).filter((c) => c[4]).flatMap((c) => [c[0], c[1]]).filter(Boolean));
+  const contacts = new Map((data?.contactos ?? []).map((c) => [c[0], c]));
+  const gone = new Set((data?.contactos ?? []).filter((c) => c[4]).flatMap((c) => [c[0], c[1]]).filter(Boolean));
   const taken = new Set();
   for (const e of claude ? found : [...data.empresas, ...found]) {
     const spot = measure(e);
@@ -148,7 +148,7 @@ export async function findProspects({ key = todayKey(), here = null, comuna = ''
     if (spot) known.set(s.id, { id: s.id, nombre: s.nombre, rubro: c?.[3] ?? '', comuna: s.comuna, lat: s.lat, lon: s.lon, telefono: tidy(s.telefono), correo: c?.[1] ?? '', web: '', direccion: s.direccion, spot, estado: s.estado, mark: seen[s.id] });
   }
   const order = (a, b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || (a.spot.km - (WORTH[a.rubro] ?? 0) - (a.correo ? 0.2 : 0)) - (b.spot.km - (WORTH[b.rubro] ?? 0) - (b.correo ? 0.2 : 0)) || a.nombre.localeCompare(b.nombre, 'es');
-  return { list: list.sort(order), known: [...known.values()].filter((k) => k.estado !== 'Pidió no recibir más contactos' && !gone.has(k.id)).sort((a, b) => a.spot.km - b.spot.km), agentes: data.agentes };
+  return { list: list.sort(order), known: [...known.values()].filter((k) => k.estado !== 'Pidió no recibir más contactos' && !gone.has(k.id)).sort((a, b) => a.spot.km - b.spot.km), agentes: data?.agentes ?? '' };
 }
 const fresh = (list) => list.filter((e) => !e.mark);
 // Alrededor de un punto: si no hay ninguna a la vuelta, un poco más lejos.
@@ -226,6 +226,28 @@ const WHY = {
 };
 const asked = { what: '', where: '' };
 let running = null; // La búsqueda en curso: sigue aunque se cambie de pantalla.
+// Pedida por voz en el computador: busca sin abrir nada y devuelve lo que se dice al terminar.
+async function searchQuietly({ que = '', donde = '' }) {
+  const pc = window.NexusPC?.claude;
+  if (!pc) return null;
+  if (running) return 'Ya estoy haciendo otra búsqueda. Pídemela cuando termine.';
+  const kinds = Object.keys(WORTH);
+  running = { from: Date.now() };
+  let out = null;
+  try { out = await pc.buscar(searchText({ what: que, where: donde, kinds }), SHAPE); } finally { running = null; }
+  if (!out?.datos) return out?.error === 'cancelado' ? '' : WHY[out?.error] ?? WHY.nada;
+  const firms = readFirms(out.datos, kinds, comunas());
+  if (!firms.length) return `Terminé de buscar en ${donde} y no encontré empresas con datos confiables.`;
+  await keepFirms(firms);
+  // Se nombran solo las que de verdad son nuevas: ni clientes, ni descartadas, ni a quien ya se le escribió.
+  const ids = new Set(firms.map((f) => f.id));
+  const open = fresh((await findProspects({ claude: true })).list).filter((e) => ids.has(e.id) && !e.last);
+  if (!open.length) return `Terminé de buscar en ${donde}. Lo que encontré ya lo tenías.`;
+  const mails = open.filter((e) => e.correo).length;
+  const three = open.slice(0, 3).map((e) => `${e.nombre}${e.comuna ? `, en ${e.comuna}` : ''}`).join('; ');
+  return `Terminé. Encontré ${open.length === 1 ? 'una empresa nueva' : `${open.length} empresas nuevas`} en ${donde}${mails ? `, ${mails === 1 ? 'una' : mails} con correo` : ''}. ${open.length > 1 ? 'Partiría por ' : ''}${three}. Si quieres verlas, di, muéstramelas.${await directory() ? '' : ' Todavía no abres el directorio en este computador, así que revisa si ya les habías escrito.'}`;
+}
+window.addEventListener('nexusclientes', (e) => { e.preventDefault(); e.detail.done = searchQuietly(e.detail); });
 function claudePanel(kinds, places, signal) {
   const pc = window.NexusPC?.claude;
   const what = h('input', { value: asked.what, maxLength: 200, placeholder: 'viñas y packing medianos', oninput: (e) => { asked.what = e.target.value; } });
@@ -284,7 +306,7 @@ export async function prospectsView({ id: asks, arg, rerender, signal }) {
     if (!file) return;
     try { toast(`Quedaron ${(await importDirectory(file)).toLocaleString('es-CL')} empresas en este equipo.`); rerender(); } catch (err) { toast(err.name === 'QuotaExceededError' ? 'No queda espacio en este equipo.' : 'Ese archivo no es el directorio de empresas.'); }
   };
-  const data = await directory();
+  const data = await directory() ?? (id === 'claude' && (await foundFirms()).length ? { empresas: [] } : null); // Lo que halló Claude se ve aunque falte el directorio.
   if (!data) {
     return h('div', { class: 'page' }, top, h('div', { class: 'empty' }, h('h2', {}, 'Encuentra empresas cerca de tu ruta'),
       h('p', {}, 'Descarga el directorio que te dejó Claude y ábrelo aquí, una sola vez en cada equipo. Son empresas con datos públicos, y la búsqueda se hace dentro de Nexus.'),

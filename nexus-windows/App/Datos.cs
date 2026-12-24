@@ -15,6 +15,8 @@ class Preferencias
     public bool Panel { get; set; } = true;
     /// <summary>«auto» elige según la memoria. También «grande», «chica» o «no».</summary>
     public string Mente { get; set; } = "auto";
+    /// <summary>Cuánto espera antes de dar por terminada una frase. 1 es lo normal, 2 es el doble.</summary>
+    public double Paciencia { get; set; } = 1;
 }
 
 /// <summary>Lo que Nexus guarda en el computador, junto al programa. Nada de esto sale de aquí por su cuenta.</summary>
@@ -42,6 +44,8 @@ static class Datos
 
     public static readonly Preferencias Ajustes = Leer<Preferencias>("ajustes.json");
     public static void GuardarAjustes() { lock (Llave) Guardar("ajustes.json", Ajustes); }
+    public static List<Alarma> LeerAlarmas() => Leer<List<Alarma>>("alarmas.json");
+    public static void GuardarAlarmas(List<Alarma> a) { lock (Llave) Guardar("alarmas.json", a); }
 
     // Lo aprendido se vuelve a leer si cambia el archivo: así una mejora llega sin reinstalar ni reiniciar.
     static Aprendido aprendido = new();
