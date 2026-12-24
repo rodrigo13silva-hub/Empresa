@@ -358,6 +358,8 @@ const WALKED = /\b(?:(?:mi|la) (?:ruta|zona|camino|recorrido)|el (?:camino|recor
 function askFirms(t) {
   const quote = t.match(/^(?:envia(?:le|r|rle)?|manda(?:le|r|rle)?|haz(?:le)?|prepara(?:le)?|pide(?:le)?|cotiza(?:le)?|quiero (?:enviar|mandar)(?:le)?)(?: (?:una |la )?cotizacion)?(?: (?:a|al|para) (.+))?$/);
   if (quote && (/\bcotizacion\b/.test(t) || /^cotizale? (?:a|al)\b/.test(t))) return { do: 'askQuote', name: quote[1] ?? '' };
+  // «Busca en Google clientes para mi empresa»: pide clientes por conquistar, no los que ya tiene.
+  if (/^(?:(?:necesito|quiero|me gustaria) que )?(?:me )?(?:busca|busques|buscar|encuentra|encuentres|consigue|consigas)(?:me)? (?:en (?:google|internet|la web) )?(?:mas |nuevos )?clientes (?:en (?:google|internet|la web) )?para (?:rys|mi (?:empresa|negocio|pyme|tienda))\b/.test(t)) return { do: 'prospects', day: 'hoy', here: false, comuna: '', wide: true };
   const m = t.match(FIRMS);
   if (!m) return null;
   const tail = m[2] ?? '';
@@ -415,6 +417,8 @@ function grasp(text, items) {
   const t = plain(said);
   const ask = t.match(/^(?:ayuda(?:me)?|que (?:mas )?(?:te )?puedo (?:decir|pedir|preguntar)\w*|que sabes hacer)\b(?: (?:de|del|con|sobre))?\s*(.*)$/);
   if (ask) return { do: 'help', topic: ask[1] };
+  // «¿Qué mejoraste hoy?»: lo que cambió en Nexus, no lo que aprendió la persona.
+  if (/^(?:(?:dime|cuentame) )?(?:que (?:has mejorado|mejoraste|aprendiste|has aprendido|cambio en ti|hay de nuevo en ti|novedades tienes)|en que (?:mejoraste|has mejorado)|tus mejoras|informe de mejoras)(?: (?:tu|hoy|ayer|esta semana|nexus|nexo|nexos))*$/.test(t)) return { do: 'improved' };
   // Lo del viaje.
   const plainOrder = TRAVEL[t];
   if (plainOrder) return { do: plainOrder };

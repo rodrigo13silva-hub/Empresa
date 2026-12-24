@@ -1,4 +1,4 @@
-import { learningView, loadLearned } from './aprendizaje.js';
+import { learningView, loadLearned, tellDoubts } from './aprendizaje.js';
 import { askNexus, obeyOther, syncStandby, talkNexus, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
@@ -139,7 +139,7 @@ watchStandby(standby);
 startCine();
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
-loadLearned().catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
+tellDoubts().catch(console.error).then(loadLearned).catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
 // Sin las propias, quedan las que vienen escritas. Si el teléfono demora en entregarlas, la pantalla no espera en blanco.
 await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
 startTimers();
@@ -151,6 +151,7 @@ watchOrders(obeyOther);
 window.addEventListener('nexuscelular', (e) => { e.preventDefault(); e.detail.done = sendOrder(e.detail.text); });
 // Llegó algo de otro equipo: se muestra, salvo que la persona esté escribiendo o conduciendo.
 window.addEventListener('nexusenlace', async () => {
+  await tellDoubts().catch(console.error); // Antes de recargar lo aprendido, que limpia lo ya resuelto.
   await Promise.all([loadRoutines(), loadSites(), loadProducts(), loadLearned()]).catch(() => {});
   const typing = document.activeElement?.matches('input:not([type=checkbox]), textarea, select') && view.contains(document.activeElement);
   if (!typing && !route.full && !route.quiet && !document.querySelector('dialog[open]')) render(true);
