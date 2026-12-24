@@ -24,4 +24,4 @@ Requiere el SDK de Android (plataforma 36) y JDK 21.
 - Pruebas en un Android simulado: `./gradlew connectedDebugAndroidTest` con lo anterior andando. También corren en GitHub en cada pull request.
 - Publicar: `NEXUS_FIRMA=/ruta/firma.properties ./gradlew assembleRelease` y copiar el resultado a `docs/nexus.apk`.
 
-Al publicar, sube `versionCode` en `app/build.gradle` y `APK.version` en `docs/js/instalar.js`. Hay que firmar siempre con la misma clave: con otra, Android rechaza la actualización y habría que desinstalar, perdiendo lo guardado. La clave es privada y no va en este repositorio.
+Al publicar, sube `versionCode` en `app/build.gradle`, `APK.version` en `docs/js/instalar.js` y `Actual` en `nexus-windows/App/Celular.cs`: con un número viejo ahí, Nexus en el computador no actualiza el celular. Hay que firmar siempre con la misma clave: con otra, Android rechaza la actualización y habría que desinstalar, perdiendo lo guardado. La clave es privada y no va en este repositorio.

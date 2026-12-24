@@ -19,5 +19,11 @@ jobs:
           if git diff --name-only "$base" HEAD -- docs | grep -qvE '^docs/(datos/|catalogos/|nexus\.apk)'; then
             git diff "$base" HEAD -- docs/sw.js | grep -q "^+const VERSION" || { echo 'Cambió la app y no subió VERSION en docs/sw.js'; exit 1; }
           fi
+      - name: La app del celular tiene el mismo número en Android, en la página y en el computador
+        run: |
+          a=$(grep -oP 'versionCode \K\d+' nexus-android/app/build.gradle)
+          p=$(grep -oP 'APK = \{ version: \K\d+' docs/js/instalar.js)
+          c=$(grep -oP 'const int Actual = \K\d+' nexus-windows/App/Celular.cs)
+          echo "Android $a, página $p, computador $c"; [ -n "$a" ] && [ "$a" = "$p" ] && [ "$a" = "$c" ]
       - run: npm install --no-save --no-package-lock playwright
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-web.mjs
