@@ -41,6 +41,14 @@ public static class Turno
         return todo;
     }
 
+    /// <summary>«No, equivocado. Necesito…»: Nexus entendió otra cosa. Devuelve lo que sigue después del último reclamo, vacío si no dijo más. Null si no reclama.</summary>
+    public static string? Corrige(string dicho)
+    {
+        const string Reclamo = @"(?:no[,.\s]+)?(?:(?:est[aá]s?|t[uú]) )?(?:equivocad[oa]|te equivocaste|eso no(?: era)?|no era eso|no es eso|as[ií] no|me entendiste mal|entendiste mal|no te ped[ií] eso)";
+        if (!Regex.IsMatch(dicho.Trim(), $@"^(?:ay|oye|pero|no)?[,\s]*{Reclamo}\s*(?:[.,;!]|$)", RegexOptions.IgnoreCase)) return null;
+        return Regex.Match(dicho, $@".*\b{Reclamo}\s*(?:[.,;!]\s*|$)(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline).Groups[1].Value.Trim();
+    }
+
     /// <summary>«…y pon música», dicho justo después de una orden que ya se cumplió. Null si no la continúa.</summary>
     public static string? Continua(string dicho)
     {

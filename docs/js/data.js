@@ -16,6 +16,8 @@ async function json(url) {
 export const news = async () => (await json(`${PUBLIC}/noticias.json`))?.secciones?.filter((s) => s.items?.length) ?? [];
 export const weather = () => json(`${PUBLIC}/clima.json`);
 export const replies = async () => (await json('datos/charla.json'))?.respuestas ?? [];
+// Lo que cambió en Nexus en la última revisión diaria.
+export const improvements = () => json('datos/mejoras.json');
 const fullPlan = async () => (await json('datos/aprender/plan.json')) ?? {};
 export const plan = async () => (await fullPlan()).temas ?? [];
 export const lesson = (file) => (/^[\w-]+\.json$/.test(file) ? json(`datos/aprender/${file}`) : null);

@@ -22,6 +22,23 @@ export async function loadLearned() {
   const [published, { learned, shortcuts }] = await Promise.all([replies(), read()]);
   setShortcuts(shortcuts);
   learn([...valid(published), ...valid(learned)]);
+  // Lo que ya tiene respuesta deja de estar pendiente.
+  const data = await read();
+  const left = data.pending.filter((p) => !chat(p.text));
+  if (left.length < data.pending.length) await save({ ...data, pending: left });
+}
+
+// Lo que el celular no supo responder llega por el vínculo cifrado. El programa del computador lo suma al informe que revisa Claude.
+// Se recuerda lo ya avisado, para no repetirlo ni perder lo que llegó antes de actualizar el programa.
+const toldDoubts = () => { try { return JSON.parse(localStorage.getItem('dudas-dichas')) ?? {}; } catch { return {}; } };
+const markTold = (list) => { const { ...told } = toldDoubts(); for (const p of list) told[p.text] = p.at; localStorage.setItem('dudas-dichas', JSON.stringify(Object.fromEntries(Object.entries(told).slice(-2 * MAX)))); };
+export async function tellDoubts() {
+  if (!(window.NexusPC?.version >= 3)) return;
+  const told = toldDoubts();
+  const list = (await read()).pending.filter((p) => p.at > (told[p.text] ?? 0)).map(({ text, count, at }) => ({ text, count, at }));
+  if (!list.length) return;
+  window.dispatchEvent(new CustomEvent('nexusdudas', { detail: list }));
+  markTold(list);
 }
 
 export async function remember(said) {
@@ -32,6 +49,7 @@ export async function remember(said) {
   const same = data.pending.find((p) => p.text.toLowerCase() === text.toLowerCase());
   if (same) { same.count++; same.at = Date.now(); } else data.pending.push({ text, count: 1, at: Date.now() });
   data.pending = data.pending.slice(-MAX);
+  if (window.NexusPC) markTold(data.pending.filter((p) => p.text.toLowerCase() === text.toLowerCase())); // Esta ya la anotó el programa.
   await save(data);
 }
 // Guarda que una frase mal oída quería decir esta orden.

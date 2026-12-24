@@ -77,6 +77,10 @@ sealed class Cerebro : Form
                 case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
                 case "claude": Enviar(new { t = "claude", id, r = await ConClaude(m) }); break;
+                case "dudas":
+                    foreach (var d in m.GetProperty("lista").EnumerateArray())
+                        Datos.NoPudo(d.GetProperty("text").GetString()!, "El celular no supo responder", "celular", DateTimeOffset.FromUnixTimeMilliseconds((long)d.GetProperty("at").GetDouble()).LocalDateTime, d.GetProperty("count").GetInt32());
+                    break;
                 case "duda": Duda = m.GetProperty("texto").GetString()!; break;
                 case "respondida" or "celular" or "conoce": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
             }

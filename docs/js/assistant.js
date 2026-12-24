@@ -1,5 +1,5 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
-import { agendaText, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
+import { agendaText, improvements, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
 import { addShortcut, remember, teach } from './aprendizaje.js';
 import { findApp, loadApps, openApp, openUrl, searchApp, whyNot } from './apps.js';
 import { addTimer, askTimer, chime, clearTimers, onTimer, spokenTime, tellTimers, timerText } from './avisos.js';
@@ -34,6 +34,7 @@ import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VID
 import { allRoutines } from './rutinas.js';
 import { mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
+import { isDesk } from './equipo.js';
 import { errorText, isoDay, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
@@ -848,6 +849,11 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         return;
       }
       case 'prospects': {
+        if (order.wide && isDesk()) {
+          location.hash = 'prospectos/claude';
+          await say('Te abrí la búsqueda de clientes con Claude. Revisa la zona y aprieta Buscar.');
+          return;
+        }
         const at = order.here && !order.comuna ? await preciseSpot() : null;
         if (stop.signal.aborted) return;
         if (order.here && !order.comuna && !at) { await say('No pude ver dónde estamos. Revisa el permiso de ubicación en Ajustes.'); return; }
@@ -1010,6 +1016,12 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
           if (!stop.signal.aborted) await tellAll('Empresas', parts, 'firms');
         });
         return;
+      case 'improved': {
+        const { fecha, hecho = [], falta = [] } = await improvements() ?? {};
+        if (!hecho.length) { await say('Todavía no tengo mejoras que contarte.'); return; }
+        await say(`${fecha === isoDay(new Date()) ? 'Hoy' : `El ${longDay(fecha)}`} mejoré ${hecho.length === 1 ? 'una cosa' : `${hecho.length} cosas`}. ${hecho.join(' ')}${falta.length ? ` Me falta: ${falta.join(' ')}` : ''}`);
+        return;
+      }
       case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data), 'quotes')); return;
       case 'call': {
         const site = /^(?:ell[oa]s?|el|ese|esa|ahi)$/.test(plain(order.name)) ? lastSite : search(order.name).sure ? await pickSite(order.name) : null;

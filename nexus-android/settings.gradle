@@ -1,8 +1,10 @@
-pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+// Copia de Maven Central que mantiene Google: la original a veces rechaza a GitHub Actions por exceso de descargas (429).
+pluginManagement { repositories { google(); maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }; mavenCentral(); gradlePluginPortal() } }
 dependencyResolutionManagement {
     repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
     repositories {
         google()
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
         // sherpa-onnx no está en Maven Central: se baja de sus publicaciones en GitHub.
         ivy {
