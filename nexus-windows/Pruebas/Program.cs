@@ -237,6 +237,7 @@ Es("abresteam.", "abrir:steam::");
 Es("Adclick en 14.", "clic-numero:::14");
 Es("Adclicken 14.", "clic-numero:::14");
 Es("Has clicken 14.", "clic-numero:::14");
+Es("ask click en 14.", "clic-numero:::14");
 Es("saca un pantallazo de la segunda pantalla", "pantallazo:::2");
 Es("toma una captura de la pantalla dos", "pantallazo:::2");
 Es("saca un pantallazo", "pantallazo:::");
