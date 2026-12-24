@@ -46,7 +46,7 @@ export async function agendaText(tomorrow = false) {
   const day = new Date();
   if (tomorrow) day.setDate(day.getDate() + 1);
   const iso = isoDay(day);
-  const notes = (await all('notes')).filter((n) => n.date === iso).sort((a, b) => a.time.localeCompare(b.time));
+  const notes = (await all('notes')).filter((n) => n.date === iso && !n.off && !n.done && n.going !== 'no').sort((a, b) => a.time.localeCompare(b.time));
   const when = tomorrow ? 'Mañana' : 'Hoy';
   if (!notes.length) return `${when} no tienes nada agendado en tus notas.`;
   return `${when} tienes ${notes.length === 1 ? 'una nota' : `${notes.length} notas`}. ${notes.map((n) => `${n.time ? `A las ${n.time}, ` : ''}${noteTitle(n)}`).join('. ')}.`;

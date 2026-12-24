@@ -7,6 +7,7 @@ const MAX_SIDE = 1600;
 
 export const noteTitle = (n) => n.title.trim() || n.text.trim().split('\n')[0] || n.images.find((i) => i.caption.trim())?.caption || 'Nota sin título';
 export const whenText = (n) => `${longDay(n.date)}${n.time ? `, ${n.time}` : ''}`;
+const stateOf = (n) => (n.off ? '. Cancelada' : n.done ? '. Hecha' : n.going === 'no' ? '. No vas' : n.going ? '. Confirmada' : '');
 const isEmpty = (n) => !n.title.trim() && !n.text.trim() && !n.images.length;
 
 export function noteRow(note, signal) {
@@ -14,7 +15,7 @@ export function noteRow(note, signal) {
   if (thumb) showImage(thumb, note.images[0].id, signal);
   return h('li', { class: 'row' }, h('a', { class: 'row-main', href: `#nota/${note.id}` },
     h('strong', {}, noteTitle(note)),
-    note.date ? h('span', { class: 'when' }, whenText(note)) : null,
+    note.date ? h('span', { class: 'when' }, `${whenText(note)}${stateOf(note)}`) : null,
     note.title.trim() && note.text.trim() ? h('span', { class: 'clip' }, note.text.trim()) : null), thumb);
 }
 
@@ -185,13 +186,15 @@ export async function noteView({ id, arg, signal }) {
       h('p', { class: 'hint' }, 'Se copia el texto de la nota; las imágenes quedan solo en Nexus. El aviso lo da tu calendario. Si después cambias la nota, vuelve a enviarla y borra el evento anterior si quedó repetido.'),
     ] : []));
   };
-  const time = h('input', { type: 'time', value: note.time, disabled: !note.date, 'aria-label': 'Hora', onchange: () => { note.time = time.value; later(); } });
+  const reopen = () => { for (const k of ['going', 'off', 'done', 'aviso']) delete note[k]; }; // Con otra fecha vuelve a estar en pie.
+  const time = h('input', { type: 'time', value: note.time, disabled: !note.date, 'aria-label': 'Hora', onchange: () => { note.time = time.value; reopen(); later(); } });
   const date = h('input', {
     type: 'date', value: note.date, 'aria-label': 'Fecha',
     onchange: () => {
       note.date = date.value;
       if (!note.date) { note.time = ''; time.value = ''; }
       time.disabled = !note.date;
+      reopen();
       drawCal();
       later();
     },

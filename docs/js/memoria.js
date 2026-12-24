@@ -33,7 +33,7 @@ export async function recall(query, { strict = false } = {}) {
   const [notes, tasks, work] = await Promise.all([all('notes'), all('tareas'), company()]);
   const docs = [
     ...notes.map((n) => ({ at: n.updated, text: [n.title, n.text, ...n.images.map((i) => i.caption)].filter(Boolean).join('. '), kind: 'anotaste' })),
-    ...tasks.map((t) => ({ at: t.done || t.created, text: t.text, kind: t.done ? 'terminaste la tarea' : 'dejaste la tarea' })),
+    ...tasks.map((t) => ({ at: t.off || t.done || t.created, text: t.text, kind: t.off ? 'cancelaste la tarea' : t.done ? 'terminaste la tarea' : 'dejaste la tarea' })),
   ].filter((d) => d.text);
   let hits = rank(query, docs);
   if (strict) hits = hits.filter((r) => r.share === 1 && r.wanted > 1);
