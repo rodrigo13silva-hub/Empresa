@@ -15,10 +15,10 @@ public static partial class Ordenes
     /// <summary>Lo que viene después del nombre. Null si no lo llamaron; vacío si solo dijeron el nombre.</summary>
     public static string? TrasNombre(string dicho)
     {
-        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|ok|okey|eh|ey|ya|a ver)[\s,.!¡]+)?(?:en\s+)?(?:oy?e|e)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         // «Hoy en Ex, abre…»: se come el final del nombre. Solo vale si sigue una orden.
         if (!m.Success) m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:oye|oe|oy|hoy|o)[\s,.]+(?:en\s+)?n?[eé]x[\s,.:;]+((?:{Verbos}).*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
-        if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (!m.Success) m = Regex.Match(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:(?:{Yo})\b|next\s?us(?=as\b))[\s,.:;!?¡¿]*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
         return m.Success ? m.Groups[1].Value.Trim() : null;
     }
 
@@ -40,9 +40,13 @@ public static partial class Ordenes
     {
         var limpio = dicho.Trim().TrimEnd(',', ';').TrimStart('¿', '¡', ' ');
         limpio = Cortesia().Replace(limpio, "").Trim();
-        // «Abre Steam» suena igual que «abres team».
+        limpio = Regex.Replace(limpio, @"^h?a[sz] clic?k? (?:in|en) ", "haz clic en ", RegexOptions.IgnoreCase);
+        // «Abre Steam» suena igual que «abres team», o sale todo pegado.
+        limpio = Regex.Replace(limpio, @"^(abre|juega|cierra)(?=(?:steam|claude|spotify|whatsapp|youtube|chrome|excel|word|discord)\b)", "$1 ", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^abres\s+s?team\b", "abre Steam", RegexOptions.IgnoreCase);
         limpio = Regex.Replace(limpio, @"^(abre|juega|cierra|inicia)s\b", "$1", RegexOptions.IgnoreCase);
+        // «Abre Steam y en biblioteca…» pierde la «y» al oírse.
+        limpio = Regex.Replace(limpio, @"^(abre steam)[\s,.]+en (?:la )?biblioteca[\s,.]+(?=(?:reproduc|abr|jueg|jug|pon|inici|lanz|ejecut))", "$1 y en biblioteca ", RegexOptions.IgnoreCase);
         // Y «abre Claude y escribe», que «abre Claudia escribe».
         limpio = Regex.Replace(limpio, @"^(abre|anda a|ve a)\s+(?:claudia?|cloudy?|clody?)\s+(?=(?:escrib|dict))", "$1 Claude y ", RegexOptions.IgnoreCase);
         limpio = PegadoClic().Replace(limpio, "haz clic");
@@ -279,7 +283,7 @@ public static partial class Ordenes
 
     [GeneratedRegex(@"^(?:por favor|porfa|porfavor|me puedes|puedes|podr[ií]as|quiero que|necesito que|ahora|ya)[\s,]+|[\s,]+(?:por favor|porfa|porfavor|gracias)[.!]?$", RegexOptions.IgnoreCase)] private static partial Regex Cortesia();
     [GeneratedRegex($@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|ah[ií]|automáticamente)\s+)?(?=(?:{Verbos}))|[,.;]\s+(?=(?:{Verbos}))", RegexOptions.IgnoreCase)] private static partial Regex Union();
-    [GeneratedRegex(@"^(?:h?a[sz]\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
+    [GeneratedRegex(@"^(?:h?a[szd]\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
     [GeneratedRegex(@"^cuando (?:yo )?(?:te )?diga[\s,:]+(.+?)[\s,]+(?:tienes que|quiero que|t[uú]|haz|significa|quiere decir)[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Ensenar();
     [GeneratedRegex(@"^(?:escribe|escribir|escr[ií]beme|anota ah[ií]|dicta)(?:[\s,]+en (?:el |la )?(?<en>[\wÁ-ú]+(?: (?!lo |que |esto)[\wÁ-ú]+)?)(?=[\s,:]+(?:lo siguiente|esto|que)\b|\s*[,:]|$))?(?:[\s,:]+(?:lo siguiente|esto))?(?:[\s,:.]+(?<que>.+))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Escribir();
     [GeneratedRegex(@"[\w-]+(?:\.[\w-]+)*\.(?:cl|com|net|org|io|ai|gob|tv|es|app|dev)(?:\.\w{2})?(?:/\S*)?$")] private static partial Regex Direccion();
