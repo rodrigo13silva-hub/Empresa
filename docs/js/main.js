@@ -1,5 +1,5 @@
 import { learningView, loadLearned, tellDoubts } from './aprendizaje.js';
-import { askNexus, obeyOther, syncStandby, talkNexus, watchStandby } from './atento.js';
+import { askNexus, obeyOther, startPending, syncStandby, talkNexus, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
 import { songsView } from './canciones.js';
@@ -151,6 +151,12 @@ render();
 startLink();
 startTrail(() => !!route.full);
 watchOrders(obeyOther);
+startPending(() => !!route.full);
+// Nexus movió o cerró una cita o una tarea: se ve al tiro. La nota abierta se vuelve a leer, para que no guarde encima la fecha antigua.
+window.addEventListener('nexusagenda', ({ detail }) => {
+  const [name, id] = location.hash.slice(1).split('/');
+  if (name === 'nota' ? id === detail.id : ['tareas', 'notas', 'calendario', 'oficina', 'hoy', 'todo', ''].includes(name) && !view.contains(document.activeElement?.closest('input, textarea'))) render(true);
+});
 // El programa del computador pide mandar algo al celular.
 window.addEventListener('nexuscelular', (e) => { e.preventDefault(); e.detail.done = sendOrder(e.detail.text); });
 // Llegó algo de otro equipo: se muestra, salvo que la persona esté escribiendo o conduciendo.

@@ -3,9 +3,10 @@ import { createAssistant, loadItems } from './assistant.js';
 import { createAvatar } from './avatar.js';
 import { openSong, songPane } from './canciones.js';
 import { isReading, reading, stopReading } from './reader.js';
-import { isDesk } from './equipo.js';
+import { isDesk, place } from './equipo.js';
 import { settings } from './settings.js';
 import { h } from './ui.js';
+import { myTurn } from './pendientes.js';
 import { likeTopic, playVideo, videoPane } from './videos.js';
 
 const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
@@ -75,7 +76,9 @@ function start(items, signal) {
 let current = null; // El que está atento ahora: { page, items }.
 let resting = false; // La persona tocó «Dejar de oír»: descansa hasta que vuelva a abrir la app.
 // busy: la pantalla abierta usa el micrófono por su cuenta (Conducir, Transcribir).
+let micBusy = false;
 export async function syncStandby(busy) {
+  micBusy = busy;
   const app = window.NexusApp;
   const desk = isDesk();
   if (!app?.siempre && !desk) return;
@@ -92,18 +95,47 @@ export async function syncStandby(busy) {
 }
 // Una orden que manda otro equipo. Si no hay nadie atento en esta pantalla, se atiende igual.
 let helper = null;
+// Un asistente por un rato, para cuando en esta pantalla no hay ninguno.
+async function borrow() {
+  helper?.abort();
+  helper = new AbortController();
+  const { signal } = helper;
+  start(await loadItems().catch(() => []), signal);
+  return () => setTimeout(() => { if (helper?.signal === signal) { helper.abort(); helper = null; } }, 60000);
+}
 export async function obeyOther(text) {
   const send = () => { const detail = { text }; return window.dispatchEvent(new CustomEvent('nexusorden', { detail, cancelable: true })) ? null : detail; };
   let took = send();
   if (!took) {
-    helper?.abort();
-    helper = new AbortController();
-    const { signal } = helper;
-    start(await loadItems().catch(() => []), signal);
+    const giveBack = await borrow();
     took = send();
-    took.done.finally(() => setTimeout(() => { if (helper?.signal === signal) { helper.abort(); helper = null; } }, 60000));
+    took.done.finally(giveBack);
   }
   await took.done;
+}
+// Citas que vienen y tareas sin hacer: cada cierto rato se ve si a este equipo le toca decir algo.
+const LOOK = 20000;
+export function startPending(driving) {
+  let looking = false;
+  const look = async () => {
+    if (looking) return;
+    looking = true;
+    try {
+      const due = await myTurn(driving() ? 'auto' : place === 'computador' ? 'computador' : 'celular');
+      if (!due) return;
+      // Jugando o en una reunión, el computador calla; una cita encima se dice igual.
+      if (!due.urgent && await window.NexusPC?.libre?.() === false) return;
+      const send = () => { const detail = { due }; window.dispatchEvent(new CustomEvent('nexuspendiente', { detail, cancelable: true })); return detail; };
+      let { alive, done } = send();
+      if (!alive && !document.hidden && !micBusy) {
+        const giveBack = await borrow();
+        ({ done } = send());
+        Promise.resolve(done).finally(giveBack);
+      }
+      await done;
+    } catch (err) { console.error(err); } finally { looking = false; }
+  };
+  setInterval(look, LOOK);
 }
 // Lo que se le escribe o el botón de hablar, desde la barra del computador.
 export const askNexus = (text) => current?.assistant?.write(text);

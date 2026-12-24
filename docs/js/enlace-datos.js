@@ -19,9 +19,9 @@ const LISTS = {
   atajo: { row: 'aprendizaje', field: 'shortcuts', id: (x) => x.said },
 };
 // Filas de «datos» que se comparten enteras.
-const WHOLE = ['empresa', 'productos', 'correo'];
+const WHOLE = ['empresa', 'productos', 'correo', 'avisado'];
 // Lo que se guarda en localStorage, por clave. only: solo esas claves, con su valor de fábrica, que no cuenta como elegido; lo demás es de cada equipo.
-const LOCAL = { leccion: { key: 'aprendido' }, gusto: { key: 'videos-gustos' }, ajuste: { key: 'ajustes', only: { name: 'Nexus', person: '', comuna: '', humor: true } } };
+const LOCAL = { leccion: { key: 'aprendido' }, gusto: { key: 'videos-gustos' }, ajuste: { key: 'ajustes', only: { name: 'Nexus', person: '', trato: 'jefe', comuna: '', humor: true } } };
 
 // Igual contenido, igual huella, sin importar el orden de los campos.
 const canon = (v) => (Array.isArray(v) ? `[${v.map((x) => canon(x === undefined ? null : x)).join()}]`

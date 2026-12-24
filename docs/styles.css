@@ -228,6 +228,7 @@ h3 { margin: 18px 0 6px; font-size: 16px; font-weight: 700; color: var(--accent)
 .check { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
 .check input:not([type=range]) { width: 26px; height: 26px; flex: none; accent-color: var(--accent); }
 .check span { color: var(--text); font-size: 17px; overflow-wrap: anywhere; }
+.check .task-when { display: block; margin-top: 2px; color: var(--soft); font-size: 14px; }
 .done .check span { color: var(--soft); text-decoration: line-through; }
 .talk:not(.open) { background: #000; justify-content: flex-start; }
 .avatar { width: min(100%, 42dvh); aspect-ratio: 1; align-self: center; }

@@ -331,9 +331,9 @@ export async function mailView({ signal, rerender }) {
   reveal.append(show);
   load();
   return h('div', { class: 'page' }, top(listen), now, slot,
-    h('section', {}, h('h2', {}, 'En el camino'),
+    h('section', {}, h('h2', {}, 'Por voz'),
       h('p', {}, 'Di «mis correos», «léeme el segundo», «a quién se le enviaron catálogos hoy», «¿me respondió algún cliente?» o «novedades de mi empresa».'),
-      h('label', { class: 'field' }, h('span', {}, 'Correos de clientes, proveedores y personas, y los catálogos del día'), h('select', { onchange: (e) => setSetting('mails', e.target.selectedIndex === 0) }, [[true, 'Avisarme mientras manejo'], [false, 'Solo cuando pregunte']].map(([v, text]) => h('option', { selected: settings().mails === v }, text))))),
+      h('label', { class: 'field' }, h('span', {}, 'Correos de clientes, proveedores y personas, y los catálogos del día'), h('select', { onchange: (e) => setSetting('mails', e.target.selectedIndex === 0) }, [[true, 'Avisarme cuando lleguen'], [false, 'Solo cuando pregunte']].map(([v, text]) => h('option', { selected: settings().mails === v }, text))))),
     h('section', {}, h('h2', {}, 'Usarlo en otro equipo'), reveal),
     h('div', { class: 'actions end' }, h('button', { class: 'text danger', onclick: async () => {
       if (!await confirmBox('¿Desconectar tus correos?', 'Nexus deja de leerlos en todos tus equipos vinculados. Para cerrar también la puerta en Google, borra el proyecto en script.google.com.', 'Desconectar')) return;

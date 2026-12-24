@@ -54,13 +54,16 @@ export async function importNotes(file) {
       empresa: text(raw.empresa),
       sentAt: Number(raw.sentAt) || 0,
       updated: Number(raw.updated) || Date.now(),
+      ...(raw.off && { off: Number(raw.off) || 0 }),
+      ...(raw.done && { done: Number(raw.done) || 0 }),
+      ...((raw.going === 'si' || raw.going === 'no') && { going: raw.going }),
     });
     count++;
   }
   const have = new Set((await Promise.all([all('tareas'), all('gastos')])).flat().map((x) => x.id));
   const isNew = (x) => text(x?.id) && !have.has(x.id);
   for (const t of (data.tareas ?? []).filter(isNew)) {
-    await put('tareas', { id: t.id, text: text(t.text), done: Number(t.done) || 0, created: Number(t.created) || Date.now() });
+    await put('tareas', { id: t.id, text: text(t.text), done: Number(t.done) || 0, created: Number(t.created) || Date.now(), ...(/^\d{4}-\d{2}-\d{2}$/.test(t.date) && { date: t.date, time: /^\d{2}:\d{2}$/.test(t.time) ? t.time : '' }), ...(t.off && { off: Number(t.off) || 0 }) });
     count++;
   }
   for (const g of (data.gastos ?? []).filter(isNew)) {
