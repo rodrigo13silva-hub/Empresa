@@ -78,6 +78,20 @@ static class Datos
         }
     }
 
+    // Dónde estaba lo que hubo que buscar con ayuda: la próxima vez se abre al instante.
+    static Dictionary<string, string>? rutas;
+    static Dictionary<string, string> Rutas => rutas ??= Leer<Dictionary<string, string>>("rutas.json");
+    public static string? Ruta(string clave) { lock (Llave) return Rutas.GetValueOrDefault(clave); }
+    public static void GuardarRuta(string clave, string? destino)
+    {
+        lock (Llave)
+        {
+            if (destino == null ? !Rutas.Remove(clave) : Rutas.GetValueOrDefault(clave) == destino) return;
+            if (destino != null) Rutas[clave] = destino;
+            Guardar("rutas.json", Rutas);
+        }
+    }
+
     // El libro de lo conversado. Vive solo en este computador, con las últimas dos mil.
     static List<Charla>? conversado;
     public static IReadOnlyList<Charla> Conversado()

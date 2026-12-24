@@ -113,7 +113,7 @@ public static partial class Ordenes
     static Orden? Una(string crudo)
     {
         if (Regla(crudo) is not { } o) return null;
-        if (o.Hacer is "abrir" or "cerrar" or "ir-a-ventana" or "ventana-a-pantalla" && SeOye.TryGetValue(Texto.Plano(o.Que), out var bien)) return o with { Que = bien };
+        if (o.Hacer is "abrir" or "ubicar" or "cerrar" or "ir-a-ventana" or "ventana-a-pantalla" && SeOye.TryGetValue(Texto.Plano(o.Que), out var bien)) return o with { Que = bien };
         return o.En.Length > 0 && SeOye.TryGetValue(Texto.Plano(o.En), out bien) ? o with { En = bien } : o;
     }
 
@@ -328,6 +328,7 @@ public static partial class Ordenes
 
         // Abrir. Va al final: «abre» acepta cualquier nombre.
         const string Abre = "(?:abre(?:me)?|abrir|inicia|iniciar|ejecuta|lanza|entra (?:a|en)|muestra(?:me)?)";
+        R("(?:(?:sabes )?(?:en )?donde (?:esta|estan|quedo|quedaron|tengo|tenia|guarde|deje|puse)|ubica(?:me)?) (?:el |la |los |las |mi |mis |un |una )?(carpeta|archivo|documento|pdf|excel|word|planilla|foto|imagen|video)s? (?:de |del |que se llama |llamad[oa] )?(.+)", (m, _) => new("ubicar", m.Groups[1].Value is "carpeta" or "archivo" or "documento" ? m.Groups[2].Value : $"{m.Groups[1].Value} {m.Groups[2].Value}", m.Groups[1].Value == "carpeta" ? "carpeta" : "archivo"));
         R($"{Abre} (?:la |mi |una )?carpeta (?:de |que se llama |llamada )?(.+)", (m, _) => new("abrir", m.Groups[1].Value, "carpeta"));
         R($"{Abre} (?:el |mi |un )?(?:archivo|documento|pdf|excel|word|foto|imagen|video)(?! y )(?: de| que se llama| llamado)? (.+)|(?:busca|encuentra)(?:me)? (?:el |mi |un )?(?:archivo|documento|pdf)(?: de| que se llama| llamado)? (.+)", (m, _) => new("abrir", m.Groups[1].Value + m.Groups[2].Value, "archivo"));
         R("(?:en (?:la )?biblioteca )?(?:(?:abre|inicia|ejecuta|lanza|reproduce|pon|juega|corre)(?:me)?(?: a| al)? (?:el |un )?juego(?: de)?|juega(?: al?)?|quiero jugar(?: al?)?|juguemos(?: al?)?|jugar(?: al?)?) (.+?)(?: en (?:steam|epic|la biblioteca))?", (m, _) => new("abrir", m.Groups[1].Value, "juego"));

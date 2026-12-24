@@ -60,6 +60,7 @@ sealed class Nexus : ApplicationContext
         cerebro.Callar = () => boca?.Callar();
         cerebro.Dictar = () => Oir(10);
         cerebro.DejarDeDictar = () => espera?.TrySetResult("");
+        cerebro.Libre = () => !Ocupado && !descansa;
         Turno.Paciencia = Math.Clamp(Datos.Ajustes.Paciencia, 0.5, 3);
         despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t + (EnCelular ? ". O toca la pantalla para callarla" : ""), Amarillo)) { Campana = (x, hz, fin) => boca is { } b ? b.Sonar(x, hz, fin) : Boca.Sonar(x, hz, fin) };
         _ = Partir();
@@ -409,6 +410,7 @@ sealed class Nexus : ApplicationContext
             if (!dicta && cuando < cumplio.AddSeconds(15) && (orden != null || EsLaMisma(fuerza)) && Turno.Corrige(orden ?? t) is { } corregida)
             {
                 Datos.NoPudo(pedido, "La persona dijo que no era eso");
+                if (recordada.Length > 0) { Datos.GuardarRuta(recordada, null); recordada = ""; }
                 Datos.Oido(t, "corrigió", fuerza);
                 if (corregida.Length == 0) { await Di("Perdona, entendí mal. ¿Qué querías?"); sigue = DateTime.UtcNow.AddSeconds(10); return; }
                 orden = corregida;
@@ -480,7 +482,7 @@ sealed class Nexus : ApplicationContext
         // Primero lo que se le enseñó y las órdenes, tal como las dijo. Después el libro de respuestas, y recién al final se piensa.
         if (Libros.Buscar(frase, sabe.Respuestas) is { Responde.Count: > 0 } suya) { await Contestar(suya); return ""; }
         var ordenes = Ordenes.Entender(frase);
-        if (ordenes.Count == 0 && Libros.Buscar(frase, Libros.Respuestas) is { } pagina) { await Contestar(pagina); return ""; }
+        if (ordenes.Count == 0 && Libros.Buscar(frase, Libros.Respuestas) is { } pagina && await cerebro.Conoce(frase) != "answerDue") { await Contestar(pagina); return ""; }
         if (ordenes.Count == 0) { await Conversar(frase); return ""; }
         // Un nombre larguísimo que no existe suele ser otra orden mal cortada: eso también se piensa.
         if (Piensa is { } piensa && ordenes.Any(o => o.Hacer == "abrir" && Texto.Plano(o.Que).Split(' ').Length >= 5 && Indice.Buscar(o.Que, o.En).Count == 0) && await Pensar(piensa, frase)) return "";
@@ -499,14 +501,14 @@ sealed class Nexus : ApplicationContext
     async Task Conversar(string frase)
     {
         // Recién habló con Claude: esto sigue la misma conversación.
-        if (DateTime.UtcNow < conClaude) { await ConClaude(frase); return; }
+        if (DateTime.UtcNow < conClaude && await cerebro.Conoce(frase) != "answerDue") { await ConClaude(frase); return; }
         var claude = await Claude.Lista();
         if (claude || Piensa != null)
         {
             // Lo corto que la página ya conoce lo responde al instante, con los datos de la persona. Lo largo o desconocido se piensa.
             var palabras = Texto.Plano(frase).Split(' ').Length;
             var conoce = await cerebro.Conoce(frase);
-            var directo = conoce.Length > 0 && (palabras <= 10 || conoce is "plan" or "note" or "visit" or "addTask" or "timer" or "reply");
+            var directo = conoce.Length > 0 && (palabras <= 10 || conoce is "plan" or "note" or "visit" or "addTask" or "timer" or "reply" or "reschedule" or "appointment" or "answerDue");
             if (!directo && (claude && await PensarConClaude(frase) || Piensa is { } mente && await Pensar(mente, frase))) return;
             if (directo) Recordar(frase, Hecho(frase));
         }
@@ -565,6 +567,11 @@ sealed class Nexus : ApplicationContext
         try
         {
             var o = Ordenes.Entender(orden);
+            if (o is [{ Hacer: "abrir" or "ubicar" } b])
+            {
+                if (Datos.Ruta($"{b.En}|{Texto.Plano(b.Que)}") == null && await Task.Run(() => Indice.Buscar(b.Que, b.En).Count == 0) && await Claude.Lista()) await Task.Run(() => Claude.Calentar(Rastro.Instrucciones, Rastro.Forma, false));
+                return;
+            }
             var suya = o is [{ Hacer: "claude" }] || DateTime.UtcNow < conClaude && o.Count == 0;
             if (!suya && (o.Count > 0 || Libros.Buscar(orden, Datos.Sabe().Respuestas.Concat(Libros.Respuestas)) != null) || !await Claude.Lista()) return;
             await Task.Run(() => Claude.Calentar(suya ? Soy : ParaPensar, suya ? FormaRespuesta : FormaDecision, suya));
@@ -709,6 +716,7 @@ sealed class Nexus : ApplicationContext
             case "equipo": return await Equipo(o.Que);
 
             case "abrir": return await Abrir(o);
+            case "ubicar": return await Ubicar(o);
             case "cerrar":
                 if (Ventana(o.Que) is not { } cierra) return await Falla($"No veo abierto {o.Que}.", "No encontró la ventana que había que cerrar");
                 Win.PostMessage(cierra, 0x10, 0, 0); // Igual que la equis: si falta guardar, el programa pregunta.
@@ -780,14 +788,59 @@ sealed class Nexus : ApplicationContext
 
     async Task<bool> Abrir(Orden o)
     {
+        if (await Hallar(o) is not { } cual) return halladas;
+        Muestra("Abriendo", cual.Nombre, Azul);
+        Indice.Abrir(cual.Destino);
+        Tono(true);
+        return true;
+    }
+    async Task<bool> Ubicar(Orden o)
+    {
+        if (await Hallar(o) is not { } cual) return halladas;
+        if (cual.Tipo is Clase.Programa or Clase.Juego || cual.Destino.StartsWith("shell:")) { await Di($"Lo tengo. ¿Quieres que lo abra? Dime, abre {cual.Nombre}."); return true; }
+        Indice.Mostrar(cual);
+        await Di($"Está en {Lugar(cual)}. Te lo dejé a la vista.");
+        return true;
+    }
+    static string Lugar(Cosa c)
+    {
+        var d = Path.GetDirectoryName(c.Destino) ?? "";
+        return Path.GetFileName(d) is { Length: > 0 } n ? $"la carpeta {n}" : $"el disco {d.TrimEnd('\\', ':')}";
+    }
+
+    bool halladas; // Si no hay nada que abrir, dice si igual quedó cumplido.
+    string recordada = ""; // Lo último que se abrió de memoria o con ayuda, por si resulta que no era.
+    /// <summary>Encuentra una sola cosa, preguntando si hay varias y pidiéndole ayuda a Claude si el nombre no calza.</summary>
+    async Task<Cosa?> Hallar(Orden o)
+    {
+        (halladas, recordada) = (false, "");
+        var clave = $"{o.En}|{Texto.Plano(o.Que)}";
+        if (Datos.Ruta(clave) is { } sabida)
+        {
+            if (await Task.Run(() => Indice.En(sabida)) is { } misma) { recordada = clave; return misma; }
+            Datos.GuardarRuta(clave, null); // Ya no está ahí.
+        }
         var hay = await Task.Run(() => Indice.Buscar(o.Que, o.En));
         if (hay.Count == 0 && o.Que.Contains(" y "))
         {
-            foreach (var x in o.Que.Split(" y ")) if (!await Abrir(o with { Que = x })) return false;
-            return true;
+            var partes = o.Que.Split(" y ");
+            if (await Task.Run(() => partes.All(x => Indice.Buscar(x, o.En).Count > 0 || Ventana(x) != null)))
+            {
+                halladas = true;
+                foreach (var x in partes) if (!await Hacer(o with { Que = x })) { halladas = false; break; }
+                return null;
+            }
         }
-        if (hay.Count == 0 && o.En == "" && Ventana(o.Que) is { } abierta) { Win.AlFrente(abierta); return true; }
-        if (hay.Count == 0) return await Falla($"No encontré {(o.En == "" ? "" : $"{(o.En == "carpeta" ? "la carpeta" : o.En == "juego" ? "el juego" : "el archivo")} ")}{o.Que} en tu computador. Lo dejé anotado.", "No encontró lo que había que abrir");
+        if (hay.Count == 0 && o is { Hacer: "abrir", En: "" } && Ventana(o.Que) is { } abierta) { Win.AlFrente(abierta); halladas = true; return null; }
+        var ayudado = hay.Count == 0;
+        if (ayudado)
+        {
+            var (vistos, seguro) = await Rastrear(o);
+            hay = vistos;
+            if (hay.Count == 0) { await Falla($"No encontré {(o.En == "" ? "" : $"{(o.En == "carpeta" ? "la carpeta" : o.En == "juego" ? "el juego" : "el archivo")} ")}{o.Que} en tu computador. Lo dejé anotado.", "No encontró lo que había que abrir"); return null; }
+            if (seguro) hay = [hay[0]];
+            else if (hay.Count == 1 && !await Confirma($"Encontré {Path.GetFileNameWithoutExtension(hay[0].Nombre)}{(hay[0].Tipo is Clase.Programa or Clase.Juego ? "" : $", en {Lugar(hay[0])}")}. ¿Es eso?")) { Datos.NoPudo(pedido, "Lo que encontró Claude no era"); return null; }
+        }
         if (hay.Count > 1 && hay.All(x => x.Tipo == Clase.Archivo) && hay.Select(x => x.Nombre).Distinct().Count() == 1)
             hay = [hay.MaxBy(x => File.Exists(x.Destino) ? File.GetLastWriteTime(x.Destino) : DateTime.MinValue)!]; // Copias del mismo archivo: la más reciente.
         var cual = hay[0];
@@ -795,16 +848,38 @@ sealed class Nexus : ApplicationContext
         {
             var nombres = hay.Select(x => x.Tipo is Clase.Programa or Clase.Juego ? x.Nombre : $"{x.Nombre}, en {Path.GetFileName(Path.GetDirectoryName(x.Destino)) ?? ""}").ToList();
             var dicho = await Pregunta($"Encontré {(hay.Count > 4 ? "varios" : Cifra(hay.Count))}. {string.Concat(nombres.Take(4).Select((n, i) => $"{char.ToUpper(Cifra(i + 1)[0]) + Cifra(i + 1)[1..]}, {Path.GetFileNameWithoutExtension(n)}. "))}¿Cuál abro?", nombres);
-            if (dicho.Length == 0 || Ordenes.EsAlto(dicho)) return false;
+            if (dicho.Length == 0 || Ordenes.EsAlto(dicho)) return null;
             if (Texto.SoloNumero(dicho) is { } n && n >= 1 && n <= hay.Count) cual = hay[n - 1];
             else if (Texto.Elegir(dicho, Enumerable.Range(0, hay.Count), i => nombres[i]) is [var i, ..]) cual = hay[i];
-            else { await Di("No supe cuál. Pídemelo de nuevo."); return false; }
+            else { await Di("No supe cuál. Pídemelo de nuevo."); return null; }
         }
-        if (cual.Tipo == Clase.Archivo && !File.Exists(cual.Destino)) { _ = Indice.Leer(); return await Falla("Ese archivo ya no está donde lo tenía. Vuelvo a revisar tus carpetas.", "El archivo se movió"); }
-        Muestra("Abriendo", cual.Nombre, Azul);
-        Indice.Abrir(cual.Destino);
-        Tono(true);
-        return true;
+        if (cual.Tipo == Clase.Archivo && !File.Exists(cual.Destino)) { _ = Indice.Leer(); await Falla("Ese archivo ya no está donde lo tenía. Vuelvo a revisar tus carpetas.", "El archivo se movió"); return null; }
+        if (ayudado && !Rastro.Cambia(o.Que)) { Datos.GuardarRuta(clave, cual.Destino); recordada = clave; }
+        return cual;
+    }
+
+    /// <summary>El nombre no calzó con nada. Claude mira los nombres parecidos y elige; si no está ahí, propone otras palabras y se busca una vez más.</summary>
+    async Task<(List<Cosa> hay, bool seguro)> Rastrear(Orden o)
+    {
+        if (!await Claude.Lista()) return ([], false);
+        Muestra("Buscando", o.Que, Azul);
+        var palabras = o.Que;
+        for (var vuelta = 0; vuelta < 2; vuelta++)
+        {
+            var lista = await Task.Run(() => Indice.Posibles(palabras, o.En));
+            var pide = await Task.Run(() => $"Hoy es {DateTime.Now:yyyy-MM-dd}. Pidió: «{pedido}». Busca{(o.En == "" ? "" : $" {o.En}")}: «{o.Que}».\n{(lista.Count == 0 ? "La lista viene vacía: propón palabras en «buscar»." : string.Join("\n", lista.Select((c, i) => Indice.Linea(c, i + 1))))}");
+            var trabajo = Claude.Conversar(Rastro.Instrucciones, pide, Rastro.Forma, false, TimeSpan.FromSeconds(20));
+            if (vuelta == 0) Claude.Calentar(Rastro.Instrucciones, Rastro.Forma, false); // Por si hace falta la segunda.
+            var (datos, _) = vuelta == 0 ? await Avisando(trabajo, 1200, "Deja buscarlo.") : await trabajo;
+            if (datos is not { } x) break;
+            var r = Rastro.Leer(x, lista.Count);
+            Datos.Registro($"Claude eligió {r.Elegidos.Count} de {lista.Count}, vuelta {vuelta + 1}");
+            if (r.Elegidos.Count > 0) { Claude.Enfriar(); return ([.. r.Elegidos.Select(n => lista[n - 1])], r.Seguro); }
+            if (r.Buscar.Count == 0) break;
+            palabras = string.Join(' ', r.Buscar);
+        }
+        Claude.Enfriar();
+        return ([], false);
     }
 
     static List<Screen> Pantallas() => [.. Screen.AllScreens.OrderByDescending(s => s.Primary).ThenBy(s => s.Bounds.X).ThenBy(s => s.Bounds.Y)];
@@ -1086,13 +1161,15 @@ sealed class Nexus : ApplicationContext
         return true;
     }
 
+    /// <summary>La persona dicta, contesta algo, está hablando, o ya suena otra cosa.</summary>
+    bool Ocupado => dicta || espera != null || junta != null || habla || boca is { Sonando: true } || despertador.Suena;
     /// <summary>Cuenta el resultado de un trabajo sin interrumpir a la persona.</summary>
     async Task Despues(Func<Task<string>> trabajo)
     {
         string dice;
         try { dice = await trabajo(); } catch (Exception e) { Datos.Registro($"Trabajo: {e.Message}"); dice = "No pude terminar lo que me pediste."; }
         if (dice.Length == 0) return;
-        while (dicta || espera != null || junta != null || habla || boca!.Sonando || despertador.Suena) await Task.Delay(500);
+        while (Ocupado) await Task.Delay(500);
         sigue = DateTime.UtcNow.AddSeconds(8);
         await Di(dice);
         sigue = DateTime.UtcNow.AddSeconds(8);

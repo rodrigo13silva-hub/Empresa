@@ -18,7 +18,7 @@ public sealed class Mente(HttpClient web, string url)
         Responde solo con JSON: {"pasos": [...], "decir": "..."}.
 
         "pasos": las órdenes que cumplen lo pedido, en orden, escritas EXACTAMENTE con una de estas formas:
-        - abre NOMBRE | juega NOMBRE | cierra NOMBRE | abre la carpeta NOMBRE | abre el archivo NOMBRE
+        - abre NOMBRE | juega NOMBRE | cierra NOMBRE | abre la carpeta NOMBRE | abre el archivo NOMBRE | dónde está la carpeta NOMBRE | dónde está el archivo NOMBRE
         - cambia a la pantalla N | pasa esta ventana a la pantalla N | maximiza | minimiza
         - escribe TEXTO | escribe en PROGRAMA lo siguiente: TEXTO | aprieta TECLA | copia | pega | guarda
         - muestra los números | haz clic en BOTÓN | baja la página | sube la página
@@ -44,6 +44,7 @@ public sealed class Mente(HttpClient web, string url)
         - Lo que pide anotar o dejar apuntado es «anota». Usa «escribe» solo si pide escribir o dictar en un programa.
         - No inventes noticias, precios, resultados, clientes ni datos de la persona. No digas que hiciste algo.
         - Cambia N, NOMBRE, LUGAR y las demás mayúsculas por lo que dijo. Lo que viene entre paréntesis es solo contexto: no lo uses si no hace falta.
+        - Si no sabes cómo se llama exactamente una carpeta, un archivo o un programa, pon igual lo que dijo: Nexus lo busca.
         - No agregues pasos que no pidió. Usa la conversación anterior para entender «eso», «el otro» o «también».
         """;
 
