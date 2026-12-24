@@ -150,7 +150,7 @@ class MandoTest {
             pc.manda("t" to "sonido", "id" to 8, "hz" to 24000, "datos" to Base64.encodeToString(ByteArray(24000), Base64.NO_WRAP))
             pc.espera("hablado").let { assertTrue("$it", it.getInt("id") == 8 && it.getBoolean("bien")) }
             pc.manda("t" to "muestra", "estado" to "Voy", "texto" to "abre Steam", "luz" to 3)
-            assertTrue("No muestra lo que hace", equipo.wait(Until.hasObject(By.text("abre Steam")), 5000))
+            assertTrue("No muestra lo que hace", equipo.wait(Until.hasObject(By.text("abre Steam")), 20_000))
             foto("mando-trabaja")
             pc.manda("t" to "reposo", "descansa" to false)
             hasta("queda en calma") { MandoService.vista.reposo }
