@@ -29,8 +29,11 @@ public static class Turno
         // «…y», «…a», «…hasta», una coma o unos puntos suspensivos: quedó a medias.
         var limpio = dicho.TrimEnd();
         if (limpio.EndsWith(',') || limpio.EndsWith("...") || limpio.EndsWith('…') || Regex.IsMatch(t, @"\b(?:y|e|o|u|ni|a|al|de|del|en|con|sin|para|pa|por|que|la|el|los|las|un|una|mi|mis|su|hasta|desde|hacia|donde|cuando|despues|luego|tambien|entonces|ademas|porque|pero|eh|em|este|mmm|o sea)$")) return 5000;
+        // «Necesito que me busques…», «manda al celular…», «dime cuántos clientes…»: falta lo principal.
+        if (Regex.IsMatch(t, @"^(?:(?:necesito|quiero|quisiera|me gustaria) que(?: me| te| le| lo| la)? \w+|(?:manda|mandale|envia|enviale|pon|reproduce|abre|busca)(?: al| en el| en mi) (?:celular|telefono|computador)|(?:dime|cuentame|averigua) (?:cuantos|cuantas|cual|cuales|que|si) \w+)$")) return 4000;
         var o = Ordenes.Entender(dicho);
         if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 3000 : t.Split(' ').Length >= 7 ? 1200 : 0;
+        if (Regex.IsMatch(t, @"^(?:si|cuando|mientras|apenas|cada vez que) \w+ \w+") && !limpio.TrimStart().StartsWith("sí", StringComparison.OrdinalIgnoreCase)) return 4000; // Una condición: falta qué hacer.
         // Listas, notas y rutas: se dictan de a pedazos.
         if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 4500;
         return t.Split(' ').Length switch { <= 4 => 1500, <= 8 => 2500, _ => 4000 };
