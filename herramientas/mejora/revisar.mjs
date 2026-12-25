@@ -21,7 +21,8 @@ export function alike(a, b) {
 
 export function review({ failed = [], heard = [], log = [] }, since = '') {
   // Lo del celular puede llegar días después: cuenta desde que llegó, no desde que pasó.
-  const arrived = (x) => x.llego ?? x.cuando;
+  // En lo oído, «llego» es otra cosa: los segundos que demoró en llegar la frase.
+  const arrived = (x) => (typeof x.llego === 'string' ? x.llego : x.cuando);
   const recent = (x) => !since || arrived(x) > since;
   const here = failed.filter((m) => (m.donde ?? 'computador') === 'computador');
   const misses = failed.filter((m) => recent(m) && (m.donde !== 'celular' || !here.some((x) => plain(x.frase) === plain(m.frase) && Math.abs(at(x) - at(m)) < 90000)));

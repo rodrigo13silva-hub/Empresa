@@ -49,6 +49,16 @@ class MandoTest {
             while (SystemClock.elapsedRealtime() < hasta) { val m = lee() ?: break; Log.i("NexusPrueba", "mando $m"); if (m.getString("t") == t) return m }
             throw AssertionError("No llegó «$t»")
         }
+        /** Espera a que termine de entender lo que ya oyó: un simulador lento se atrasa, y con la cola llena se pierde lo que se diga. */
+        fun alDia() {
+            val tope = SystemClock.elapsedRealtime() + 150_000
+            var ultimo = SystemClock.elapsedRealtime()
+            while (SystemClock.elapsedRealtime() < ultimo + 15_000) {
+                if (SystemClock.elapsedRealtime() > tope) throw AssertionError("No termina de entender lo que oyó")
+                val m = lee() ?: throw AssertionError("Se cortó mientras entendía")
+                if (m.getString("t") != "pulso") { Log.i("NexusPrueba", "mando $m"); ultimo = SystemClock.elapsedRealtime() }
+            }
+        }
         fun entrar(hex: String): JSONObject? {
             manda("t" to "hola", "nonce" to "c".repeat(32))
             val suyo = lee()!!.getString("nonce")
@@ -160,7 +170,7 @@ class MandoTest {
             grabacion.hablar(ByteArray(12 * Oido.HERTZ * 2) { voz[8000 + it % 48000] })
             assertTrue(pc.espera("registro").getString("texto").contains("sin pausas"))
             hasta("se calla la tele", 60) { !grabacion.habla }
-            SystemClock.sleep(2000)
+            pc.alDia()
             grabacion.hablar(voz)
             while (!pc.espera("frase").getString("texto").contains(Regex("(?i)nexus.*calculadora"))) Unit
             OidoFino.corrido = 20

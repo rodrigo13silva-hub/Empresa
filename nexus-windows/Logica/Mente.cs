@@ -95,9 +95,19 @@ public sealed class Mente(HttpClient web, string url)
         if (d.Pasos.Any(p => Regex.IsMatch(Texto.Plano(p), "^(?:cierra|apaga|borra|elimina)")) && !Regex.IsMatch(Texto.Plano(dicho), @"\b(?:cierr|cierra|cerr|ciera|apag|borr|elimin|sal\b|sale|salte|quita|saca|termin|mata)")) return null;
         // Ni órdenes que nadie nombró: «ya me oyes bien» no pregunta la hora.
         if (d.Pasos.Any(p => Nombradas.Any(n => Regex.IsMatch(Texto.Plano(p), n.paso) && !Regex.IsMatch(Texto.Plano(dicho), n.dicho)))) return null;
+        if (d.Pasos.Any(p => !PidioAbrir(dicho, p))) return null;
         if (d.Pasos.Count > 0) return d with { Decir = "" }; // Cada orden avisa su propio resultado.
         return Regex.IsMatch(Texto.Plano(d.Decir), @"^(?:(?:listo|hecho|ok|ya)\b.{0,3})?(?:ya )?(?:(?:te|lo|la|le|se|los|las) )*(?!que\b|se\b|de\b)[a-z]{2,}e\b(?: |$)") && Regex.IsMatch(Texto.Plano(d.Decir), "^(?:listo|hecho|ya )")
             ? d with { Decir = "Eso todavía no lo sé hacer. Lo dejé anotado para aprenderlo." } : d;
+    }
+
+    /// <summary>Un paso que abre algo tiene que venir de lo que se dijo: con una palabra que pida abrir, o con el nombre de la cosa. «¿Por dónde me oyes?» no abre un juego.</summary>
+    static bool PidioAbrir(string dicho, string paso)
+    {
+        if (Regex.Match(Texto.Plano(paso), "^(?:abre|juega) (?:(?:la|el) (?:carpeta|archivo) )?(.+)$") is not { Success: true } m) return true;
+        var t = Texto.Plano(dicho);
+        return Regex.IsMatch(t, @"\b(?:h?abr|jueg|jug|inici|ejecut|lanz|entr|pon|carg|prend|met[aeo]|quier|quisier|necesit|muestr|mostr|ver\b|vea|vamos|and[ae]|ir\b|busc|revis|lee|usa|uso|ocup|trabaj|saca|tra[ei]|llev|sigu|continu|parti)")
+            || m.Groups[1].Value.Split(' ').Any(x => x.Length >= 3 && Regex.IsMatch(t, $@"\b{Regex.Escape(x)}"));
     }
 
     async Task<Decision?> Pedir(string dicho, string contexto, bool conversar, CancellationToken fin)

@@ -12,6 +12,7 @@
   {"di": ["perdón", "disculpa", "perdona", "lo siento"], "responde": ["No te preocupes. Dime de nuevo.", "Tranquilo todo. ¿Qué necesitas?"]},
   {"di": ["no te entendí", "no te entiendo", "qué dijiste", "no te escuché", "habla más claro"], "responde": ["Perdona. Pregúntame de nuevo y te lo digo más corto."]},
   {"di": ["cómo te llamas", "cuál es tu nombre", "quién eres tú"], "responde": ["Soy Nexus, tu asistente.", "Nexus, a la orden."]},
+  {"di": ["cómo va el día", "qué tal el día", "cómo estamos", "cómo vamos hoy", "cómo vamos"], "responde": ["Vamos bien. ¿Qué hacemos ahora?", "Tranquilo por acá. ¿Y a ti, cómo te va el día?", "Aquí, firme. ¿Qué falta por hacer hoy?"]},
   {"di": ["qué haces", "qué estás haciendo", "en qué andas"], "responde": ["Esperando que me pidas algo.", "Cuidando el computador y escuchándote."]},
   {"di": ["estás ocupado", "tienes tiempo", "puedes ayudarme", "me puedes ayudar", "necesito ayuda", "necesito tu ayuda", "necesito pedirte algo"], "responde": ["Claro. Dime qué necesitas.", "Para ti, siempre. Cuéntame."]},
   {"di": ["eres un robot", "eres humano", "eres una persona", "eres real"], "responde": ["Soy un programa, con harta personalidad. Humano no soy."]},

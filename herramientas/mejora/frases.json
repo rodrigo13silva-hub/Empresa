@@ -89,5 +89,12 @@
  {"di": "agrega la tarea llamar a Pedro mañana a las 10", "haz": "addTask"},
  {"di": "cambia la canción", "haz": "step"},
  {"di": "cancela mis avisos", "haz": "clearTimers"},
- {"di": "llámame jefe", "haz": "person"}
+ {"di": "llámame jefe", "haz": "person"},
+ {"di": "dime la hora exacta", "haz": "time"},
+ {"di": "cuál es la hora", "haz": "time"},
+ {"di": "léeme mis avisos", "haz": "timers"},
+ {"di": "cuáles son los avisos pendientes", "haz": "timers"},
+ {"di": "cómo vamos hoy", "haz": "talk"},
+ {"di": "qué tal el día", "haz": "talk"},
+ {"di": "cómo estuvo el día", "haz": "log"}
 ]

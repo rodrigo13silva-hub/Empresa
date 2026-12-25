@@ -63,7 +63,7 @@ jobs:
           adb shell am start -W -n cl.nexus.personal.prueba/cl.nexus.personal.MandoActivity; sleep 5
           P=$(adb forward tcp:0 localabstract:cl.nexus.personal.prueba.mando)
           python3 -c "import socket,sys; s=socket.create_connection(('127.0.0.1',$P),10); s.sendall(b'{\"t\":\"hola\",\"nonce\":\"'+b'c'*32+b'\"}\n'); r=s.recv(500); print(r); sys.exit(b'nonce' not in r)"
-          grep 'NexusPrueba\|NexusOido\|NexusMando\|sherpa-onnx\|AndroidRuntime\|F DEBUG\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | tail -40 || true
+          grep 'NexusPrueba\|NexusOido\|NexusMando\|sherpa-onnx\|AndroidRuntime\|F DEBUG\|VoskAPI: E\|CONSOLE.*Uncaught' $GITHUB_WORKSPACE/logcat.txt | grep -v '"t":"pulso"' | tail -60 || true
           grep -q '^OK (' ~/pruebas.txt || grep 'TestRunner: started\|TestRunner: failed\|chromium\|cr_' $GITHUB_WORKSPACE/logcat.txt | grep -B25 'TestRunner: failed' | cut -c1-300 || true
           grep -q '^OK (' ~/pruebas.txt || grep 'ANR in\|ActivityTaskManager: START\|ActivityTaskManager: Displayed\|TestRunner: started\|TestRunner: failed\|Background activity' $GITHUB_WORKSPACE/logcat.txt | grep -B12 'TestRunner: failed\|ANR in' | cut -c1-260 || true
           grep -q '^OK (' ~/pruebas.txt
