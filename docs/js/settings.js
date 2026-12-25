@@ -10,7 +10,7 @@ import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, around: 'clientes', care: {} };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, brief: true, around: 'clientes', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -124,6 +124,7 @@ export async function settingsView({ signal, rerender }) {
       select('lead', 'Antes de una cita', [[15, '15 minutos antes'], [30, 'Media hora antes'], [60, 'Una hora antes'], [120, 'Dos horas antes'], [0, 'No avisar']]),
       select('evening', 'Preguntarme por las tareas sin hacer', [[17, 'Desde las 5 de la tarde'], [18, 'Desde las 6 de la tarde'], [19, 'Desde las 7 de la tarde'], [20, 'Desde las 8 de la noche'], [0, 'No preguntar']]),
       select('mails', 'Cuando llega un correo importante', [[true, 'Decírmelo'], [false, 'Solo cuando pregunte']]),
+      select('brief', 'Antes de llegar donde un cliente de RYS', [[true, 'Contarme quién es y en qué quedamos'], [false, 'Solo cuando pregunte']]),
       h('p', { class: 'hint' }, `Una cita es una nota con día y hora. Contesta «sí voy», «no voy», «cámbiala para mañana a las 6» o «todavía no». Habla mientras Nexus está ${gear === 'computador' ? 'abierto en este computador' : s.always ? 'atento' : 'en pantalla; para que avise también con la app cerrada, activa «Siempre atento»'}.`)),
     h('section', {}, h('h2', {}, 'Recordarme en el camino'),
       CARE.map((c) => h('label', { class: 'field' }, h('span', {}, c.name), h('select', { onchange: (e) => setSetting('care', { ...settings().care, [c.id]: Number(e.target.value) }) },

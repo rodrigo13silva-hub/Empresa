@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
-      - run: node --test herramientas/voz/*.test.mjs herramientas/mejora/*.test.mjs herramientas/enlace/*.test.mjs herramientas/correo/*.test.mjs herramientas/pendientes/*.test.mjs
+      - run: node --test herramientas/voz/*.test.mjs herramientas/mejora/*.test.mjs herramientas/enlace/*.test.mjs herramientas/correo/*.test.mjs herramientas/pendientes/*.test.mjs herramientas/visita/*.test.mjs
       - name: Los celulares solo bajan los cambios si sube la versión
         run: |
           base=$(git merge-base origin/${{ github.base_ref }} HEAD)

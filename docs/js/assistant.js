@@ -20,7 +20,7 @@ import { engineReady, startEngine } from './engine.js';
 import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
-import { comunas, kmBetween } from './lugares.js';
+import { comunas, kmBetween, quietPlace } from './lugares.js';
 import { recall } from './memoria.js';
 import { chat, chatPhrases, intro, LIKES, LOST, options, quip } from './personaje.js';
 import { answered, clash, clockText, drop, dueText, finish, going, hold, later, low, markSaid, momentOf, move, nameOf, openItems, TIPS, toItem, whenSaid } from './pendientes.js';
@@ -42,6 +42,7 @@ import { errorText, isoDay, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { sync } from './enlace.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
+import { brief, briefParts, fetchAhead, markTold, nextVisit, upcoming, VISIT_PHRASES } from './visita.js';
 import { afterName, canListen, findAmount, findByName, findWhen, hear, INTRO_PHRASES, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
@@ -66,7 +67,7 @@ const DAY = ['siguiente reproducción', 'siguiente video', 'video anterior', 'ho
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
-const PRIVATE = ['mail', 'firm', 'readMail', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
+const PRIVATE = ['prepareVisit', 'mail', 'firm', 'readMail', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const NAME_MS = 1500;
@@ -360,8 +361,13 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   }
 
   // Parte el viaje: cuenta lo que importa del destino y deja el mapa listo.
-  async function goTo(place, address = place, { comuna = '', about = '' } = {}) {
+  async function goTo(place, address = place, { comuna = '', about = '', site = null } = {}) {
     const trip = startTrip(place, address, comuna);
+    if (site?.de === 'RYS') {
+      fetchAhead(site).catch(() => {});
+      // Contarlo todo ahora demoraría el mapa. La app sigue atenta con el mapa encima; la página web no.
+      about = [about, settings().brief && window.NexusApp ? 'Antes de llegar te cuento en qué quedaron.' : 'Si quieres saber en qué quedaron, di «prepárame la visita».'].filter(Boolean).join(' ');
+    }
     show('Un momento', `Vamos a ${place}`);
     const more = [about, await destinationText(trip)].filter(Boolean).join(' ');
     if (stop.signal.aborted) return;
@@ -387,6 +393,16 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     const todo = followUps({ name }, text);
     for (const t of todo) await addTask(t);
     return [` Entendí ${items.map(productText).join(', ')}.`, ...items.map(belowMin).filter(Boolean), todo.length && (todo.length === 1 ? 'Dejé el pedido en tus tareas.' : 'Dejé los pedidos en tus tareas.')].filter(Boolean).join(' ');
+  }
+  // De una empresa de RYS, todo lo que sirve para visitarla. De los demás lugares, lo anotado: el correo de RYS no tiene que ver con ellos.
+  async function tellPlace(site) {
+    if (site.de !== 'RYS' && site.de !== 'nueva') { await say(await tellSite(site)); return; }
+    show('Un momento', `Revisando lo de ${site.nombre}`);
+    const parts = briefParts(await brief(site));
+    if (stop.signal.aborted) return;
+    markTold(site);
+    if (phoneOf(site)) next = tipsAfter('prepareVisit');
+    await say(parts.join(' '));
   }
   // Arma la ruta con los lugares nombrados. Lo que no está guardado se dice, nunca se supone.
   async function planRoute(said, key = todayKey()) {
@@ -728,8 +744,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         const wait = pending((await dayRows()).rows);
         if (!wait.length) { await say('No te quedan paradas en la ruta.'); return; }
         const [first] = orderStops(wait, await preciseSpot()).path;
-        const site = search(`${first.name} de ${first.comuna}`).hits[0];
-        await goTo(first.name, site ? addressOf(site) : first.at ? first.at.join(',') : first.name, { comuna: first.comuna, about: site ? siteText(site) : '' });
+        const site = siteById(first.site) ?? search(`${first.name} de ${first.comuna}`).hits[0];
+        await goTo(first.name, site ? addressOf(site) : first.at ? first.at.join(',') : first.name, { comuna: first.comuna, about: site ? siteText(site) : '', site });
         return;
       }
       case 'first': {
@@ -767,8 +783,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
           else await say(`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}. ${site.rubro ? `Rubro: ${site.rubro.toLowerCase()}. ` : ''}${phoneOf(site) ? 'Tengo su teléfono: di «llámalos».' : 'No tengo su teléfono.'}${site.correo ? ' También tengo su correo.' : ''}`);
           return;
         }
-        if (order.go) await goTo(site.nombre, addressOf(site), { comuna: site.comuna, about: siteText(site) });
-        else await say(await tellSite(site));
+        if (order.go) await goTo(site.nombre, addressOf(site), { comuna: site.comuna, about: siteText(site), site });
+        else await tellPlace(site);
         return;
       }
       case 'sayAgain': if (lecture) { calm(); stepReading(0); return; } spoken1 = []; await say(spoken0.join(' ') || 'Todavía no te he dicho nada.'); return;
@@ -885,7 +901,28 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         const site = order.name ? await pickSite(order.name) : lastSite;
         if (stop.signal.aborted) return;
         if (!site && !order.name) { await say('¿De qué lugar? Dime el nombre y te cuento.'); return; }
-        if (site) { lastSite = site; listed([site]); await say(site.de === 'nueva' ? `${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}. Todavía no la has visitado.` : await tellSite(site)); } else await say(search(order.name).hits.length ? 'No supe cuál. Dímelo de nuevo, con la comuna.' : `No tengo ${order.name} entre tus lugares.`);
+        if (site) { lastSite = site; listed([site]); if (site.de === 'nueva') await say(`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}. Todavía no la has visitado.`); else await tellPlace(site); } else await say(search(order.name).hits.length ? 'No supe cuál. Dímelo de nuevo, con la comuna.' : `No tengo ${order.name} entre tus lugares.`);
+        return;
+      }
+      case 'prepareVisit': {
+        const recent = order.last && lastSite;
+        let site = order.name ? await pickSite(order.name) : recent || await nextVisit(await quietPlace());
+        if (stop.signal.aborted) return;
+        if (!site && !order.name) {
+          const said = await ask('No tienes una parada ni una cita por delante. ¿A quién vas a ver?');
+          if (!said || stop.signal.aborted) return;
+          order.name = said.replace(/^(?:a|al|a la|con)\s+/i, '').replace(/[.\s]+$/, '');
+          site = await pickSite(order.name);
+          if (stop.signal.aborted) return;
+        }
+        // Puede ser del directorio, y todavía no de sus lugares.
+        const firm = site ? null : await findProspect(order.name);
+        if (firm && yes(await ask(`¿Es ${firm.nombre}${firm.comuna ? `, de ${firm.comuna}` : ''}?`))) site = { ...firm, de: 'nueva' };
+        if (stop.signal.aborted) return;
+        if (!site) { await say(`No tengo ${order.name} entre tus empresas.`); return; }
+        lastSite = site;
+        listed([site]);
+        await tellPlace(site);
         return;
       }
       case 'debts': {
@@ -1175,7 +1212,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         // «Voy a Rancagua y a Rengo»: varias paradas.
         if (!site && !there && /,| y /.test(place) && placesIn(place).found.length > 1 && await planRoute(place)) return;
         lastSite = site ?? lastSite;
-        if (site) await goTo(site.nombre, addressOf(site), { comuna: site.comuna, about: siteText(site) });
+        if (site) await goTo(site.nombre, addressOf(site), { comuna: site.comuna, about: siteText(site), site });
         else await goTo(place, place, { about: allSites().length && !there && !comunas().some((c) => plain(c) === plain(place)) ? 'No está entre tus lugares, así que lo busco en el mapa. Si al llegar me dices «visité» y el nombre, lo guardo con su ubicación.' : '' });
         return;
       }
@@ -1580,7 +1617,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site', 'askQuote', 'videos', 'whatSaid', 'screen', 'pick', 'first', 'listed', 'undo', 'message', 'atPlace', 'morning', 'traffic', 'fuelPrice', 'shareDay', 'nearDebts', 'askedFor', 'chances', 'answerDue', 'reschedule', 'appointment'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site', 'prepareVisit', 'askQuote', 'videos', 'whatSaid', 'screen', 'pick', 'first', 'listed', 'undo', 'message', 'atPlace', 'morning', 'traffic', 'fuelPrice', 'shareDay', 'nearDebts', 'askedFor', 'chances', 'answerDue', 'reschedule', 'appointment'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -1592,7 +1629,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     ears = mine;
     try {
       const work = await company();
-      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...VISIT_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
         // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
         onEnd: () => { if (ears === mine) { ears = null; again(); } } });
@@ -1638,6 +1675,25 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     run(async () => { await chime(); await say(`Estás llegando a ${due[0].name}. Me pediste recordarte: ${due.map((r) => r.text).join('; ')}.`); if (!stop.signal.aborted) doneReminders(due); });
   }
 
+  // Está llegando donde un cliente de RYS de su ruta: le cuenta en qué quedaron. Si está ocupado, se intenta en la próxima posición.
+  let before = null;
+  async function nearVisit(here) {
+    const was = before;
+    before = here;
+    const busy = () => state || armed || stop || signal.aborted || Date.now() < quietUntil;
+    if (!settings().brief || busy()) return;
+    const site = await upcoming(was, here);
+    if (!site || busy()) return;
+    lastSite = site;
+    run(async () => {
+      const parts = briefParts(await brief(site));
+      if (stop.signal.aborted) return;
+      markTold(site);
+      await chime();
+      if (!stop.signal.aborted) await say(`${callMe() ? `${callMe()[0].toUpperCase()}${callMe().slice(1)}, estamos` : 'Estamos'} por llegar. ${parts.join(' ')}`);
+    });
+  }
+
   // Pasó cerca de un cliente: se dice una vez y corto. Lo demás solo queda en la lista, para marcarlo después.
   let toldNear = 0;
   let nearby = [];
@@ -1659,7 +1715,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     const trip = travel();
     const busy = () => state || armed || stop || document.hidden || signal.aborted;
     beats++;
-    if (!document.hidden) watchStops().then(async ({ here, left }) => { if (left) leftPlace(left); if (here) { atPlaces(here); nearPlaces(await passBy(here)); } }).catch(() => {});
+    if (!document.hidden) watchStops().then(async ({ here, left }) => { if (left) leftPlace(left); if (here) { atPlaces(here); await nearVisit(here); nearPlaces(await passBy(here)); } }).catch(() => {});
     if (beats % 20 === 1) temp = (await weatherHere().catch(() => null))?.temp ?? null;
     if (busy()) return;
     const care = isReading() ? [] : dueCare(Date.now(), temp).filter((id) => id === 'piernas' || Date.now() >= quietUntil);

@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, userAgen
 const blank = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : blank), set: () => true, apply: () => blank, construct: () => blank });
 for (const name of ['window', 'document', 'matchMedia', 'Audio', 'MediaMetadata', 'speechSynthesis', 'indexedDB', 'addEventListener', 'location']) globalThis[name] ??= blank;
 const { readerCode } = await import('../../docs/js/correo-lector.js');
-const { announceMails, askMail, catalogsToday, catalogsTold, freshMails, ownText, readMail, tellMails } = await import('../../docs/js/correo.js');
+const { announceMails, askMail, catalogsToday, catalogsTold, conversation, freshMails, ownText, readMail, tellMails } = await import('../../docs/js/correo.js');
 
 const KEY = 'a'.repeat(64);
 const box = { url: 'https://script.google.com/macros/s/prueba/exec', clave: KEY };
@@ -46,12 +46,19 @@ function gmail(mails, calls) {
     const [after, before] = [q.match(/after:(\d+)/), q.match(/before:(\d+)/)];
     return !(after && time < Number(after[1])) && !(before && time >= Number(before[1]));
   };
+  const threadMatch = (m, q) => {
+    if (/label:rys-por-responder/.test(q)) return m.labelIds.includes('L2');
+    calls.push(q);
+    const who = q.match(/^\{from:(\S+) to:/)?.[1];
+    const firm = q.match(/"([^"]+)"/)?.[1];
+    return who ? m.payload.headers.some((x) => ['From', 'To'].includes(x.name) && x.value.includes(who)) : !!firm && m.labelIds.includes('L1') && m.snippet.includes(firm);
+  };
   const Messages = {
     list: (_, { q, maxResults }) => { calls.push(q); return { messages: mails.filter((m) => match(m, q)).sort((a, b) => b.internalDate - a.internalDate).slice(0, maxResults).map(({ id, threadId }) => ({ id, threadId })) }; },
     get: (_, id) => mails.find((m) => m.id === id),
   };
   return { Users: { Messages, getProfile: () => ({ emailAddress: 'prueba@ejemplo.cl' }), Labels: { list: () => ({ labels: LABELS }) },
-    Threads: { list: () => ({ threads: mails.filter((m) => m.labelIds.includes('L2')).map((m) => ({ id: m.threadId })) }), get: (_, id) => ({ messages: mails.filter((m) => m.threadId === id) }) } } };
+    Threads: { list: (_, { q }) => ({ threads: [...new Set(mails.filter((m) => threadMatch(m, q)).map((m) => m.threadId))].map((id) => ({ id })) }), get: (_, id) => ({ messages: mails.filter((m) => m.threadId === id) }) } } };
 }
 function serve(t, mails = base()) {
   store.clear();
@@ -141,6 +148,29 @@ test('entiende lo que ya salió sin confundirlo con una orden de enviar', () => 
   for (const s of ['me respondió algún cliente', 'ha contestado alguna empresa']) assert.equal(askMail(s)?.kind, 'cliente', s);
   for (const s of ['envía un catálogo a Pedro', 'mándale un correo a Pedro', 'a quién le mando el catálogo', 'anota que se enviaron los catálogos', 'le respondí al cliente']) assert.equal(askMail(s), null, s);
   assert.equal(askMail('qué correos me enviaron hoy')?.kind, '');
+});
+
+test('lo conversado con una empresa trae solo lo suyo', async (t) => {
+  serve(t);
+  const { mensajes, completo, busco } = await conversation(box, { correo: 'x@cuatro.cl', dominio: 'cuatro.cl', nombre: 'Clínica Cuatro' });
+  assert.ok(completo && busco);
+  assert.deepEqual(mensajes.map((m) => [m.id, m.mio, m.catalogo, m.kind]), [[long('b2'), false, true, 'cliente'], [long('a4'), true, true, '']]);
+  assert.equal(mensajes[1].rubro, 'Viñas');
+  const lost = await conversation(box, { nombre: 'Hotel Tres' });
+  assert.ok(lost.mensajes.some((m) => m.mio && m.rebote), 'sin correo, la encuentra por el nombre');
+  assert.deepEqual((await conversation(box, { correo: 'nadie@nada.cl', dominio: 'nada.cl', nombre: 'Nada' })).mensajes, []);
+});
+test('una búsqueda armada con mala intención no llega a Gmail', (t) => {
+  const { post, calls } = serve(t);
+  post(JSON.stringify({ clave: KEY, cliente: { correo: 'a@b.cl} OR in:anywhere', dominio: 'b.cl OR x', nombre: 'X" OR in:anywhere "' } }));
+  assert.ok(calls.length && calls.every((q) => /^in:sent label:rys-prospeccion "[^"]*" -in:chats/.test(q)));
+});
+test('con un lector instalado antes, solo cuenta las respuestas de esa empresa', async (t) => {
+  const { post } = serve(t);
+  t.mock.method(globalThis, 'fetch', async (_, { body }) => { const { cliente, ...old } = JSON.parse(body); return { json: async () => JSON.parse(post(JSON.stringify(old))) }; });
+  const talk = await conversation(box, { correo: 'x@cuatro.cl', dominio: 'cuatro.cl', nombre: 'Clínica Cuatro' });
+  assert.equal(talk.completo, false);
+  assert.deepEqual(talk.mensajes.map((m) => m.id), [long('b2')]);
 });
 
 test('al leer deja fuera lo citado', () => assert.equal(ownText('Hola.\nGracias.\n\nEl mié, 23 dic 2026, X <x@x.cl> escribió:\n> viejo'), 'Hola. Gracias.'));

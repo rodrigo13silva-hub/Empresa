@@ -3,6 +3,7 @@ import { all, askPersistence, get, put, uid } from './db.js';
 import { kept, place } from './equipo.js';
 import { nearest, whereAmI } from './lugares.js';
 import { navUrl } from './settings.js';
+import { siteById } from './sitios.js';
 import { errorText, go, goBack, h, icon, longDay, pickFiles, toast } from './ui.js';
 import { findByName, plain } from './voice.js';
 
@@ -154,6 +155,7 @@ export async function clientView({ id }) {
     h('header', { class: 'top' }, back('empresa'), h('h1', {}, c.nombre)),
     h('p', { class: 'meta' }, [c.estadoTxt, c.comuna, c.rubro.replaceAll('-', ' '), c.ultimoEnvio && `último correo el ${longDay(c.ultimoEnvio)}`].filter(Boolean).join(', ')),
     h('div', { class: 'actions' },
+      siteById(c.id) && h('a', { class: 'btn quiet', href: `#visita/${encodeURIComponent(c.id)}` }, icon('listen'), 'Preparar visita'),
       !off && callUrl(c) && h('a', { class: 'btn', href: callUrl(c) }, icon('phone'), 'Llamar'),
       !off && isMobile(c) && h('a', { class: 'btn quiet', href: `https://wa.me/${phone(c).replace('+', '')}`, target: '_blank', rel: 'noopener' }, 'WhatsApp'),
       h('a', { class: 'btn quiet', href: navUrl(`${c.nombre}, ${c.comuna}`), target: '_blank', rel: 'noopener' }, icon('pin'), 'Cómo llegar')),

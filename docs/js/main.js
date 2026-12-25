@@ -23,6 +23,7 @@ import { commandBar, NAV, officeView } from './oficina.js';
 import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
+import { visitView } from './visita.js';
 import { pickView } from './elegir.js';
 import { startTrail } from './rastro.js';
 import { loadRoutines, routinesView } from './rutinas.js';
@@ -55,6 +56,7 @@ const ROUTES = {
   gastos: { view: expensesView, tab: 'todo' },
   empresa: { view: companyView, tab: 'todo' },
   cliente: { view: clientView, tab: 'todo' },
+  visita: { view: visitView, tab: 'todo', quiet: true },
   correos: { view: mailView, tab: 'todo', quiet: true },
   futbol: { view: futbolView, tab: 'todo' },
   ensenar: { view: learningView, tab: 'todo' },

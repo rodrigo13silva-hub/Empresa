@@ -96,5 +96,13 @@
  {"di": "cuáles son los avisos pendientes", "haz": "timers"},
  {"di": "cómo vamos hoy", "haz": "talk"},
  {"di": "qué tal el día", "haz": "talk"},
- {"di": "cómo estuvo el día", "haz": "log"}
+ {"di": "cómo estuvo el día", "haz": "log"},
+ {"di": "prepárame la visita", "haz": "prepareVisit"},
+ {"di": "prepara la próxima visita", "haz": "prepareVisit"},
+ {"di": "a quién voy a ver", "haz": "prepareVisit"},
+ {"di": "en qué quedamos", "haz": "prepareVisit"},
+ {"di": "prepárame el viaje", "haz": "prepare"},
+ {"di": "me respondió alguien", "haz": "mail"},
+ {"di": "qué catálogos les enviamos", "haz": "mail"},
+ {"di": "anota una visita", "haz": "visit"}
 ]

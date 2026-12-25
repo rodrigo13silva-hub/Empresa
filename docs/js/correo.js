@@ -112,6 +112,21 @@ export function tellSent(sent, label, total = sent.length) {
     lost.length && `${lost.length === 1 ? 'Uno no llegó' : `${lost.length} no llegaron`} porque la dirección no existe: ${names(lost)}.`].filter(Boolean).join(' ');
 }
 
+// Lo conversado con una empresa, de lo más nuevo a lo más viejo. completo: también se vio lo enviado; busco: había con qué buscar respuestas.
+// Un lector instalado antes no sabe de empresas: contesta con los correos recibidos, y de ahí se dejan solo los suyos.
+export async function conversation(box, { correo = '', dominio = '', nombre = '' }) {
+  const from = correo.toLowerCase();
+  const words = (dominio || correo.split('@')[0]).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const data = await request(box, { desde: Date.now() - 365 * DAY, buscar: words || nombre, cliente: { correo, dominio, nombre } }, 15000);
+  const whole = Array.isArray(data.cliente);
+  const theirs = (m) => { const who = String(m.de).toLowerCase(); return !!from && (who.includes(from) || (!!dominio && who.includes(`@${dominio.toLowerCase()}`))); };
+  // El resumen que entrega Gmail puede traer pegado el correo citado.
+  const own = (m) => cut(clean(m.texto).replace(/\s*(?:El .{5,90}escribi[oó]:|-{2,}\s*Mensaje original|De: ).*$/i, ''), 200);
+  const mensajes = (whole ? data.cliente : (data.correos ?? []).filter(theirs)).filter((m) => m && Number.isFinite(m.fecha))
+    .map((m) => ({ id: m.id, fecha: m.fecha, mio: !!m.mio, catalogo: !!m.catalogo, rebote: !!m.rebote, kind: m.mio ? '' : kindOf(m), asunto: subjectOf(m), texto: m.mio ? '' : own(m), rubro: m.catalogo ? clean(m.asunto).match(/·\s*([^·]+)$/)?.[1].trim() ?? '' : '' })).sort((a, b) => b.fecha - a.fecha);
+  return { mensajes, completo: whole, busco: whole ? !!from || mensajes.length > 0 : !!from };
+}
+
 let recent = { list: [], at: 0, said: null }; // Los últimos correos dichos, para «léeme el segundo». Solo en memoria.
 const remembered = () => (Date.now() - recent.at < 30 * 60000 ? recent.list : []);
 const seenAt = () => Number(localStorage.getItem('correo-visto')) || 0;
