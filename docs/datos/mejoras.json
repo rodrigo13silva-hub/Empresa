@@ -1,11 +1,11 @@
 {
  "fecha": "2026-12-24",
  "hecho": [
-  "Si me pides clientes para tu empresa, los busco yo, en vez de abrirte Google.",
-  "En el computador, si me dices que me equivoqué, lo anoto y tomo lo que digas después.",
-  "Ahora respondo cuando me preguntas si te escuché o si me puedes encargar trabajos."
+  "En el computador ya no abro un programa o un juego si no me lo pediste.",
+  "Si me preguntas por dónde te escucho, te digo si es por el celular o por el computador.",
+  "Entiendo «dime la hora exacta», «léeme mis avisos» y «cómo va el día»."
  ],
  "falta": [
-  "Entender la imagen de tu juego."
+  "Reconocer mejor las frases que oigo cortadas o con la tele de fondo."
  ]
 }

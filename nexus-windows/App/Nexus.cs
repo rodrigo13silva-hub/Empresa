@@ -670,6 +670,7 @@ sealed partial class Nexus : ApplicationContext
         {
             case "descansar": Descansar(true); return true;
             case "trato": Datos.Ajustes.Trato = o.Que; Datos.GuardarAjustes(); await Di(o.Que.Length > 0 ? $"Listo, {o.Que}. Así te digo desde ahora." : "Listo. No te voy a nombrar."); return true;
+            case "por-donde": await Di(EnCelular ? "Te escucho y te hablo por el celular. Si quieres cambiarlo, di: vuelve al computador." : $"Te escucho y te hablo por el computador.{(Datos.Ajustes.Celular ? " El celular no está unido en este momento." : "")} Si quieres cambiarlo, di: usa el celular."); sigue = DateTime.UtcNow.AddSeconds(8); return true;
             case "aqui": await Di("Sí, te escucho."); sigue = DateTime.UtcNow.AddSeconds(8); return true;
             case "claude": return await ConClaude(o.Que);
             case "despertar": await Di("Aquí estoy, dime."); return true;

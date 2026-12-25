@@ -236,7 +236,8 @@ public static partial class Ordenes
         F("(?:me )?(?:puedes|podrias|estas|logras)? ?(?:ver|viendo|mirando|mirar|ves|miras) (?:lo que (?:estoy|ando) (?:haciendo|jugando|viendo)|mi pantalla|la pantalla|el juego|mi juego|como (?:juego|voy))(?: .*)?|(?:que|cual) (?:ventana|programa|juego) (?:tengo|esta|hay) (?:abierto|abierta|al frente|adelante)|en que (?:programa|ventana) estoy|que estoy (?:haciendo|jugando)", "que-veo");
 
         // Hora y equipo
-        F("(?:me (?:puedes decir|dices) |dime )?(?:que (?:h|ah)ora es|la hora|que hora tienes|que horas son|hora)(?: por favor)?", "hora");
+        F("(?:me (?:puedes decir|dices) |dime )?(?:que (?:h|ah)ora es|la hora|que hora tienes|que horas son|hora)(?: (?:actual|exacta|es|ahora))?(?: por favor)?", "hora");
+        F("(?:(?:en|por|de|desde) )?donde (?:me )?(?:(?:estas|andas) )?(?:escuchas|oyes|escuchando|oyendo|hablas|hablando)(?:me)?(?: ahora)?|(?:con|por|en) (?:que|cual) (?:microfono|equipo|aparato|parlante) (?:me )?(?:estas )?(?:escuchas|oyes|escuchando|oyendo|hablas|hablando|usando|usas)(?: ahora)?|(?:que|cual) microfono (?:estas usando|usas|ocupas|estas ocupando)", "por-donde");
         F("(?:me (?:puedes decir|dices) |dime )?(?:que (?:dia|fecha) (?:es|estamos)(?: hoy)?|la fecha|a cuanto estamos|fecha)(?: de hoy)?", "fecha");
         F("(?:cuanta|como (?:esta|va)|cuanto (?:le )?queda (?:de|a)) ?(?:la )?bateria(?: (?:queda|tengo|tiene|me queda))?", "bateria");
         R("(apaga|reinicia|suspende|bloquea|hiberna)(?:r)? (?:el |la |mi )?(?:computador|computadora|equipo|pc|notebook|pantalla|sesion|windows)", (m, _) => new("equipo", m.Groups[1].Value));

@@ -31,4 +31,8 @@ test('lo del celular que llega tarde no se pierde, ni se cuenta dos veces', () =
   const twice = { cuando: t('00:06'), llego: '2026-01-06T08:00:00', frase: 'abre el esteam', motivo: 'x', donde: 'celular' };
   assert.deepEqual(review({ failed: [...failed, late, twice] }, '2026-01-05T12:00:00').fallas.map((f) => f.frases[0]).sort(), ['Cántame una cueca.', 'baila']);
 });
+test('en lo oído, «llego» son segundos y no una fecha', () => {
+  const r = review({ heard: [{ ...order('00:01', 'abre Steam'), llego: 2.4 }] }, '2026-01-05T09:00:00');
+  assert.deepEqual([r.ordenes, r.ultima], [1, '2026-01-05T10:00:01']);
+});
 test('parecido', () => { assert.ok(alike('abre Steam', 'abre el esteam') > 0.7); assert.ok(alike('pon salsa', 'cierra Excel') < 0.3); assert.equal(alike('', 'x'), 0); });

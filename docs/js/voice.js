@@ -476,7 +476,7 @@ function grasp(text, items) {
   if (launch && /^(?:(?:(?:una|la) )?(?:app|aplicacion))?$/.test(launch[1])) return { do: 'app', app: null };
   const app = launch && !items.some((i) => plain(i.name) === launch[1]) && findApp(launch[1]);
   if (app) return { do: 'app', app };
-  if (t === 'mis avisos') return { do: 'timers' };
+  if (/^(?:(?:si )?(?:dime|leeme|lee|muestrame|revisa|cuales son) )?(?:mis|los) avisos(?: (?:de hoy|pendientes|que tengo|puestos))?$/.test(t)) return { do: 'timers' };
   if (t === 'cancela mis avisos') return { do: 'clearTimers' };
   const about = t.match(/^(?:que (?:sabes|anote|guarde|apunte|escribi|dije|te dije|tengo anotado|tengo guardado|hay anotado)(?: yo)? (?:de|del|sobre|acerca de|en|con|para)|(?:revisa|busca(?:r|me)? en) (?:mis |las )?notas|te acuerdas (?:de|del|que|donde|cuando)|(?:lee|leeme) (?:la|mi) nota (?:de|del|sobre)|(?=donde (?:deje|guarde|puse|anote)\b))\s*(.*)$/);
   if (about) return { do: 'recall', about: about[1].replace(/^donde (?:deje|guarde|puse|anote)\s*/, '') };
@@ -510,7 +510,7 @@ function grasp(text, items) {
   if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
   if (/^(?:te enseno|aprende esto|aprende)$/.test(t)) return { do: 'teach' };
   if (/\b(clima|temperatura|pronostico|llover|llueve|lluvia|lloviendo|paraguas)\b/.test(t) && !/\bnoticias\b/.test(t)) return { do: 'weather', tomorrow: /\bmanana\b/.test(t), place: t.match(/\b(?:en|para) (?!manana|hoy|la manana)(.+?)(?: (?:hoy|manana))?$/)?.[1] ?? '' };
-  if (/^que hora\b(?!.*\b(?:jueg|partido))/.test(t)) return { do: 'time' };
+  if (/^que hora\b(?!.*\b(?:jueg|partido))/.test(t) || /^(?:(?:dime|dame|me (?:dices|das|puedes decir)|cual es) )?la hora(?: (?:actual|exacta|ahora|que es))?(?: por favor)?$/.test(t)) return { do: 'time' };
   if (/\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t) };
   if (/^que (esta sonando|suena|escucho)/.test(t)) return { do: 'what' };
   if (/^como voy\b/.test(t)) return { do: 'progress' };

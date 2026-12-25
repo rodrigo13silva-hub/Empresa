@@ -59,6 +59,20 @@
    "respuestas": [
     "Todavía no sé mandar mensajes por mi cuenta. Dime «abre WhatsApp» o «abre Gmail» y te dejo ahí."
    ]
+  },
+  {
+   "formas": [
+    "cómo va el día",
+    "qué tal el día",
+    "cómo estamos",
+    "cómo vamos hoy",
+    "cómo vamos"
+   ],
+   "respuestas": [
+    "Vamos bien, y contigo al mando mejor. ¿Qué hacemos?",
+    "Tranquilo por acá. ¿Y a ti, cómo te va el día?",
+    "Aquí, firme y con batería. ¿Qué falta por hacer hoy?"
+   ]
   }
  ]
 }
