@@ -18,7 +18,7 @@ function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (x) {}
   if (p.clave !== CLAVE) return responder({ error: 'clave' });
-  try { return responder(p.leer ? leer(String(p.leer)) : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
+  try { return responder(p.leer ? leer(String(p.leer)) : p.cliente ? conversado(p.cliente) : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
 }
 function responder(d) { return ContentService.createTextOutput(JSON.stringify(d)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -57,6 +57,33 @@ function revisar(p) {
     });
   }
   return salida;
+}
+// Lo conversado con una empresa en el último año: lo que se le envió y lo que contestó.
+function conversado(c) {
+  var correo = /^[\w.+-]+@[\w.-]+$/.test(c.correo) ? c.correo : '';
+  var dominio = /^[\w-]+(\.[\w-]+)+$/.test(c.dominio) ? c.dominio : '';
+  var nombre = String(c.nombre || '').replace(/[^0-9A-Za-zÀ-ÿ&. ]/g, ' ').trim().slice(0, 80);
+  var busca = [];
+  if (correo) busca.push('{from:' + correo + ' to:' + correo + '}');
+  if (dominio) busca.push('{from:' + dominio + ' to:' + dominio + '}');
+  if (nombre) busca.push('in:sent label:rys-prospeccion "Estimados de ' + nombre + '"');
+  var nombres = etiquetas();
+  var vistos = {};
+  var salida = [];
+  busca.forEach(function (q) {
+    (Gmail.Users.Threads.list('me', { q: q + ' -in:chats -in:drafts newer_than:1y', maxResults: 8 }).threads || []).forEach(function (t) {
+      if (vistos[t.id]) return;
+      vistos[t.id] = true;
+      var ms = (Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'To', 'Subject'] }).messages || []).filter(function (m) { return (m.labelIds || []).indexOf('DRAFT') < 0; });
+      var fichas = ms.map(function (m) { var f = ficha(m, nombres); f.para = dato(m, 'to'); return f; });
+      var esCatalogo = function (f) { return f.mio && f.etiquetas.some(function (e) { return /prospecci/i.test(e); }); };
+      var catalogo = fichas.some(esCatalogo);
+      var rebote = fichas.some(function (f) { return /mailer-daemon|postmaster/i.test(f.de) && !/delay/i.test(f.asunto); });
+      fichas.forEach(function (f) { f.catalogo = f.mio ? esCatalogo(f) : catalogo; f.rebote = rebote; salida.push(f); });
+    });
+  });
+  salida.sort(function (a, b) { return b.fecha - a.fecha; });
+  return { cliente: salida.slice(0, 30) };
 }
 function conversaciones(q) {
   var n = {};

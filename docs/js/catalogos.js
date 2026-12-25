@@ -14,6 +14,7 @@ export const CATALOGS = [
   ['polerones-micropolares-y-primeras-capas', 'Polerones, micropolares y primeras capas'], ['overoles-y-jardineras', 'Overoles y jardineras'],
 ];
 const nameOf = (id) => CATALOGS.find(([k]) => k === id)?.[1] ?? '';
+export const catalogName = nameOf;
 // Siempre la dirección pública, aunque Nexus esté abierto desde otra parte: es la que recibe el cliente.
 export const catalogUrl = (id) => `https://rodrigo13silva-hub.github.io/Empresa/catalogos/${id}.pdf`;
 

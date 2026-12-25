@@ -319,10 +319,12 @@ export async function dayView({ id, arg, rerender }) {
   const wait = pending(rows);
   const visited = rows.filter((r) => r.state === 'si');
   const near = (r) => (r.stay ? `probable visita, estuviste ${Math.max(1, Math.round((r.stay.to - r.stay.from) / MIN))} minutos` : 'pasaste cerca');
+  // Una empresa de RYS por visitar abre su resumen; una visita hecha, lo que se anotó.
+  const link = (r) => (r.visit ? `#bitacora/${r.visit.id}` : siteById(r.site)?.de === 'RYS' ? `#visita/${encodeURIComponent(r.site)}` : '');
   const line = (r) => {
     const facts = [r.when ? clock(r.when) : wait.includes(r) ? `Parada ${wait.indexOf(r) + 1}` : '', r.comuna, r.visit ? r.visit.text : r.when ? near(r) : ''].filter(Boolean).join(', ');
     const button = (yes) => h('button', { class: `round mark ${yes ? 'yes' : 'no'}`, 'aria-pressed': String(r.state === (yes ? 'si' : 'no')), 'aria-label': `${yes ? 'Sí visité' : 'No visité'} ${r.name}`, onclick: act(() => (r.state === (yes ? 'si' : 'no') ? clearMark(key, r) : mark(key, r, yes))) }, icon(yes ? 'tick' : 'close'));
-    return h('li', { class: `row stop ${r.state}` }, drawn.includes(r) && h('span', { class: `dot ${r.state}`, 'aria-hidden': 'true' }, String(drawn.indexOf(r) + 1)), h(r.visit ? 'a' : 'div', { class: 'row-main', ...(r.visit && { href: `#bitacora/${r.visit.id}` }) }, h('strong', {}, r.name), h('span', { class: 'detail' }, facts)),
+    return h('li', { class: `row stop ${r.state}` }, drawn.includes(r) && h('span', { class: `dot ${r.state}`, 'aria-hidden': 'true' }, String(drawn.indexOf(r) + 1)), h(link(r) ? 'a' : 'div', { class: 'row-main', ...(link(r) && { href: link(r) }) }, h('strong', {}, r.name), h('span', { class: 'detail' }, facts)),
       ahead ? h('button', { class: 'round mark no', 'aria-label': `Quitar ${r.name}`, onclick: act(() => dropPlan(r, key)) }, icon('close')) : [button(true), button(false)]);
   };
   const group = (title, some) => some.length > 0 && h('section', {}, h('h2', {}, title), h('ul', { class: 'rows' }, some.map(line)));
