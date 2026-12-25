@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-24T22:03:48+00:00",
+ "actualizado": "2026-12-25T03:14:02+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "ae43cda3b8e5b23a",
-     "titulo": "Contaminación del Mapocho obligó a cerrar preventivamente un sector del Parque Los Reyes",
-     "texto": "La Municipalidad de Santiago dispuso este jueves el cierre preventivo del sector 2 del Parque Los Reyes, debido a los posibles riesgos para la salud asociados a la contaminación del río Mapocho.",
+     "id": "c28653e1d3907768",
+     "titulo": "Documentos internos revelan desconocido derrame de Anglo American en el río Colina en 2019",
+     "texto": "En medio de la actual crisis ambiental por la contaminación del río Mapocho vinculada a Anglo American, nuevos documentos internos de la minera revelaron otro episodio: a las 23:43 horas del 1 de enero de 2019, una…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/contaminacion-del-mapocho-obligo-a-cerrar-preventivamente-un-sector-del/2026-12-24/184457.html",
-     "fecha": "2026-12-24T21:44:57+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/documentos-internos-revelan-desconocido-derrame-de-anglo-american-en-el/2026-12-24/212900.html",
+     "fecha": "2026-12-25T00:29:00+00:00"
     },
     {
      "id": "7712363660c18340",
@@ -28,12 +28,12 @@
      "fecha": "2026-12-24T17:18:08+00:00"
     },
     {
-     "id": "d61450f5f51e8b13",
-     "titulo": "Gobierno aumenta exigencias de seguridad a Los Bronces y ratifica clausura hasta que cumpla todas",
-     "texto": "El ministro de Minería, Daniel Mas, catalogó esta jornada como un \"desastre ecológico\" a la contingencia climática en el río Mapocho tras los derrames químicos de la mina Los Bronces, y afirmó que el Gobierno aumentó…",
+     "id": "034ac19d444d1631",
+     "titulo": "\"Nos iguala\": Premio Nacional de Humanidades repasó la historia de la cena de Navidad chilena",
+     "texto": "\"Nos iguala\": Premio Nacional de Humanidades repasó la historia de la cena de Navidad chilena",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/gobierno-aumenta-exigencias-de-seguridad-a-los-bronces-y-ratifica/2026-12-24/181158.html",
-     "fecha": "2026-12-24T21:11:58+00:00"
+     "url": "https://www.cooperativa.cl/noticias/sociedad/celebraciones/navidad/nos-iguala-premio-nacional-de-humanidades-repaso-la-historia-de-la/2026-12-24/200130.html",
+     "fecha": "2026-12-24T23:01:30+00:00"
     },
     {
      "id": "2d5077daa2d992d9",
@@ -44,12 +44,12 @@
      "fecha": "2026-12-24T15:43:25+00:00"
     },
     {
-     "id": "6953771bcda88ece",
-     "titulo": "Renuncia masiva sacude a órgano consultivo externo de Anglo American",
-     "texto": "Una renuncia masiva sacudió al Consejo de Sostenibilidad y Cuenta Pública de Anglo American, luego de que sus seis integrantes externos abandonaran la instancia en medio de la emergencia provocada por los derrames de la…",
+     "id": "0deccf512a4118d3",
+     "titulo": "\"Se dañó la identidad de la capital\": El reflote de la ecoansiedad por la contaminación del Mapocho",
+     "texto": "\"Se dañó la identidad de la capital\": El reflote de la ecoansiedad por la contaminación del Mapocho",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/renuncia-masiva-sacude-a-organo-consultivo-externo-de-anglo-american/2026-12-24/174509.html",
-     "fecha": "2026-12-24T20:45:09+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/se-dano-la-identidad-de-la-capital-el-reflote-de-la-ecoansiedad-por/2026-12-24/192143.html",
+     "fecha": "2026-12-24T22:21:43+00:00"
     },
     {
      "id": "4f85a3307505194b",
@@ -123,6 +123,22 @@
    ],
    "items": [
     {
+     "id": "88abb65a7cb9fcc4",
+     "titulo": "Fundación Cáritas de Rancagua celebró la Navidad junto a participantes de sus programas sociales",
+     "texto": "A través de diversos encuentros navideños, la Fundación Cáritas de la Diócesis de Rancagua compartió la alegría del nacimiento de Jesús con los participantes de sus programas sociales, renovando su compromiso de…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/24/fundacion-caritas-de-rancagua-celebro-la-navidad-junto-a-participantes-de-sus-programas-sociales/",
+     "fecha": "2026-12-25T02:14:00+00:00"
+    },
+    {
+     "id": "78d695d53cfc7fe7",
+     "titulo": "Sentido de urgencia",
+     "texto": "Uno de los principales problemas en la gestión de las crisis es la ausencia de sentido de urgencia.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/24/sentido-de-urgencia/",
+     "fecha": "2026-12-25T01:54:00+00:00"
+    },
+    {
      "id": "59e9c3eabb898731",
      "titulo": "Juan Leiva y Diego Carreño renovaron por más desafíos en O’Higgins",
      "texto": "Como un regalo de navidad, este jueves, el Capo informó de la renovación de dos futbolistas de cara a la temporada 2027.",
@@ -153,22 +169,6 @@
      "fuente": "El Rancagüino",
      "url": "https://www.elrancaguino.cl/2026/12/24/rusia-prohibe-la-entrada-a-150-representantes-europeos-en-respuesta-a-las-ultimas-sanciones-de-la-ue/",
      "fecha": "2026-12-24T19:41:24+00:00"
-    },
-    {
-     "id": "1785269aab9dca93",
-     "titulo": "Agrupación K’ÁITEN representó a Rancagua en festival folclórico de La Unión",
-     "texto": "La compañía artística participó en la versión 36 del encuentro «Encuentro con Nuestras Raíces», con una delegación de 26 integrantes.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/agrupacion-kaiten-represento-a-rancagua-en-festival-folclorico-de-la-union/",
-     "fecha": "2026-12-24T19:19:14+00:00"
-    },
-    {
-     "id": "efa71063dffb7df7",
-     "titulo": "Betsala en Chile: qué mirar sobre depósitos, retiros y soporte en español",
-     "texto": "Cuando se abre una cuenta en una casa de apuestas online en Chile, casi siempre se echa un vistazo antes a las cuotas del fin de semana o al tamaño del bono de bienvenida.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/betsala-en-chile-que-mirar-sobre-depositos-retiros-y-soporte-en-espanol/",
-     "fecha": "2026-12-24T19:16:34+00:00"
     }
    ]
   },
@@ -181,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "96c3829a1764a0a4",
-     "titulo": "Las espectaculares imágenes de la última superluna de 2026 que iluminó el cielo nocturno en todo el mundo",
-     "texto": "La superluna de diciembre, conocida como la Luna Fría, fue la más grande del año y la mayor desde 2018.",
+     "id": "d470d74c299ea9c4",
+     "titulo": "Los bancos canadienses intentan aliviar la preocupación por la escasez de efectivo tras advertencia de un ciberataque",
+     "texto": "Algunos canadienses han reportado problemas para retirar efectivo después de que Ottawa aconsejara a los residentes que tuvieran efectivo a mano en caso de que un ciberataque afectara la banca en línea",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cke88yg2ld7yo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-24T17:52:38+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cmkggd4x4n57o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-24T23:59:07+00:00"
     },
     {
-     "id": "80c53039043eabdf",
-     "titulo": "Belén celebra la Navidad con la esperanza de días mejores",
-     "texto": "Entre celebraciones religiosas y una menor afluencia de turistas, los cristianos palestinos conmemoran la Navidad en Cisjordania, marcada por la violencia, la ocupación y la incertidumbre sobre el futuro.",
+     "id": "da553b2c59266c63",
+     "titulo": "Trump descarta vetar proyecto que restringe las exportaciones de chips",
+     "texto": "\"Creo que es un proyecto de ley que puede causar muchos problemas, pero lo voy a firmar.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/belén-celebra-la-navidad-con-la-esperanza-de-días-mejores/a-80293510?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-24T21:40:00+00:00"
+     "url": "https://www.dw.com/es/trump-descarta-vetar-proyecto-que-restringe-las-exportaciones-de-chips/a-80293708?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-25T01:31:00+00:00"
     },
     {
      "id": "0154b4a9c21d5831",
@@ -205,20 +205,20 @@
      "fecha": "2026-12-24T12:00:00+00:00"
     },
     {
-     "id": "823bd18434181413",
-     "titulo": "El \"detective\" Dumbledore y lugares nunca antes vistos de Hogwarts: qué sorpresas trae la nueva serie de Harry Potter",
-     "texto": "Los dos primeros capítulos de la nueva versión de la saga se estrenarán el día de Navidad.",
+     "id": "f04e2e93b77320d8",
+     "titulo": "La NASA comparte una exclusiva imagen del cúmulo estelar \"Árbol de Navidad\" en vísperas de las fiestas",
+     "texto": "El Observatorio Chandra detectó las estrellas, que parecían adornos centelleantes de colores, brillando a través de una nube de gas y polvo.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c615ejvw1x05o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-24T15:43:56+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cm9337e67dy1o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-24T21:30:13+00:00"
     },
     {
-     "id": "75d11c7eb8688918",
-     "titulo": "Trump rebaja las expectativas sobre una intervención en Cuba",
-     "texto": "Aunque ha aumentado la tensión entre Washington y La Habana, el mandatario estadounidense dijo que aún no ha decidido si recurrirá a la fuerza militar y que la presión podría provocar la caída del Gobierno cubano.",
+     "id": "4a89b3f5696dce7c",
+     "titulo": "Ucrania y Rusia: la tregua navideña se mantiene pese a incidentes",
+     "texto": "Es la primera de tres treguas acordadas entre Moscú, Kiev y Washington con motivo de las fiestas de fin de año, casi cinco años después del inicio de la invasión rusa.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/trump-rebaja-las-expectativas-sobre-una-intervención-en-cuba/a-80293237?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-24T18:34:00+00:00"
+     "url": "https://www.dw.com/es/ucrania-y-rusia-la-tregua-navideña-se-mantiene-pese-a-incidentes/a-80293706?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-25T00:35:00+00:00"
     },
     {
      "id": "a5185607c13bbb66",
@@ -259,20 +259,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261224",
+     "id": "clima-rancagua-20261225",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre nueve y veinticuatro grados.",
+     "texto": "Hoy en Rancagua, entre once y veintiún grados. Hay ochenta y tres por ciento de probabilidad de lluvia.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-24T22:03:48+00:00"
+     "fecha": "2026-12-25T03:14:02+00:00"
     },
     {
-     "id": "clima-santiago-20261224",
+     "id": "clima-santiago-20261225",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre doce y veintiocho grados.",
+     "texto": "Hoy en Santiago, entre trece y veintitrés grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-24T22:03:48+00:00"
+     "fecha": "2026-12-25T03:14:02+00:00"
     }
    ]
   }
