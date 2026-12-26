@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Empresa</string>
+    <string name="menu_titulo">Ropa corporativa</string>
+    <string name="menu_subtitulo">Catálogo, cotizaciones y facturación</string>
+    <string name="menu_catalogo">Catálogo</string>
+    <string name="menu_cotizaciones">Cotizaciones</string>
+    <string name="menu_facturas">Facturas</string>
+    <string name="menu_clientes">Clientes</string>
+    <string name="menu_en_construccion">Estas secciones todavía están en construcción.</string>
+
+    <string name="permisos_titulo">Permisos y respaldo</string>
+    <string name="permisos_volver">Volver</string>
+    <string name="permisos_seccion">Permisos de la app</string>
+    <string name="permisos_ninguno">Por ahora la app no necesita ningún permiso especial.</string>
+    <string name="permisos_concedido">%1$s: permitido</string>
+    <string name="permisos_no_concedido">%1$s: no permitido</string>
+    <string name="permisos_abrir">Abrir permisos de la app</string>
+    <string name="respaldo_seccion">Respaldo automático</string>
+    <string name="respaldo_explicacion">Tus datos se guardan en el respaldo de Google solo si está activado en este teléfono. En Ajustes, busca “Copia de seguridad” (suele estar en Google o en Sistema) y comprueba que esté activada.</string>
+    <string name="respaldo_abrir">Abrir ajustes del teléfono</string>
+    <string name="ajustes_no_disponibles">No se pudieron abrir los ajustes. Ábrelos desde el menú del teléfono.</string>
+</resources>
