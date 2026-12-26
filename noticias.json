@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-25T21:59:40+00:00",
+ "actualizado": "2026-12-26T03:09:18+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,28 @@
    ],
    "items": [
     {
-     "id": "60c700d54cd1c72f",
-     "titulo": "Cardenal Chomali pidió \"maxima diligencia\" a Anglo American y criticó el modelo extractivo",
-     "texto": "El arzobispo de Santiago, Fernando Chomali, pidió \"máxima diligencia\" a Anglo American y criticó el modelo extractivo chileno al abordar la emergencia ambiental provocada por las reiteradas descargas contaminantes al…",
+     "id": "ed8fe28df2b84d5e",
+     "titulo": "Salud instruyó abrir todas las bocatomas tras confirmar que el agua es segura para el riego",
+     "texto": "El Gobierno confirmó este viernes la reapertura total de las bocatomas que permanecían cerradas a raíz de la emergencia ambiental en Los Bronces, luego de que una mesa técnica realizada en la Dirección Nacional de…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/religiones/iglesia-catolica/cardenal-chomali-pidio-maxima-diligencia-a-anglo-american-y-critico-el/2026-12-25/175013.html",
-     "fecha": "2026-12-25T20:50:13+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/salud-instruyo-abrir-todas-las-bocatomas-tras-confirmar-que-el-agua-es/2026-12-25/225859.html",
+     "fecha": "2026-12-26T01:58:59+00:00"
+    },
+    {
+     "id": "7be21dbc86c0300c",
+     "titulo": "Anglo American y el desastre de Los Bronces: una crisis de seguridad pública",
+     "texto": "Anglo American y el desastre de Los Bronces: una crisis de seguridad pública",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/25/anglo-american-y-el-desastre-de-los-bronces-una-crisis-de-seguridad-publica/?utm_source=rss&utm_medium=rss&utm_campaign=anglo-american-y-el-desastre-de-los-bronces-una-crisis-de-seguridad-publica",
+     "fecha": "2026-12-25T22:34:14+00:00"
+    },
+    {
+     "id": "2b7170e98a6d320e",
+     "titulo": "Cecilia Morel recordó a Sebastián Piñera en Navidad: \"Estás presente en cada risa, cada historia y siempre\"",
+     "texto": "\" Gracias, Sebastián, por la alegría y unidad con que crecieron nuestros hijos y nietos.",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/sebastian-pinera/familia/cecilia-morel-recordo-a-sebastian-pinera-en-navidad-estas-presente-en/2026-12-25/220030.html",
+     "fecha": "2026-12-26T01:00:30+00:00"
     },
     {
      "id": "7712363660c18340",
@@ -28,12 +44,12 @@
      "fecha": "2026-12-24T17:18:08+00:00"
     },
     {
-     "id": "920d00c46c9b0dcf",
-     "titulo": "Armada desplegó operativo de búsqueda por bañista desaparecido en playa de La Serena",
-     "texto": "Un operativo de búsqueda marítima y aérea se desplegó en la playa Canto del Agua, en la comuna de La Serena (Región de Coquimbo), luego que cuatro bañistas se vieran involucrados en una emergencia por peligro de…",
+     "id": "a6b91c80c14a7f5e",
+     "titulo": "A prisión los padres de niña de dos años que murió por desnutrición severa en Iquique",
+     "texto": "En prisión preventiva quedaron este viernes los padres formalizados por el delito de parricidio por omisión en Iquique, luego de que se les atribuyera responsabilidad en la muerte de su hija de dos años a raíz de una…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-coquimbo/armada-desplego-operativo-de-busqueda-por-banista-desaparecido-en-playa/2026-12-25/162051.html",
-     "fecha": "2026-12-25T19:20:51+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-tarapaca/a-prision-los-padres-de-nina-de-dos-anos-que-murio-por-desnutricion/2026-12-25/211257.html",
+     "fecha": "2026-12-26T00:12:57+00:00"
     },
     {
      "id": "2d5077daa2d992d9",
@@ -42,22 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/24/ley-de-las-40-horas-el-riesgo-de-trabajar-mas-en-menos-tiempo/?utm_source=rss&utm_medium=rss&utm_campaign=ley-de-las-40-horas-el-riesgo-de-trabajar-mas-en-menos-tiempo",
      "fecha": "2026-12-24T15:43:25+00:00"
-    },
-    {
-     "id": "8c12b1c7b54db0df",
-     "titulo": "Biblioteca Central para Ciegos se alista para celebrar 60 años de vida",
-     "texto": "La Biblioteca Central para Ciegos (BCC) se apresta para -durante 2027- cumplir 60 años de funcionamiento, en los que ha desarrollado iniciativas para permitir el acceso de personas ciegas y con baja visión a libros…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/sociedad/salud/biblioteca-central-para-ciegos-se-alista-para-celebrar-60-anos-de-vida/2026-12-25/155520.html",
-     "fecha": "2026-12-25T18:55:20+00:00"
-    },
-    {
-     "id": "4f85a3307505194b",
-     "titulo": "Sernageomin ordena clausurar Los Bronces; Kast pide la renuncia al presidente de ENAP por integrar defensa de Anglo American, y bencinas suben casi $33 en víspera de Navidad",
-     "texto": "Sernageomin ordena clausurar Los Bronces; Kast pide la renuncia al presidente de ENAP por integrar defensa de Anglo American, y bencinas suben casi $33 en víspera de Navidad",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/23/radar-23-12-26/?utm_source=rss&utm_medium=rss&utm_campaign=radar-23-12-26",
-     "fecha": "2026-12-23T23:03:33+00:00"
     }
    ]
   },
@@ -181,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "1825c96f03f2fb0c",
-     "titulo": "Por qué el fenómeno de El Niño se llama así (incluso en inglés) y cuál es su vínculo con la Navidad",
-     "texto": "Los cambios observados a finales de año por los pescadores peruanos los llevaron a relacionar dichas alteraciones con el nacimiento del niño Jesús.",
+     "id": "58fee6d357e0c3a0",
+     "titulo": "China advierte de un caos económico mundial por la ley estadounidense sobre chips",
+     "texto": "Trump ha reconocido que la legislación \"probablemente provocaría una guerra comercial a gran escala, y algo peor\".",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c6d00gelp2myo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-25T16:30:43+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cqd00edzlkgdo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T02:22:33+00:00"
     },
     {
-     "id": "cf1333a011daf44a",
-     "titulo": "Finlandia: objeto derribado “muy probablemente” era un misil ruso",
-     "texto": "El presidente finlandés, Alexander Stubb, aseguró que el “riesgo de una escalada no deliberada” es real.",
+     "id": "b6be62b83fa509c0",
+     "titulo": "Grupo armado iraquí proiraní reivindica ataque contra Kuwait",
+     "texto": "El grupo Kataeb Hezbolás afirmó que el ataque se realizó en respuesta a la última agresión estadounidense contra Irak.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/finlandia-objeto-derribado-muy-probablemente-era-un-misil-ruso/a-80296152?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-25T13:58:00+00:00"
+     "url": "https://www.dw.com/es/grupo-armado-iraquí-proiraní-reivindica-ataque-contra-kuwait/a-80296627?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T01:55:00+00:00"
     },
     {
      "id": "58ab0bc60d2ce16b",
@@ -205,20 +205,20 @@
      "fecha": "2026-12-25T12:00:00+00:00"
     },
     {
-     "id": "70077d594afbb4c6",
-     "titulo": "Chester, el superpollo cuyo origen está rodeado de misterio y que conquistó la Navidad en Brasil",
-     "texto": "Una empresa quiso competir con el pavo en Navidad y terminó creando un ave muy particular, rodeada de secretos que lleva décadas dando de qué hablar.",
+     "id": "32a3c69261963962",
+     "titulo": "Cómo el Imperio romano logró convertir una fiesta pagana en la Navidad",
+     "texto": "Cada 25 de diciembre, millones de personas en todo el mundo celebran el nacimiento de Jesús, pero esta fecha ya tenía un significado religioso en la antigua Roma.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cqlymprzz1e9o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-25T13:59:15+00:00"
+     "url": "https://www.bbc.com/mundo/watch/cm1dd3evvpx4o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T00:01:10+00:00"
     },
     {
-     "id": "6398e287e1cf97ac",
-     "titulo": "Japón: Gobierno aprueba presupuesto récord para el año fiscal 2027",
-     "texto": "El borrador, que debe ser ahora revisado por el Parlamento, incluye un importante aumento en el gasto en defensa, que llegará a 13 billones de yenes.",
+     "id": "8429a2bb09368865",
+     "titulo": "Explosiones en Ucrania tras fin de la tregua por Navidad con Rusia",
+     "texto": "Las autoridades ucranianas alertaron, minutos antes de las explosiones, sobre la presencia de misiles rusos.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/japón-gobierno-aprueba-presupuesto-récord-para-el-año-fiscal-2027/a-80295452?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-25T11:05:00+00:00"
+     "url": "https://www.dw.com/es/explosiones-en-ucrania-tras-fin-de-la-tregua-por-navidad-con-rusia/a-80296570?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T00:21:00+00:00"
     },
     {
      "id": "89ee6e8c0e4b0745",
@@ -246,14 +246,6 @@
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/actualidad-internacional/tribunal-de-eeuu-frena-ley-de-nueva-york-sobre-desvinculacion-de-repartidores-tras-demanda-de-amazon",
      "fecha": "2026-12-25T09:30:12+00:00"
-    },
-    {
-     "id": "3309357ab853eead",
-     "titulo": "El rastro que falta para evaluar la Ley Karin",
-     "texto": "Chile ya contabiliza denuncias, investigaciones y atenciones psicológicas.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/cartas-al-director/el-rastro-que-falta-para-evaluar-la-ley-karin",
-     "fecha": "2026-12-24T00:55:02+00:00"
     }
    ]
   },
@@ -267,20 +259,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261225",
+     "id": "clima-rancagua-20261226",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre once y veintiún grados. Hay setenta y tres por ciento de probabilidad de lluvia.",
+     "texto": "Hoy en Rancagua, entre diez y veintiséis grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-25T21:59:40+00:00"
+     "fecha": "2026-12-26T03:09:18+00:00"
     },
     {
-     "id": "clima-santiago-20261225",
+     "id": "clima-santiago-20261226",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre catorce y veinticuatro grados.",
+     "texto": "Hoy en Santiago, entre trece y treinta y un grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-25T21:59:40+00:00"
+     "fecha": "2026-12-26T03:09:18+00:00"
     }
    ]
   }
