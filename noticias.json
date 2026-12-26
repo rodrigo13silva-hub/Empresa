@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-26T15:46:41+00:00",
+ "actualizado": "2026-12-26T20:59:29+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "265e4d21bddc7e03",
-     "titulo": "Sismo de mediana intensidad se percibió en la Región de Atacama",
-     "texto": "Un sismo de magnitud 5,0 Richter se percibió esta mañana en la Región de Atacama, según informó el Centro Sismológico Nacional de la Universidad de Chile.",
+     "id": "ce206501a0afa445",
+     "titulo": "Senapred declaró alerta roja en Marchigüe por incendio forestal",
+     "texto": "El Servicio Nacional de Prevención y Respuesta ante Desastres (Senapred) declaró este sábado alerta roja en la comuna de Marchigüe (Región de O'Higgins) por un incendio forestal.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/sismos/sismo-de-mediana-intensidad-se-percibio-en-la-region-de-atacama/2026-12-26/121801.html",
-     "fecha": "2026-12-26T15:18:01+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/senapred-declaro-alerta-roja-en-marchigue-por-incendio-forestal/2026-12-26/164345.html",
+     "fecha": "2026-12-26T19:43:45+00:00"
     },
     {
      "id": "39d00a11381f44e5",
@@ -28,12 +28,12 @@
      "fecha": "2026-12-26T13:00:08+00:00"
     },
     {
-     "id": "2bb5e0f253f2cba7",
-     "titulo": "SuperGeek en Cooperativa: Aspiradoras robot, inalámbricas y de alta potencia",
-     "texto": "SuperGeek en Cooperativa: Aspiradoras robot, inalámbricas y de alta potencia",
+     "id": "ebc4c39dbc8428e4",
+     "titulo": "Incendio destruyó vivienda en el cerro Alegre de Valparaíso",
+     "texto": "Una vivienda de construcción liviana sufrió pérdida total tras un incendio registrado este sábado en la calle William Lyon, en el cerro Alegre de Valparaíso.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/tecnologia/industria/supergeek-en-cooperativa-aspiradoras-robot-inalambricas-y-de-alta/2026-12-26/115702.html",
-     "fecha": "2026-12-26T14:57:02+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-valparaiso/incendio-destruyo-vivienda-en-el-cerro-alegre-de-valparaiso/2026-12-26/163755.html",
+     "fecha": "2026-12-26T19:37:55+00:00"
     },
     {
      "id": "7be21dbc86c0300c",
@@ -44,20 +44,20 @@
      "fecha": "2026-12-25T22:34:14+00:00"
     },
     {
-     "id": "2d04371e316cf4ca",
-     "titulo": "Hombre fue baleado frente a su familia en la calle en Puente Alto",
-     "texto": "Un hombre de 32 años murió tras ser baleado en la vía pública mientras transitaba junto a su pareja y sus tres hijos en el sector de Bajos de Mena de Puente Alto.",
+     "id": "978a38f1176c1aff",
+     "titulo": "Cocaína y ketamina incautadas: PDI desbarató punto de venta de drogas en Padre Hurtado",
+     "texto": "La Policía de Investigaciones (PDI) desbarató un punto de venta de drogas en la capitalina comuna de Padre Hurtado; procedimiento que implicó la detención de dos sujetos y el decomiso de al menos 132 dosis de cocaína…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/homicidios/hombre-fue-baleado-frente-a-su-familia-en-la-calle-en-puente-alto/2026-12-26/105423.html",
-     "fecha": "2026-12-26T13:54:23+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/policial/drogas/cocaina-y-ketamina-incautadas-pdi-desbarato-punto-de-venta-de-drogas-en/2026-12-26/161912.html",
+     "fecha": "2026-12-26T19:19:12+00:00"
     },
     {
-     "id": "7712363660c18340",
-     "titulo": "Medio ambiente: la contradicción vital del gobierno",
-     "texto": "Medio ambiente: la contradicción vital del gobierno",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/24/medio-ambiente-la-contradiccion-vital-del-gobierno/?utm_source=rss&utm_medium=rss&utm_campaign=medio-ambiente-la-contradiccion-vital-del-gobierno",
-     "fecha": "2026-12-24T17:18:08+00:00"
+     "id": "b89a6e55e2508458",
+     "titulo": "Gobierno inspeccionó tranque Pérez Caldera durante pruebas clave por emergencia ambiental",
+     "texto": "Gobierno inspeccionó tranque Pérez Caldera durante pruebas clave por emergencia ambiental",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/gobierno-inspecciono-tranque-perez-caldera-durante-pruebas-clave-por/2026-12-26/161509.html",
+     "fecha": "2026-12-26T19:15:09+00:00"
     }
    ]
   },
@@ -114,65 +114,6 @@
    ]
   },
   {
-   "id": "region",
-   "titulo": "Región de O'Higgins",
-   "claves": [
-    "región",
-    "rancagua",
-    "ohiggins"
-   ],
-   "items": [
-    {
-     "id": "fd5f9a0c6c8474b1",
-     "titulo": "Alerta Roja en Litueche por incendio forestal cercano a sectores poblados",
-     "texto": "El siniestro Matancilla se encuentra en combate y mantiene preocupación por su proximidad a zonas habitadas.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/26/alerta-roja-en-litueche-por-incendio-forestal-cercano-a-sectores-poblados/",
-     "fecha": "2026-12-26T15:21:52+00:00"
-    },
-    {
-     "id": "39b5b70513e0c3d3",
-     "titulo": "Seremi del Trabajo llama a empresas a aprovechar subsidio a la contratación antes de su vencimiento",
-     "texto": "El beneficio para incorporar nuevos trabajadores al empleo formal permite a las empresas recibir bonificaciones de hasta el 60% de un ingreso mínimo mensual.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/26/seremi-del-trabajo-llama-a-empresas-a-aprovechar-subsidio-a-la-contratacion-antes-de-su-vencimiento/",
-     "fecha": "2026-12-26T14:08:00+00:00"
-    },
-    {
-     "id": "d41575bb6ee65656",
-     "titulo": "Bomberos combatió incendio forestal en sector oriente de Rancagua",
-     "texto": "Durante la jornada de este viernes 25 de diciembre, el Cuerpo de Bomberos de Rancagua desplegó un importante contingente de recursos humanos y materiales para atender una alarma de incendio forestal, registrada en el…",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/25/bomberos-combatio-incendio-forestal-en-sector-oriente-de-rancagua/",
-     "fecha": "2026-12-25T20:04:50+00:00"
-    },
-    {
-     "id": "eaf039fc88d2cda3",
-     "titulo": "La magia de la Navidad llegó a los hogares de la Región de O’Higgins",
-     "texto": "-Los niños y niñas de todas las ciudades de la región de O´Higgins recibieron los regalos del Viejito Pascuero, desbordando de alegría y sonrisas a los más pequeños de la casa.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/25/la-magia-de-la-navidad-llego-a-los-hogares-de-la-region-de-ohiggins/",
-     "fecha": "2026-12-25T19:56:21+00:00"
-    },
-    {
-     "id": "e2f7307745a2aa33",
-     "titulo": "Altas temperaturas marcarán el cierre del año en la zona central",
-     "texto": "El fenómeno se extenderá desde la tarde de este sábado hasta el lunes 28 de diciembre y afectará sectores de Coquimbo, Valparaíso, Metropolitana y O’Higgins.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/25/altas-temperaturas-marcaran-el-cierre-del-ano-en-la-zona-central/",
-     "fecha": "2026-12-25T19:37:40+00:00"
-    },
-    {
-     "id": "c325943e00499255",
-     "titulo": "Parroquia de Nancagua entregó frutos de su campaña navideña a familias vulnerables",
-     "texto": "La comunidad parroquial preparó para niños de un campamento de la comuna una tarde de juegos, dulces y fraternidad, haciendo presente el espíritu de navidad.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/25/parroquia-de-nancagua-entrego-frutos-de-su-campana-navidena-a-familias-vulnerables/",
-     "fecha": "2026-12-25T17:09:52+00:00"
-    }
-   ]
-  },
-  {
    "id": "mundo",
    "titulo": "Mundo",
    "claves": [
@@ -181,20 +122,20 @@
    ],
    "items": [
     {
-     "id": "8085b8c4fe6dc503",
-     "titulo": "Peggy Guggenheim, la heredera que escandalizó a la alta sociedad y transformó el arte moderno",
-     "texto": "Rescató valientemente obras maestras del modernismo de la confiscación nazi y apoyó a los artistas más brillantes del siglo XX al comienzo de sus carreras.",
+     "id": "325dd85a0efbaf1f",
+     "titulo": "\"¡Qué bello es vivir!\": por qué esta clásica película navideña estuvo en la mira del FBI",
+     "texto": "Lo que hoy es un clásico navideño tuvo una recepción decepcionante en la taquilla y hasta estuvo en la mira de las autoridades por su supuesto mensaje \"antiamericano\" y \"comunista\".",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/ck4gn2epe792o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T12:37:23+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cqy0e6z64ln6o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T18:41:51+00:00"
     },
     {
-     "id": "d97477736489efef",
-     "titulo": "Ucrania: un sobreviviente de 102 años recuerda la hambruna de 1933",
-     "texto": "Mijailo Rudenko, de 102 años, relata a DW cómo su familia fue despojada de sus alimentos durante el Holodomor de 1932 y 1933, cómo varios familiares murieron de hambre y cómo su madre intentó salvar a sus hijos.",
+     "id": "d316c6bd0dec8de9",
+     "titulo": "Corea del Norte inaugura una estación turística de esquí",
+     "texto": "La estación, situada cerca de la frontera con China, forma parte de los esfuerzos de Pyongyang por generar ingresos turísticos en una economía golpeada por las sanciones y el aislamiento internacional.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/ucrania-un-sobreviviente-de-102-años-recuerda-la-hambruna-de-1933/a-80272743?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T14:34:00+00:00"
+     "url": "https://www.dw.com/es/corea-del-norte-inaugura-una-estación-turística-de-esquí/a-80298835?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T17:16:00+00:00"
     },
     {
      "id": "58ab0bc60d2ce16b",
@@ -205,20 +146,20 @@
      "fecha": "2026-12-25T12:00:00+00:00"
     },
     {
-     "id": "56eb98a48b41ad69",
-     "titulo": "Al menos 17 muertos en Esmeraldas, Ecuador, tras lluvias intensas vinculadas a El Niño",
-     "texto": "Las lluvias torrenciales se han relacionado al fenómeno climático El Niño que, de acuerdo con los expertos, es el más fuerte desde que comenzaron los registros modernos.",
+     "id": "38e20f760d853ffa",
+     "titulo": "La rareza evolutiva del hoacín, el \"pájaro apestoso\" amazónico que come como una vaca",
+     "texto": "El hoatzin nace con garras en las alas, trepa a los árboles, nada antes de poder volar y digiere la comida como una vaca.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c9622zv2yyd0o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T12:06:51+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cv988dnlr1ywo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T17:01:53+00:00"
     },
     {
-     "id": "99cd5f2f9b30289a",
-     "titulo": "Ofensiva de Boko Haram en Chad deja al menos 56 soldados muertos",
-     "texto": "Los combates tuvieron lugar el jueves en la noche en la provincia de Lago Chad, bastión de este y otros grupos yihadistas.",
+     "id": "ed12497cb716eb52",
+     "titulo": "Rusia: controvertida campaña antiaborto ante la caída de la natalidad",
+     "texto": "La tasa de natalidad rusa se encuentra en su nivel más bajo en dos siglos.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/ofensiva-de-boko-haram-en-chad-deja-al-menos-56-soldados-muertos/a-80297890?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T11:56:00+00:00"
+     "url": "https://www.dw.com/es/rusia-controvertida-campaña-antiaborto-ante-la-caída-de-la-natalidad/a-80298268?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T15:48:00+00:00"
     },
     {
      "id": "89ee6e8c0e4b0745",
@@ -272,7 +213,7 @@
      "texto": "Hoy en Rancagua, entre diez y veintiséis grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-26T15:46:41+00:00"
+     "fecha": "2026-12-26T20:59:29+00:00"
     },
     {
      "id": "clima-santiago-20261226",
@@ -280,7 +221,7 @@
      "texto": "Hoy en Santiago, entre trece y treinta y un grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-26T15:46:41+00:00"
+     "fecha": "2026-12-26T20:59:29+00:00"
     }
    ]
   }
