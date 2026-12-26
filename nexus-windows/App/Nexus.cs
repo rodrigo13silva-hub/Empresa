@@ -431,6 +431,7 @@ sealed partial class Nexus : ApplicationContext
                 else if ((numeros != null || cuadros != null) && Texto.SoloNumero(t) is { } n) { ultimaVez = DateTime.UtcNow; await Numero(n, "", cuadros == null); }
                 return;
             }
+            orden = Ordenes.SinLlamar(orden);
             llamado = DateTime.MinValue;
             boca.Callar();
             espera?.TrySetResult("");

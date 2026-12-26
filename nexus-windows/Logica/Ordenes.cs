@@ -31,6 +31,16 @@ public static partial class Ordenes
         return Parecido().Match(llano) is { Success: true } m ? dicho[m.Length..].Trim(' ', ',', '.', ':', ';', '!', '?', '¡', '¿') : null;
     }
 
+    // Con la conversación abierta, «Mensus, dime…» es el nombre mal oído. Exige la pausa después: así «meses», «menos» y el resto quedan como están.
+    [GeneratedRegex(@"^[\s¿¡""]*[mn][ei]n?(?:[sxzc]+|ks)[uo]s\s*[,.:;!]\s*(?=\S)", RegexOptions.IgnoreCase)] private static partial Regex NombreCambiado();
+    /// <summary>La orden sin el nombre repetido: de «Hola Nexus, oye Nexus, abre Steam» quedaba «oye Nexus, abre Steam».</summary>
+    public static string SinLlamar(string orden)
+    {
+        // Solo si el llamado viene primero: en «escribe hola, Nexus, qué tal» es parte de lo que se pide.
+        while (TrasNombre(orden) is { Length: > 0 } resto && resto.Length < orden.Length && Texto.Plano(orden[..^resto.Length]).Split(' ').Length <= 2) orden = resto;
+        return NombreCambiado().Replace(orden, "");
+    }
+
     public static bool Nombra(string dicho) => Regex.IsMatch(dicho, $@"\b(?:{Yo})\b", RegexOptions.IgnoreCase);
 
     /// <summary>Lo que se le pide cuando lo llaman de verdad: «oye Nexus», «hey Nexus» o un saludo. El nombre solo no basta. Null si no lo llamaron.</summary>
