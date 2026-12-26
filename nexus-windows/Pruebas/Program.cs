@@ -300,6 +300,8 @@ Si(Ordenes.TrasNombre("Nexus abre Steam") == "abre Steam", "nombre solo");
 Si(Ordenes.TrasNombre("Oye Nexo.") == "", "solo llamada");
 Si(Ordenes.TrasNombre("El nexus de la película") == null, "mención de paso");
 Si(Ordenes.TrasNombre("Hay un nexo entre ellos") == null, "nexo de paso");
+foreach (var (dicho, quiere) in new[] { ("oye Nexus, abre Steam", "abre Steam"), ("Nexus, oye Nexus, abre Steam", "abre Steam"), ("Mexus, abre Steam", "abre Steam"), ("Mensus, lee mis notas", "lee mis notas"), ("abre Steam", "abre Steam"), ("oye Nexus", "oye Nexus"), ("Meses, dos", "Meses, dos"), ("Menos, baja el volumen", "Menos, baja el volumen"), ("Mexus abre Steam", "Mexus abre Steam"), ("busca oye Nexus en la página", "busca oye Nexus en la página"), ("escribe hola, Nexus, qué tal", "escribe hola, Nexus, qué tal") })
+    Si(Ordenes.SinLlamar(dicho) == quiere, $"sin llamar «{dicho}»: {Ordenes.SinLlamar(dicho)}");
 Si(Ordenes.TrasNombre("no sé, oye Nexus qué hora es") == "qué hora es", "llamada a mitad de frase");
 Si(Ordenes.EsAlto("para") && Ordenes.EsAlto("Cancela.") && !Ordenes.EsAlto("para mañana"), "alto");
 Si(Ordenes.EnDictado("Nueva línea.")?.Que == "shift+enter" && Ordenes.EnDictado("Envía saludos a todos") == null, "dictado");
