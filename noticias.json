@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-26T03:09:18+00:00",
+ "actualizado": "2026-12-26T15:46:41+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,28 @@
    ],
    "items": [
     {
-     "id": "ed8fe28df2b84d5e",
-     "titulo": "Salud instruyó abrir todas las bocatomas tras confirmar que el agua es segura para el riego",
-     "texto": "El Gobierno confirmó este viernes la reapertura total de las bocatomas que permanecían cerradas a raíz de la emergencia ambiental en Los Bronces, luego de que una mesa técnica realizada en la Dirección Nacional de…",
+     "id": "265e4d21bddc7e03",
+     "titulo": "Sismo de mediana intensidad se percibió en la Región de Atacama",
+     "texto": "Un sismo de magnitud 5,0 Richter se percibió esta mañana en la Región de Atacama, según informó el Centro Sismológico Nacional de la Universidad de Chile.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/salud-instruyo-abrir-todas-las-bocatomas-tras-confirmar-que-el-agua-es/2026-12-25/225859.html",
-     "fecha": "2026-12-26T01:58:59+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/sismos/sismo-de-mediana-intensidad-se-percibio-en-la-region-de-atacama/2026-12-26/121801.html",
+     "fecha": "2026-12-26T15:18:01+00:00"
+    },
+    {
+     "id": "39d00a11381f44e5",
+     "titulo": "Acuerdo por US$ 5 mil millones entre Anglo American y Codelco queda en riesgo ante posible sanción a minera Los Bronces",
+     "texto": "Acuerdo por US$ 5 mil millones entre Anglo American y Codelco queda en riesgo ante posible sanción a minera Los Bronces",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/26/acuerdo-por-us-5-mil-millones-entre-anglo-american-y-codelco-queda-en-riesgo-ante-posible-sancion-a-minera-los-bronces/?utm_source=rss&utm_medium=rss&utm_campaign=acuerdo-por-us-5-mil-millones-entre-anglo-american-y-codelco-queda-en-riesgo-ante-posible-sancion-a-minera-los-bronces",
+     "fecha": "2026-12-26T13:00:08+00:00"
+    },
+    {
+     "id": "2bb5e0f253f2cba7",
+     "titulo": "SuperGeek en Cooperativa: Aspiradoras robot, inalámbricas y de alta potencia",
+     "texto": "SuperGeek en Cooperativa: Aspiradoras robot, inalámbricas y de alta potencia",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/tecnologia/industria/supergeek-en-cooperativa-aspiradoras-robot-inalambricas-y-de-alta/2026-12-26/115702.html",
+     "fecha": "2026-12-26T14:57:02+00:00"
     },
     {
      "id": "7be21dbc86c0300c",
@@ -28,12 +44,12 @@
      "fecha": "2026-12-25T22:34:14+00:00"
     },
     {
-     "id": "2b7170e98a6d320e",
-     "titulo": "Cecilia Morel recordó a Sebastián Piñera en Navidad: \"Estás presente en cada risa, cada historia y siempre\"",
-     "texto": "\" Gracias, Sebastián, por la alegría y unidad con que crecieron nuestros hijos y nietos.",
+     "id": "2d04371e316cf4ca",
+     "titulo": "Hombre fue baleado frente a su familia en la calle en Puente Alto",
+     "texto": "Un hombre de 32 años murió tras ser baleado en la vía pública mientras transitaba junto a su pareja y sus tres hijos en el sector de Bajos de Mena de Puente Alto.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/sebastian-pinera/familia/cecilia-morel-recordo-a-sebastian-pinera-en-navidad-estas-presente-en/2026-12-25/220030.html",
-     "fecha": "2026-12-26T01:00:30+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/policial/homicidios/hombre-fue-baleado-frente-a-su-familia-en-la-calle-en-puente-alto/2026-12-26/105423.html",
+     "fecha": "2026-12-26T13:54:23+00:00"
     },
     {
      "id": "7712363660c18340",
@@ -42,22 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/24/medio-ambiente-la-contradiccion-vital-del-gobierno/?utm_source=rss&utm_medium=rss&utm_campaign=medio-ambiente-la-contradiccion-vital-del-gobierno",
      "fecha": "2026-12-24T17:18:08+00:00"
-    },
-    {
-     "id": "a6b91c80c14a7f5e",
-     "titulo": "A prisión los padres de niña de dos años que murió por desnutrición severa en Iquique",
-     "texto": "En prisión preventiva quedaron este viernes los padres formalizados por el delito de parricidio por omisión en Iquique, luego de que se les atribuyera responsabilidad en la muerte de su hija de dos años a raíz de una…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-tarapaca/a-prision-los-padres-de-nina-de-dos-anos-que-murio-por-desnutricion/2026-12-25/211257.html",
-     "fecha": "2026-12-26T00:12:57+00:00"
-    },
-    {
-     "id": "2d5077daa2d992d9",
-     "titulo": "Ley de las 40 horas: el riesgo de trabajar más en menos tiempo",
-     "texto": "Ley de las 40 horas: el riesgo de trabajar más en menos tiempo",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/24/ley-de-las-40-horas-el-riesgo-de-trabajar-mas-en-menos-tiempo/?utm_source=rss&utm_medium=rss&utm_campaign=ley-de-las-40-horas-el-riesgo-de-trabajar-mas-en-menos-tiempo",
-     "fecha": "2026-12-24T15:43:25+00:00"
     }
    ]
   },
@@ -80,12 +80,12 @@
      "fecha": "2026-12-24T03:00:00+00:00"
     },
     {
-     "id": "uf-20261225",
+     "id": "uf-20261226",
      "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos treinta pesos.",
+     "texto": "La UF está en cuarenta y un mil seiscientos treinta y ocho pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-25T03:00:00+00:00"
+     "fecha": "2026-12-26T03:00:00+00:00"
     },
     {
      "id": "euro-20261224",
@@ -123,6 +123,22 @@
    ],
    "items": [
     {
+     "id": "fd5f9a0c6c8474b1",
+     "titulo": "Alerta Roja en Litueche por incendio forestal cercano a sectores poblados",
+     "texto": "El siniestro Matancilla se encuentra en combate y mantiene preocupación por su proximidad a zonas habitadas.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/26/alerta-roja-en-litueche-por-incendio-forestal-cercano-a-sectores-poblados/",
+     "fecha": "2026-12-26T15:21:52+00:00"
+    },
+    {
+     "id": "39b5b70513e0c3d3",
+     "titulo": "Seremi del Trabajo llama a empresas a aprovechar subsidio a la contratación antes de su vencimiento",
+     "texto": "El beneficio para incorporar nuevos trabajadores al empleo formal permite a las empresas recibir bonificaciones de hasta el 60% de un ingreso mínimo mensual.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/26/seremi-del-trabajo-llama-a-empresas-a-aprovechar-subsidio-a-la-contratacion-antes-de-su-vencimiento/",
+     "fecha": "2026-12-26T14:08:00+00:00"
+    },
+    {
      "id": "d41575bb6ee65656",
      "titulo": "Bomberos combatió incendio forestal en sector oriente de Rancagua",
      "texto": "Durante la jornada de este viernes 25 de diciembre, el Cuerpo de Bomberos de Rancagua desplegó un importante contingente de recursos humanos y materiales para atender una alarma de incendio forestal, registrada en el…",
@@ -153,22 +169,6 @@
      "fuente": "El Rancagüino",
      "url": "https://www.elrancaguino.cl/2026/12/25/parroquia-de-nancagua-entrego-frutos-de-su-campana-navidena-a-familias-vulnerables/",
      "fecha": "2026-12-25T17:09:52+00:00"
-    },
-    {
-     "id": "88abb65a7cb9fcc4",
-     "titulo": "Fundación Cáritas de Rancagua celebró la Navidad junto a participantes de sus programas sociales",
-     "texto": "A través de diversos encuentros navideños, la Fundación Cáritas de la Diócesis de Rancagua compartió la alegría del nacimiento de Jesús con los participantes de sus programas sociales, renovando su compromiso de…",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/fundacion-caritas-de-rancagua-celebro-la-navidad-junto-a-participantes-de-sus-programas-sociales/",
-     "fecha": "2026-12-25T02:14:00+00:00"
-    },
-    {
-     "id": "78d695d53cfc7fe7",
-     "titulo": "Sentido de urgencia",
-     "texto": "Uno de los principales problemas en la gestión de las crisis es la ausencia de sentido de urgencia.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/24/sentido-de-urgencia/",
-     "fecha": "2026-12-25T01:54:00+00:00"
     }
    ]
   },
@@ -181,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "58fee6d357e0c3a0",
-     "titulo": "China advierte de un caos económico mundial por la ley estadounidense sobre chips",
-     "texto": "Trump ha reconocido que la legislación \"probablemente provocaría una guerra comercial a gran escala, y algo peor\".",
+     "id": "8085b8c4fe6dc503",
+     "titulo": "Peggy Guggenheim, la heredera que escandalizó a la alta sociedad y transformó el arte moderno",
+     "texto": "Rescató valientemente obras maestras del modernismo de la confiscación nazi y apoyó a los artistas más brillantes del siglo XX al comienzo de sus carreras.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cqd00edzlkgdo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T02:22:33+00:00"
+     "url": "https://www.bbc.com/mundo/articles/ck4gn2epe792o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T12:37:23+00:00"
     },
     {
-     "id": "b6be62b83fa509c0",
-     "titulo": "Grupo armado iraquí proiraní reivindica ataque contra Kuwait",
-     "texto": "El grupo Kataeb Hezbolás afirmó que el ataque se realizó en respuesta a la última agresión estadounidense contra Irak.",
+     "id": "d97477736489efef",
+     "titulo": "Ucrania: un sobreviviente de 102 años recuerda la hambruna de 1933",
+     "texto": "Mijailo Rudenko, de 102 años, relata a DW cómo su familia fue despojada de sus alimentos durante el Holodomor de 1932 y 1933, cómo varios familiares murieron de hambre y cómo su madre intentó salvar a sus hijos.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/grupo-armado-iraquí-proiraní-reivindica-ataque-contra-kuwait/a-80296627?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T01:55:00+00:00"
+     "url": "https://www.dw.com/es/ucrania-un-sobreviviente-de-102-años-recuerda-la-hambruna-de-1933/a-80272743?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T14:34:00+00:00"
     },
     {
      "id": "58ab0bc60d2ce16b",
@@ -205,20 +205,20 @@
      "fecha": "2026-12-25T12:00:00+00:00"
     },
     {
-     "id": "32a3c69261963962",
-     "titulo": "Cómo el Imperio romano logró convertir una fiesta pagana en la Navidad",
-     "texto": "Cada 25 de diciembre, millones de personas en todo el mundo celebran el nacimiento de Jesús, pero esta fecha ya tenía un significado religioso en la antigua Roma.",
+     "id": "56eb98a48b41ad69",
+     "titulo": "Al menos 17 muertos en Esmeraldas, Ecuador, tras lluvias intensas vinculadas a El Niño",
+     "texto": "Las lluvias torrenciales se han relacionado al fenómeno climático El Niño que, de acuerdo con los expertos, es el más fuerte desde que comenzaron los registros modernos.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/watch/cm1dd3evvpx4o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T00:01:10+00:00"
+     "url": "https://www.bbc.com/mundo/articles/c9622zv2yyd0o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T12:06:51+00:00"
     },
     {
-     "id": "8429a2bb09368865",
-     "titulo": "Explosiones en Ucrania tras fin de la tregua por Navidad con Rusia",
-     "texto": "Las autoridades ucranianas alertaron, minutos antes de las explosiones, sobre la presencia de misiles rusos.",
+     "id": "99cd5f2f9b30289a",
+     "titulo": "Ofensiva de Boko Haram en Chad deja al menos 56 soldados muertos",
+     "texto": "Los combates tuvieron lugar el jueves en la noche en la provincia de Lago Chad, bastión de este y otros grupos yihadistas.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/explosiones-en-ucrania-tras-fin-de-la-tregua-por-navidad-con-rusia/a-80296570?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T00:21:00+00:00"
+     "url": "https://www.dw.com/es/ofensiva-de-boko-haram-en-chad-deja-al-menos-56-soldados-muertos/a-80297890?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T11:56:00+00:00"
     },
     {
      "id": "89ee6e8c0e4b0745",
@@ -239,6 +239,14 @@
     "diario oficial"
    ],
    "items": [
+    {
+     "id": "5f213df9892d9b54",
+     "titulo": "Nueva ley sanciona con penas de cárcel el ingreso ilícito de enfermedades animales y plagas vegetales a Chile",
+     "texto": "La Ley N°21.858 modifica el Código Penal para sancionar estas conductas aun cuando no se produzca la propagación de enfermedades o plagas.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/nueva-ley-sanciona-con-penas-de-carcel-el-ingreso-ilicito-de-enfermedades-animales-y-plagas",
+     "fecha": "2026-12-26T11:45:12+00:00"
+    },
     {
      "id": "0bc14b608c37f6b2",
      "titulo": "Tribunal de EE.UU. frena ley de Nueva York sobre desvinculación de repartidores tras demanda de Amazon y Uber",
@@ -264,7 +272,7 @@
      "texto": "Hoy en Rancagua, entre diez y veintiséis grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-26T03:09:18+00:00"
+     "fecha": "2026-12-26T15:46:41+00:00"
     },
     {
      "id": "clima-santiago-20261226",
@@ -272,7 +280,7 @@
      "texto": "Hoy en Santiago, entre trece y treinta y un grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-26T03:09:18+00:00"
+     "fecha": "2026-12-26T15:46:41+00:00"
     }
    ]
   }
