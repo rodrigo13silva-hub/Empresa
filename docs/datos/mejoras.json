@@ -1,9 +1,8 @@
 {
- "fecha": "2026-12-24",
+ "fecha": "2026-12-25",
  "hecho": [
-  "En el computador ya no abro un programa o un juego si no me lo pediste.",
-  "Si me preguntas por dónde te escucho, te digo si es por el celular o por el computador.",
-  "Entiendo «dime la hora exacta», «léeme mis avisos» y «cómo va el día»."
+  "En el computador, si dices mi nombre dos veces o lo oigo cambiado mientras conversamos, igual hago lo que pides.",
+  "Así respondo al tiro pedidos como «mis correos», sin tener que pensarlos."
  ],
  "falta": [
   "Reconocer mejor las frases que oigo cortadas o con la tele de fondo."

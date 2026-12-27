@@ -61,7 +61,8 @@ export function review({ failed = [], heard = [], log = [] }, since = '') {
     corregidas: misses.filter((m) => m.motivo === 'La persona dijo que no era eso').map((m) => m.frase),
     noTomadas: lines.filter((x) => x.que.startsWith('sin nombre')).map((x) => x.frase),
     pensadas: lines.filter((x) => x.que.startsWith('pensó')).map((x) => ({ dijo: x.frase, hizo: x.que.slice(7) })),
-    errores: log.filter((l) => (!since || l.slice(0, 19) > since) && !/^\S+ (?:Índice|Orden recibida|Micrófono)/.test(l)),
+    errores: log.filter((l) => (!since || l.slice(0, 19) > since) && !/^\S+ (?:Índice|Orden recibida|Micrófono|El celular trabaja|Pienso con|Celular: (?:batería|unido|escucha y habla|Oigo un sonido))/.test(l)),
+    sonidoSinPausas: log.filter((l) => (!since || l.slice(0, 19) > since) && l.includes('Oigo un sonido sin pausas')).length, // Una tele o un juego: a lo más un aviso cada diez minutos.
     ultima: [...failed, ...heard].map(arrived).sort().at(-1) ?? null, // Desde aquí parte la revisión siguiente.
   };
 }

@@ -153,13 +153,16 @@ sealed class Celular : IVoz, IDisposable
         catch (Exception e) when (e is IOException or CryptographicException) { return null; }
     }
 
+    // Desde diciembre de 2026 el oído trae sus pesos en un archivo aparte. Un computador que lo bajó antes no lo tiene.
+    static string[] Pesos() => File.Exists(Modelos.Ruta("oido/encoder.int8.weights")) ? ["oido/encoder.int8.weights"] : [];
+
     /// <summary>Le pasa por el cable los motores que ya están en este computador: así no gasta internet.</summary>
     async Task Preparar()
     {
         try
         {
             // Si cambian los motores, cambia la marca y se vuelven a copiar.
-            string[] piezas = ["silencio.onnx", "oido/encoder.int8.onnx", "oido/decoder.int8.onnx", "oido/joiner.int8.onnx", "oido/tokens.txt", .. Directory.GetFiles(Modelos.Ruta("voz")).Select(f => "voz/" + Path.GetFileName(f)).Where(f => f.EndsWith(".onnx") || f.EndsWith(".bin") || f.EndsWith(".json"))];
+            string[] piezas = ["silencio.onnx", "oido/encoder.int8.onnx", "oido/decoder.int8.onnx", "oido/joiner.int8.onnx", "oido/tokens.txt", .. Pesos(), .. Directory.GetFiles(Modelos.Ruta("voz")).Select(f => "voz/" + Path.GetFileName(f)).Where(f => f.EndsWith(".onnx") || f.EndsWith(".bin") || f.EndsWith(".json"))];
             var marca = string.Join("-", piezas.Sum(p => new FileInfo(Modelos.Ruta(p)).Length), piezas.Length);
             var (_, esta) = await De(20, "shell", $"cat {Carpeta}/listo 2>/dev/null");
             if (esta.Trim() != marca)

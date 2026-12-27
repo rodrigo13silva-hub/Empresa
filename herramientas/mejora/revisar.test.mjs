@@ -35,4 +35,9 @@ test('en lo oído, «llego» son segundos y no una fecha', () => {
   const r = review({ heard: [{ ...order('00:01', 'abre Steam'), llego: 2.4 }] }, '2026-01-05T09:00:00');
   assert.deepEqual([r.ordenes, r.ultima], [1, '2026-01-05T10:00:01']);
 });
+test('lo que el celular avisa de rutina no es un error, y el sonido sin pausas se cuenta', () => {
+  const log = ['2026-01-06T10:00:00 Celular: batería 90 %', '2026-01-06T10:00:01 Celular: Oigo un sonido sin pausas, como una tele', '2026-01-06T10:00:02 Celular: se cortó'];
+  const r = review({ log });
+  assert.deepEqual([r.errores, r.sonidoSinPausas], [[log[2]], 1]);
+});
 test('parecido', () => { assert.ok(alike('abre Steam', 'abre el esteam') > 0.7); assert.ok(alike('pon salsa', 'cierra Excel') < 0.3); assert.equal(alike('', 'x'), 0); });

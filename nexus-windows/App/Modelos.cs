@@ -12,7 +12,8 @@ static class Modelos
     record Pieza(string Nombre, string Url, string Huella);
     static readonly Pieza[] Piezas =
     [
-        new("oido", Base + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "daf34ca320386195087cf4a8fe1080b50cc3da2a5648a6a06291f69be5ca18e8"),
+        // Los autores reemplazan este archivo sin cambiarle el nombre (el 24 y el 25 de diciembre de 2026). Antes de poner una huella nueva, comparar que entienda igual.
+        new("oido", Base + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d"),
         new("voz", Base + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"),
         new("silencio.onnx", Base + "asr-models/silero_vad.onnx", "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
     ];
