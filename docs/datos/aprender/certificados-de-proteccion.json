@@ -1,0 +1,74 @@
+{
+  "id": "certificados-de-proteccion",
+  "titulo": "Certificados: cómo leerlos y mostrarlos",
+  "minutos": 3,
+  "segmentos": [
+    "Hoy vamos con un papel que vende: el certificado.",
+    "Imagina que un cliente te pregunta: ¿y estos zapatos están certificados? Si dudas, pierdes confianza. Si tienes el papel a mano, ganas.",
+    "Partamos por la regla. En Chile, la protección que se usa en el trabajo tiene que cumplir las normas de calidad que le correspondan.",
+    "Da lo mismo si es chilena o importada. Eso lo dice el reglamento de condiciones en los lugares de trabajo.",
+    "Y el decreto cuarenta y cuatro le pide a la empresa que esa protección cumpla normas de certificación, o que esté registrada.",
+    "O sea, tu cliente necesita poder demostrarlo. Por eso el papel le sirve tanto a él como a ti.",
+    "Hay dos caminos para tenerlo en regla.",
+    "El primero es la certificación hecha en Chile. La hacen laboratorios autorizados por el Instituto de Salud Pública, el ISP.",
+    "El segundo es para lo que viene certificado de afuera, cuando en Chile no hay quien lo certifique.",
+    "Ahí el ISP revisa los antecedentes del producto y lo anota en su registro de fabricantes e importadores.",
+    "Ese registro es por producto. No basta con que el importador sea conocido. Tiene que estar ese producto en particular.",
+    "Y tiene fecha. Dura tres años desde la resolución, y después se renueva.",
+    "¿Cómo lo revisas tú? El ISP publica en su sitio el listado de elementos registrados. Lo buscas ahí antes de ofrecerlo.",
+    "Ahora, cuando te pasen un certificado, míralo con calma. Te dejo cuatro preguntas prácticas.",
+    "Una: ¿es el mismo producto? Que coincidan la marca y el modelo con lo que vas a entregar.",
+    "Dos: ¿contra qué protege? Un guante para cortes no sirve por eso para químicos.",
+    "Tres: ¿quién lo certificó? Tiene que aparecer el laboratorio o el organismo, no solo el vendedor.",
+    "Cuatro: ¿está al día? Revisa las fechas, y si algo no calza, pregúntale al proveedor antes de cotizar.",
+    "Ojo con una trampa común. Una ficha técnica bonita no es un certificado. La ficha la escribe el fabricante.",
+    "Y otra cosa. Una polera bordada, o un pantalón corriente, no necesitan este papel, porque no son protección. Son ropa de trabajo.",
+    "¿Cómo lo usas para vender? Arma una carpeta en el teléfono, con un certificado por producto y el nombre bien claro.",
+    "Cuando mandes una cotización con protección, adjunta el papel altiro, sin esperar que te lo pidan.",
+    "Y si no lo tienes, dilo derecho: lo confirmo con el proveedor y te aviso. Eso da más confianza que inventar.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿Qué instituto autoriza a los laboratorios que certifican en Chile?",
+      "respuesta": "El Instituto de Salud Pública, el ISP.",
+      "claves": [
+        "salud pública",
+        "isp"
+      ]
+    },
+    {
+      "pregunta": "¿Cuántos años dura el registro de un producto en el ISP antes de renovarse?",
+      "respuesta": "Tres años.",
+      "claves": [
+        "tres",
+        "3"
+      ]
+    },
+    {
+      "pregunta": "¿Una ficha técnica es lo mismo que un certificado?",
+      "respuesta": "No. La ficha la escribe el fabricante.",
+      "claves": [
+        "no"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "Decreto supremo 594, artículo 54",
+      "url": "https://iura.cl/dto-594-minsal/54"
+    },
+    {
+      "nombre": "Decreto 44, texto oficial, artículo 13",
+      "url": "https://previsionsocial.gob.cl/wp-content/uploads/2025/01/Decreto-44_27-JUL-2024.pdf"
+    },
+    {
+      "nombre": "Instituto de Salud Pública: elementos de protección personal",
+      "url": "https://www.ispch.gob.cl/salud-de-los-trabajadores/elementos-de-proteccion-personal/"
+    },
+    {
+      "nombre": "ChileAtiende: registro por producto y vigencia",
+      "url": "https://chileatiende.gob.cl/fichas/66989/1/pdf"
+    }
+  ]
+}

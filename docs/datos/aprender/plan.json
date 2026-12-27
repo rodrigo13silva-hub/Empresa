@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "actualizado": "2026-12-22",
+  "actualizado": "2026-12-27",
   "temas": [
     {
       "id": "vender-ropa-de-trabajo",
@@ -11,10 +11,15 @@
           "titulo": "Quién paga la ropa de trabajo",
           "minutos": 6,
           "archivo": "quien-paga-la-ropa.json"
+        },
+        {
+          "id": "certificados-de-proteccion",
+          "titulo": "Certificados: cómo leerlos y mostrarlos",
+          "minutos": 3,
+          "archivo": "certificados-de-proteccion.json"
         }
       ],
       "proximas": [
-        "Certificados: cómo leerlos y mostrarlos al cliente",
         "Bordado o estampado: cuál conviene y cuándo",
         "Preguntas que abren una venta a empresas",
         "Cómo responder cuando te dicen que está caro",
@@ -59,10 +64,15 @@
           "titulo": "Por qué el pH manda en el cloro",
           "minutos": 2,
           "archivo": "por-que-el-ph-manda-en-el-cloro.json"
+        },
+        {
+          "id": "cloro-libre-combinado-y-total",
+          "titulo": "Cloro libre, combinado y total",
+          "minutos": 3,
+          "archivo": "cloro-libre-combinado-y-total.json"
         }
       ],
       "proximas": [
-        "Cloro libre, combinado y total",
         "Qué es la dureza del agua y cómo se trata"
       ]
     },
@@ -123,6 +133,8 @@
     "que-es-la-uf",
     "telas-popelina-gabardina-y-punto",
     "por-que-atacama-es-tan-seco",
-    "por-que-el-ph-manda-en-el-cloro"
+    "por-que-el-ph-manda-en-el-cloro",
+    "certificados-de-proteccion",
+    "cloro-libre-combinado-y-total"
   ]
 }

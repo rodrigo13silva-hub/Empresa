@@ -1,0 +1,71 @@
+{
+  "id": "cloro-libre-combinado-y-total",
+  "titulo": "Cloro libre, combinado y total",
+  "minutos": 3,
+  "segmentos": [
+    "¿Has entrado a una piscina con un olor a cloro fuertísimo? Uno piensa: le echaron mucho. Y muchas veces es al revés.",
+    "Hoy vas a entender por qué, con tres palabras: libre, combinado y total.",
+    "El cloro libre es el que está disponible. Es el que desinfecta. Es el trabajador que todavía tiene las manos desocupadas.",
+    "El cloro combinado es el que ya se juntó con otras cosas del agua, sobre todo con restos que tienen amoníaco.",
+    "En una piscina eso viene del sudor y de la orina. Al juntarse forman las cloraminas.",
+    "Y las cloraminas son las que tienen ese olor fuerte, y las que irritan los ojos y la nariz.",
+    "O sea, el olor no te dice que hay harto cloro bueno. Te dice que hay cloro ocupado.",
+    "¿Y el total? Es la suma de los dos. Libre más combinado.",
+    "De ahí sale una cuenta bien útil. Total menos libre es igual a combinado.",
+    "Hagamos una. Mides un total de uno coma cinco, y un libre de uno. ¿Cuánto es el combinado? Cero coma cinco.",
+    "¿Y cómo se mide? Lo más usado es un reactivo que se llama DPD. Pinta el agua de rosado.",
+    "Un primer reactivo te da el libre. Le agregas otro a la misma muestra, y te da el total.",
+    "Si el color se pone más fuerte con el segundo, hay cloro combinado.",
+    "Ahora, ojo con esto. Si alguien mide solo el total, puede creer que está protegido, cuando casi todo ya está ocupado.",
+    "Por eso la norma chilena de agua potable pone el límite en el libre: entre cero coma dos y dos miligramos por litro en la red.",
+    "En las piscinas se mira también el combinado. En Estados Unidos, muchas autoridades piden que no pase de cero coma cuatro.",
+    "Llévalo a una conversación. Si te dicen, mido y me da bien, pregunta: ¿eso es libre o total?",
+    "Esa sola pregunta muestra que sabes del tema. Y muchas veces ahí está el problema.",
+    "¿Y si el combinado está alto? Lo corrige un operador capacitado, con el recinto cerrado al público y bien ventilado.",
+    "Quédate con esto: el libre trabaja, el combinado ya está ocupado, y el total es la suma.",
+    "Vamos con el repaso."
+  ],
+  "preguntas": [
+    {
+      "pregunta": "¿Cuál es el cloro que desinfecta, el libre o el combinado?",
+      "respuesta": "El libre.",
+      "claves": [
+        "libre"
+      ]
+    },
+    {
+      "pregunta": "Si el total es dos y el libre es uno coma cinco, ¿cuánto es el combinado?",
+      "respuesta": "Cero coma cinco.",
+      "claves": [
+        "0,5",
+        "0.5",
+        "cero coma cinco",
+        "cero punto cinco",
+        "medio"
+      ]
+    },
+    {
+      "pregunta": "¿El olor fuerte de una piscina viene del cloro libre?",
+      "respuesta": "No. Viene de las cloraminas, el cloro combinado.",
+      "claves": [
+        "no",
+        "cloraminas",
+        "combinado"
+      ]
+    }
+  ],
+  "fuentes": [
+    {
+      "nombre": "CDC: cloraminas y operación de piscinas (en inglés)",
+      "url": "https://www.cdc.gov/healthy-swimming/toolkit/chloramines-and-pool-operation.html"
+    },
+    {
+      "nombre": "Salud de Nueva Gales del Sur: cloraminas y medición con DPD (en inglés)",
+      "url": "https://www.health.nsw.gov.au/environment/factsheets/Pages/chloramines.aspx"
+    },
+    {
+      "nombre": "Norma chilena 409, agua potable",
+      "url": "https://ciperchile.cl/pdfs/11-2013/norovirus/NCh409.pdf"
+    }
+  ]
+}
