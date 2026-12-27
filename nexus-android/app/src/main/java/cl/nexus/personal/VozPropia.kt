@@ -25,13 +25,23 @@ import java.net.URL
 import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.concurrent.Callable
+import java.util.concurrent.CancellationException
 import java.util.concurrent.Executors
 import java.util.concurrent.Future
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** Hace sonar un audio y vuelve al terminar, o apenas [sigue] deja de cumplirse. [salida]: por cuál parlante, si no da lo mismo. */
 fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, salida: AudioDeviceInfo? = null, sigue: () -> Boolean) {
+    var queda: ShortArray? = muestras
+    tocar(hertz, atributos, salida, sigue) { queda.also { queda = null } }
+}
+
+/** Lo mismo con un audio que llega por trozos y suena sin cortes entre uno y otro. [siguiente] entrega null cuando no hay más. */
+fun tocar(hertz: Int, atributos: AudioAttributes, salida: AudioDeviceInfo?, sigue: () -> Boolean, siguiente: () -> ShortArray?) {
     val minimo = AudioTrack.getMinBufferSize(hertz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
     val pista = AudioTrack.Builder()
         .setAudioAttributes(atributos)
@@ -42,15 +52,20 @@ fun tocar(muestras: ShortArray, hertz: Int, atributos: AudioAttributes, salida: 
     try {
         if (salida != null) pista.preferredDevice = salida
         pista.play()
-        var en = 0
-        while (en < muestras.size && sigue()) {
-            val n = pista.write(muestras, en, minOf(hertz / 20, muestras.size - en))
-            if (n < 0) throw IOException("El parlante respondió $n")
-            en += n
+        var total = 0
+        while (sigue()) {
+            val muestras = siguiente() ?: break
+            var en = 0
+            while (en < muestras.size && sigue()) {
+                val n = pista.write(muestras, en, minOf(hertz / 20, muestras.size - en))
+                if (n < 0) throw IOException("El parlante respondió $n")
+                en += n
+            }
+            total += en
         }
         if (!sigue()) { pista.pause(); pista.flush(); return }
         // Lo que falta por sonar se cuenta antes de detenerla: después, varios teléfonos ya no dicen por dónde van y se esperaba de más.
-        val falta = (muestras.size - pista.playbackHeadPosition).coerceIn(0, hertz * 3 / 2) * 1000L / hertz + 150
+        val falta = (total - pista.playbackHeadPosition).coerceIn(0, hertz * 3 / 2) * 1000L / hertz + 150
         pista.stop() // Suena lo que queda en la fila antes de detenerse.
         val hasta = SystemClock.elapsedRealtime() + falta
         while (sigue() && SystemClock.elapsedRealtime() < hasta) SystemClock.sleep(10)
@@ -89,27 +104,75 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     /** Deja el motor cargado, para que la primera frase no espere. */
     fun cargar() { if (lista()) calculo.execute { runCatching { motor() }.onFailure { Log.w(TAG, "No cargó", it) } } }
 
-    fun adelantar(texto: String, voz: Int, ritmo: Float) { pedir(texto, voz, ritmo) }
+    /** Si está hablando o por hablar. */
+    @Volatile var sonando = false
+        private set
 
-    /** Dice la frase y avisa al terminar. Si algo falla, lo informa para que hable la voz del teléfono. */
+    // El comienzo de lo que se dirá después. Espera a que lo de ahora esté calculado, para no atrasarlo.
+    private val despues = AtomicReference<(() -> Unit)?>()
+    fun adelantar(texto: String, voz: Int, ritmo: Float) {
+        val primera = Corrido.partes(texto).firstOrNull() ?: return
+        despues.set { pedir(primera, voz, ritmo) }
+        if (!sonando) preparar()
+    }
+    private fun preparar() { despues.getAndSet(null)?.invoke() }
+
+    /** Dice el texto de corrido y avisa al terminar. Si algo falla, lo informa para que hable la voz del teléfono. */
     fun hablar(texto: String, voz: Int, ritmo: Float, termino: () -> Unit, fallo: () -> Unit) {
         val mio = turno
-        val audio = pedir(texto, voz, ritmo)
+        val partes = Corrido.partes(texto)
+        sonando = true
+        val primera = partes.firstOrNull()?.let { pedir(it, voz, ritmo) }
         parlante.execute {
             if (mio != turno) return@execute
+            sonando = true // Si había otra antes, al terminar lo apagó.
             try {
-                sonar(audio.get(), mio)
+                if (primera != null) leer(partes, primera, voz, ritmo, mio)
             } catch (e: Exception) {
+                if (mio != turno) return@execute
                 Log.w(TAG, "No se pudo hablar", e)
                 synchronized(hechas) { hechas.clear() }
-                if (mio == turno) fallo()
+                sonando = false
+                fallo()
                 return@execute
             }
-            if (mio == turno) termino()
+            if (mio == turno) { sonando = false; termino() }
         }
     }
 
-    fun callar() { turno++ }
+    /** Calcula cada trozo mientras suena el anterior, y los une con la pausa que pide su último signo. */
+    private fun leer(partes: List<String>, primera: Future<Audio>, voz: Int, ritmo: Float, mio: Int) {
+        val fila = ArrayDeque(listOf(primera))
+        var pedidas = 1
+        fun pedirMas() {
+            while (fila.size < 3 && pedidas < partes.size) {
+                val parte = partes[pedidas++]
+                fila += calculo.submit(Callable { if (mio != turno) throw CancellationException() else calcular(parte, voz, ritmo) })
+            }
+            if (pedidas == partes.size) preparar()
+        }
+        pedirMas()
+        var dichas = 0
+        var hertz = 0
+        fun siguiente(): ShortArray? {
+            val espera = fila.firstOrNull() ?: return null
+            // Se puede callar aunque todavía se esté calculando.
+            while (true) {
+                if (mio != turno) return null
+                val audio = try { espera.get(20, TimeUnit.MILLISECONDS) } catch (e: TimeoutException) { continue }
+                fila.removeFirst()
+                pedirMas()
+                hertz = audio.hertz
+                val parte = partes[dichas++]
+                val limpio = Corrido.limpiar(audio.muestras, hertz, parte)
+                return if (dichas == partes.size) limpio else limpio.copyOf(limpio.size + (hertz * Corrido.pausa(parte) / ritmo).toInt())
+            }
+        }
+        var lista: ShortArray? = siguiente() ?: return
+        tocar(hertz, atributos, salida(), { mio == turno }) { lista?.also { lista = null } ?: siguiente() }
+    }
+
+    fun callar() { turno++; sonando = false; despues.set(null) }
 
     fun cerrar() {
         callar()
@@ -165,7 +228,7 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     }.let { }
 
     /** Deja listas varias frases, sin decirlas. */
-    fun guardar(textos: List<String>, voz: Int, ritmo: Float) = textos.forEach { t -> calculo.execute { if (copia(t, voz, ritmo)?.exists() == false) runCatching { calcular(t, voz, ritmo) } } }
+    fun guardar(textos: List<String>, voz: Int, ritmo: Float) = textos.flatMap(Corrido::partes).forEach { t -> calculo.execute { if (copia(t, voz, ritmo)?.exists() == false) runCatching { calcular(t, voz, ritmo) } } }
 
     /** Todas las frases al mismo volumen, sin saturar. */
     private fun nivelar(x: FloatArray): ShortArray {
@@ -175,8 +238,6 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
         val fuerza = minOf(0.95f / tope, 0.13f / maxOf(sqrt(suma / x.size).toFloat(), 1e-4f))
         return ShortArray(x.size) { (x[it] * fuerza * Short.MAX_VALUE).toInt().toShort() }
     }
-
-    private fun sonar(a: Audio, mio: Int) = tocar(a.muestras, a.hertz, atributos, salida()) { mio == turno }
 
     // --- Descarga ---
 

@@ -133,18 +133,23 @@ export async function speak(text, signal, after = '') {
   const voice = choose(voices);
   const own = isOwn(voice);
   window.speechSynthesis.cancel();
-  const cut = (t) => (own ? shortParts(t) : expressive ? split(t, (a, b) => mood(a) === mood(b)) : sentences(t));
+  // El programa que calcula la voz sabe leer un párrafo de corrido: se le entrega entero, con un solo ritmo, y él pone las pausas.
+  const whole = own && (window.NexusPC || window.NexusApp?.version >= 14);
+  const cut = (t) => (whole ? [t].filter(Boolean) : own ? shortParts(t) : expressive ? split(t, (a, b) => mood(a) === mood(b)) : sentences(t));
   // Con entonación, cada cambio de ánimo se dice por separado.
   const tone = (part) => (expressive ? MOODS[mood(part)] : MOODS.dato);
-  const speed = (part) => Math.round(rate * tone(part).rate * 100) / 100;
-  const parts = cut(decir(text));
-  const later = own && after ? cut(decir(after))[0] : '';
+  const speed = (part) => Math.round(rate * (whole && split(part, () => false).length > 1 ? 1 : tone(part).rate) * 100) / 100;
+  const parts = cut(decir(text).trim());
+  const later = own && after ? cut(decir(after).trim())[0] : '';
   for (const [i, part] of parts.entries()) {
     if (signal.aborted) return;
     const drift = expressive ? 1 + (Math.random() - 0.5) * 0.05 : 1; // Nadie dice dos frases exactamente igual.
     const said = utter(part, voice, speed(part), tone(part).pitch * drift, signal);
     const next = parts[i + 1] ?? later;
-    if (own && next) window.NexusApp?.voz?.adelantar(next, voice.voiceURI, speed(next));
+    if (own && next) {
+      window.NexusApp?.voz?.adelantar(next, voice.voiceURI, speed(next));
+      window.NexusPC?.adelantar?.(next, speed(next));
+    }
     await said;
   }
 }

@@ -237,6 +237,7 @@ class MandoService : Service() {
             "pulso" -> getSystemService(BatteryManager::class.java).let { decirle(JSONObject().put("t", "pulso").put("bateria", it.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)).put("carga", it.getLongProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW) > 0)) }
             "motores" -> hilo.post { conMotores = true; revisar() }
             "decir" -> hablar(m)
+            "adelanta" -> voz?.adelantar(m.getString("texto"), m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat())
             "callar" -> callar()
             "guarda" -> m.getJSONArray("frases").let { f -> voz?.guardar(List(f.length()) { f.getString(it) }, m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat()) }
             "tono" -> tono(m.getBoolean("sube"))
@@ -261,7 +262,7 @@ class MandoService : Service() {
             try {
                 if (oido == null) {
                     val antes = SystemClock.elapsedRealtime()
-                    val o = OidoFino(carpeta(), ::oyo, { t -> decirle(JSONObject().put("t", "registro").put("texto", t)) }) { si ->
+                    val o = OidoFino(carpeta(), { voz?.sonando == true }, ::oyo, { t -> decirle(JSONObject().put("t", "registro").put("texto", t)) }) { si ->
                         decirle(JSONObject().put("t", "hablando").put("si", si))
                         hilo.post { alOir?.invoke(si) }
                     }
@@ -294,19 +295,9 @@ class MandoService : Service() {
 
     private fun hablar(m: JSONObject) {
         val id = m.getInt("id")
-        val mio = turno
-        val partes = m.getString("texto").trim().split(Regex("(?<=[.!?…])\\s+"))
-        val numero = m.optInt("voz", 9)
-        val ritmo = m.optDouble("ritmo", 1.0).toFloat()
         fun fin(bien: Boolean) = decirle(JSONObject().put("t", "hablado").put("id", id).put("bien", bien))
         val v = voz ?: return fin(false)
-        fun parte(i: Int) {
-            if (mio != turno) return
-            if (i == partes.size) return fin(true)
-            v.hablar(partes[i], numero, ritmo, { parte(i + 1) }, { fin(false) })
-            if (i + 1 < partes.size) v.adelantar(partes[i + 1], numero, ritmo) // Para que no haya silencio entre una frase y otra.
-        }
-        parte(0)
+        v.hablar(m.getString("texto"), m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat(), { fin(true) }, { fin(false) })
     }
 
     private fun callar() { turno++; voz?.callar() }

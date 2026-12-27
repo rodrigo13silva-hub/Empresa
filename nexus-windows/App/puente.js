@@ -78,5 +78,5 @@
   window.addEventListener('nexusduda', (e) => enviar('duda', { texto: String(e.detail) }));
   // Lo que no supo el celular, cuando está vinculado.
   window.addEventListener('nexusdudas', (e) => enviar('dudas', { lista: e.detail }));
-  window.NexusPC = { version: 4, libre, claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), entender: (instrucciones, pedido, forma) => claude('entender', { instrucciones, pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
+  window.NexusPC = { version: 5, libre, adelantar: (texto, ritmo) => enviar('adelantar', { texto, ritmo }), claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), entender: (instrucciones, pedido, forma) => claude('entender', { instrucciones, pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
 })();

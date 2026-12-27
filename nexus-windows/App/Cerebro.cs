@@ -17,6 +17,7 @@ sealed class Cerebro : Form
     bool listo, salir;
     public Func<string, float, Task>? Hablar;
     public Action? Callar;
+    public Action<string, float>? Adelantar;
     public Func<Task<string>>? Dictar;
     public Action? DejarDeDictar;
     public Func<bool>? Libre;
@@ -74,6 +75,7 @@ sealed class Cerebro : Form
             switch (m.GetProperty("t").GetString())
             {
                 case "hablar": if (Hablar != null) await Hablar(m.GetProperty("texto").GetString()!, m.GetProperty("ritmo").GetSingle()); Enviar(new { t = "hablado", id }); break;
+                case "adelantar": Adelantar?.Invoke(m.GetProperty("texto").GetString()!, m.GetProperty("ritmo").GetSingle()); break;
                 case "callar": Callar?.Invoke(); break;
                 case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
