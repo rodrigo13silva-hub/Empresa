@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-27T00:57:18+00:00",
+ "actualizado": "2026-12-27T07:25:12+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -11,6 +11,22 @@
     "nacional"
    ],
    "items": [
+    {
+     "id": "ac6b51a99065ba9d",
+     "titulo": "Crisis del Mapocho: Reapertura de bocatomas motivó protesta afuera de La Moneda",
+     "texto": "Crisis del Mapocho: Reapertura de bocatomas motivó protesta afuera de La Moneda",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/crisis-del-mapocho-reapertura-de-bocatomas-motivo-protesta-afuera-de-la/2026-12-26/222120.html",
+     "fecha": "2026-12-27T01:21:20+00:00"
+    },
+    {
+     "id": "47c95b2cc4da9343",
+     "titulo": "Números reciclados, identidades expuestas",
+     "texto": "Números reciclados, identidades expuestas",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/26/numero-reciclados-identidades-expuestas/?utm_source=rss&utm_medium=rss&utm_campaign=numero-reciclados-identidades-expuestas",
+     "fecha": "2026-12-27T01:42:06+00:00"
+    },
     {
      "id": "6f11b54103f36f36",
      "titulo": "El Monte exigió monitoreo diario a hortalizas tras reapertura de bocatomas",
@@ -42,22 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/25/anglo-american-y-el-desastre-de-los-bronces-una-crisis-de-seguridad-publica/?utm_source=rss&utm_medium=rss&utm_campaign=anglo-american-y-el-desastre-de-los-bronces-una-crisis-de-seguridad-publica",
      "fecha": "2026-12-25T22:34:14+00:00"
-    },
-    {
-     "id": "381cb0a3483bd40a",
-     "titulo": "Dos incendios forestales afectan a Quilpué: Ambos están controlados",
-     "texto": "Con apoyo de seis aeronaves y distintos equipos de emergencia desplegados en terreno, durante la tarde de este sábado se desarrollan las labores de combate de un incendio forestal en la comuna de Quilpué, Región de…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/dos-incendios-forestales-afectan-a-quilpue-ambos-estan-controlados/2026-12-26/181035.html",
-     "fecha": "2026-12-26T21:10:35+00:00"
-    },
-    {
-     "id": "ce206501a0afa445",
-     "titulo": "Senapred declaró alerta roja en Marchigüe por incendio forestal",
-     "texto": "El Servicio Nacional de Prevención y Respuesta ante Desastres (Senapred) declaró este sábado alerta roja en la comuna de Marchigüe (Región de O'Higgins) por un incendio forestal.",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/senapred-declaro-alerta-roja-en-marchigue-por-incendio-forestal/2026-12-26/164345.html",
-     "fecha": "2026-12-26T19:43:45+00:00"
     }
    ]
   },
@@ -80,12 +80,12 @@
      "fecha": "2026-12-24T03:00:00+00:00"
     },
     {
-     "id": "uf-20261226",
+     "id": "uf-20261227",
      "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos treinta y ocho pesos.",
+     "texto": "La UF está en cuarenta y un mil seiscientos cuarenta y seis pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-26T03:00:00+00:00"
+     "fecha": "2026-12-27T03:00:00+00:00"
     },
     {
      "id": "euro-20261224",
@@ -181,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "fe82b2b197364278",
-     "titulo": "Un buque de guerra de EE.UU. es visto frente a las costas de Cuba en medio de tensiones con el gobierno de la isla",
-     "texto": "El USS Hershel \"Woody\" Williams llevaba en su cubierta cuatro helicópteros de la unidad que participó en la captura de Nicolás Maduro en Venezuela hace casi un año.",
+     "id": "6c97e97d7297b253",
+     "titulo": "Por qué las superpotencias del mundo son más frágiles de lo que parecen",
+     "texto": "¿Podría un cambio repentino producirse más rápidamente de lo que nadie piensa?, pregunta el editor de asuntos internacionales de la BBC.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cke88e7l3572o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T22:44:01+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cw1llnn0jyqzo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-27T05:02:38+00:00"
     },
     {
-     "id": "8b479b01b3a0a98b",
-     "titulo": "Al menos once muertos dejan nuevos ataques israelíes en Gaza",
-     "texto": "Entre las víctimas de los bombardeos se reporta un niño de 12 años, según los servicios de emergencia.",
+     "id": "196ea3e9806929f7",
+     "titulo": "Hezbolá confirma muerte de un alto comandante en un ataque israelí",
+     "texto": "El grupo yihadista declaró que Mohammad Ali Sharaf, conocido como “Hajj Abu Issa”, perdió la vida en la zona de Doha al-Hoss, en el Monte Líbano.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/al-menos-once-muertos-dejan-nuevos-ataques-israelíes-en-gaza/a-80299512?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-27T00:09:00+00:00"
+     "url": "https://www.dw.com/es/hezbolá-confirma-muerte-de-un-alto-comandante-en-un-ataque-israelí/a-80299562?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-27T04:57:00+00:00"
     },
     {
      "id": "58ab0bc60d2ce16b",
@@ -205,20 +205,20 @@
      "fecha": "2026-12-25T12:00:00+00:00"
     },
     {
-     "id": "325dd85a0efbaf1f",
-     "titulo": "\"¡Qué bello es vivir!\": por qué esta clásica película navideña estuvo en la mira del FBI",
-     "texto": "Lo que hoy es un clásico navideño tuvo una recepción decepcionante en la taquilla y hasta estuvo en la mira de las autoridades por su supuesto mensaje \"antiamericano\" y \"comunista\".",
+     "id": "fe82b2b197364278",
+     "titulo": "Un buque de guerra de EE.UU. es visto frente a las costas de Cuba en medio de tensiones con el gobierno de la isla",
+     "texto": "El USS Hershel \"Woody\" Williams llevaba en su cubierta cuatro helicópteros de la unidad que participó en la captura de Nicolás Maduro en Venezuela hace casi un año.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cqy0e6z64ln6o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T18:41:51+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cke88e7l3572o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T22:44:01+00:00"
     },
     {
-     "id": "833d567463ccf668",
-     "titulo": "Nigeria: 20 muertos en estampida durante reparto navideño de alimentos",
-     "texto": "La tragedia ocurrió en el estado de Bauchi, un día después de que otra estampida dejara 19 muertos en el sur del país.",
+     "id": "021ca1e9abf6b155",
+     "titulo": "Polonia afirma que un posible dron ruso se estrelló en su territorio",
+     "texto": "El incidente se registró en una zona agrícola alejada de zonas residenciales, según informaron autoridades polacas.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/nigeria-20-muertos-en-estampida-durante-reparto-navideño-de-alimentos/a-80299363?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T21:18:00+00:00"
+     "url": "https://www.dw.com/es/polonia-afirma-que-un-posible-dron-ruso-se-estrelló-en-su-territorio/a-80299516?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-27T01:39:00+00:00"
     },
     {
      "id": "89ee6e8c0e4b0745",
@@ -239,6 +239,14 @@
     "diario oficial"
    ],
    "items": [
+    {
+     "id": "312a963c94565e48",
+     "titulo": "Más años de encierro para un servicio que aún no se evalúa: la contradicción entre la reforma a la Ley de Responsabilidad Penal Adolescente y el Servicio Nacional de Reinserción Social Juvenil",
+     "texto": "La reforma a la Ley N° 20.084, despachada por el Congreso en diciembre de 2026, duplica el máximo de internación para adolescentes de 14 y 15 años, y lo eleva a quince años para los de 16 y 17.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/cartas-al-director/mas-anos-de-encierro-para-un-servicio-que-aun-no-se-evalua-la-contradiccion-entre-la-reforma-a-la",
+     "fecha": "2026-12-27T01:01:02+00:00"
+    },
     {
      "id": "5f213df9892d9b54",
      "titulo": "Nueva ley sanciona con penas de cárcel el ingreso ilícito de enfermedades animales y plagas vegetales a Chile",
@@ -267,20 +275,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261226",
+     "id": "clima-rancagua-20261227",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre diez y veintiséis grados.",
+     "texto": "Hoy en Rancagua, entre quince y treinta grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-27T00:57:18+00:00"
+     "fecha": "2026-12-27T07:25:12+00:00"
     },
     {
-     "id": "clima-santiago-20261226",
+     "id": "clima-santiago-20261227",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre trece y treinta y un grados.",
+     "texto": "Hoy en Santiago, entre diecinueve y treinta y tres grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-27T00:57:18+00:00"
+     "fecha": "2026-12-27T07:25:12+00:00"
     }
    ]
   }
