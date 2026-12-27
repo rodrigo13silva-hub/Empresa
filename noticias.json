@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-26T20:59:29+00:00",
+ "actualizado": "2026-12-27T00:57:18+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "ce206501a0afa445",
-     "titulo": "Senapred declaró alerta roja en Marchigüe por incendio forestal",
-     "texto": "El Servicio Nacional de Prevención y Respuesta ante Desastres (Senapred) declaró este sábado alerta roja en la comuna de Marchigüe (Región de O'Higgins) por un incendio forestal.",
+     "id": "6f11b54103f36f36",
+     "titulo": "El Monte exigió monitoreo diario a hortalizas tras reapertura de bocatomas",
+     "texto": "La reapertura de las bocatomas del río Mapocho y el levantamiento de las restricciones a la comercialización de lechugas no han logrado disipar completamente la incertidumbre entre las comunidades afectadas por los…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/senapred-declaro-alerta-roja-en-marchigue-por-incendio-forestal/2026-12-26/164345.html",
-     "fecha": "2026-12-26T19:43:45+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/salud/alimentos/el-monte-exigio-monitoreo-diario-a-hortalizas-tras-reapertura-de-bocatomas/2026-12-26/192425.html",
+     "fecha": "2026-12-26T22:24:25+00:00"
     },
     {
      "id": "39d00a11381f44e5",
@@ -28,12 +28,12 @@
      "fecha": "2026-12-26T13:00:08+00:00"
     },
     {
-     "id": "ebc4c39dbc8428e4",
-     "titulo": "Incendio destruyó vivienda en el cerro Alegre de Valparaíso",
-     "texto": "Una vivienda de construcción liviana sufrió pérdida total tras un incendio registrado este sábado en la calle William Lyon, en el cerro Alegre de Valparaíso.",
+     "id": "841da579419acb4f",
+     "titulo": "Los Bronces: Boric entregó a Kast una serie de propuestas para enfrentar la emergencia ambiental",
+     "texto": "El expresidente Gabriel Boric le entregó este sábado al Mandatario José Antonio Kast un documento con propuestas destinadas a enfrentar la emergencia ambiental provocada por los derrames de la minera Los Bronces, de…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-valparaiso/incendio-destruyo-vivienda-en-el-cerro-alegre-de-valparaiso/2026-12-26/163755.html",
-     "fecha": "2026-12-26T19:37:55+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/gabriel-boric/los-bronces-boric-entrego-a-kast-una-serie-de-propuestas-para-enfrentar/2026-12-26/181346.html",
+     "fecha": "2026-12-26T21:13:46+00:00"
     },
     {
      "id": "7be21dbc86c0300c",
@@ -44,20 +44,20 @@
      "fecha": "2026-12-25T22:34:14+00:00"
     },
     {
-     "id": "978a38f1176c1aff",
-     "titulo": "Cocaína y ketamina incautadas: PDI desbarató punto de venta de drogas en Padre Hurtado",
-     "texto": "La Policía de Investigaciones (PDI) desbarató un punto de venta de drogas en la capitalina comuna de Padre Hurtado; procedimiento que implicó la detención de dos sujetos y el decomiso de al menos 132 dosis de cocaína…",
+     "id": "381cb0a3483bd40a",
+     "titulo": "Dos incendios forestales afectan a Quilpué: Ambos están controlados",
+     "texto": "Con apoyo de seis aeronaves y distintos equipos de emergencia desplegados en terreno, durante la tarde de este sábado se desarrollan las labores de combate de un incendio forestal en la comuna de Quilpué, Región de…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/drogas/cocaina-y-ketamina-incautadas-pdi-desbarato-punto-de-venta-de-drogas-en/2026-12-26/161912.html",
-     "fecha": "2026-12-26T19:19:12+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/dos-incendios-forestales-afectan-a-quilpue-ambos-estan-controlados/2026-12-26/181035.html",
+     "fecha": "2026-12-26T21:10:35+00:00"
     },
     {
-     "id": "b89a6e55e2508458",
-     "titulo": "Gobierno inspeccionó tranque Pérez Caldera durante pruebas clave por emergencia ambiental",
-     "texto": "Gobierno inspeccionó tranque Pérez Caldera durante pruebas clave por emergencia ambiental",
+     "id": "ce206501a0afa445",
+     "titulo": "Senapred declaró alerta roja en Marchigüe por incendio forestal",
+     "texto": "El Servicio Nacional de Prevención y Respuesta ante Desastres (Senapred) declaró este sábado alerta roja en la comuna de Marchigüe (Región de O'Higgins) por un incendio forestal.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/gobierno-inspecciono-tranque-perez-caldera-durante-pruebas-clave-por/2026-12-26/161509.html",
-     "fecha": "2026-12-26T19:15:09+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/senapred-declaro-alerta-roja-en-marchigue-por-incendio-forestal/2026-12-26/164345.html",
+     "fecha": "2026-12-26T19:43:45+00:00"
     }
    ]
   },
@@ -114,6 +114,65 @@
    ]
   },
   {
+   "id": "region",
+   "titulo": "Región de O'Higgins",
+   "claves": [
+    "región",
+    "rancagua",
+    "ohiggins"
+   ],
+   "items": [
+    {
+     "id": "4d426c67e051f87c",
+     "titulo": "O’Higgins asegura renovaciones clave que garantizan variantes para sus próximos desafíos",
+     "texto": "Con Lucas Bovaglio ratificado en la banca, el Capo trabaja en la conformación del plantel pensando en el retorno a las prácticas, fijado para el 5 de enero próximo.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/26/ohiggins-asegura-renovaciones-clave-que-garantizan-variantes-para-sus-proximos-desafios/",
+     "fecha": "2026-12-26T19:02:46+00:00"
+    },
+    {
+     "id": "b379e294c1d38c8b",
+     "titulo": "Navidad amplía su sistema de televigilancia con 10 nuevas cámaras",
+     "texto": "La comuna de Navidad amplió su sistema de televigilancia con la instalación de 10 nuevas cámaras de seguridad, iniciativa financiada con recursos del Sistema Nacional de Seguridad Municipal de la Subsecretaría de…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/26/navidad-amplia-su-sistema-de-televigilancia-con-10-nuevas-camaras/",
+     "fecha": "2026-12-26T18:20:02+00:00"
+    },
+    {
+     "id": "fd5f9a0c6c8474b1",
+     "titulo": "Alerta Roja en Litueche por incendio forestal cercano a sectores poblados",
+     "texto": "El siniestro Matancilla se encuentra en combate y mantiene preocupación por su proximidad a zonas habitadas.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/26/alerta-roja-en-litueche-por-incendio-forestal-cercano-a-sectores-poblados/",
+     "fecha": "2026-12-26T15:21:52+00:00"
+    },
+    {
+     "id": "39b5b70513e0c3d3",
+     "titulo": "Seremi del Trabajo llama a empresas a aprovechar subsidio a la contratación antes de su vencimiento",
+     "texto": "El beneficio para incorporar nuevos trabajadores al empleo formal permite a las empresas recibir bonificaciones de hasta el 60% de un ingreso mínimo mensual.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/26/seremi-del-trabajo-llama-a-empresas-a-aprovechar-subsidio-a-la-contratacion-antes-de-su-vencimiento/",
+     "fecha": "2026-12-26T14:08:00+00:00"
+    },
+    {
+     "id": "d41575bb6ee65656",
+     "titulo": "Bomberos combatió incendio forestal en sector oriente de Rancagua",
+     "texto": "Durante la jornada de este viernes 25 de diciembre, el Cuerpo de Bomberos de Rancagua desplegó un importante contingente de recursos humanos y materiales para atender una alarma de incendio forestal, registrada en el…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/25/bomberos-combatio-incendio-forestal-en-sector-oriente-de-rancagua/",
+     "fecha": "2026-12-25T20:04:50+00:00"
+    },
+    {
+     "id": "eaf039fc88d2cda3",
+     "titulo": "La magia de la Navidad llegó a los hogares de la Región de O’Higgins",
+     "texto": "-Los niños y niñas de todas las ciudades de la región de O´Higgins recibieron los regalos del Viejito Pascuero, desbordando de alegría y sonrisas a los más pequeños de la casa.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/25/la-magia-de-la-navidad-llego-a-los-hogares-de-la-region-de-ohiggins/",
+     "fecha": "2026-12-25T19:56:21+00:00"
+    }
+   ]
+  },
+  {
    "id": "mundo",
    "titulo": "Mundo",
    "claves": [
@@ -122,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "325dd85a0efbaf1f",
-     "titulo": "\"¡Qué bello es vivir!\": por qué esta clásica película navideña estuvo en la mira del FBI",
-     "texto": "Lo que hoy es un clásico navideño tuvo una recepción decepcionante en la taquilla y hasta estuvo en la mira de las autoridades por su supuesto mensaje \"antiamericano\" y \"comunista\".",
+     "id": "fe82b2b197364278",
+     "titulo": "Un buque de guerra de EE.UU. es visto frente a las costas de Cuba en medio de tensiones con el gobierno de la isla",
+     "texto": "El USS Hershel \"Woody\" Williams llevaba en su cubierta cuatro helicópteros de la unidad que participó en la captura de Nicolás Maduro en Venezuela hace casi un año.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cqy0e6z64ln6o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T18:41:51+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cke88e7l3572o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T22:44:01+00:00"
     },
     {
-     "id": "d316c6bd0dec8de9",
-     "titulo": "Corea del Norte inaugura una estación turística de esquí",
-     "texto": "La estación, situada cerca de la frontera con China, forma parte de los esfuerzos de Pyongyang por generar ingresos turísticos en una economía golpeada por las sanciones y el aislamiento internacional.",
+     "id": "8b479b01b3a0a98b",
+     "titulo": "Al menos once muertos dejan nuevos ataques israelíes en Gaza",
+     "texto": "Entre las víctimas de los bombardeos se reporta un niño de 12 años, según los servicios de emergencia.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/corea-del-norte-inaugura-una-estación-turística-de-esquí/a-80298835?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T17:16:00+00:00"
+     "url": "https://www.dw.com/es/al-menos-once-muertos-dejan-nuevos-ataques-israelíes-en-gaza/a-80299512?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-27T00:09:00+00:00"
     },
     {
      "id": "58ab0bc60d2ce16b",
@@ -146,20 +205,20 @@
      "fecha": "2026-12-25T12:00:00+00:00"
     },
     {
-     "id": "38e20f760d853ffa",
-     "titulo": "La rareza evolutiva del hoacín, el \"pájaro apestoso\" amazónico que come como una vaca",
-     "texto": "El hoatzin nace con garras en las alas, trepa a los árboles, nada antes de poder volar y digiere la comida como una vaca.",
+     "id": "325dd85a0efbaf1f",
+     "titulo": "\"¡Qué bello es vivir!\": por qué esta clásica película navideña estuvo en la mira del FBI",
+     "texto": "Lo que hoy es un clásico navideño tuvo una recepción decepcionante en la taquilla y hasta estuvo en la mira de las autoridades por su supuesto mensaje \"antiamericano\" y \"comunista\".",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cv988dnlr1ywo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-26T17:01:53+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cqy0e6z64ln6o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-26T18:41:51+00:00"
     },
     {
-     "id": "ed12497cb716eb52",
-     "titulo": "Rusia: controvertida campaña antiaborto ante la caída de la natalidad",
-     "texto": "La tasa de natalidad rusa se encuentra en su nivel más bajo en dos siglos.",
+     "id": "833d567463ccf668",
+     "titulo": "Nigeria: 20 muertos en estampida durante reparto navideño de alimentos",
+     "texto": "La tragedia ocurrió en el estado de Bauchi, un día después de que otra estampida dejara 19 muertos en el sur del país.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/rusia-controvertida-campaña-antiaborto-ante-la-caída-de-la-natalidad/a-80298268?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-26T15:48:00+00:00"
+     "url": "https://www.dw.com/es/nigeria-20-muertos-en-estampida-durante-reparto-navideño-de-alimentos/a-80299363?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-26T21:18:00+00:00"
     },
     {
      "id": "89ee6e8c0e4b0745",
@@ -213,7 +272,7 @@
      "texto": "Hoy en Rancagua, entre diez y veintiséis grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-26T20:59:29+00:00"
+     "fecha": "2026-12-27T00:57:18+00:00"
     },
     {
      "id": "clima-santiago-20261226",
@@ -221,7 +280,7 @@
      "texto": "Hoy en Santiago, entre trece y treinta y un grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-26T20:59:29+00:00"
+     "fecha": "2026-12-27T00:57:18+00:00"
     }
    ]
   }
