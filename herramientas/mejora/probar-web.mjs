@@ -32,7 +32,7 @@ await new Promise((ok) => { server.once('listening', ok); });
 const home = `http://localhost:${server.address().port}/`;
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const browser = await chromium.launch(process.env.NAVEGADOR ? { channel: process.env.NAVEGADOR } : {});
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.NAVEGADOR && { channel: process.env.NAVEGADOR }) });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block', locale: 'es-CL', timezoneId: 'America/Santiago' });
 // Sin internet hacia afuera: la prueba no depende de otros sitios.
 await context.route((url) => url.origin !== new URL(home).origin, (r) => r.abort());
@@ -40,7 +40,7 @@ const page = await context.newPage();
 page.on('pageerror', (e) => fail(`Error en ${new URL(page.url()).hash || 'inicio'}: ${e.message}`));
 
 // Que cada pantalla abra.
-for (const screen of ['hoy', 'escuchar', 'videos', 'todo', 'notas', 'tareas', 'jornada', 'prospectos', 'futbol', 'aprender', 'ayuda', 'ajustes', 'ensenar', 'equipos', 'oficina', 'correos', 'conducir']) {
+for (const screen of ['hoy', 'escuchar', 'videos', 'todo', 'notas', 'tareas', 'jornada', 'porhacer', 'prospectos', 'futbol', 'aprender', 'ayuda', 'ajustes', 'ensenar', 'equipos', 'oficina', 'correos', 'conducir']) {
   await page.goto(`${home}#${screen}`);
   await page.reload();
   await page.waitForFunction(() => document.querySelector('#view, main')?.textContent.trim().length > 20, null, { timeout: 15000 }).catch(() => fail(`#${screen} quedó en blanco`));
@@ -74,6 +74,53 @@ for (const [said, want] of Object.entries(notes)) {
   }, said);
   if (got !== want) fail(`la nota «${said}» debía ser «${want}» y salió «${got}»`);
 }
+// Lo que queda por hacer de cada visita. «factura?» es una venta en que no se dijo nada de la factura.
+const dues = {
+  'venta, 2x40 de Niclon': 'factura? venta',
+  'venta, 2x40 de Niclon, ya le facturé': 'venta',
+  'venta de Niclon con factura pendiente': 'factura venta',
+  'solicita cotización de una válvula de inyección EMEC, 6x8': 'cotizacion',
+  'le envié la cotización': '',
+  'pidieron dos tarros de Niclon': 'pedido',
+  'hay que facturarle el mes pasado': 'factura',
+  'no había nadie': '',
+};
+for (const [said, want] of Object.entries(dues)) {
+  const got = await page.evaluate(async (text) => (await import('./js/cuentas.js')).duesOf(text).map((d) => d.kind + (d.ask ? '?' : '')).join(' '), said);
+  if (got !== want) fail(`de «${said}» debía quedar «${want}» y quedó «${got}»`);
+}
+// La ruta dictada pensando: sin muletillas y sin lo que se corrigió.
+const routes = {
+  'eh, Los Olivos, mmm, a ver, y El Molino': 'Los Olivos + El Molino',
+  'Los Olivos, no, perdón, El Molino': 'El Molino',
+  'La Esquina y Los Olivos no perdón El Molino': 'La Esquina + El Molino',
+  'Los Olivos y también, El Molino': 'Los Olivos + El Molino',
+  'Los Olivos, El Molino, saca Los Olivos': 'El Molino',
+};
+for (const [said, want] of Object.entries(routes)) {
+  const got = await page.evaluate(async (text) => {
+    const { put } = await import('./js/db.js');
+    const { loadSites } = await import('./js/sitios.js');
+    await put('datos', { id: 'lugares', sitios: ['Los Olivos', 'El Molino', 'La Esquina'].map((nombre, i) => ({ id: `s${i}`, nombre, comuna: '', de: 'APR', lat: -34 - i / 10, lon: -71 })) });
+    await loadSites();
+    const { found, doubt, missing } = (await import('./js/jornada.js')).placesSaid(text);
+    return [...found.map((s) => s.nombre), ...doubt.map((d) => `¿${d}?`), ...missing.map((m) => `sin ${m}`)].join(' + ');
+  }, said);
+  if (got !== want) fail(`la ruta «${said}» debía ser «${want}» y salió «${got}»`);
+}
+// La grabadora guarda el audio completo, aunque nadie toque «Terminar» hasta el final.
+await context.grantPermissions(['microphone'], { origin: home });
+await page.evaluate(async () => { (await import('./js/grabar.js')).openRecorder(); });
+await page.getByText('Grabando', { exact: true }).waitFor({ timeout: 10000 });
+await page.waitForTimeout(3000);
+await page.getByRole('button', { name: 'Terminar' }).click();
+await page.locator('.recorder').waitFor({ state: 'detached', timeout: 10000 });
+const audio = await page.evaluate(async () => {
+  const row = (await (await import('./js/bitacora.js')).entries()).find((e) => e.audio);
+  const blob = row && await (await import('./js/db.js')).getBlob(`audio-${row.audio}`);
+  return { size: blob?.size ?? 0, name: row?.name };
+});
+if (audio.size < 2000 || !audio.name?.startsWith('Audio de las')) fail(`la grabadora no guardó el audio: ${JSON.stringify(audio)}`);
 await browser.close();
 server.close();
 console.log(`${good} de ${phrases.filter((p) => p.haz !== undefined).length} frases bien, ${failures.length} problemas`);

@@ -307,7 +307,16 @@ function laterRoute(raw) {
   date.setDate(date.getDate() + (at < 0 ? (day.startsWith('pasado') ? 2 : 1) : (at - date.getDay() + 7) % 7 || 7));
   return { do: 'plan', text: m[2], day: isoDay(date) };
 }
+const ADDS = /^(?:agr[eé]ga|s[uú]ma|an[oó]ta|pon)/i;
+// «Agrega La Viña a la ruta, y también El Molino».
+function moreAfter(raw) {
+  const m = raw.match(/^(?:agrega|agr[eé]game|suma|s[uú]mame|anota|pon) (?!(?:un|una|unos|otro|otra|m[aá]s)? ?(?:puntos?|paradas?|lugar(?:es)?|clientes?) )(.+?) (?:a|en) (?:la|mi) ruta(?: de hoy)?(?:\s*,\s*|\s+(?=y |tambi[eé]n |adem[aá]s |no,? perd[oó]n))(.+)$/is);
+  return m && [m[0], `${m[1]}, ${m[2]}`];
+}
 function dayOrder(t, raw) {
+  if (/^(?:(?:quiero |voy a |vamos a |empieza a |comienza a )?(?:graba|grabar|grabame|grabemos|registra|registrar)(?: (?:la|una|esta|mi|el|un))? (?:visita|audio|relato|reporte|cliente|audio de (?:la|una|esta) visita)(?: (?:de|del) (?:visita|cliente))?|graba|empieza a grabar|comienza a grabar|audio de (?:la )?visita)$/.test(t)) return { do: 'record' };
+  if (/^(?:(?:que|cuales|cuantas|cuantos|a quien|a quienes|dime|muestrame|tengo|hay)(?: son)? )?(?:(?:me |le |les )?(?:falta|faltan|queda|quedan|tengo|tengo que|debo|hay que|hay) )*(?:(?:que|por|las|los|mis|una|un|alguna|algun) )*(?:facturar|facturas?|cotizar|cotizaciones|pedidos)(?: (?:me )?(?:faltan?|quedan?|tengo|debo|hay))?(?: (?:pendientes?|por hacer|que hacer))?(?: (?:de )?hoy)?$/.test(t) && /falta|queda|pendiente|debo|tengo que|por (?:hacer|facturar|cotizar)|que (?:facturar|cotizar)/.test(t)) return { do: 'dues', kind: /factur/.test(t) ? 'factura' : /cotiz/.test(t) ? 'cotizacion' : 'pedido', today: / hoy$/.test(t) };
+  if (/^(?:que (?:me )?(?:falta|queda|tengo)|(?:mis |los )?pendientes) (?:por hacer |que hacer |pendientes? )?(?:de (?:las |mis )?(?:visitas|ventas|clientes)|de la ruta)(?: (?:de )?hoy)?$/.test(t)) return { do: 'dues', kind: '', today: / hoy$/.test(t) };
   const later = laterRoute(raw);
   if (later) return later;
   if (/^(?:(?:ya |quiero |vamos a |hay que )?(?:terminar|termina|termine|terminemos|cierra|cerrar|cerremos|finaliza|finalizar) (?:el |mi |la )?(?:dia|liga|jornada|ruta|recorrido|visitas)(?: de hoy)?|terminar)$/.test(t)) return { do: 'closeDay' };
@@ -321,8 +330,12 @@ function dayOrder(t, raw) {
   if (new RegExp(`^(?:(?:quiero|necesito|voy a|te voy a|te quiero|vamos a|quisiera|quiero que)?\\s*)(?:decir(?:te)?|contar(?:te)?|dar(?:te)?|dictar(?:te)?|armar|anotar|anotes|planificar|hacer|organizar|armes) ${DAY_ROUTE}$`, 'i').test(raw.replace(/[.,!?\s]+$/, ''))
     || new RegExp(`^(?:anota|apunta|arma|[aá]rmame|hazme|prep[aá]rame|planifica|organiza) ${DAY_ROUTE}$`, 'i').test(raw.replace(/[.,!?\s]+$/, ''))) return { do: 'plan', text: '' };
   const plan = raw.match(/^(?:hoy[\s,]+(?:d[ií]a[\s,]+)?(?:me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir|pasar|visitar|ver))?|(?:tengo que|voy a|vamos a|debo|hay que) (?:ir|pasar|visitar|ver))|me tocan?(?! (?:hacer|parar|descansar|escuchar))(?: (?:ir|pasar|visitar|ver))?|(?:tengo que|hay que|debo|voy a|vamos a) (?:pasar por|visitar)|mi ruta (?:de hoy )?(?:es|va por|parte por))\s+(.+)$/is)
-    ?? raw.match(/^(?:agrega|agr[eé]game|suma|s[uú]mame|anota|pon) (.+?) (?:a|en) (?:la|mi) ruta(?: de hoy)?[.\s]*$/is);
-  if (plan) return { do: 'plan', text: plan[1] };
+    ?? raw.match(/^(?:agrega|agr[eé]game|suma|s[uú]mame|anota|pon) (?!(?:un|una|unos|otro|otra|m[aá]s)? ?(?:puntos?|paradas?|lugar(?:es)?|clientes?) )(.+?) (?:a|en) (?:la|mi) ruta(?: de hoy)?[.\s]*$/is)
+    ?? moreAfter(raw);
+  if (plan) return { do: 'plan', text: plan[1], ...(ADDS.test(raw) && { add: true }) };
+  // «Agrega a la ruta…», con los lugares después, o todavía sin decirlos.
+  const added = raw.match(/^(?:agr[eé]ga(?:r|me|le)?|s[uú]ma(?:r|me|le)?|an[oó]ta(?:r|me)?|pon(?:er|me)?|mete(?:r)?|quiero (?:agregar|sumar)|a[ñn]ad[ei](?:r|me)?) (?:(?:un |una |unos |otro |otra |m[aá]s )?(?:puntos?|paradas?|lugar(?:es)?|clientes?) )?(?:a|en) (?:la|mi) ruta(?: de hoy)?(?:[\s,.:]+(?:a |al |el punto |la parada )?(.*))?$/is);
+  if (added) return { do: 'plan', text: (added[1] ?? '').trim(), add: true };
   if (/^(?:hoy )?(?:me toca|a quien me toca|voy a visitar|mis paradas)$/.test(t)) return { do: 'plan', text: '' };
   const off = t.match(/^(?:quita|saca|borra|elimina) (.+?) de (?:la|mi) ruta$/) ?? t.match(/^(?:hoy )?no (?:fui|pase|visite|estuve|alcance a ir|alcance a pasar) (?:a|al|por|en|donde)?\s*(.+)$/);
   if (off && findSite(off[1]).hits.length) return { do: 'notVisited', name: off[1] };
@@ -362,7 +375,7 @@ const isSite = (name) => {
 };
 // La nota al salir de un cliente: el nombre y después qué pasó. «Hoy atendí APR Los Olivos, venta, 2x40 de Niclon».
 const ATTENDED = /^(?:(?:hoy|reci[eé]n|ya|y|ahora|despu[eé]s)[\s,]+)*(?:(?:atend[ií]|cliente|visita)(?:[\s,:]+(?:a|al|en)(?=\s))?(?:[\s,:]+(?:al? )?cliente)?[\s,:]*)?/i;
-const HAPPENED = /^(?:(?:me|nos|les?) )?(?:solicit(?:a|an|[oó]|aron)|venta|vend(?:[ií]|imos)|compr(?:a|an|[oó]|aron)|pid(?:e|en|i[oó]|ieron)|pedido|necesitan?|quieren?|cotizaci[oó]n|cotizar|dej[eé]|entreg(?:a|u[eé])|no (?:necesitan?|hab[ií]a|estaban?|quieren?|compr\S+|atendieron)|sin novedad|cerrado|nadie|qued(?:a|[oó]|amos)|pag(?:a|[oó]|aron)|reclam(?:a|an|[oó]))(?=$|[\s,.;:])/i;
+const HAPPENED = /^(?:(?:me|nos|les?) )?(?:solicit(?:a|an|[oó]|aron)|venta|vend(?:[ií]|imos)|compr(?:a|an|[oó]|aron)|pid(?:e|en|i[oó]|ieron)|pedido|necesitan?|quieren?|cotizaci[oó]n|cotizar|dej[eé]|entreg(?:a|u[eé])|no (?:se )?(?:necesitan?|hab[ií]a|estaban?|quieren?|compr\S+|atendieron)|sin novedad|cerrado|nadie|qued(?:a|[oó]|amos)|pag(?:a|[oó]|aron)|reclam(?:a|an|[oó]))(?=$|[\s,.;:])/i;
 function clientNote(raw) {
   const lead = raw.match(ATTENDED)[0];
   const said = raw.slice(lead.length).trim();
@@ -381,6 +394,12 @@ function visitTold(raw) {
   if (note) return note;
   const went = raw.match(WENT);
   if (went) {
+    // «Visité la APR El Molino en donde no necesitan nada, de la comuna de Chimbarongo»: el nombre termina donde empieza lo que pasó.
+    const [, town] = went[1].match(/[\s,]+(?:de|en) la comuna de ([\p{L} ]+?)[\s.]*$/iu) ?? [];
+    const main = town ? went[1].replace(/[\s,]+(?:de|en) la comuna de [\p{L} ]+[\s.]*$/iu, '') : went[1];
+    const split = [...main.matchAll(/(?:[\s,.;]+(?:en donde|donde|en el que|en la que|y|pero|porque)|[,.;])\s+/gi)].find((m) => HAPPENED.test(main.slice(m.index + m[0].length)));
+    const bare = (s) => s.replace(/^(?:(?:a |al |la |el )*(?:apr|ssr|cliente) |al? )(?=\S)/i, '').replace(/[.,!?\s]+$/, '');
+    if (split || (town && isSite(plain(bare(main))))) return { do: 'visit', name: `${bare(split ? main.slice(0, split.index) : main)}${town ? ` de ${town}` : ''}`, ...(split && { text: main.slice(split.index + split[0].length).trim() }) };
     const cut = went[1].match(new RegExp(`^(.+?)(?:\\s*[,.;]\\s*(?:y\\s+)?|\\s+y\\s+)(${DID}(?=\\s).+)$`, 'is'));
     if (cut && isSite(plain(cut[1]))) return { do: 'visit', name: cut[1].trim(), text: cut[2].trim() };
     if (/^(?:(?:ya|reci[eé]n)\s+)*(?:acabo|vengo|voy saliendo|sal[ií])/i.test(raw) && isSite(plain(went[1]))) return { do: 'visit', name: went[1].replace(/[.,!?\s]+$/, '') };

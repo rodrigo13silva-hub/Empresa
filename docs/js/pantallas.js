@@ -14,7 +14,7 @@ export const SCREENS = [
 
 // Lo que más se toca manejando, arriba de las pantallas. mode: la pantalla que abre. say: la frase que cumple. run: recibe el asistente.
 export const ACTIONS = [
-  { icon: 'note', label: 'Visita', detail: () => 'Dime cómo fue', say: 'anota una visita' },
+  { icon: 'mic', label: 'Visita', detail: () => 'Graba cómo te fue', run: (assistant) => assistant.record() },
   { icon: 'alarm', label: 'Alarma', detail: () => { const [first, ...rest] = pendingTimers(); return first ? `${clockOf(first.at)}${rest.length ? ` y ${rest.length} más` : ''}` : 'Sin alarmas'; }, mode: 'alarma' },
 ];
 export const actions = (assistant, open) => h('div', { class: 'quick' }, ACTIONS.map((a) => h('button', { onclick: () => (a.run ? a.run(assistant) : a.say ? assistant.choose({ say: a.say }) : open(a.mode)) }, icon(a.icon), h('span', {}, h('strong', {}, a.label), h('span', {}, a.detail())))));

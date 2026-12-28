@@ -101,6 +101,7 @@ export function removeCollection(collection) {
   }).then(changed);
 }
 
+export const dropBlob = (id) => tx(['blobs'], 'readwrite', (t) => t.objectStore('blobs').delete(id));
 export const putBlob = (id, blob) => tx(['blobs'], 'readwrite', (t) => t.objectStore('blobs').put(blob, id));
 
 export function removeNote(note) {

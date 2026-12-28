@@ -1,5 +1,5 @@
 // La bitácora: dónde se detuvo la persona, a quién visitó y qué hizo, por día y hora.
-import { all, askPersistence, get, put, uid } from './db.js';
+import { all, askPersistence, dropBlob, get, put, uid } from './db.js';
 import { comunaAt, kmBetween, locationReady } from './lugares.js';
 import { feel } from './pulso.js';
 import { allSites, rankOf } from './sitios.js';
@@ -20,7 +20,7 @@ export async function addEntry({ from = Date.now(), to = from, name = '', site =
   return row;
 }
 export async function patchEntry(id, patch) { await save((await entries()).map((e) => (e.id === id ? { ...e, ...patch } : e))); }
-export async function removeEntry(id) { await save((await entries()).filter((e) => e.id !== id)); }
+export async function removeEntry(id) { await save((await entries()).filter((e) => e.id !== id)); await dropBlob(`audio-${id}`); }
 // Si la visita ya se anotó estando ahí, solo le pone las horas de verdad. Devuelve si había una.
 export async function closeVisit(stay, site) {
   const mine = (await entries()).find((e) => e.visit && e.site === site.id && e.from >= stay.from - 5 * MIN && e.from <= stay.to + 10 * MIN);
@@ -103,7 +103,7 @@ async function timeline() {
     ...spent.map((g) => ({ at: g.created, icon: 'money', title: `${g.amount.toLocaleString('es-CL')} pesos`, detail: g.what })),
   ].filter((x) => x.at > 0).sort((a, b) => a.at - b.at);
 }
-export async function logView({ id, rerender }) {
+export async function logView({ id, rerender, signal }) {
   const back = (to) => h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack(to) }, icon('back'));
   const editing = id && (await entries()).find((e) => e.id === id);
   if (editing) {
@@ -112,6 +112,7 @@ export async function logView({ id, rerender }) {
     const submit = async (e) => { e.preventDefault(); await patchEntry(id, { name: name.value.trim(), text: what.value.trim(), visit: editing.visit || !!name.value.trim(), ...(name.value.trim() !== editing.name && { site: '' }) }); toast('Guardado.'); goBack('bitacora'); };
     return h('div', { class: 'page' }, h('header', { class: 'top' }, back('bitacora'), h('h1', {}, editing.visit ? 'Visita' : 'Parada')),
       h('p', { class: 'meta' }, `${new Date(editing.from).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}, de ${clock(editing.from)} a ${clock(editing.to)}${editing.comuna ? `, en ${editing.comuna}` : ''}`),
+      editing.audio && await (await import('./grabar.js')).audioBox(editing, signal),
       h('form', { onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Lugar'), name), h('label', { class: 'field' }, h('span', {}, 'Qué hiciste'), what),
         h('div', { class: 'actions' }, h('button', { class: 'btn' }, 'Guardar'), h('button', { class: 'btn quiet', type: 'button', onclick: async () => { if (await confirmBox('¿Borrar de la bitácora?', editing.name || 'Parada', 'Borrar')) { await removeEntry(id); goBack('bitacora'); } } }, 'Borrar'))));
   }

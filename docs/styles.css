@@ -511,6 +511,22 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
 .path-map .town { paint-order: stroke; stroke: var(--surface); stroke-width: 4; }
 .btn + .add { margin-top: 12px; }
 
+/* La grabadora de visitas: se usa manejando, así que hay una sola cosa grande que tocar. */
+.recorder { position: fixed; inset: 0; z-index: 4; display: flex; flex-direction: column; gap: 14px; background: var(--asphalt); color: #fff; padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + var(--safe-b)) calc(16px + env(safe-area-inset-left, 0px)); }
+.recorder header { display: flex; justify-content: flex-end; }
+.rec-body { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; text-align: center; }
+.rec-title { margin: 0; font-size: 26px; font-weight: 700; }
+.recorder.live .rec-title::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 12px; border-radius: 50%; background: #ff5147; vertical-align: -1px; }
+.rec-time { font-size: 84px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rec-level { height: 12px; border-radius: 6px; overflow: hidden; background: #343d3c; }
+.rec-level i { display: block; width: 0; height: 100%; background: var(--yellow); }
+.rec-help { margin: 0; font-size: 21px; color: #c5cfca; }
+.rec-end { min-height: 120px; border-radius: 14px; font-size: 32px; font-weight: 800; background: var(--yellow); color: var(--asphalt); }
+.audio-box { display: grid; gap: 10px; margin: 12px 0 18px; }
+.audio-box audio { width: 100%; }
+.row.done .row-main { opacity: .55; text-decoration: line-through; }
+@media (orientation: landscape) and (max-height: 520px) { .rec-time { font-size: 56px; } .rec-body { gap: 6px; } .rec-help { font-size: 17px; } .rec-end { min-height: 84px; } .recorder header { position: absolute; right: 16px; } }
+
 /* Conducir, para usarlo sin mirar casi: lo de siempre abajo, al alcance del pulgar, y lo que más se toca al medio. */
 .drive-voice .hush { background: var(--yellow); color: var(--asphalt); font-size: 26px; min-height: 104px; }
 .drive-voice:not(.stop) .hush { flex: 1; font-size: 20px; min-height: 88px; }

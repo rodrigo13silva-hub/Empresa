@@ -8,6 +8,9 @@ import { ACTION, allProducts, belowMin, findProducts, productText, totals } from
 import { settings } from './settings.js';
 import { addressOf, allSites, search, siteById, siteText } from './sitios.js';
 import { errorText, go, goBack, h, icon, isoDay, longDay, toast } from './ui.js';
+import { pendingLabel } from './cuentas.js';
+import { openRecorder } from './grabar.js';
+import { regrets, withoutFillers } from './titubeos.js';
 import { plain } from './voice.js';
 
 const MIN = 60000;
@@ -68,7 +71,7 @@ export async function mark(key, row, yes) {
     }
   } else {
     // Lo escrito no se pierde: queda como una parada.
-    for (const e of row.entries.filter((x) => x.visit)) { if (e.text) await patchEntry(e.id, { visit: false }); else await removeEntry(e.id); }
+    for (const e of row.entries.filter((x) => x.visit)) { if (e.text || e.audio) await patchEntry(e.id, { visit: false }); else await removeEntry(e.id); }
   }
   await change(key, (day, skips) => {
     let stop = day.stops.find((s) => samePlace(s, row));
@@ -260,6 +263,30 @@ export function placesIn(said) {
   return { found: [...new Set(found)], doubt, missing };
 }
 
+// Lo mismo, dicho pensando en voz alta: sin muletillas, y sin lo que se corrigió. Con «no, perdón» se va el último lugar nombrado antes.
+export function placesSaid(said) {
+  const kept = [];
+  const parts = regrets(withoutFillers(said));
+  parts.forEach((part, i) => {
+    for (const some of part.split(/[,;.]+/)) {
+      // «Y también…», con el lugar dicho recién en la frase siguiente.
+      const piece = some.replace(/^(?:\s*(?:y|e|tambi[eé]n|adem[aá]s)(?=\s|$))+|(?:(?:^|\s+)(?:y|e|tambi[eé]n|adem[aá]s|despu[eé]s|luego))+\s*$/gi, ' ');
+      if (!piece.trim()) continue;
+      const off = piece.match(/^\s*(?:y |mejor |pero )?(?:saca|quita|borra|elimina)(?:me|le)? (?:a )?(.+)$/i);
+      if (off) {
+        const gone = placesIn(off[1]).found;
+        for (let n = kept.length - 1; n >= 0; n--) if (gone.includes(kept[n].found)) kept.splice(n, 1);
+        continue;
+      }
+      const got = placesIn(piece);
+      kept.push(...got.found.map((found) => ({ found })), ...got.doubt.map((doubt) => ({ doubt })), ...got.missing.map((missing) => ({ missing })));
+    }
+    if (i < parts.length - 1) kept.pop();
+  });
+  const all = (k) => [...new Set(kept.map((x) => x[k]).filter(Boolean))];
+  return { found: all('found'), doubt: all('doubt'), missing: all('missing') };
+}
+
 // --- Lo que se dice en voz alta ---
 const list = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}` : parts[0]);
 export function tellPlan(path, km, here) {
@@ -351,6 +378,8 @@ export async function dayView({ id, arg, rerender }) {
     track.length > 1 && h('p', { class: 'hint' }, `Anduviste unos ${kmText(trackKm(track))}, de ${clock(track[0][2] * MIN)} a ${clock((track.at(-1)[3] ?? track.at(-1)[2]) * MIN)}.${map?.querySelector('.lost') ? ' Lo punteado es donde no supe por dónde ibas.' : ''}`),
     key >= todayKey() && [h('a', { class: `btn${rows.length ? ' quiet' : ''}`, href: `#elegir/${key}` }, icon('pin'), 'Elegir de mis lugares'), h('form', { class: 'add', onsubmit: add }, input, h('button', { class: 'round', 'aria-label': 'Agregar parada' }, icon('plus')))],
     wait.length > 0 && h('button', { class: 'sign wide', onclick: () => openUrl(routeUrl(wait)) }, icon('drive'), h('span', {}, h('strong', {}, wait.length === 1 ? `Ir a ${wait[0].name}` : `Ir a las ${wait.length} paradas`), h('span', {}, wait.length === 1 ? wait[0].comuna : 'En el orden de abajo, el más corto en línea recta'))),
+    today && h('button', { class: 'sign wide', onclick: async () => { await openRecorder(); rerender(); } }, icon('mic'), h('span', {}, h('strong', {}, 'Grabar una visita'), h('span', {}, 'Un audio completo, con todas las pausas que quieras'))),
+    !ahead && visited.length > 0 && h('a', { class: 'sign wide', href: `#porhacer/${key}` }, icon('check'), h('span', {}, h('strong', {}, 'Por hacer'), h('span', {}, 'Facturas, cotizaciones, pedidos y ventas del día'))),
     group(ahead ? 'Paradas' : 'Te falta', rows.filter((r) => !r.state && !r.when)),
     group('Por confirmar', doubtful),
     group('Visitadas', visited),
@@ -361,12 +390,13 @@ export async function dayView({ id, arg, rerender }) {
 }
 
 // El día con el código de cada lugar, para que Claude lo anote en el Mapa de Clientes sin confundir dos nombres iguales.
+const owed = (e) => { const what = pendingLabel(e); return what && ` (pendiente: ${what})`; };
 export function mapReport(key, rows, textOf = (r) => r.visit?.text ?? '') {
   const place = (r) => { const de = siteById(r.site)?.de; return `${r.name}${r.comuna ? ` (${r.comuna})` : ''}${de ? ` [${de === 'RYS' ? 'rys' : 'inex'}__${r.site}]` : ' [no está en el Mapa]'}`; };
   const visited = rows.filter((r) => r.visit);
   const left = pending(rows);
   return [`Anota mi ruta del ${longDay(key)} (${key}) en el Mapa de Clientes.`,
-    visited.length && 'Visité:', ...visited.map((r) => `- ${clock(r.visit.from)} ${place(r)}: ${textOf(r).trim() || 'sin detalle'}`),
+    visited.length && 'Visité:', ...visited.map((r) => `- ${clock(r.visit.from)} ${place(r)}: ${textOf(r).trim() || (r.visit.audio ? 'está en el audio' : 'sin detalle')}${owed({ ...r.visit, text: textOf(r) })}`),
     left.length && 'Tenía planificado y no visité:', ...left.map((r) => `- ${place(r)}`)].filter(Boolean).join('\n');
 }
 

@@ -2,6 +2,7 @@ import { learningView, loadLearned, tellDoubts } from './aprendizaje.js';
 import { askNexus, obeyOther, startPending, syncStandby, talkNexus, watchStandby } from './atento.js';
 import { startTimers } from './avisos.js';
 import { logView } from './bitacora.js';
+import { duesView } from './cuentas.js';
 import { songsView } from './canciones.js';
 import { startCine } from './cine.js';
 import { calendarView } from './calendar.js';
@@ -51,6 +52,7 @@ const ROUTES = {
   tareas: { view: tasksView, tab: 'todo' },
   bitacora: { view: logView, tab: 'todo' },
   jornada: { view: dayView, tab: 'hoy' },
+  porhacer: { view: duesView, tab: 'hoy' },
   elegir: { view: pickView, tab: 'hoy', quiet: true },
   prospectos: { view: prospectsView, tab: 'todo' },
   copec: { view: copecView, tab: 'todo' },
