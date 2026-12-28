@@ -37,6 +37,7 @@ import { addPlaceReminder, dayAhead, doneReminders, isCell, kmToday, lastNoted, 
 import { SCREENS } from './pantallas.js';
 import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VIDEO_PHRASES, videosText } from './videos.js';
 import { allRoutines } from './rutinas.js';
+import { askOne, decide, readAnswer, remind, REVIEW_PHRASES, tellEnd, tellOne, waitingMails } from './repaso.js';
 import { parseWhen, readReply, withoutWhen } from './reprogramar.js';
 import { callMe, mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
@@ -73,7 +74,7 @@ const DAY = ['agrega a la ruta', 'graba la visita', 'qué me falta facturar', 's
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
-const PRIVATE = ['dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
+const PRIVATE = ['dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const NAME_MS = 1500;
@@ -331,6 +332,66 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (stop.signal.aborted) return;
     if (list.length) next = tipsAfter('mail');
     await tellAll('Correos', parts, list.length ? 'mail' : null);
+  }
+
+  // Un correo a la vez: qué piden, qué hay redactado y qué se hace. No envía nada: lo aprobado queda listo en Correos.
+  async function reviewMails() {
+    const box = await mailbox();
+    if (!box) { await say('Para revisar los correos, primero conecta tu Gmail en Todo, en Correos. Se hace una vez, con el auto detenido.'); return; }
+    show('Un momento', 'Buscando los correos por contestar');
+    const { list, completo } = await waitingMails(box);
+    if (stop.signal.aborted) return;
+    const todo = list.filter((m) => !m.decision);
+    const ready = list.filter((m) => ['lista', 'cambio'].includes(m.decision)).length;
+    const left = ready ? ` ${ready === 1 ? 'Hay una ya revisada que falta enviar' : `Hay ${ready} ya revisadas que falta enviar`} desde Correos.` : '';
+    if (!todo.length) { await say(`No te queda ningún correo por revisar.${left}`); return; }
+    await say(`${todo.length === 1 ? 'Tienes un correo por contestar.' : `Tienes ${todo.length} correos por contestar. Vamos de a uno.`}${left}${completo ? '' : ' Todavía no veo las respuestas redactadas: para eso hay que actualizar el lector, en Correos.'}`);
+    const done = {};
+    for (const [i, m] of todo.entries()) {
+      if (stop.signal.aborted) return;
+      await say(tellOne(m, { n: i + 1, total: todo.length, completo }));
+      const what = await reviewOne(m, { n: i + 1, total: todo.length, completo });
+      if (stop.signal.aborted) return;
+      if (what === 'stop') break;
+      if (what) done[what] = (done[what] ?? 0) + 1;
+    }
+    sync(true);
+    await say(tellEnd(done));
+  }
+  // Devuelve lo decidido, '' si quedó igual, o 'stop' si hay que terminar.
+  async function reviewOne(m, place) {
+    let question = askOne(m);
+    for (let turn = 0, missed = 0; turn < 8 && missed < 2; turn++) {
+      const got = readAnswer(await ask(question), { draft: !!m.borrador?.texto });
+      if (stop.signal.aborted) return '';
+      question = askOne(m);
+      if (got.do === 'stop') return 'stop';
+      if (got.do === 'next') return '';
+      if (got.do === 'approve') { await decide(m, 'lista'); await say('Aprobada.'); return 'lista'; }
+      if (got.do === 'done') { await decide(m, 'hecha'); await say('Listo, la saco de la lista.'); return 'hecha'; }
+      if (got.do === 'repeat') { await say(tellOne(m, place)); continue; }
+      let when = got.do === 'remind' ? got : null;
+      if (got.do === 'askWhen') {
+        when = parseWhen(await ask('¿Para cuándo te lo recuerdo?'));
+        if (stop.signal.aborted) return '';
+        if (!when || when.past) { missed++; question = 'No entendí para cuándo. Dime, por ejemplo, «recuérdamelo el jueves».'; continue; }
+      }
+      if (when) { await say(await remind(m, when)); return 'luego'; }
+      if (got.do === 'write' || got.do === 'change') {
+        const text = got.text || (await ask(got.do === 'write' ? '¿Qué le pongo?' : '¿Qué le cambio?')).trim();
+        if (stop.signal.aborted) return '';
+        const sure = text && yes(await ask(`Anoté: ${text}. ¿Está bien?`));
+        if (stop.signal.aborted) return '';
+        if (sure) { await decide(m, 'cambio', { nota: text }); await say('Guardado.'); return 'cambio'; }
+        missed++;
+        question = 'No lo guardé. Dímelo de nuevo, o di «siguiente».';
+        continue;
+      }
+      if (got.do === 'none') { if (++missed > 1) { await say('No te escucho, así que lo dejamos aquí.'); return 'stop'; } continue; }
+      missed++;
+      question = m.borrador?.texto ? 'No te entendí. Di «apruébala», «cámbiale», «recuérdamelo mañana» o «siguiente».' : 'No te entendí. Di «respóndele que», y lo que quieras decir, o «siguiente».';
+    }
+    return '';
   }
 
   async function tellFootball(said) {
@@ -1231,6 +1292,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       case 'mail':
       case 'firm':
       case 'readMail': await mails(order); return;
+      case 'reviewMails': await reviewMails(); return;
       case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data), 'quotes')); return;
       case 'call': {
         const site = /^(?:ell[oa]s?|el|ese|esa|ahi)$/.test(plain(order.name)) ? lastSite : search(order.name).sure ? await pickSite(order.name) : null;
@@ -1766,7 +1828,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     ears = mine;
     try {
       const work = await company();
-      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...VISIT_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...REVIEW_PHRASES, ...VISIT_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
         // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
         onEnd: () => { if (ears === mine) { ears = null; again(); } } });

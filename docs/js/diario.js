@@ -9,10 +9,10 @@ import { findByName } from './voice.js';
 const capital = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
 // dictated: lo dijo o escribió la persona, así que «mañana a las 10» es para cuándo, no parte de la tarea.
-export async function addTask(text, dictated = false) {
+export async function addTask(text, dictated = false, day = null) {
   const when = dictated ? parseWhen(text) : null;
   const dated = when && !when.past;
-  const task = { id: uid(), text: capital(dated ? withoutWhen(text) : text.trim()), done: 0, created: Date.now(), ...(dated && { date: when.date, time: when.time }) };
+  const task = { id: uid(), text: capital(dated ? withoutWhen(text) : text.trim()), done: 0, created: Date.now(), ...(dated && { date: when.date, time: when.time }), ...day };
   await put('tareas', task);
   askPersistence();
   return task;

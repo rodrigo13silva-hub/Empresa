@@ -7,6 +7,7 @@ import { askPersistence, get, put } from './db.js';
 import { linked, place } from './equipo.js';
 import * as player from './player.js';
 import { read } from './reader.js';
+import { waitingMails } from './repaso.js';
 import { setSetting, settings } from './settings.js';
 import { confirmBox, goBack, h, icon, pickFiles, toast } from './ui.js';
 import { plain } from './voice.js';
@@ -17,7 +18,7 @@ const KEY_OK = /^[0-9a-f]{64}$/;
 
 // --- La conexión. La clave viaja a sus otros equipos solo por el vínculo cifrado o por el código. ---
 export const mailbox = async () => { const row = await get('datos', 'correo'); return row && URL_OK.test(row.url) && KEY_OK.test(row.clave) ? row : null; };
-async function request({ url, clave }, body, ms = 25000) {
+export async function request({ url, clave }, body, ms = 25000) {
   if (!navigator.onLine) throw new Error('Sin señal no puedo revisar tus correos.');
   let res;
   try {
@@ -47,15 +48,15 @@ export const clean = (s) => String(s ?? '')
   .replace(/https?:\/\/\S+|\[(?:cid|image)[^\]]*\]|<mailto:[^>]*>|\S+@\S+\.\w+/gi, ' ')
   .replace(/[\p{Extended_Pictographic}\u034F\u200B-\u200F\uFE0F\uFEFF*_]/gu, '').replace(/[-=]{3,}/g, ' ').replace(/\s+/g, ' ').trim();
 // Hasta donde alcance, sin cortar una palabra.
-const cut = (s, max) => { if (s.length <= max) return s; const end = s.slice(0, max).lastIndexOf('. '); return end > max / 2 ? s.slice(0, end + 1) : `${s.slice(0, max).replace(/\s+\S*$/, '').replace(/[,;:]$/, '')}…`; };
-const closed = (s) => (/[.!?…]$/.test(s) ? s : `${s}.`);
+export const cut = (s, max) => { if (s.length <= max) return s; const end = s.slice(0, max).lastIndexOf('. '); return end > max / 2 ? s.slice(0, end + 1) : `${s.slice(0, max).replace(/\s+\S*$/, '').replace(/[,;:]$/, '')}…`; };
+export const closed = (s) => (/[.!?…]$/.test(s) ? s : `${s}.`);
 export function sender(from) {
   const name = clean(String(from ?? '').replace(/<[^>]*>/g, '').replace(/["']/g, ''));
   if (name) return name.slice(0, 60);
   const host = String(from ?? '').match(/@([\w.-]+)/)?.[1] ?? '';
   return host.split('.').at(-2) ?? 'alguien';
 }
-const subjectOf = (m) => cut(clean(m.asunto).replace(/^(?:(?:re|rv|fw|fwd|res)\s*:\s*)+/i, ''), 90);
+export const subjectOf = (m) => cut(clean(m.asunto).replace(/^(?:(?:re|rv|fw|fwd|res)\s*:\s*)+/i, ''), 90);
 // Lo escrito en este correo, sin lo que citó de los anteriores ni la firma con sus avisos.
 export const ownText = (s) => { const lines = String(s ?? '').split(/\r?\n/); const at = lines.findIndex((l) => /^\s*(?:>|\*?(?:De|From|Enviado el|Enviado desde|Sent)\s*:?\*?[:\s].*(?:@|\d)|El .{5,90}(?:escribi[oó]|<)|-{4,}\s*(?:original|mensaje|forwarded)|_{8,})/i.test(l)); return clean((at > 0 ? lines.slice(0, at) : lines).join('\n').replace(/\n{2,}/g, '. ').replace(/([.!?:,])\. /g, '$1 ')); };
 
@@ -76,9 +77,9 @@ const GROUPS = [['cliente', 'Clientes'], ['proveedor', 'Proveedores'], ['persona
 const TOLD = ['cliente', 'proveedor', 'persona', 'contabilidad', 'banco'];
 const URGENT = ['cliente', 'proveedor', 'persona'];
 const rank = (m) => GROUPS.findIndex(([k]) => k === m.kind);
-const sorted = (list) => (Array.isArray(list) ? list : []).filter((m) => m && /^[0-9a-f]+$/.test(m.id) && Number.isFinite(m.fecha) && !m.mio).map((m) => ({ ...m, kind: kindOf(m) })).sort((a, b) => rank(a) - rank(b) || b.fecha - a.fecha);
+export const sorted = (list) => (Array.isArray(list) ? list : []).filter((m) => m && /^[0-9a-f]+$/.test(m.id) && Number.isFinite(m.fecha) && !m.mio).map((m) => ({ ...m, kind: kindOf(m) })).sort((a, b) => rank(a) - rank(b) || b.fecha - a.fecha);
 
-const WHO = { cliente: 'un cliente', proveedor: 'un proveedor', persona: '', contabilidad: 'contabilidad', banco: 'el banco' };
+export const WHO = { cliente: 'un cliente', proveedor: 'un proveedor', persona: '', contabilidad: 'contabilidad', banco: 'el banco' };
 const many = (n, one, more) => (n === 1 ? `un ${one}` : `${n} ${more}`);
 const startOf = (days = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - days); return d.getTime(); };
 export function whenText(at, now = new Date()) {
@@ -259,6 +260,7 @@ export function askMail(raw) {
 }
 
 // --- La pantalla ---
+const gmailUrl = (box, id) => `https://mail.google.com/mail/?${new URLSearchParams({ authuser: box.cuenta ?? '' })}#all/${id}`;
 const step = (title, ...rest) => h('li', {}, h('strong', {}, title), ...rest);
 const copy = (label, text) => h('div', { class: 'actions day-line' }, h('button', { class: 'btn quiet', onclick: async () => { try { await navigator.clipboard.writeText(text); toast('Copiado.'); } catch { toast('No se pudo copiar.'); } } }, label));
 function newKey() {
@@ -311,26 +313,50 @@ export async function mailView({ signal, rerender }) {
 
   const now = h('p', { class: 'meta', role: 'status' }, `Revisando ${box.cuenta || 'tu Gmail'}…`);
   const slot = h('div', {});
+  // Lo que falta contestar, con lo que se decidió hablando. Tocarlo abre la conversación en Gmail, donde está el borrador.
+  const replies = h('div', {});
+  const upgrade = h('div', {});
+  const loadReplies = async () => {
+    const { list, completo } = await waitingMails(box);
+    if (signal.aborted) return;
+    if (!completo) askUpgrade();
+    const say = { lista: 'Aprobada. Revísala y toca Enviar en Gmail', cambio: 'Falta escribir en Gmail lo que dictaste', luego: 'Te lo recuerdo otro día' };
+    const row = (m) => h('li', { class: 'row' }, h('div', {},
+      h('a', { class: 'row-main', target: '_blank', rel: 'noopener', href: gmailUrl(box, m.hilo ?? m.id) }, h('strong', {}, sender(m.de)), h('span', {}, subjectOf(m) || 'Sin asunto'), h('span', { class: 'source' }, `${whenText(m.fecha)}. ${say[m.decision] ?? (m.borrador ? 'Tiene respuesta redactada' : completo ? 'Sin respuesta redactada' : 'Por responder')}`)),
+      m.nota && h('p', {}, m.nota), m.nota && copy('Copiar lo que dicté', m.nota)));
+    const group = (title, rows) => rows.length > 0 && h('section', {}, h('h2', {}, title), h('ul', { class: 'rows' }, rows.map(row)));
+    replies.replaceChildren(...[group('Revisadas, falta enviarlas', list.filter((m) => ['lista', 'cambio'].includes(m.decision))), group('Por contestar', list.filter((m) => ['', 'luego'].includes(m.decision))),
+      list.some((m) => m.decision !== 'hecha') && h('p', { class: 'hint' }, 'Di «revisemos los correos» y los vemos de a uno. Si el celular abre Gmail sin mostrar la conversación, la respuesta está en Borradores.')].filter(Boolean));
+  };
+  // Cambia el lector y la clave en el mismo proyecto de Google, sin empezar de cero.
+  const askUpgrade = () => {
+    const key = newKey();
+    const test = h('button', { class: 'btn', onclick: () => busy(test, () => connect(box.url, key)) }, 'Ya lo pegué, probar');
+    upgrade.replaceChildren(h('section', {}, h('h2', {}, 'Actualizar el lector'),
+      h('p', {}, 'Para escuchar las respuestas redactadas hay que pegar el lector nuevo. Trae una clave nueva, y la anterior deja de servir. Sigue siendo solo lectura.'),
+      h('ol', { class: 'steps' },
+        step('Copia el lector', 'Lleva tu clave: no lo compartas.', copy('Copiar el lector', readerCode(key))),
+        step('Pégalo en tu proyecto', 'Abre el mismo proyecto que creaste, borra lo que hay en Código.gs, pega y guarda.', h('div', { class: 'actions day-line' }, h('button', { class: 'btn quiet', onclick: () => openUrl('https://script.google.com/home') }, icon('link'), 'Abrir mis proyectos'))),
+        step('Publica la versión nueva', 'Toca Implementar, Administrar implementaciones, el lápiz, y en Versión elige «Nueva versión». Luego toca Implementar.'),
+        step('Pruébalo', h('div', { class: 'actions day-line' }, test)))));
+  };
   const listen = h('button', { class: 'btn', disabled: true }, icon('play'), 'Escuchar');
   const load = async () => {
     try {
-      const data = await request(box, { desde: Date.now() - 7 * DAY, empresa: true });
+      const data = await request(box, { desde: Date.now() - 7 * DAY, catalogos: true });
       if (signal.aborted) return;
       const mails = sorted(data.correos);
-      const ids = new Set(mails.map((m) => m.id));
-      const waiting = sorted(data.pendientes);
-      const row = (m) => h('li', { class: 'row' }, h('a', { class: 'row-main', target: '_blank', rel: 'noopener', href: `https://mail.google.com/mail/?${new URLSearchParams({ authuser: box.cuenta ?? '' })}#all/${m.id}` },
+      const row = (m) => h('li', { class: 'row' }, h('a', { class: 'row-main', target: '_blank', rel: 'noopener', href: gmailUrl(box, m.id) },
         h('strong', {}, sender(m.de)), h('span', {}, m.delicado ? 'Trae una clave o un código. Ábrelo en Gmail.' : subjectOf(m) || 'Sin asunto'), h('span', { class: 'source' }, whenText(m.fecha))));
       const group = (title, list) => list.length > 0 && h('section', {}, h('h2', {}, title), h('ul', { class: 'rows' }, list.map(row)));
       now.textContent = `${box.cuenta}. Últimos siete días${data.mas ? ', los 30 más nuevos' : ''}.`;
-      const old = waiting.filter((m) => !ids.has(m.id));
       const sent = sentList(data);
       const out = sent.length > 0 && h('section', {}, h('h2', {}, `Catálogos enviados: ${data.total ?? sent.length}`),
         h('ul', { class: 'rows' }, sent.map((m) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, m.firma), m.rubro && h('span', {}, m.rubro), h('span', { class: 'source' }, `${whenText(m.fecha)}${m.rebote ? '. No llegó: la dirección no existe' : ''}`))))));
-      slot.replaceChildren(...[group('Por responder', old), ...GROUPS.map(([k, title]) => group(title, mails.filter((m) => m.kind === k))), out].filter(Boolean));
+      slot.replaceChildren(...[...GROUPS.map(([k, title]) => group(title, mails.filter((m) => m.kind === k))), out].filter(Boolean));
       if (!slot.firstChild) slot.append(h('p', { class: 'hint' }, 'No han llegado correos.'));
       listen.disabled = false;
-    } catch (err) { if (!signal.aborted) now.textContent = err.message; }
+    } catch (err) { if (signal.aborted) return; now.textContent = err.message; if (/otra clave/.test(err.message)) askUpgrade(); }
   };
   listen.addEventListener('click', async () => {
     listen.disabled = true;
@@ -345,9 +371,10 @@ export async function mailView({ signal, rerender }) {
   } }, 'Mostrar el código');
   reveal.append(show);
   load();
-  return h('div', { class: 'page' }, top(listen), now, slot,
+  loadReplies().catch(() => {}); // Si falla, load() ya dice por qué.
+  return h('div', { class: 'page' }, top(listen), now, replies, slot, upgrade,
     h('section', {}, h('h2', {}, 'Por voz'),
-      h('p', {}, 'Di «mis correos», «léeme el segundo», «a quién se le enviaron catálogos hoy», «¿me respondió algún cliente?» o «novedades de mi empresa».'),
+      h('p', {}, 'Di «revisemos los correos», «mis correos», «léeme el segundo», «a quién se le enviaron catálogos hoy», «¿me respondió algún cliente?» o «novedades de mi empresa».'),
       h('label', { class: 'field' }, h('span', {}, 'Correos de clientes, proveedores y personas, y los catálogos del día'), h('select', { onchange: (e) => setSetting('mails', e.target.selectedIndex === 0) }, [[true, 'Avisarme cuando lleguen'], [false, 'Solo cuando pregunte']].map(([v, text]) => h('option', { selected: settings().mails === v }, text))))),
     h('section', {}, h('h2', {}, 'Usarlo en otro equipo'), reveal),
     h('div', { class: 'actions end' }, h('button', { class: 'text danger', onclick: async () => {
