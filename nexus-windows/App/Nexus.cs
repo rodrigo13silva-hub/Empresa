@@ -137,8 +137,18 @@ sealed partial class Nexus : ApplicationContext
         }
         finally { cambio.Release(); }
         // Primero el saludo: el modelo ocupa el procesador varios segundos.
-        async Task Pronto(Cabeza c) { await Task.Delay(15000); if (cabeza == c) await c.Partir(t => hilo.Post(_ => icono.Text = Corto("Nexus aprende a pensar. " + t), null)); }
+        async Task Pronto(Cabeza c)
+        {
+            await Task.Delay(15000);
+            if (cabeza != c) return;
+            // Son unos 3 GB de memoria. Con Claude no hace falta: queda bajado, y parte solo si Claude falla.
+            if (await Claude.Lista()) await c.Preparar(Aprende);
+            else await c.Partir(Aprende);
+        }
     }
+    void Aprende(string t) => hilo.Post(_ => icono.Text = Corto("Nexus aprende a pensar. " + t), null);
+    /// <summary>Claude no contestó: levanta el modelo del computador para lo que venga. Si ya partió, no hace nada.</summary>
+    void Respaldo() { if (!EnCelular && cabeza is { } c) _ = c.Partir(Aprende); }
     async Task Descargar()
     {
         await cambio.WaitAsync();
@@ -526,6 +536,7 @@ sealed partial class Nexus : ApplicationContext
         // Recién habló con Claude: esto sigue la misma conversación.
         if (DateTime.UtcNow < conClaude && await cerebro.Conoce(frase) != "answerDue") { await ConClaude(frase); return; }
         var claude = await Claude.Lista();
+        if (!claude) Respaldo();
         if (claude || Piensa != null)
         {
             // Lo corto que la página ya conoce lo responde al instante, con los datos de la persona. Lo largo o desconocido se piensa.
@@ -605,7 +616,8 @@ sealed partial class Nexus : ApplicationContext
     {
         Muestra("Pensando", frase, Azul);
         var contexto = Mente.Contexto(frase, $"son las {DateTime.Now:HH:mm} del {DateTime.Now.ToString("dddd d 'de' MMMM", Chile)}", Win.Titulo(Win.GetForegroundWindow()));
-        var (datos, _) = await Avisando(Claude.Conversar(ParaPensar, $"{Antes(frase)}({contexto})\nLo que dijo ahora: {frase}", FormaDecision, false, TimeSpan.FromSeconds(25)), 4500, "Déjame pensarlo.");
+        var (datos, error) = await Avisando(Claude.Conversar(ParaPensar, $"{Antes(frase)}({contexto})\nLo que dijo ahora: {frase}", FormaDecision, false, TimeSpan.FromSeconds(25)), 4500, "Déjame pensarlo.");
+        if (error.Length > 0) Respaldo();
         if (datos is not { } x || Mente.Honesta(frase, Mente.Leer(x.GetRawText())) is not { } d) return false;
         // Con dudas no se adivina: se pregunta.
         if (x.TryGetProperty("seguro", out var s) && s.ValueKind == JsonValueKind.False && d.Pasos.Count > 0 && !await Confirma($"No estoy seguro de haberte entendido. ¿Quieres esto?: {string.Join(", y ", d.Pasos)}.")) return true;

@@ -41,3 +41,8 @@ test('lo que el celular avisa de rutina no es un error, y el sonido sin pausas s
   assert.deepEqual([r.errores, r.sonidoSinPausas], [[log[2]], 1]);
 });
 test('parecido', () => { assert.ok(alike('abre Steam', 'abre el esteam') > 0.7); assert.ok(alike('pon salsa', 'cierra Excel') < 0.3); assert.equal(alike('', 'x'), 0); });
+
+test('la partida normal no es un error, pero que el modelo no parta sí', () => {
+  const log = ['Equipo: 11,4 GB de memoria', 'Escucho y hablo desde el computador', 'Claude: contestó en 4200 ms', 'Modelo listo en 9000 ms, sin tarjeta gráfica', 'Primera respuesta: 800 ms', 'El modelo no partió, código 1', 'Claude: no contestó a tiempo'].map((l) => `2026-01-05T10:00:00 ${l}`);
+  assert.deepEqual(review({ log }).errores, log.slice(5));
+});
