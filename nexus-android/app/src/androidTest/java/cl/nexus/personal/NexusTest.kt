@@ -416,7 +416,7 @@ class NexusTest {
     @Test fun grabaLaVisitaCompleta() {
         activarManosLibres()
         esperar("parte la compañía", 30) { CompaniaService.activo != null }
-        js("window.__audio = -1; [...document.querySelectorAll('.board button')].find((b) => b.textContent.startsWith('Visita')).click()")
+        js("window.__audio = -1; document.querySelector('.horizon .hz-main').click()")
         esperar("graba", 20) { js("!!document.querySelector('.recorder.live')") == "true" }
         SystemClock.sleep(7000)
         foto("grabadora")

@@ -187,9 +187,9 @@ function timeText() {
 }
 
 // idle: solo está atento a que lo llamen, fuera de Conducir. No toma la palabra por su cuenta.
-// offered: las canciones que ya están en pantalla, o null. numbered: lo demás que está numerado, cada cosa con say o run.
+// answers: lo que responde la pantalla a esa frase, como «otro» o «vamos», o null. offered: las canciones que ya están en pantalla, o null. numbered: lo demás que está numerado, cada cosa con say o run.
 // goScreen: entra a una pantalla por su lugar en SCREENS; -1 es el inicio.
-export function createAssistant({ items, signal, onState, idle = false, offered = () => null, numbered = () => null, goScreen = () => {} }) {
+export function createAssistant({ items, signal, onState, idle = false, offered = () => null, numbered = () => null, answers = () => null, goScreen = () => {} }) {
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
   let stop = null;
@@ -695,6 +695,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     const to = t.match(/^(?:(?:abre|ve a|anda a|entra a|entra en|muestra(?:me)?|pon) )?(?:(?:la|a la) )?(?:pantalla|carpeta) (.+)$/)?.[1];
     if (/^(?:inicio|menu|(?:ve al?|vuelve al?|volver al?|vamos al?) (?:inicio|menu))$/.test(t) || /^(?:de inicio|principal|inicial)$/.test(to ?? '')) return { do: 'screen', n: -1 };
     if (to) { const n = numberIn(to); return SCREENS[n] ? { do: 'screen', n } : null; }
+    const own = answers(t);
+    if (own) return { do: 'pick', item: { run: own } };
     const item = numbered()?.[numberIn(said)];
     return item ? { do: 'pick', item } : null;
   }
@@ -1128,7 +1130,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         listed(topProspects(found).map((e) => ({ ...e, de: 'nueva' })));
         await say(text);
         // No cambia de pantalla sola: puede ir manejando.
-        if (!stop.signal.aborted) show('Toca para verlas', text, () => { clear(); lookFor(refine); location.hash = `prospectos/${order.zone ? 'zona' : order.comuna ? `comuna/${encodeURIComponent(order.comuna)}` : at ? 'aqui' : order.day}`; });
+        if (!stop.signal.aborted) show(found.empty === 'directorio' ? 'Toca para abrir Clientes' : 'Toca para verlas', text, () => { clear(); lookFor(refine); location.hash = `prospectos/${order.zone ? 'zona' : order.comuna ? `comuna/${encodeURIComponent(order.comuna)}` : at ? 'aqui' : order.day}`; });
         return;
       }
       case 'askQuote': {
@@ -2033,6 +2035,9 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       next = tipsAfter('go');
       await say(`${pick(['¡Partimos!', '¡En marcha!', '¡Vamos!'])} Aquí voy contigo.`);
     }),
+    // Lo que propone la pantalla: se dice sin cambiarla.
+    tell: (text) => run(() => say(text)),
+    go: (place, address, comuna = '') => run(() => goTo(place, address, { comuna })),
     leave: () => { calm(); stop?.abort(); }, // Corta la conversación sin retomar la música: va a sonar otra.
     cancel: () => { if (notice?.live) dismissNotice(); if (stop) { const s = stop; s.abort(); } else disarm(); },
     choose: (tip) => { stop?.abort(); run(() => obey(tip.say)); },

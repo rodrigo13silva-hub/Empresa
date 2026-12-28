@@ -157,6 +157,7 @@ export async function findProspects({ key = todayKey(), here = null, comuna = ''
 const fits = (e, r) => !r || ((!r.rubro || e.rubro === r.rubro) && (!r.mail || !!e.correo) && (!r.mobile || isMobile(e.telefono)) && (!r.unsent || !e.last)
   && (!r.text || plain(r.text).split(' ').every((w) => plain(`${e.nombre} ${e.rubro} ${e.comuna} ${e.direccion ?? ''}`).includes(w))));
 const fresh = (list) => list.filter((e) => !e.mark);
+export const untouched = fresh;
 // Alrededor de un punto: si no hay ninguna a la vuelta, un poco más lejos.
 export async function findAround(here, refine = null) {
   let found;
@@ -166,6 +167,8 @@ export async function findAround(here, refine = null) {
 
 const distance = (km) => (km < 0.095 ? 'al lado' : km < 1 ? `a ${Math.round(km * 10) * 100} m` : `a ${km.toFixed(1).replace('.', ',')} km`);
 const spotText = ({ km, how, when }) => (how === 'comuna' ? '' : !when ? `${distance(km)} de aquí` : how === 'parada' ? `${distance(km)} de tu parada de las ${clock(when)}` : `${distance(km)} de tu camino, a las ${clock(when)}`);
+// Para mostrarla de a una: qué es y a cuánto queda.
+export const aroundText = (e) => [e.rubro, e.spot?.km !== undefined && e.spot.how !== 'comuna' && distance(e.spot.km), !e.spot?.km && e.comuna].filter(Boolean).join(', ');
 const dayName = (key) => { const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1); return key === todayKey() ? 'hoy' : key === isoDay(yesterday) ? 'ayer' : `el ${longDay(key)}`; };
 
 // Para escuchar: cuántas hay, de qué son, y las tres primeras.

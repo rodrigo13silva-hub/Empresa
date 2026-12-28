@@ -93,4 +93,4 @@ En `docs/` hay una app web instalable, publicada con GitHub Pages: música y aud
 - Al publicar un cambio hay que subir `VERSION` en `docs/sw.js`; si no, los celulares siguen usando la copia anterior.
 - El repositorio y la página son públicos: los enlaces a informes privados se guardan en el teléfono, nunca en el código.
 - Lo que se dice en Conducir para callar a Nexus y manejar las alarmas se prueba con `node --test herramientas/callar/callar.test.mjs`.
-- Los botones de Inicio y de Conducir salen de `docs/js/tablero.js`: mismo orden en las dos pantallas. En Conducir cada botón cumple algo al primer toque y ninguno abre otro menú.
+- Inicio y Conducir comparten `docs/js/horizonte.js`: el día es un camino, visto desde arriba en Inicio y desde el asiento en Conducir. Cada momento trae un título, un botón grande que no cambia de lugar y, a lo más, otro. En Conducir no hay menús: lo demás se pide hablando.

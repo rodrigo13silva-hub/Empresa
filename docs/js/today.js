@@ -5,18 +5,16 @@ import { createAvatar } from './avatar.js';
 import { all } from './db.js';
 import { openTasks } from './diario.js';
 import { locationReady } from './lugares.js';
-import { dayRows, pending, unsure } from './jornada.js';
+import { dayRows, orderStops, pending, unsure } from './jornada.js';
 import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stopReading } from './reader.js';
 import { startLesson } from './lessons.js';
 import { canHandsFree, engineReady } from './engine.js';
-import { place } from './equipo.js';
 import { clockOf, pendingTimers, removeTimer } from './avisos.js';
-import { openDues } from './cuentas.js';
-import { homeBoard } from './tablero.js';
-import { canInstall } from './instalar.js';
+import { createHorizon } from './horizonte.js';
+import { road } from './pulso.js';
 import { blockAfter, blockAt, itemFor, searchFor, spoken, title } from './programa.js';
-import { allowLocation, settings } from './settings.js';
+import { allowLocation, callMe, settings } from './settings.js';
 import { go, goBack, h, icon, toast } from './ui.js';
 import { currentTrip, dayText, endTrip, lasting, minutesOf, patchTrip, startTrip, trips, waiting } from './viaje.js';
 import { plain, speak } from './voice.js';
@@ -54,19 +52,19 @@ async function destinations() {
   return places.filter((p, i) => places.findIndex((x) => plain(x.name) === plain(p.name)) === i).slice(0, 6);
 }
 
-// La pantalla de inicio: todo lo que hace falta para salir, en orden.
+// La pantalla de inicio: el día como un camino, visto desde arriba. Se toca una parada para partir a ella.
 export async function todayView({ signal, rerender }) {
-  const [places, items, study, tasks, dues, located, ready] = await Promise.all([destinations(), loadItems(), progress(), openTasks(), openDues(), locationReady(), engineReady()]);
-  const { rows, closed } = await dayRows();
-  const [left, doubt, seen] = [pending(rows).length, unsure(rows).filter((r) => !r.plan).length, rows.filter((r) => r.state === 'si').length];
+  const [places, tasks, { rows, closed }, more] = await Promise.all([destinations(), openTasks(), dayRows(), toPrepare({ rerender })]);
+  const wait = pending(rows);
+  const visits = wait.length ? orderStops(wait, road().at).path : [];
+  for (const w of wait) if (!visits.includes(w)) visits.push(w); // Las que no tienen ubicación van al final.
+  const doubt = unsure(rows).filter((r) => !r.plan).length;
   const trip = currentTrip();
   const going = !!trip?.place;
-  const now = new Date();
-  const link = (href, ic, title, detail) => h('li', { class: 'row' }, h('a', { class: 'row-main with-icon', href }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail))));
-  const press = (ic, title, detail, onclick) => h('li', { class: 'row' }, h('button', { class: 'row-main with-icon', onclick }, icon(ic), h('span', {}, h('strong', {}, title), h('span', {}, detail))));
+  const { name } = settings();
 
-  const words = h('p', { 'aria-live': 'polite' }, 'Viendo cómo viene el día…');
   const avatar = createAvatar(signal);
+  const horizon = createHorizon({ signal, avatar });
   let voice = null;
   async function tell() {
     if (voice) { voice.abort(); return; }
@@ -74,61 +72,80 @@ export async function todayView({ signal, rerender }) {
     voice = mine;
     player.pause();
     avatar.show('habla');
-    await speak(words.textContent, AbortSignal.any([signal, mine.signal]));
+    await speak(await dayText().catch(() => 'Aquí estoy, listo para salir.'), AbortSignal.any([signal, mine.signal]));
     voice = null;
     avatar.show('reposo');
   }
-  dayText().catch(() => 'Aquí estoy, listo para salir.').then((text) => { words.textContent = text; });
 
-  let chosen = going ? { name: trip.place, address: trip.address } : null;
-  const where = h('strong', {});
-  const input = h('input', { placeholder: 'Escribe a dónde vas', 'aria-label': 'A dónde vas', maxLength: 120, enterKeyHint: 'go', value: '' });
-  const chips = h('div', { class: 'chips slide', role: 'group', 'aria-label': 'Destinos' }, places.map((p) => h('button', { type: 'button', onclick: () => { chosen = chosen === p ? null : p; input.value = ''; paint(); } }, p.name)));
-  function paint() {
-    where.textContent = chosen ? `Partir a ${chosen.name}` : 'Conducir';
-    [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', String(chosen === places[i])));
+  const stops = visits.length ? visits.map((r) => ({ name: r.name, detail: r.comuna, address: r.at?.join(',') ?? [r.name, r.comuna].filter(Boolean).join(', ') }))
+    : places.slice(0, 3).map((p) => ({ name: p.name, detail: p.address === p.name ? 'Destino reciente' : p.address, address: p.address }));
+  let chosen = going ? null : visits.length ? stops[0] : null;
+  const input = h('input', { placeholder: visits.length ? 'Ir a otro lugar' : 'Escribe a dónde vas', 'aria-label': 'A dónde vas', maxLength: 120, enterKeyHint: 'go' });
+  input.addEventListener('input', () => { const text = input.value.trim(); chosen = text ? { name: text, address: text } : going ? null : visits.length ? stops[0] : null; paint(); });
+  const field = h('form', { onsubmit: (e) => { e.preventDefault(); leave(); } }, input);
+  function leave() {
+    if (going && !chosen) { go('conducir'); return; }
+    startTrip(chosen?.name ?? '', chosen?.address, chosen?.detail);
+    go('conducir/salida');
   }
-  input.addEventListener('input', () => { const text = input.value.trim(); chosen = text ? { name: text, address: text } : null; paint(); });
-  const leave = (e) => { e.preventDefault(); startTrip(chosen?.name ?? '', chosen?.address); go('conducir/salida'); };
+  const open = (hash) => () => go(hash);
+  const n = visits.length;
+  const NUMBER = ['', 'una visita', 'dos visitas', 'tres visitas', 'cuatro visitas', 'cinco visitas', 'seis visitas'];
+  function paint() {
+    horizon.set({
+      home: true,
+      title: [greeting(new Date().getHours()), callMe()].filter(Boolean).join(', '),
+      detail: going ? `Vamos a ${trip.place}` : n ? `Te ${n === 1 ? 'queda' : 'quedan'} ${NUMBER[n] ?? `${n} visitas`}` : closed ? 'Día cerrado' : doubt ? `${doubt === 1 ? 'Hay una visita' : `Hay ${doubt} visitas`} por confirmar` : tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'tarea pendiente' : 'tareas pendientes'}` : 'Tu ruta está libre',
+      tell,
+      stops: stops.map((s) => ({ ...s, on: chosen === s, run: () => { chosen = chosen === s && !n ? null : s; input.value = ''; paint(); } })),
+      field,
+      corner: going ? ['Llegamos', async () => { toast(await endTrip()); rerender(); }] : [more.length ? `Todo (${more.length})` : 'Todo', open('todo')],
+      talk: [`Hablar con ${name}`, () => { voice?.abort(); go('conducir/hablar'); }],
+      dock: [['road', 'Ruta', open('jornada')], ['search', 'Clientes', open('prospectos')], ['listen', 'Música', open('escuchar')], ['mail', 'Correos', open('correos')]],
+      main: ['go', going && !chosen ? 'Seguir' : 'Partir', leave],
+    });
+  }
   paint();
+  return horizon.el;
+}
 
-  const b = blockAt(now);
-  const later = blockAfter(now);
-  const own = b && itemFor(b, items);
-  const follow = !!trip?.follow;
+// Lo que falta dejar listo antes de salir, y las alarmas puestas. Se ve en Todo.
+export async function toPrepare({ rerender }) {
+  const [items, located, ready] = await Promise.all([loadItems(), locationReady(), engineReady()]);
   if (window.NexusApp) await loadApps();
-  const alarms = pendingTimers();
-  const missing = [
+  const row = (...inside) => h('li', { class: 'row' }, inside);
+  const text = (title, detail) => h('span', {}, h('strong', {}, title), h('span', {}, detail));
+  const link = (href, ic, title, detail) => row(h('a', { class: 'row-main with-icon', href }, icon(ic), text(title, detail)));
+  const press = (ic, title, detail, onclick) => row(h('button', { class: 'row-main with-icon', onclick }, icon(ic), text(title, detail)));
+  return [
+    ...pendingTimers().map((x) => row(h('div', { class: 'row-main with-icon' }, icon('alarm'), text(clockOf(x.at), x.text || (x.wake ? 'Despertar' : 'Alarma'))),
+      h('button', { class: 'text', 'aria-label': `Quitar la de ${clockOf(x.at)}`, onclick: () => { removeTimer(x.id); rerender(); } }, 'Quitar'))),
     canPickTube() && !myTube() && press('listen', 'Elegir tu YouTube', 'Una sola vez. Después todo se abre con ese', async () => { if (await pickTube()) { toast('Listo. Desde ahora abro siempre ese YouTube.'); rerender(); } }),
     canHandsFree && !(settings().handsFree && ready) && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
     !located && press('pin', 'Permitir tu ubicación', 'Para saber cuánto falta y qué hay cerca', async () => { if (await allowLocation()) rerender(); }),
     !items.some((i) => i.youtube || i.trackIds?.length) && link('#escuchar', 'listen', 'Agregar tu música', 'Listas de YouTube o audios del teléfono'),
   ].filter(Boolean);
-
-  return h('div', { class: 'page' },
-    h('header', { class: 'top' }, h('h1', {}, greeting(now.getHours())), h('span', { class: 'date' }, now.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'short' }))),
-    h('button', { class: 'brief', 'aria-label': 'Escuchar cómo viene el día', onclick: tell }, avatar.show('reposo'), words),
-    going
-      ? h('div', { class: 'going' },
-        h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, `Seguir a ${trip.place}`), h('span', {}, waiting(trip) ? 'Aún no partimos' : `Llevamos ${lasting(minutesOf(trip), true)}`))),
-        h('button', { class: 'btn quiet', onclick: async () => { toast(await endTrip()); rerender(); } }, icon('check'), 'Llegamos'))
-      : h('form', { class: 'leave', onsubmit: leave }, input, places.length > 0 && chips,
-        h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, 'Todo a un toque o hablando')))),
-    homeBoard({ route: closed ? 'Día cerrado' : [left && `${left} por visitar`, doubt && `${doubt} por confirmar`, !left && !doubt && seen && `${seen} ${seen === 1 ? 'visitada' : 'visitadas'}`].filter(Boolean).join(', ') || 'Anótala', dues: dues.filter((d) => d.open).length, tasks: tasks.length, onDone: rerender }),
-    alarms.length > 0 && h('section', {}, h('h2', {}, 'Alarmas puestas'), h('ul', { class: 'rows' }, alarms.map((x) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, clockOf(x.at)), h('span', {}, x.text || (x.wake ? 'Despertar' : 'Alarma'))),
-      h('button', { class: 'text', 'aria-label': `Quitar la de ${clockOf(x.at)}`, onclick: () => { removeTimer(x.id); rerender(); } }, 'Quitar'))))),
-    canInstall && place === 'teléfono' && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
-    missing.length > 0 && h('section', {}, h('h2', {}, 'Déjalo listo antes de salir'), h('ul', { class: 'rows' }, missing)),
-    h('section', {}, h('h2', {}, 'Para el camino'),
-      h('ul', { class: 'rows' },
-        b?.kind === 'silencio' ? h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon('today'), h('span', {}, h('strong', {}, `Silencio hasta las ${b.until}`), h('span', {}, later ? `Después, ${spoken(later)}` : 'Es lo último del día'))))
-          : b ? press('today', title(b), `Ahora, hasta las ${b.until}${b.kind === 'aprender' || own ? '' : '. Búscalo en YouTube'}`, () => {
-            if (b.kind === 'aprender') { go('aprender'); return; }
-            if (own) { go(`conducir/${own.id}`); return; }
-            openUrl(`https://www.youtube.com/results?${new URLSearchParams({ search_query: searchFor(b) })}`);
-          }) : later ? h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon('today'), h('span', {}, h('strong', {}, title(later)), h('span', {}, `A las ${later.at}, según tu programa`)))) : null,
-        study.lessons.length > 0 && link('#aprender', 'learn', 'Tu lección', study.next ? study.next.titulo : 'Terminaste todas las lecciones')),
-      (b || later) && h('button', { class: 'btn quiet', 'aria-pressed': String(follow), onclick: () => { patchTrip({ follow: !follow, block: '' }); rerender(); } }, icon(follow ? 'check' : 'play'), follow ? 'Siguiendo el programa' : 'Seguir el programa del día')));
+}
+// Lo que toca escuchar a esta hora, según el programa del día.
+export async function programNow({ rerender }) {
+  const now = new Date();
+  const b = blockAt(now);
+  const later = blockAfter(now);
+  if (!b && !later) return '';
+  const own = b && itemFor(b, await loadItems());
+  const follow = !!currentTrip()?.follow;
+  const inside = (title, detail) => [icon('today'), h('span', {}, h('strong', {}, title), h('span', {}, detail))];
+  const plainRow = (...text) => h('div', { class: 'row-main with-icon' }, inside(...text));
+  return h('section', {}, h('h2', {}, 'Para el camino'),
+    h('ul', { class: 'rows' }, h('li', { class: 'row' },
+      b?.kind === 'silencio' ? plainRow(`Silencio hasta las ${b.until}`, later ? `Después, ${spoken(later)}` : 'Es lo último del día')
+        : b ? h('button', { class: 'row-main with-icon', onclick: () => {
+          if (b.kind === 'aprender') { go('aprender'); return; }
+          if (own) { go(`conducir/${own.id}`); return; }
+          openUrl(`https://www.youtube.com/results?${new URLSearchParams({ search_query: searchFor(b) })}`);
+        } }, inside(title(b), `Ahora, hasta las ${b.until}${b.kind === 'aprender' || own ? '' : '. Búscalo en YouTube'}`))
+          : plainRow(title(later), `A las ${later.at}, según tu programa`))),
+    h('button', { class: 'btn quiet', 'aria-pressed': String(follow), onclick: () => { patchTrip({ follow: !follow, block: '' }); rerender(); } }, icon(follow ? 'check' : 'play'), follow ? 'Siguiendo el programa' : 'Seguir el programa del día'));
 }
 
 export async function newsView({ signal }) {

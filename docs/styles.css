@@ -1,24 +1,21 @@
 @font-face { font-family: Overpass; src: url(fonts/overpass.woff2) format('woff2'); font-weight: 100 900; font-display: swap; ascent-override: 98%; descent-override: 28%; line-gap-override: 0%; }
 
-/* Colores de la señalética de carretera: verde de letrero, amarillo de la línea, negro asfalto. */
+/* Rojo y negro, los del logo: la app entera es de noche. --green y --yellow son los nombres de siempre: el color de lo que se toca y el de lo que llama la atención. */
 :root {
-  color-scheme: light dark;
-  --green: #00583f;
+  color-scheme: dark;
+  --green: #bf140d;
   --on-green: #fff;
-  --yellow: #ffc629;
-  --asphalt: #15191a;
-  --bg: #f2f5f2;
-  --surface: #fff;
-  --text: #17211d;
-  --soft: #55635c;
-  --line: #d5ddd7;
-  --accent: #00583f;
-  --danger: #b3261e;
+  --yellow: #ffcfc6;
+  --asphalt: #0b0404;
+  --bg: #0b0404;
+  --surface: #1c0b0a;
+  --text: #fff1ee;
+  --soft: #cfaaa4;
+  --line: #44201c;
+  --accent: #ff7a68;
+  --danger: #ffb3a8;
   --tabs: 62px;
   --safe-b: env(safe-area-inset-bottom, 0px);
-}
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #15191a; --surface: #1f2526; --text: #eef2ef; --soft: #a5b1ab; --line: #343d3c; --accent: #6fd3ae; --danger: #ff9a90; }
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -88,7 +85,7 @@ ul, ol { list-style: none; margin: 0; padding: 0; }
 .mini { position: fixed; z-index: 2; left: 0; right: 0; bottom: calc(var(--tabs) + var(--safe-b)); display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 18px; background: var(--asphalt); color: #fff; border-top: 3px solid var(--yellow); }
 .mini a { flex: 1; min-width: 0; }
 .mini a > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mini span { font-size: 14px; color: #b9c4be; }
+.mini span { font-size: 14px; color: #dcb5ae; }
 .mini .round { background: var(--yellow); color: var(--asphalt); }
 .toast { position: fixed; z-index: 5; left: 50%; bottom: calc(var(--tabs) + var(--safe-b) + 84px); transform: translate(-50%, 12px); width: max-content; max-width: min(92vw, 520px); padding: 12px 18px; border-radius: 8px; background: #fff; color: #17211d; box-shadow: 0 6px 24px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
 .toast.on { opacity: 1; transform: translate(-50%, 0); }
@@ -107,17 +104,17 @@ input[type=range] { width: 100%; height: 36px; margin: 0; accent-color: var(--ac
 
 .drive { min-height: 100dvh; display: flex; flex-direction: column; background: var(--asphalt); color: #fff; padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + var(--safe-b)) calc(16px + env(safe-area-inset-left, 0px)); }
 .drive header { display: flex; justify-content: space-between; gap: 12px; }
-.drive-btn { min-height: 64px; padding: 0 24px; border-radius: 10px; font-size: 21px; font-weight: 700; box-shadow: inset 0 0 0 2px #77827d; }
+.drive-btn { min-height: 64px; padding: 0 24px; border-radius: 10px; font-size: 21px; font-weight: 700; box-shadow: inset 0 0 0 2px #8d5a53; }
 .drive-now { flex: 1; display: flex; flex-direction: column; }
 .drive-title { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 0; }
-.drive-title span { font-size: 21px; color: #b9c4be; }
+.drive-title span { font-size: 21px; color: #dcb5ae; }
 .drive-title strong { font-size: clamp(32px, 9vw, 52px); font-weight: 800; line-height: 1.12; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 /* El avance se dibuja como la línea segmentada del camino. */
 .road { height: 8px; --dash: repeating-linear-gradient(90deg, #000 0 26px, transparent 26px 40px); background: #4a5452; -webkit-mask: var(--dash); mask: var(--dash); }
 .road i { display: block; height: 100%; width: 0; background: var(--yellow); }
-.drive-time { margin: 10px 0 20px; font-size: 19px; color: #b9c4be; font-variant-numeric: tabular-nums; }
+.drive-time { margin: 10px 0 20px; font-size: 19px; color: #dcb5ae; font-variant-numeric: tabular-nums; }
 .pads { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 12px; height: clamp(130px, 25dvh, 230px); }
-.pad { display: grid; place-items: center; border-radius: 14px; background: #2b3335; font-size: 26px; font-weight: 800; }
+.pad { display: grid; place-items: center; border-radius: 14px; background: #2a0f0d; font-size: 26px; font-weight: 800; }
 .pad .icon { width: 52px; height: 52px; }
 .pad.main { background: var(--yellow); color: var(--asphalt); }
 .pad.main .icon { width: 84px; height: 84px; }
@@ -129,7 +126,7 @@ input[type=range] { width: 100%; height: 36px; margin: 0; accent-color: var(--ac
 .drive-list span { font-size: 18px; }
 .drive-title { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .drive-voice { position: sticky; bottom: calc(16px + var(--safe-b)); display: flex; gap: 12px; margin-top: 12px; }
-.drive-voice button { flex: 1; min-height: 88px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; background: #2b3335; font-size: 20px; font-weight: 800; }
+.drive-voice button { flex: 1; min-height: 88px; display: flex; align-items: center; justify-content: center; gap: 12px; border-radius: 14px; background: #2a0f0d; font-size: 20px; font-weight: 800; }
 .drive-voice .say { flex: 1.7; background: var(--green); }
 .drive-voice .icon { width: 30px; height: 30px; }
 .drive-now.single { justify-content: flex-start; }
@@ -252,7 +249,7 @@ body.full:has(.drive.video) .toast { top: auto; bottom: calc(16px + var(--safe-b
 .terms a { color: var(--accent); text-decoration: underline; }
 .tips { display: grid; gap: 10px; margin-top: 12px; }
 .tips.many { grid-template-columns: 1fr 1fr; }
-.tips button { min-height: 64px; padding: 8px 14px; border-radius: 14px; background: #2b3335; font-size: 20px; font-weight: 800; }
+.tips button { min-height: 64px; padding: 8px 14px; border-radius: 14px; background: #2a0f0d; font-size: 20px; font-weight: 800; }
 .tips.many button { min-height: 56px; }
 .phrases { list-style: none; margin: 0; padding: 0; }
 .phrases li { padding: 9px 0; border-bottom: 1px solid var(--line); }
@@ -280,13 +277,6 @@ body.full:has(.drive.video) .toast { top: auto; bottom: calc(16px + var(--safe-b
 /* Inicio: Nexus cuenta cómo viene el día y de ahí se parte. */
 .date { color: var(--soft); white-space: nowrap; }
 .date::first-letter { text-transform: uppercase; }
-.brief { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 120px; padding: 12px 18px 12px 12px; border-radius: 14px; background: #000; color: #fff; text-align: left; }
-.brief .avatar { width: 96px; flex: none; }
-.brief p { margin: 0; }
-.leave, .going { display: grid; gap: 12px; margin-top: 14px; }
-.leave input { min-height: 54px; font-size: 18px; }
-.leave .sign, .going .sign { width: 100%; text-align: left; }
-.leave .sign strong { overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { min-height: 48px; max-width: 100%; padding: 6px 16px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 650; overflow-wrap: anywhere; }
 .chips button[aria-pressed=true] { background: var(--green); color: #fff; box-shadow: none; }
@@ -301,18 +291,18 @@ button.row-main { width: 100%; }
 .drive header { align-items: center; }
 .drive-trip { flex: 1; min-width: 0; margin: 0; display: flex; flex-direction: column; line-height: 1.25; }
 .drive-trip strong { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.drive-trip span { color: #b9c4be; font-variant-numeric: tabular-nums; }
+.drive-trip span { color: #dcb5ae; font-variant-numeric: tabular-nums; }
 /* Bitácora: la hora adelante, para seguir el día de un vistazo. */
 .hour { flex: none; width: 52px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .detail { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 
-.sounding { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px; border-radius: 14px; background: #2b3335; }
+.sounding { display: flex; align-items: center; gap: 4px; margin-top: 12px; padding: 8px; border-radius: 14px; background: #2a0f0d; }
 .sounding img, .sounding .cover { width: 56px; height: 56px; flex: none; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: #000; }
 .sounding .cover .icon { color: var(--yellow); }
 .sounding p { flex: 1; min-width: 0; margin: 0 4px 0 8px; line-height: 1.2; }
 .sounding strong, .sounding p span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sounding strong { font-size: 18px; font-weight: 800; }
-.sounding p span { font-size: 15px; color: #b9c4be; }
+.sounding p span { font-size: 15px; color: #dcb5ae; }
 .sounding button { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 10px; }
 .sounding button .icon { width: 32px; height: 32px; }
 .mark { background: none; color: var(--soft); box-shadow: inset 0 0 0 1.5px var(--line); }
@@ -331,7 +321,7 @@ button.row-main { width: 100%; }
 
 /* Canciones recomendadas: numeradas como las salidas de la carretera. La primera es el letrero. */
 .songs { --card: var(--surface); --muted: var(--soft); --edge: inset 0 0 0 1px var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.drive .songs { --card: #2b3335; --muted: #b9c4be; --edge: none; margin-top: 14px; }
+.drive .songs { --card: #2a0f0d; --muted: #dcb5ae; --edge: none; margin-top: 14px; }
 .song-styles { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 .song-styles::-webkit-scrollbar { display: none; }
 .song-styles button { flex: none; min-height: 52px; padding: 6px 18px; border-radius: 26px; background: var(--card); box-shadow: var(--edge); font-size: 18px; font-weight: 700; }
@@ -353,7 +343,7 @@ button.row-main { width: 100%; }
 .song-talk { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 8px 14px 8px 8px; border-radius: 14px; background: #000; text-align: left; }
 .song-talk .avatar { width: 68px; flex: none; }
 .song-talk strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.2; }
-.song-talk span span { color: #b9c4be; font-size: 16px; }
+.song-talk span span { color: #dcb5ae; font-size: 16px; }
 /* Al elegir, las canciones usan el espacio del recuadro de lo que suena. */
 .drive.picking .sounding { display: none; }
 @media (max-height: 760px) { .drive.picking .drive-voice { position: static; } }
@@ -387,10 +377,10 @@ body.with-cine .toast { top: calc(16px + env(safe-area-inset-top, 0px)); bottom:
 .theatre-side { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
 .theatre-side p { margin: 0; line-height: 1.2; }
 .theatre-side strong { font-size: 17px; font-weight: 800; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-.theatre-side span { color: #b9c4be; font-size: 15px; }
+.theatre-side span { color: #dcb5ae; font-size: 15px; }
 .theatre-side div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .theatre:not(.tiny) .theatre-side { display: none; }
-.theatre-side button { min-height: 56px; display: grid; place-items: center; border-radius: 10px; background: #2b3335; }
+.theatre-side button { min-height: 56px; display: grid; place-items: center; border-radius: 10px; background: #2a0f0d; }
 .theatre-side .icon { width: 28px; height: 28px; }
 
 /* Las cuatro pantallas de Conducir, numeradas como las salidas de la carretera. */
@@ -485,10 +475,10 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
 .rec-title { margin: 0; font-size: 26px; font-weight: 700; }
 .recorder.live .rec-title::before { content: ''; display: inline-block; width: 18px; height: 18px; margin-right: 12px; border-radius: 50%; background: #ff5147; vertical-align: -1px; }
 .rec-time { font-size: 84px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
-.rec-level { height: 12px; border-radius: 6px; overflow: hidden; background: #343d3c; }
+.rec-level { height: 12px; border-radius: 6px; overflow: hidden; background: #44201c; }
 .rec-level i { display: block; width: 0; height: 100%; background: var(--yellow); }
-.rec-help { margin: 0; font-size: 21px; color: #c5cfca; }
-.rec-end { min-height: 120px; border-radius: 14px; font-size: 32px; font-weight: 800; background: var(--yellow); color: var(--asphalt); }
+.rec-help { margin: 0; font-size: 21px; color: #dcb5ae; }
+.rec-end { min-height: 120px; border-radius: 26px; font-size: 32px; font-weight: 800; background: linear-gradient(#ff3a2c, #c90f0a); color: #fff; box-shadow: inset 0 1px 0 #ff9d90, inset 0 -1px 0 #ff9d90; }
 .audio-box { display: grid; gap: 10px; margin: 12px 0 18px; }
 .audio-box audio { width: 100%; }
 .row.done .row-main { opacity: .55; text-decoration: line-through; }
@@ -498,7 +488,7 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
 .drive-voice .hush { background: var(--yellow); color: var(--asphalt); font-size: 26px; min-height: 104px; }
 .drive-voice:not(.stop) .hush { flex: 1; font-size: 20px; min-height: 88px; }
 .drive-voice .on { background: #000; box-shadow: inset 0 0 0 3px var(--yellow); }
-.drive-voice small { display: block; font-size: 15px; font-weight: 600; color: #b9c4be; }
+.drive-voice small { display: block; font-size: 15px; font-weight: 600; color: #dcb5ae; }
 .drive.solo .drive-voice, .drive.picking .drive-voice.stop { position: sticky; }
 @media (orientation: portrait) and (max-height: 700px) {
   .drive header .drive-btn { min-height: 56px; }
@@ -513,44 +503,69 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .picks select { width: 100%; min-width: 0; }
 
-/* El tablero: los mismos botones, en el mismo lugar, al manejar y en el inicio. */
-.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(76px, 1fr); gap: 10px; --tile: var(--surface); --note: var(--soft); --mark: var(--accent); }
-.board > * { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 12px; border-radius: 14px; background: var(--tile); box-shadow: inset 0 0 0 1px var(--line); text-align: left; }
-.board .icon { width: 34px; height: 34px; color: var(--mark); }
-.board > * > span { min-width: 0; flex: 1; }
-.board strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.15; }
-.board span span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--note); font-size: 14.5px; line-height: 1.2; }
-.board > .main { background: var(--green); color: #fff; box-shadow: none; --note: #fff; --mark: var(--yellow); }
-.board > :active { filter: brightness(1.2); }
-.page .board { margin: 14px 0 4px; }
-.drive .board { flex: 1; margin-top: 12px; --tile: #2b3335; --note: #b9c4be; --mark: var(--yellow); --line: transparent; }
-.drive .board strong { font-size: clamp(20px, 6vw, 25px); }
-.drive .board .icon { width: clamp(32px, 10vw, 42px); height: clamp(32px, 10vw, 42px); }
-.drive header { align-items: center; }
-.drive-trip strong { font-size: 32px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-.drive-trip span { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.drive-face { flex: none; width: 72px; height: 72px; border-radius: 50%; background: #000; overflow: hidden; display: grid; place-items: center; }
-.drive-face .avatar { width: 68px; }
-@media (orientation: portrait) and (max-height: 700px) {
-  .drive-face { width: 60px; height: 60px; }
-  .drive-face .avatar { width: 56px; }
-  .drive .board { gap: 8px; grid-auto-rows: minmax(64px, 1fr); }
-  .page .board { gap: 8px; grid-auto-rows: minmax(64px, 1fr); margin-top: 10px; }
-  .page .board > * { padding: 6px 10px; gap: 10px; }
-  .page .board .icon { width: 28px; height: 28px; }
-  .page .board strong { font-size: 18px; }
-  .page .board span span { -webkit-line-clamp: 1; }
+/* El horizonte: Inicio y Conducir. El botón grande está siempre abajo, en el mismo lugar. */
+body.bare { padding: 0; background: #050202; }
+body.bare #tabs { display: none; }
+.horizon { position: fixed; inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); z-index: 1; overflow: hidden; isolation: isolate; background: #050202; color: #fff4f1; font-weight: 600; line-height: 1.3; --dim: #d3aaa3; }
+.hz-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hz-face { position: absolute; z-index: -1; left: var(--face-x); top: var(--face-y); width: var(--face); height: var(--face); border-radius: 50%; transition: left .9s cubic-bezier(.5, 0, .1, 1), top .9s cubic-bezier(.5, 0, .1, 1), width .9s cubic-bezier(.5, 0, .1, 1), height .9s cubic-bezier(.5, 0, .1, 1); }
+.hz-face .avatar { display: block; width: 100%; height: 100%; }
+.hz-top { position: absolute; inset: 0 0 auto; padding: 12px 8px 0 20px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+.hz-top button { pointer-events: auto; margin: -4px 0 0 auto; min-width: 84px; min-height: 56px; padding: 0 12px; font-size: 18px; font-weight: 700; text-align: right; }
+.hz-top .drive-trip strong { font-size: 25px; font-weight: 800; line-height: 1.1; }
+.hz-top .drive-trip span { font-size: 15px; color: var(--dim); }
+.hz-say { position: absolute; left: 18px; right: 18px; bottom: calc(var(--low) + 18px); text-align: center; text-wrap: balance; }
+.hz-say h1 { font-size: clamp(34px, 10.4vw, 46px); line-height: 1.02; letter-spacing: -.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.hz-say p { margin: 8px 0 0; font-size: 20px; }
+.hz-say .hz-hint { font-size: 17px; color: var(--dim); }
+.hz-say.long h1 { font-size: clamp(26px, 7.4vw, 34px); line-height: 1.12; letter-spacing: -.01em; -webkit-line-clamp: 6; }
+.hz-say.most h1 { font-size: clamp(21px, 5.8vw, 27px); line-height: 1.2; font-weight: 700; -webkit-line-clamp: 9; }
+.hz-tips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
+.hz-tips button { min-height: 52px; padding: 6px 16px; border-radius: 26px; background: rgb(255 120 100 / .16); font-size: 17px; font-weight: 700; }
+.hz-hello { position: absolute; left: calc(var(--face-x) + var(--face) + 14px); right: 20px; top: var(--face-y); height: var(--face); display: flex; flex-direction: column; justify-content: center; }
+.hz-hello h1 { padding-right: 52px; font-size: clamp(24px, 6.8vw, 31px); line-height: 1.05; letter-spacing: -.02em; }
+.hz-hello button { min-height: 44px; text-align: left; font-size: 17px; font-weight: 600; color: var(--dim); }
+.hz-stop, .hz-field { position: absolute; left: calc(var(--road-x) + 40px); right: 16px; transform: translateY(-50%); margin: 0; }
+.hz-stop { min-height: 56px; text-align: left; line-height: 1.15; }
+.hz-stop strong, .hz-stop span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hz-stop strong { font-size: 21px; font-weight: 700; }
+.hz-stop span { font-size: 16px; color: var(--dim); }
+.hz-stop[aria-pressed=true] strong { font-size: clamp(25px, 7.2vw, 33px); font-weight: 800; letter-spacing: -.02em; }
+.hz-stop[aria-pressed=true] span { font-size: 18px; color: inherit; }
+.hz-field input { min-height: 50px; background: rgb(255 120 100 / .1); border: 0; border-radius: 14px; font-size: 18px; color: inherit; }
+.hz-field input::placeholder { color: var(--dim); }
+.hz-low { position: absolute; inset: auto 0 0; padding: 0 14px calc(14px + var(--safe-b)); }
+.hz-sound .sounding { margin: 0; padding: 0 4px 0 8px; background: rgb(255 120 100 / .1); }
+.hz-sound .cover { display: none; }
+.hz-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); height: 92px; }
+.hz-row button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; font-size: 17px; font-weight: 700; }
+.hz-row .icon { width: 36px; height: 36px; color: #ff2b1f; }
+.hz-row.alt { padding: 4px 0 14px; }
+.hz-row.alt button { border-radius: 22px; background: rgb(255 120 100 / .16); font-size: 24px; font-weight: 800; }
+.hz-main { width: 100%; height: 96px; display: flex; align-items: center; justify-content: center; gap: 14px; border-radius: 26px; background: linear-gradient(#ff3a2c, #c90f0a); color: #fff; box-shadow: inset 0 1px 0 #ff9d90, inset 0 -1px 0 #ff9d90; font-size: 30px; font-weight: 800; letter-spacing: -.01em; }
+.hz-main .icon { width: 36px; height: 36px; }
+.hz-main:active, .hz-row button:active { filter: brightness(1.35); }
+.horizon.flat { position: static; background: none; overflow: visible; }
+.horizon.flat .hz-main { height: 80px; }
+@media (orientation: portrait) and (max-height: 700px) { .hz-row { height: 82px; } .hz-main { height: 84px; } .hz-hello button { font-size: 16px; } }
+@media (orientation: landscape) {
+  .hz-say { left: 46%; top: 56px; bottom: auto; height: calc(100% - var(--low) - 62px); display: flex; flex-direction: column; justify-content: center; text-align: left; }
+  .hz-tips { justify-content: flex-start; }
+  .hz-low { left: 45%; }
 }
-@media (orientation: landscape) and (max-height: 520px) {
-  .drive .board { margin: 0; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(64px, 1fr); }
-  .drive .board > * { flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; }
-  .drive .board > * > span { flex: none; max-width: 100%; }
-  .drive .board strong { font-size: 19px; }
-  .drive .board span span { -webkit-line-clamp: 1; }
-  .drive:has(.sounding) .board { grid-auto-rows: minmax(0, 1fr); height: calc(100dvh - 166px); }
-  .drive:has(.sounding) .board .icon { width: 28px; height: 28px; }
-  .drive:has(.sounding) .board span span { display: none; }
-  .page .board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .drive-face { width: 56px; height: 56px; }
-  .drive-face .avatar { width: 52px; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .hz-say h1 { font-size: 34px; -webkit-line-clamp: 2; }
+  .hz-say.long h1 { font-size: 23px; -webkit-line-clamp: 4; }
+  .hz-say.most h1 { font-size: 18px; -webkit-line-clamp: 5; }
+  .hz-say p { margin-top: 3px; font-size: 18px; }
+  .hz-say .hz-hint { display: none; }
+  .hz-tips { flex-wrap: nowrap; margin-top: 8px; overflow: hidden; }
+  .hz-tips button { min-height: 44px; padding: 4px 12px; font-size: 15px; white-space: nowrap; }
+  .hz-row { height: 72px; }
+  .hz-sound .sounding button { height: 44px; }
+  .hz-main { height: 76px; font-size: 26px; }
+  .hz-hello { left: calc(45% + 14px); height: auto; }
+  .hz-stop, .hz-field { right: 57%; }
+  .hz-stop[aria-pressed=true] strong { font-size: 23px; }
+  .drive.video .horizon.flat .hz-main { height: 68px; }
 }
