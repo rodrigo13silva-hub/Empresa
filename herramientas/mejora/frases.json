@@ -1,4 +1,10 @@
 [
+ {"di": "hoy atendí", "haz": "visit"},
+ {"di": "hoy atendí al cliente Los Olivos, venta, 2x40 de Niclon", "haz": "visit"},
+ {"di": "cliente Los Olivos solicita cotización de una válvula", "haz": "visit"},
+ {"di": "pasa mi ruta al mapa", "haz": "toMap"},
+ {"di": "anota mi ruta de hoy en el mapa", "haz": "toMap"},
+ {"di": "terminar el día", "haz": "closeDay"},
  {"di": "me escuchaste", "haz": "talk"},
  {"di": "me estás escuchando", "haz": "talk"},
  {"di": "escuchaste lo que te dije", "haz": "talk"},
