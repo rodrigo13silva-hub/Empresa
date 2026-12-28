@@ -15,7 +15,7 @@ import { canInstall } from './instalar.js';
 import { blockAfter, blockAt, itemFor, searchFor, spoken, title } from './programa.js';
 import { allowLocation, settings } from './settings.js';
 import { go, goBack, h, icon, toast } from './ui.js';
-import { currentTrip, dayText, endTrip, lasting, minutesOf, patchTrip, startTrip, trips } from './viaje.js';
+import { currentTrip, dayText, endTrip, lasting, minutesOf, patchTrip, startTrip, trips, waiting } from './viaje.js';
 import { plain, speak } from './voice.js';
 
 // Barra para controlar lo que se está leyendo desde estas pantallas.
@@ -106,7 +106,7 @@ export async function todayView({ signal, rerender }) {
     h('button', { class: 'brief', 'aria-label': 'Escuchar cómo viene el día', onclick: tell }, avatar.show('reposo'), words),
     going
       ? h('div', { class: 'going' },
-        h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, `Seguir a ${trip.place}`), h('span', {}, `Llevamos ${lasting(minutesOf(trip), true)}`))),
+        h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, `Seguir a ${trip.place}`), h('span', {}, waiting(trip) ? 'Aún no partimos' : `Llevamos ${lasting(minutesOf(trip), true)}`))),
         h('button', { class: 'btn quiet', onclick: async () => { toast(await endTrip()); rerender(); } }, icon('check'), 'Llegamos'))
       : h('form', { class: 'leave', onsubmit: leave }, input, places.length > 0 && chips,
         h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, `${settings().name} te acompaña en el camino`)))),

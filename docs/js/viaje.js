@@ -5,7 +5,8 @@ import { all, get, put } from './db.js';
 import { openTasks } from './diario.js';
 import { company, comunaNames, inComuna } from './empresa.js';
 import { kept } from './equipo.js';
-import { comunas, distanceTo, nearest, quietPlace } from './lugares.js';
+import { comunaAt, comunas, distanceTo, nearest, quietPlace } from './lugares.js';
+import { heading, road } from './pulso.js';
 import { goBack, h, icon } from './ui.js';
 import { plain } from './voice.js';
 
@@ -32,8 +33,17 @@ async function archive({ from, last, place = '' }) {
 export const trips = async () => ((await get('datos', 'viajes'))?.list ?? []).slice().reverse();
 
 export const currentTrip = () => { const t = load(); return alive(t) ? t : null; };
+// Anunciar el destino no es partir: el viaje cuenta desde que el celular empieza a moverse.
+export function noticeLeaving() {
+  const trip = currentTrip();
+  const r = road();
+  if (trip && !trip.left && r.known && r.fast > trip.from) save({ ...trip, left: true, from: Math.max(trip.from, r.since) });
+}
+// Dijo a dónde va y todavía no sale. Sin ubicación no se puede saber.
+export const waiting = (trip) => !!trip && !trip.left && road().known;
 // Marca que se sigue en ruta y devuelve el viaje. Si el anterior ya venció, lo guarda si iba a alguna parte y empieza otro.
 export function travel() {
+  noticeLeaving();
   const old = load();
   const now = Date.now();
   const trip = alive(old) ? { ...old, last: now } : { from: now, last: now };
@@ -97,9 +107,12 @@ async function sky(comuna) {
 // Lo que conviene saber del destino, corto, porque la persona ya va saliendo.
 export async function destinationText({ comuna }) {
   if (!comuna) return '';
-  const [weather, data] = await Promise.all([sky(comuna), company()]);
+  // Primero el tiempo de donde está; después, el del destino.
+  const from = await soon(quietPlace());
+  const now = from ? comunaAt(from) : '';
+  const [near, weather, data] = await Promise.all([now && now !== comuna ? sky(now) : '', sky(comuna), company()]);
   const firms = firmsIn(data, comuna);
-  return [weather, firms.length ? `Ahí tienes ${count(firms.length, 'empresa', 'empresas')}. Yo partiría por ${firms[0].nombre}.` : ''].filter(Boolean).join(' ');
+  return [near, weather, firms.length ? `Ahí tienes ${count(firms.length, 'empresa', 'empresas')}. Yo partiría por ${firms[0].nombre}.` : ''].filter(Boolean).join(' ');
 }
 // Cómo viene el día, para leerlo o escucharlo antes de salir.
 export async function dayText() {
@@ -112,6 +125,9 @@ export async function dayText() {
 // left: minutos para la próxima parada, o null si no se recuerda.
 export function travelText(trip, left) {
   const minutes = minutesOf(trip);
+  const { comuna, known, driving } = road();
+  if (waiting(trip)) return `Todavía no partimos${trip.place ? ` a ${trip.place}` : ''}.${comuna ? ` Estamos en ${comuna}.` : ''}`;
+  if (known && !driving) return `Estamos detenidos${comuna ? ` en ${comuna}` : ''}. Salimos hace ${lasting(minutes)}${trip.place ? `, camino a ${trip.place}` : ''}.`;
   return `Llevamos ${lasting(minutes)}${trip.place ? ` camino a ${trip.place}` : ' de viaje'}. ${left === null ? '' : left < 1 ? 'Ya toca parar un rato.' : `En ${lasting(left)} toca descansar.`}`;
 }
 export async function howFar(trip) {
@@ -128,7 +144,11 @@ export async function whereText() {
   const near = nearest(here, comunas())[0];
   if (near.km > 80) return 'Andamos lejos de las comunas que conozco.';
   const firms = firmsIn(await company(), near.name);
-  return `${near.km < 4 ? `Estamos en ${near.name}` : `La comuna más cerca es ${near.name}, a unos ${near.km} kilómetros`}.${firms.length ? ` Ahí tienes ${count(firms.length, 'empresa', 'empresas')}.` : ''}`;
+  const trip = currentTrip();
+  const { driving } = road();
+  const toward = driving && !trip?.place ? heading(here) : '';
+  const way = toward ? ` Por la dirección, parece que vamos hacia ${toward}.` : driving && trip?.comuna && trip.comuna !== near.name ? ` Vamos a ${trip.place}, y faltan unos ${distanceTo(here, trip.comuna)} kilómetros en línea recta.` : '';
+  return `${near.km < 4 ? `Estamos en ${near.name}` : `La comuna más cerca es ${near.name}, a unos ${near.km} kilómetros`}.${way}${firms.length ? ` Ahí tienes ${count(firms.length, 'empresa', 'empresas')}.` : ''}`;
 }
 // Aviso al acercarse al destino o al pasar por una comuna con empresas. Cada comuna se avisa una vez por viaje.
 export async function passing(trip) {

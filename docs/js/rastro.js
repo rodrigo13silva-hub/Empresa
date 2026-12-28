@@ -1,34 +1,38 @@
 // El recorrido del día: cada cierto tiempo se anota dónde está el celular, para saber por dónde anduvo.
+// Es también el pulso con que Nexus sabe si la persona está detenida o manejando.
 // Funciona mientras Nexus esté abierto o atento, y no sale del teléfono. En Conducir lo hace el copiloto.
-import { keepStop, watchStops } from './bitacora.js';
+import { keepStop, preciseSpot, watchStops } from './bitacora.js';
 import { place } from './equipo.js';
 import { passBy } from './jornada.js';
-import { kmBetween } from './lugares.js';
+import { feel, nextPulse, SLOW } from './pulso.js';
 import { settings } from './settings.js';
-
-const MIN = 60000;
-const MOVING = MIN / 2; // En movimiento, seguido, para no perder el camino.
-const STILL = 3 * MIN; // Quieto, de vez en cuando, para cuidar la batería.
+import { currentTrip, noticeLeaving, waiting } from './viaje.js';
 
 // busy: otra pantalla ya está anotando.
 export function startTrail(busy) {
   if (place !== 'teléfono') return;
-  let before = null;
-  const beat = async () => {
-    let wait = STILL;
+  let timer = 0;
+  let working = false;
+  const pulse = async () => {
+    if (working) return;
+    working = true;
+    clearTimeout(timer);
+    let wait = SLOW;
     try {
-      if (settings().trail && !busy() && !document.hidden) {
-        const { here, left } = await watchStops();
-        if (left) await keepStop(left);
-        if (here) {
-          if (before && kmBetween(before, here) > Math.max(0.06, 1.5 * Math.min(here.error, 200) / 1000)) wait = MOVING;
-          before = here;
-          await passBy(here);
-        }
+      if (!busy() && !document.hidden) {
+        if (settings().trail) {
+          const { here, left } = await watchStops();
+          if (left) await keepStop(left);
+          if (here) await passBy(here);
+        } else feel(await preciseSpot()); // Sin guardar el recorrido: solo dónde está ahora.
+        noticeLeaving();
+        wait = nextPulse(waiting(currentTrip()));
       }
-    } catch (err) { console.warn('No se pudo anotar el recorrido', err); }
-    setTimeout(beat, wait);
+    } catch (err) { console.warn('No se pudo tomar la ubicación', err); }
+    working = false;
+    timer = setTimeout(pulse, wait);
   };
-  setTimeout(beat, 5000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) before = null; });
+  timer = setTimeout(pulse, 3000);
+  // Al volver a la app, al tiro: así responde según dónde está ahora.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pulse(); });
 }

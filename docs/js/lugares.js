@@ -50,5 +50,9 @@ export async function locationReady() {
     return state === 'granted' || (!!window.NexusApp && localStorage.getItem('ubicacion') === '1');
   } catch { return false; }
 }
+// Lo que dejó el último pulso de ubicación (pulso.js).
+export const lastPulse = () => { try { return JSON.parse(localStorage.getItem('pulso') ?? 'null'); } catch { return null; } };
+const pulsed = (minutes) => { const s = lastPulse(); return s?.at && Date.now() - s.last < minutes * 60000 ? s.at : null; };
 // La ubicación sin preguntar nada: no es momento de pedir permisos mientras se conduce. Sin permiso o sin señal, null.
-export const quietPlace = async () => (await locationReady() ? whereAmI().catch(() => null) : null);
+// Un pulso recién tomado responde al tiro; uno de hace un rato sirve si no hay señal.
+export const quietPlace = async () => (await locationReady() ? pulsed(1.5) ?? whereAmI().catch(() => pulsed(10)) : null);
