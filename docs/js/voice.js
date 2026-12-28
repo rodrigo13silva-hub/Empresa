@@ -17,6 +17,7 @@ import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { askMail } from './correo.js';
 import { askReview } from './repaso.js';
+import { askKinds, details, WALKED } from './rubros.js';
 import { askVisit } from './visita.js';
 import { askAppointment, askReschedule } from './reprogramar.js';
 import { canonical, direct, VARIANTS } from './variants.js';
@@ -417,18 +418,18 @@ function visitTold(raw) {
 // Empresas nuevas cerca de lo recorrido, y la cotización para una de ellas. «Clientes cerca» a secas son los que ya tiene.
 const SEEK = '(?:(?:busca(?:r|me)?|encuentra(?:me)?|muestra(?:me)?|dame|dime|quiero|necesito|realiza|haz(?:me)?)(?: (?:una )?busqueda(?: de)?)? )?(?:(?:los|las|unos|unas|que|mas) )?';
 const FIRMS = new RegExp(`^${SEEK}((?:(?:posibles|potenciales|nuev[oa]s) )?(?:clientes|empresas|prospectos)(?: (?:posibles|potenciales|nuev[oa]s))?)(?: (?:hay|para (?:rys|ris|erre i ese|mi empresa)))*(?: (.+))?$`);
-const WALKED = /\b(?:(?:mi|la) (?:ruta|zona|camino|recorrido)|el (?:camino|recorrido)|(?:donde|que|los lugares que) (?:fui|visite|estuve|pase|anduve|recorri|ande)|(?:visite|recorri|pase|anduve) (?:hoy|ayer))\b/;
 function askFirms(t) {
   const quote = t.match(/^(?:envia(?:le|r|rle)?|manda(?:le|r|rle)?|haz(?:le)?|prepara(?:le)?|pide(?:le)?|cotiza(?:le)?|quiero (?:enviar|mandar)(?:le)?)(?: (?:una |la )?cotizacion)?(?: (?:a|al|para) (.+))?$/);
   if (quote && (/\bcotizacion\b/.test(t) || /^cotizale? (?:a|al)\b/.test(t))) return { do: 'askQuote', name: quote[1] ?? '' };
   // «Busca en Google clientes para mi empresa»: pide clientes por conquistar, no los que ya tiene.
   if (/^(?:(?:necesito|quiero|me gustaria) que )?(?:me )?(?:busca|busques|buscar|encuentra|encuentres|consigue|consigas)(?:me)? (?:en (?:google|internet|la web) )?(?:mas |nuevos )?clientes (?:en (?:google|internet|la web) )?para (?:rys|mi (?:empresa|negocio|pyme|tienda))\b/.test(t)) return { do: 'prospects', day: 'hoy', here: false, comuna: '', wide: true };
   const m = t.match(FIRMS);
+  const kinds = askKinds(t);
+  if (kinds) return kinds;
   if (!m) return null;
   const tail = m[2] ?? '';
   if (!/nuev|posible|potencial|prospecto/.test(m[1]) && !WALKED.test(tail)) return null;
-  const comuna = comunas().filter((c) => ` ${tail} `.includes(` ${plain(c)} `)).sort((a, b) => b.length - a.length)[0] ?? (/\bsan vicente\b/.test(tail) ? 'San Vicente de Tagua Tagua' : '');
-  return { do: 'prospects', day: /\bayer\b/.test(tail) ? 'ayer' : 'hoy', here: /\b(?:aqui|aca|cerca de mi)\b/.test(tail), comuna };
+  return { ...details(tail), zone: false };
 }
 
 // «Preséntate», «preséntate con mi hermano», «te presento a Juan». El motor propio a veces oye «presentarte».

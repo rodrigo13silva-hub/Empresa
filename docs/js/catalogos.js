@@ -52,7 +52,7 @@ const picked = new Map(); // El catálogo elegido a mano para cada empresa.
 // Una empresa tras otra: el mensaje se abre escrito y la persona solo lo envía.
 export async function sendView(top) {
   const texts = await envio();
-  if (!texts) return h('div', { class: 'page' }, top, h('p', { class: 'hint' }, 'Falta el mensaje para tus clientes. Viene en el archivo nuevo del directorio: ábrelo en Clientes nuevos, en «Actualizar con otro archivo».'), h('a', { class: 'btn', href: '#prospectos' }, 'Clientes nuevos'));
+  if (!texts) return h('div', { class: 'page' }, top, h('p', { class: 'hint' }, 'Falta el mensaje para tus clientes. Viene en el archivo nuevo del directorio: ábrelo en Clientes, en «Actualizar con otro archivo».'), h('a', { class: 'btn', href: '#prospectos' }, 'Clientes nuevos'));
   const some = [...chosen.values()];
   if (!some.length) return h('div', { class: 'page' }, top, h('p', { class: 'hint' }, 'No has elegido empresas.'), h('a', { class: 'btn', href: '#prospectos' }, 'Elegir empresas'));
   const before = await reached();

@@ -41,7 +41,7 @@ import * as player from './player.js';
 import { h, icon, toast } from './ui.js';
 
 const ROUTES = {
-  hoy: { view: todayView, tab: 'hoy' },
+  hoy: { view: todayView, tab: 'hoy', bare: true, noMini: true },
   oficina: { view: officeView, tab: 'todo' },
   equipos: { view: deviceView, tab: 'todo', quiet: true },
   todo: { view: allView, tab: 'todo' },
@@ -54,7 +54,7 @@ const ROUTES = {
   jornada: { view: dayView, tab: 'hoy' },
   porhacer: { view: duesView, tab: 'hoy' },
   elegir: { view: pickView, tab: 'hoy', quiet: true },
-  prospectos: { view: prospectsView, tab: 'todo' },
+  prospectos: { view: prospectsView, tab: 'prospectos' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
   compras: { view: shoppingView, tab: 'todo' },
@@ -80,7 +80,7 @@ const ROUTES = {
   nota: { view: noteView, tab: 'todo', quiet: true },
   calendario: { view: calendarView, tab: 'todo' },
 };
-const TABS = [['hoy', 'Viaje', 'drive'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
+const TABS = [['hoy', 'Inicio', 'home'], ['prospectos', 'Clientes', 'search'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
 
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');
@@ -122,7 +122,7 @@ async function render(keepScroll = false) {
   page = new AbortController();
   const { signal } = page;
   const [name, id, arg] = location.hash.slice(1).split('/').map(decode);
-  const here = ROUTES[name] ? name : isDesk() ? 'oficina' : 'hoy';
+  const here = ROUTES[name] && !(name === 'hoy' && isDesk()) ? name : isDesk() ? 'oficina' : 'hoy'; // En el computador, el inicio es la oficina.
   route = ROUTES[here];
   if (route.full) await standby();
   let content;
@@ -136,6 +136,7 @@ async function render(keepScroll = false) {
   }
   if (signal.aborted) return;
   document.body.classList.toggle('full', !!route.full);
+  document.body.classList.toggle('bare', !!route.bare);
   view.replaceChildren(content);
   if (!keepScroll) scrollTo(0, 0);
   document.body.classList.toggle('desk', isDesk());

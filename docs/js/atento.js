@@ -11,7 +11,7 @@ import { h, icon } from './ui.js';
 import { myTurn } from './pendientes.js';
 import { likeTopic, playVideo, videoPane } from './videos.js';
 
-const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
+export const FACE = { '': 'habla', 'Te escucho': 'escucha', Transcribiendo: 'escucha' };
 // Nexus conversando: su cara, lo que dice y lo que se le puede responder. La usan Conducir y el modo atento.
 export const talkView = (assistant, avatar, state) => [
   h('button', { class: `talk${state.action ? ' open' : ''}`, onclick: () => (state.action ? assistant.act() : assistant.cancel()) },
@@ -19,12 +19,14 @@ export const talkView = (assistant, avatar, state) => [
     h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text)),
   state.tips.length > 0 && h('div', { class: `tips${state.tips.length > 3 ? ' many' : ''}`, role: 'group', 'aria-label': 'Puedes decir' }, state.tips.map((t) => h('button', { onclick: () => assistant.choose(t) }, `«${t.label}»`)))];
 
+// Lo que dice el botón que corta: depende de si Nexus habla, escucha o espera.
+export const stopText = (state) => (state.action ? 'Cancelar' : { 'Te escucho': 'Cancelar', Transcribiendo: 'Terminar' }[state.status] ?? 'Callar');
 // Los botones de abajo, siempre en el mismo lugar. Si Nexus habla o escucha, uno solo y ancho para cortarlo; si no, silencio y hablar.
 export function voiceBar(assistant, redraw, { label = 'Hablar', calls = true } = {}) {
   const { state } = assistant;
   const press = (cls, ic, text, onclick, more = {}) => h('button', { class: cls, onclick, ...more }, ic && icon(ic), text);
   if (state) {
-    const text = state.action ? 'Cancelar' : { 'Te escucho': 'Cancelar', Transcribiendo: 'Terminar' }[state.status] ?? 'Callar';
+    const text = stopText(state);
     return h('div', { class: 'drive-voice stop' }, press('hush', text === 'Callar' ? 'mute' : 'close', text, () => (state.action ? assistant.dismiss() : assistant.cancel())));
   }
   const talk = calls && press('say', 'mic', label, assistant.talk);

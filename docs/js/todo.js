@@ -5,14 +5,16 @@ import { linked, place } from './equipo.js';
 import { canInstall } from './instalar.js';
 import { settings } from './settings.js';
 import { allSites } from './sitios.js';
+import { programNow, toPrepare } from './today.js';
 import { h, icon } from './ui.js';
 
-export async function allView() {
-  const [tasks, work] = await Promise.all([openTasks(), company()]);
+export async function allView({ rerender }) {
+  const [tasks, work, ready, program] = await Promise.all([openTasks(), company(), toPrepare({ rerender }), programNow({ rerender })]);
   const { name } = settings();
   const group = (title, tiles) => h('section', {}, h('h2', {}, title), h('ul', { class: 'tiles' }, tiles.filter(Boolean).map(([href, ic, label, detail]) => h('li', {}, h('a', { href }, icon(ic), h('strong', {}, label), h('span', {}, detail))))));
   return h('div', { class: 'page' },
     h('header', { class: 'top' }, h('h1', {}, 'Todo')),
+    ready.length > 0 && h('section', {}, h('h2', {}, 'Déjalo listo antes de salir'), h('ul', { class: 'rows' }, ready)),
     group('Tu día', [
       ['#oficina', 'desk', 'Oficina', 'Tu empresa, sin lo demás'],
       ['#correos', 'chat', 'Correos', 'Lo que llega a tu empresa'],
@@ -30,7 +32,7 @@ export async function allView() {
       ['#copec', 'pin', 'Copec', 'O’Higgins y Santiago'],
       ['#viajes', 'drive', 'Mis viajes', 'Horas y destinos'],
       ['#gastos', 'money', 'Gastos', 'Peajes, bencina y más'],
-      ['#prospectos', 'bag', 'Clientes nuevos', 'Empresas en tu ruta y catálogos para enviar'],
+      ['#prospectos', 'bag', 'Buscar clientes', 'Por rubro, comuna o en tu ruta'],
       ['#empresa', 'bag', work?.nombre ?? 'Mi empresa', work ? 'Visitas y cotizaciones' : 'Trae tus datos'],
     ]),
     group('Al día', [
@@ -46,5 +48,6 @@ export async function allView() {
       ['#equipos', 'link', 'Mis equipos', linked() ? 'Vinculados' : 'Celular y computador'],
       ['#ajustes', 'gear', 'Ajustes', 'Voz, mapa y avisos'],
       canInstall && ['#instalar', place === 'computador' ? 'desk' : 'phone', 'Instalar', `En tu ${place}`],
-    ]));
+    ]),
+    program);
 }

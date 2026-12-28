@@ -231,5 +231,16 @@
   {"di": "puedes hablar", "haz": "unquiet"},
   {"di": "pon una alarma mañana a las 7", "haz": "timer"},
   {"di": "cancela la alarma de las 5", "haz": "clearTimers"},
-  {"di": "qué alarmas tengo", "haz": "timers"}
+  {"di": "qué alarmas tengo", "haz": "timers"},
+ {"di": "busca clientes", "haz": "prospects"},
+ {"di": "abre clientes nuevos", "haz": "prospects"},
+ {"di": "busca viñas en Santa Cruz", "haz": "prospects"},
+ {"di": "busca constructoras en Rancagua", "haz": "prospects"},
+ {"di": "busca empresas de transporte cerca de aquí", "haz": "prospects"},
+ {"di": "empresas agrícolas en San Fernando", "haz": "prospects"},
+ {"di": "busca packing con correo en mi ruta", "haz": "prospects"},
+ {"di": "busca empresas de seguridad en Curicó con whatsapp", "haz": "prospects"},
+ {"di": "busca un taller cerca", "haz": "near"},
+ {"di": "busca hoteles en Pichilemu", "haz": "map"},
+ {"di": "clientes cerca", "haz": "nearSites"}
 ]
