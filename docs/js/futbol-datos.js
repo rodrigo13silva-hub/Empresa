@@ -278,8 +278,11 @@ export async function textoGeneral() {
 
 const sinTildes = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
 const tiene = (texto, frase) => ` ${texto} `.includes(` ${frase} `);
-const DE_FUTBOL = /\b(futbol|jueg\w+|jug(o|ar|aron|ando)|partidos?|tabla|posicion(es)?|puntos|puntero|lider|descenso|desciend\w+|gol(es)?|goleador(es)?|gan(o|aron)|perdio|empato|resultados?|le toca|cuanto (?:va|salio|quedo)|que lugar|como (va|van|salio|quedo|termino|le fue))\b/;
+const DE_FUTBOL = /\b(futbol|jueg\w+|jug(o|ar|aron|ando)|partidos?|tabla|posicion(es)?|puntos|puntero|lider|descenso|desciend\w+|gol(es)?|goleador(es)?|gan(o|aron)|perdio|empato|resultados?|le toca|cuanto (?:va|salio|quedo)|que (?:lugar|puesto)|como (va|van|salio|quedo|termino|le fue))\b/;
 const APODOS = { madrid: '86', barca: '83', barsa: '83', atletico: '1068', city: '382', real: '86', united: '360', tottenham: '367', wolves: '380', catolica: '885', 'la uc': '885', 'la catolica': '885' };
+
+// Si pregunta por fútbol y se sabe de quién, sin salir a buscar los datos.
+export const esFutbol = (dicho) => { const t = sinTildes(dicho); return DE_FUTBOL.test(t) && (JUGADORES.some((j) => j.alias.some((a) => tiene(t, a))) || EQUIPOS.some((e) => e.alias.some((a) => tiene(t, a))) || Object.keys(APODOS).some((a) => tiene(t, a))); };
 
 async function equipoNombrado(t) {
   const conocido = EQUIPOS.find((e) => e.alias.some((a) => tiene(t, a)));

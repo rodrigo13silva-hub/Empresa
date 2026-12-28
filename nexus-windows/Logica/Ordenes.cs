@@ -70,12 +70,17 @@ public static partial class Ordenes
     /// <summary>Todas las órdenes de una frase, o una lista vacía si no se entiende completa.</summary>
     public static List<Orden> Entender(string dicho)
     {
+        dicho = Habla.Enmendar(dicho);
         if (Directo(dicho) is { Count: > 0 } tal) return tal;
         // Dicho a la chilena. Lo que se dicta o se manda al celular se queda con sus palabras: ahí solo cambian los bordes.
         var bordes = Modismos.Bordes(dicho);
         if (bordes != dicho && Directo(bordes) is { Count: > 0 } casi) return casi;
         var todo = Modismos.Todo(dicho);
-        return todo != bordes && Directo(todo) is { Count: > 0 } o && !o.Any(x => x.Hacer is "escribir" or "ensenar") ? o : [];
+        if (todo != bordes && Directo(todo) is { Count: > 0 } o && !o.Any(x => x.Hacer is "escribir" or "ensenar")) return o;
+        // Dicho con rodeos, en otro orden o con otras palabras.
+        foreach (var forma in Habla.Formas(bordes))
+            if ((Directo(forma) is { Count: > 0 } a ? a : Directo(Modismos.Todo(forma))) is { Count: > 0 } libre) return libre;
+        return [];
     }
 
     /// <summary>Igual que Entender, sin mirar si pide hacerlo a otra hora.</summary>
@@ -139,7 +144,8 @@ public static partial class Ordenes
     {
         var t = Texto.Plano(crudo);
         if (t.Length == 0) return null;
-        if (Agentes.Entender(crudo) is { } equipo) return equipo;
+        // Buscar clientes ya tiene su propio camino, con lo que se sabe de la empresa.
+        if (Agentes.Entender(crudo) is { } equipo) return equipo.En == "equipo" && Clientes(equipo.Que) is { } suyo ? suyo : equipo;
         // Texto libre primero, sobre lo que se dijo tal cual, para no perder tildes ni comas.
         if (EnCelular(crudo) is { } c) return c;
         var ensena = Ensenar().Match(crudo);
@@ -317,6 +323,7 @@ public static partial class Ordenes
 
         // Volumen y música
         R("(?:pon(?:le)? )?(?:el )?volumen (?:al?|en) (.+?)(?: por ciento)?", (m, _) => Texto.Numero(m.Groups[1].Value) is { } n ? new("volumen", "poner", "", n) : m.Groups[1].Value.Contains("maximo") ? new("volumen", "poner", "", 100) : null);
+        R("(?:sube|baja)(?:le)?(?: (?:el |al )?volumen) (?:al?|hasta) (?:el )?(.+?)(?: por ciento)?", (m, _) => m.Groups[1].Value == "maximo" ? new("volumen", "poner", "", 100) : Texto.Numero(m.Groups[1].Value) is { } n ? new("volumen", "poner", "", n) : null);
         R("(sube|baja)(?:le)?(?: (?:el |al )?volumen)(?: (.+))?", (m, _) => new("volumen", m.Groups[1].Value, "", Texto.Numero(m.Groups[2].Value)));
         F("(?:habla(?:me)? )?mas fuerte|sube(?:le)? el sonido", "volumen", "sube");
         F("(?:habla(?:me)? )?mas (?:bajo|bajito|despacito)|mas despacio|baja(?:le)? el sonido", "volumen", "baja");
@@ -326,7 +333,8 @@ public static partial class Ordenes
         F("(?:pausa|pausar|para|deten)(?:la)?(?: (?:la |el )?(?:musica|cancion|video|reproduccion))?", "medio", "pausa");
         F("(?:sigue|continua|reanuda|play|dale play)(?: (?:con )?(?:la |el )?(?:musica|cancion|video|reproduccion))?", "medio", "pausa");
         F("(?:pon (?:la )?)?(?:siguiente|proxima|otra) (?:cancion|video|tema)|(?:cambia|salta)(?: (?:de|la|el))? (?:cancion|video|tema)", "medio", "siguiente");
-        F("(?:pon (?:la )?)?(?:cancion|video|tema) anterior", "medio", "anterior");
+        F("(?:pasa|cambia|salta|sigue) (?:a|con) (?:la|el) (?:que sigue|siguiente|proxim[ao])", "medio", "siguiente");
+        F("(?:pon (?:la )?|vuelve a(?: la|l) )?(?:cancion|video|tema) (?:anterior|de antes)", "medio", "anterior");
 
         // Internet
         R("(?:pon(?:me)?|reproduce|toca|quiero (?:escuchar|oir)) (?:(?:a (?!la\\b|el\\b|las\\b|los\\b|mi\\b|un|cargar|grabar|descargar|bajar)|algo de |musica de |canciones de |temas de )(.+)|((?:salsa|cumbia|bachata|merengue|rock|jazz|blues|reggaeton|regueton|rap|trap|tango|bolero|boleros|vals|pop|rancheras|baladas|romanticas|electronica|musica (?:clasica|romantica|suave|relajante|chilena|electronica|alegre|tranquila))(?: .+)?))", (m, _) => new("youtube", m.Groups[1].Length > 0 ? $"{m.Groups[1].Value} canciones" : $"{m.Groups[2].Value} mix"));

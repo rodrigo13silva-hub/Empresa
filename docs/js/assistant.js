@@ -20,7 +20,7 @@ import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tell
 import { engineReady, startEngine } from './engine.js';
 import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
-import { EQUIPOS, resumenFutbol } from './futbol-datos.js';
+import { EQUIPOS, esFutbol, resumenFutbol } from './futbol-datos.js';
 import { comunas, kmBetween, quietPlace } from './lugares.js';
 import { recall } from './memoria.js';
 import { chat, chatPhrases, intro, LIKES, LOST, options, quip } from './personaje.js';
@@ -1588,7 +1588,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     e.detail.done = write(e.detail.text);
   }, { signal });
   // Qué haría con una frase, sin hacerlo: el computador decide si la responde esta página o su propio modelo.
-  window.addEventListener('nexusconoce', (e) => { e.detail.que = reply(e.detail.text) !== e.detail.text ? 'reply' : (aboutDue(e.detail.text) ?? understand(e.detail.text, items)).do; }, { signal });
+  window.addEventListener('nexusconoce', (e) => { e.detail.que = reply(e.detail.text) !== e.detail.text ? 'reply' : (aboutDue(e.detail.text) ?? understand(e.detail.text, items)).do; if (e.detail.que === 'unknown' && esFutbol(e.detail.text)) e.detail.que = 'football'; }, { signal });
   function listenFreely(prompt) {
     deafen();
     run(async () => {
