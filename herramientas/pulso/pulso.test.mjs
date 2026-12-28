@@ -8,7 +8,7 @@ globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v
 Object.defineProperty(globalThis, 'navigator', { value: { onLine: true, userAgent: '' }, configurable: true });
 const blank = new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => '' : k === 'then' ? undefined : blank), set: () => true, apply: () => blank, construct: () => blank });
 for (const name of ['window', 'document', 'matchMedia', 'Audio', 'MediaMetadata', 'speechSynthesis', 'indexedDB', 'addEventListener', 'location']) globalThis[name] ??= blank;
-const { feel, heading, road } = await import('../../docs/js/pulso.js');
+const { feel, heading, onTheMove, road } = await import('../../docs/js/pulso.js');
 const { careLater, careText, dueCare, restIn } = await import('../../docs/js/cuidados.js');
 const { currentTrip, minutesOf, noticeLeaving, startTrip, travelText, waiting } = await import('../../docs/js/viaje.js');
 
@@ -97,6 +97,19 @@ test('al perder la señal sigue como estaba: detenido no cuenta, manejando sí',
   drive(5);
   assert.equal(road().driving, true);
 });
+test('solo abre en Conducir si se vio que avanza', () => {
+  stay(null, 5); // Conducir abierto y sin ubicación: corre el reloj, pero puede estar en la casa.
+  assert.ok(road().driving);
+  assert.ok(!onTheMove());
+  stay(HOME, 2); // Vuelve la ubicación y sigue en el mismo lugar.
+  assert.ok(!onTheMove());
+  stay(HOME, 10);
+  drive(10);
+  assert.ok(onTheMove());
+  stay(spot, 8);
+  assert.ok(!onTheMove());
+});
+
 test('aplazar cuenta desde lo manejado', () => {
   stay(HOME, 5); drive(20, 80, HOME);
   careLater(['piernas'], 10);
