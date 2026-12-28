@@ -3,9 +3,9 @@ name: Nexus Windows
 on:
   push:
     branches: ['claude/**']
-    paths: ['nexus-windows/**', '.github/workflows/nexus-windows.yml']
+    paths: ['nexus-windows/**', 'docs/js/habla.js', '.github/workflows/nexus-windows.yml']
   pull_request:
-    paths: ['nexus-windows/**', '.github/workflows/nexus-windows.yml']
+    paths: ['nexus-windows/**', 'docs/js/habla.js', '.github/workflows/nexus-windows.yml']
 
 permissions:
   contents: read

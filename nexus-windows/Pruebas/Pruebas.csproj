@@ -6,4 +6,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Logica/Logica.csproj" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="habla.tsv" LogicalName="habla.tsv" /></ItemGroup>
 </Project>

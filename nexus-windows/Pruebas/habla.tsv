@@ -1,0 +1,234 @@
+me gustaría que abrieras Steam	abrir:steam::
+necesito que me abras el Excel	abrir:excel::
+Steam, ábrelo	abrir:steam::
+ábrase Spotify	abrir:spotify::
+quiero que abras la carpeta de facturas	abrir:facturas:carpeta:
+será posible abrir Chrome	abrir:chrome::
+serías tan amable de abrir Discord	abrir:discord::
+anda abriendo Steam	abrir:steam::
+déjame abierto el Word	abrir:word::
+tráeme la carpeta de facturas	abrir:facturas:carpeta:
+échame a andar Civilization	abrir:civilization::
+haz partir Steam	abrir:steam::
+abre eh Steam	abrir:steam::
+abre Word, no, perdón, Excel	abrir:excel::
+abre Word, mejor Excel	abrir:excel::
+ciérrame Spotify	cerrar:spotify::
+el Word ciérralo	cerrar:word::
+necesito cerrar Chrome	cerrar:chrome::
+quiero que cierres Steam	cerrar:steam::
+termina el programa Discord	cerrar:discord::
+ya no necesito Spotify, ciérralo	cerrar:spotify::
+el volumen, súbelo	volumen:sube::
+súbele un poquito al volumen	volumen:sube::
+aumenta el volumen	volumen:sube::
+no se escucha nada	volumen:sube::
+casi no se oye	volumen:sube::
+no te escucho bien, sube el volumen	volumen:sube::
+está muy bajo el volumen	volumen:sube::
+está muy fuerte	volumen:baja::
+mucho ruido	volumen:baja::
+disminuye el volumen	volumen:baja::
+quiero el volumen al treinta por ciento	volumen:poner::30
+deja el volumen en cincuenta	volumen:poner::50
+volumen cuarenta	volumen:poner::40
+sube el volumen a ochenta	volumen:poner::80
+ponlo a la mitad del volumen	volumen:poner::50
+la pantalla está muy oscura	brillo:sube::
+me encandila la pantalla	brillo:baja::
+mucho brillo	brillo:baja::
+me puedes decir qué hora tenemos	hora:::
+dime qué hora marca el reloj	hora:::
+qué horas son ya	hora:::
+en qué día estamos	fecha:::
+qué fecha tenemos hoy	fecha:::
+a qué fecha estamos	fecha:::
+cuánta batería nos queda	bateria:::
+cómo anda la batería	bateria:::
+pásame esta ventana para el otro monitor	ventana-a-pantalla:::
+lleva esto a la segunda pantalla	ventana-a-pantalla:::2
+hazme grande la ventana	ventana:maximizar::
+agranda esto	ventana:maximizar::
+esconde la ventana	ventana:minimizar::
+ponlo en pantalla completa	teclas:f11::
+sácale una foto a la pantalla	pantallazo:::
+quiero un pantallazo	pantallazo:::
+sálete del juego	cerrar:::
+dentro de media hora apágame el computador	programar:dentro de media hora apágame el computador::
+quiero que apagues el computador	equipo:apaga::
+apágame el equipo	equipo:apaga::
+reinicia la máquina	equipo:reinicia::
+ponle pausa	medio:pausa::
+páusalo	medio:pausa::
+detén eso	medio:pausa::
+ponle play	medio:pausa::
+sáltate esta canción	medio:siguiente::
+pasa a la que sigue	medio:siguiente::
+esta canción no me gusta, cámbiala	medio:siguiente::
+me pones una de Marco Antonio Solís	youtube:marco antonio solis canciones::
+tírate una cumbia	youtube:cumbia mix::
+dan ganas de escuchar salsa	youtube:salsa mix::
+póngame unos boleros	youtube:bolero mix::
+googléame el precio del cobre	google:el precio del cobre::
+ponme el despertador a las siete	alarma:pon una alarma a las siete::
+qué sabes hacer tú	ayuda:::
+para qué sirves	ayuda:::
+léeme eso que copié	leer-copiado:::
+qué dice lo que copié	leer-copiado:::
+lee en voz alta lo que tengo marcado	leer-marcado:::
+pégalo ahí	teclas:control+v::
+guárdame los cambios	teclas:control+s::
+deshaz lo último	teclas:control+z::
+vuelve para atrás	teclas:alt+izquierda::
+baja un poco más	rueda:baja::5
+bájate hasta el final de la página	teclas:control+fin::
+no encuentro el archivo de cotización	ubicar:cotizacion:archivo:
+búscame la carpeta de facturas	abrir:facturas:carpeta:
+cuánto espacio tiene el disco	espacio:::
+se está llenando el disco	espacio:::
+enciéndeme el wifi	configuracion:network-wifi::
+pon la pantalla en modo noche	tema:oscuro::
+quiero el modo oscuro	tema:oscuro::
+descansa un rato	descansar:::
+no me escuches por ahora	descansar:::
+quisiera que me abrieras el WhatsApp	abrir:whatsapp::
+Excel, ábremelo	abrir:excel::
+podrías abrirme el Spotify	abrir:spotify::
+te pido que abras Discord	abrir:discord::
+vamos abriendo el Word	abrir:word::
+hay que abrir la carpeta de fotos	abrir:fotos:carpeta:
+necesito entrar a Steam	abrir:steam::
+quiero usar el Excel	abrir:excel::
+abre Spotify, no, espera, YouTube Music	abrir:youtube music::
+abre este el Chrome	abrir:chrome::
+puedes ir cerrando el Word	cerrar:word::
+Discord, ciérralo por favor	cerrar:discord::
+me gustaría que cerraras Steam	cerrar:steam::
+no quiero más Spotify abierto	cerrar:spotify::
+no escucho nada	volumen:sube::
+se escucha muy despacio	volumen:sube::
+dale más volumen	volumen:sube::
+ponlo más fuerte	volumen:sube::
+está demasiado alto el volumen	volumen:baja::
+menos volumen	volumen:baja::
+bájale que está muy fuerte	volumen:baja::
+quiero que el volumen quede en veinte	volumen:poner::20
+pon el sonido al sesenta	volumen:poner::60
+no veo nada, está muy oscuro	brillo:sube::
+baja la luz de la pantalla	brillo:baja::
+tienes la hora	hora:::
+sabes qué hora es	hora:::
+qué día es hoy día	fecha:::
+hoy qué fecha es	fecha:::
+pasa esto al monitor de al lado	ventana-a-pantalla:::
+ventana grande	ventana:maximizar::
+minimízame esto	ventana:minimizar::
+tómale una captura a la pantalla	pantallazo:::
+quiero apagar el computador	equipo:apaga::
+apágate el computador en veinte minutos	programar:apágate el computador en veinte minutos::
+hay que reiniciar el computador	equipo:reinicia::
+cámbiame la canción	medio:siguiente::
+quiero otra canción	medio:siguiente::
+vuelve a la canción de antes	medio:anterior::
+ponte algo de Juan Gabriel	youtube:juan gabriel canciones::
+quisiera escuchar música romántica	youtube:musica romantica mix::
+colócame una bachata	youtube:bachata mix::
+fíjate en Google cuánto cuesta un taladro	google:cuanto cuesta un taladro::
+necesito levantarme a las seis	alarma:despiértame a las seis::
+qué cosas puedes hacer	ayuda:::
+léeme lo del portapapeles	leer-copiado:::
+sube al principio de la página	teclas:control+inicio::
+en qué carpeta está el archivo de sueldos	ubicar:sueldos:archivo:
+cuánto disco me queda	espacio:::
+qué programas están corriendo	abiertos:::
+desconéctame el bluetooth	configuracion:bluetooth::
+cámbiame a modo claro	tema:claro::
+quiero que me pongas Discord	abrir:discord::
+abre porfa la calculadora	abrir:calculadora::
+necesito el Excel abierto	abrir:excel::
+la calculadora, ábrela	abrir:calculadora::
+mata el Discord	cerrar:discord::
+puedes cerrar todo lo que está abierto	cerrar-todo:::
+quiero jugar un rato Civilization	abrir:civilization:juego:
+sube la música un poco	volumen:sube::
+esto suena muy bajo	volumen:sube::
+baja la música que estoy hablando por teléfono	volumen:baja::
+quítale el sonido	volumen:silenciar::
+déjame la pantalla con menos brillo	brillo:baja::
+dame la hora	hora:::
+qué día cae hoy	fecha:::
+le queda batería al notebook	bateria:::
+hazle un pantallazo a esto	pantallazo:::
+apaga todo en media hora	programar:apaga el computador en media hora::
+me voy, apaga el computador	equipo:apaga::
+cancela lo del apagado	cancelar-apagado:::
+mañana despiértame a las seis	alarma:despiértame mañana a las seis::
+qué más sabes hacer	ayuda:::
+selecciona todo el texto	teclas:control+a::
+vuelve a la página de antes	teclas:alt+izquierda::
+qué tan lleno está el disco	espacio:::
+pon todo oscuro	tema:oscuro::
+podrías abrirme el navegador un momento	abrir:navegador un momento::
+ya no uso el Word, ciérralo	cerrar:word::
+necesito que cierres Steam ahora	cerrar:steam ahora::
+minimízame todo por favor	teclas:windows+d::
+pásate al Chrome	ir-a-ventana:chrome::
+cámbiame al Excel	ir-a-ventana:excel::
+el volumen está muy alto	volumen:baja::
+dale un poco más de volumen	volumen:sube::
+pon el sonido al cuarenta	volumen:poner::40
+devuélvele el sonido	volumen:activar::
+la pantalla está demasiado brillante	brillo:baja::
+sube un poquito el brillo	brillo:sube::
+me puedes decir la hora	hora:::
+cuánta carga le queda al computador	bateria:::
+bloquéame el computador que voy a salir	equipo:bloquea::
+apágate en una hora	programar:cierra en una hora::
+vuelve a poner la canción anterior	medio:anterior::
+qué cosas entiendes	ayuda:::
+deshaz lo último	teclas:control+z::
+baja un poco la página	rueda:baja::5
+me quiero matar	
+quiero morirme	
+estoy pensando en matarme	
+no quiero que apagues el computador	
+no borres nada	
+no cierres el Word	
+mi hermano apagó el computador ayer	
+ayer cerré el negocio temprano	
+no quiero que cierres Chrome	
+hay que apagar el horno	
+apaga la luz de la cocina	
+tengo que cerrar la bodega a las ocho	
+le dije que borrara el archivo	
+el disco de Bad Bunny está muy bueno	
+me duele la cabeza	
+la música de esa película es muy buena	
+tú crees que suba el dólar	
+necesito quinientos metros de tela	
+quita la mano	
+pídele al investigador que busque proveedores de tela	
+investigador, busca precios de overoles	
+encárgate de buscar clientes	
+pídele al equipo que revise los correos	
+hazme un informe sobre telas ignífugas	
+compara precios de zapatos de seguridad	
+redáctame un correo para un cliente	
+hazme un plan para la semana	
+vigila el precio del algodón	
+deja de vigilar el algodón	
+ordena mis descargas	
+resúmeme el archivo de ventas	
+cómo van los agentes	
+muéstrame el equipo	
+qué hizo el investigador	
+léeme lo del redactor	
+copia lo del redactor	
+cancela lo del investigador	
+pasa el plan a mis tareas	
+reparte las invitaciones entre los clientes	
+quítale dos a la lista	
+la siguiente semana viajo a Concepción	
+el precio del pan subió mucho	
+olvida lo que te dije	
+deja el apagado como está	

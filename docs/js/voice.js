@@ -19,6 +19,7 @@ import { askVisit } from './visita.js';
 import { askAppointment, askReschedule } from './reprogramar.js';
 import { canonical, direct, VARIANTS } from './variants.js';
 import { chilean, edges } from './modismos.js';
+import { forms, mend } from './sintaxis.js';
 import { isoDay, pad } from './ui.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -402,7 +403,8 @@ function clearIntro(text) {
 export const INTRO_PHRASES = ['preséntate', 'preséntate por favor', 'te presento a', 'dile quién eres'];
 
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
-export function understand(text, items) {
+export function understand(said, items) {
+  const text = mend(said);
   const order = grasp(text, items);
   if (order.do !== 'unknown') return order;
   // Dicho a la chilena. Lo que se dicta (una nota, una tarea) se guarda con sus palabras: ahí solo cambia el comienzo.
@@ -411,7 +413,11 @@ export function understand(text, items) {
   if (first.do !== 'unknown' && first.do !== 'nothing') return first;
   const all = chilean(text);
   const second = all && all !== near ? grasp(all, items) : order;
-  return second.do === 'unknown' || second.do === 'nothing' || FREE.has(second.do) ? order : second;
+  if (second.do !== 'unknown' && second.do !== 'nothing' && !FREE.has(second.do)) return second;
+  if (order.do === 'nothing') return order;
+  // Dicho con rodeos, en otro orden o con otras palabras.
+  for (const form of forms(near || text)) { const o = grasp(form, items); if (o.do !== 'unknown' && o.do !== 'nothing') return o; }
+  return order;
 }
 function grasp(text, items) {
   const asked = plain(text);
