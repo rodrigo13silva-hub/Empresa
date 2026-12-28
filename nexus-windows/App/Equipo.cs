@@ -207,7 +207,7 @@ sealed partial class Nexus
                 var fila = Agencia.Encargos.Count(e => e.Estado == "espera" && (quien.Length == 0 || e.Agente == quien));
                 var pausado = DateTime.UtcNow < pausa && fila > 0 ? " Está en pausa hasta que se renueve tu plan de Claude." : "";
                 var dice = $"{(anda != null ? $"{Mayuscula(ElAgente(anda.Agente))} está con esto: {anda.Que.TrimEnd('.')}." : "")}{(fila > 0 ? $" Hay {(fila == 1 ? "un trabajo" : $"{Cifra(fila)} trabajos")} en espera." : "")}{pausado}".Trim();
-                await Di(dice.Length > 0 ? dice : Ultimo(quien) is { } u ? $"No hay nada pendiente. Lo último fue de {ElAgente(u.Agente)}: {(u.Hecho!.Titulo.Length > 0 ? u.Hecho.Titulo : u.Que).TrimEnd('.')}." : "No hay nada pendiente. Pídeles algo cuando quieras.");
+                await Di(dice.Length > 0 ? dice : Ultimo(quien) is { } u ? $"No hay nada pendiente. Lo último lo hizo {ElAgente(u.Agente)}: {(u.Hecho!.Titulo.Length > 0 ? u.Hecho.Titulo : u.Que).TrimEnd('.')}." : "No hay nada pendiente. Pídeles algo cuando quieras.");
                 return true;
             case "vigilados":
                 await Di(Agencia.Vigilados.Count == 0 ? "No estoy vigilando nada. Di: vigila, y qué." : $"Estoy vigilando {string.Join("; ", Agencia.Vigilados.Select(v => v.Que))}.");
