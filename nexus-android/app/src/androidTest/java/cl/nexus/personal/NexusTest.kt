@@ -209,6 +209,19 @@ class NexusTest {
         Log.i("NexusPrueba", "Voces: " + js("speechSynthesis.getVoices().map((v) => v.name + ' ' + v.lang).join('|')"))
     }
 
+    @Test fun leeDeCorrido() {
+        // Un tramo positivo es voz y uno negativo es silencio, en segundos. Los mismos casos que en el computador.
+        fun dura(parte: String, vararg tramos: Double): Double {
+            val x = tramos.flatMap { s -> List((kotlin.math.abs(s) * 16000).toInt()) { if (s > 0) (9000 * kotlin.math.sin(it * 0.2)).toInt().toShort() else 0 } }.toShortArray()
+            return Corrido.limpiar(x, 16000, parte).size / 16000.0
+        }
+        assertEquals("sin silencio en los bordes", 2.09, dura("Hola a todos", -0.5, 2.0, -0.6), 0.04)
+        assertEquals("una pausa sin signo se acorta", 2.15, dura("El dólar bajó hoy", -0.5, 1.0, -0.3, 1.0, -0.5), 0.04)
+        assertEquals("la de una coma se respeta", 2.39, dura("Bajó hoy, subió ayer", -0.5, 1.0, -0.3, 1.0, -0.5), 0.04)
+        assertEquals(listOf("Hola, jefe. Hoy tienes dos visitas en la mañana.", "La primera es a las nueve."), Corrido.partes("Hola, jefe. Hoy tienes dos visitas en la mañana. La primera es a las nueve."))
+        assertEquals("La primera visita es a las nueve, en San Fernando,", Corrido.partes("La primera visita es a las nueve, en San Fernando, y queda a cuarenta minutos de tu casa por la ruta.").first())
+    }
+
     @Test fun hablaConLaVozPropia() {
         js("localStorage.removeItem('ajustes'); window.__voz = null; NexusApp.voz.descargar((p) => { window.__parte = p; }).then((r) => { __voz = 'razón ' + r; }, (e) => { __voz = 'error ' + e.message; })")
         esperar("descarga la voz", 240, { "Avance: " + js("window.__parte") }) { js("__voz") != "null" }

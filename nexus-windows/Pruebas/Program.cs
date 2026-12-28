@@ -394,5 +394,23 @@ var muchos = Enumerable.Range(0, 200_000).Select(i => $"Cotización {i} cliente 
 var reloj = System.Diagnostics.Stopwatch.StartNew();
 Si(Texto.Elegir("contrato de arriendo", muchos, x => x.p, minimo: 0.8) is [("Contrato de arriendo bodega.pdf", _)], "buscar entre muchos");
 Console.WriteLine($"Buscar entre {muchos.Count}: {reloj.ElapsedMilliseconds} ms");
+// Leer de corrido: los silencios de los bordes se van y adentro solo quedan los que pide un signo.
+float[] Suena(params double[] tramos)
+{
+    // Un tramo positivo es voz y uno negativo es silencio, en segundos.
+    var x = new List<float>();
+    foreach (var s in tramos) for (var i = 0; i < (int)(Math.Abs(s) * 16000); i++) x.Add(s > 0 ? 0.3f * MathF.Sin(i * 0.2f) : 0);
+    return [.. x];
+}
+double Dura(string parte, params double[] tramos) => Math.Round(Corrido.Limpiar(Suena(tramos), 16000, parte).Length / 16000.0, 2);
+Si(Dura("Hola a todos", -0.5, 2, -0.6) is >= 2.05 and <= 2.12, $"sin silencio en los bordes: {Dura("Hola a todos", -0.5, 2, -0.6)}");
+Si(Dura("El dólar bajó hoy", -0.5, 1, -0.3, 1, -0.5) is >= 2.12 and <= 2.18, $"una pausa sin signo se acorta: {Dura("El dólar bajó hoy", -0.5, 1, -0.3, 1, -0.5)}");
+Si(Dura("Bajó hoy, subió ayer", -0.5, 1, -0.3, 1, -0.5) is >= 2.36 and <= 2.42, $"la de una coma se respeta: {Dura("Bajó hoy, subió ayer", -0.5, 1, -0.3, 1, -0.5)}");
+Si(Dura("Uno, dos y tres cuatro cinco seis siete ocho", 0.5, -0.3, 2, -0.3, 1.5) is >= 4.3 and <= 4.4, $"con una coma queda solo la suya: {Dura("Uno, dos y tres cuatro cinco seis siete ocho", 0.5, -0.3, 2, -0.3, 1.5)}");
+Si(Corrido.Limpiar([], 16000, "a").Length == 0 && Corrido.Limpiar(new float[16000], 16000, "a").Length == 16000, "un audio vacío no falla");
+Si(Corrido.Partes("Hola, jefe. Hoy tienes dos visitas en la mañana. La primera es a las nueve.") is ["Hola, jefe. Hoy tienes dos visitas en la mañana.", "La primera es a las nueve."], "lo corto va con lo que sigue");
+Si(Corrido.Partes("La primera visita es a las nueve, en San Fernando, y queda a cuarenta minutos de tu casa por la ruta.") is ["La primera visita es a las nueve, en San Fernando,", _], "una primera frase larga parte antes");
+Si(Corrido.Partes("Vale 3.500 pesos").Count == 1 && Corrido.Partes("  ").Count == 0, "un número no se corta");
+Si(Corrido.Pausa("Hola,") < Corrido.Pausa("Hola.") && Corrido.Pausa("") == 0, "la coma se calla menos que el punto");
 Console.WriteLine($"{total - malas} de {total} bien");
 return malas == 0 ? 0 : 1;

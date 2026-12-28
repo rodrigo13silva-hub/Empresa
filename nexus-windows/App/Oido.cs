@@ -10,14 +10,20 @@ sealed class Oido : IDisposable
 {
     const int Hertz = 16000;
     const float Pausa = 0.8f; // Con menos, parte las palabras de quien habla lento.
+    const float PausaCorta = 0.25f; // Mientras habla Nexus.
     readonly BlockingCollection<float[]> cola = new(400);
-    readonly VoiceActivityDetector vad;
+    readonly VoiceActivityDetector paciente, atento;
     readonly OfflineRecognizer motor;
     IWaveIn? mic;
     int fallas; // Seguidas. Un corte corto se arregla solo y no se muestra.
     volatile bool cerrado;
     /// <summary>El texto, cuándo empezó a decirse y con qué fuerza llegó.</summary>
     public event Action<string, DateTime, float>? Frase;
+    /// <summary>
+    /// Si Nexus está hablando. Lee de corrido, con pausas cortas, y por los parlantes el micrófono también lo oye a él:
+    /// ahí se corta en cada punto, para que «Nexus, alto» no espere a que termine el párrafo.
+    /// </summary>
+    public Func<bool>? HablaNexus { private get; set; }
     public event Action<bool>? Hablando;
     public event Action<string>? Problema;
 
@@ -26,10 +32,13 @@ sealed class Oido : IDisposable
         var v = new VadModelConfig { SampleRate = Hertz, NumThreads = 1 };
         v.SileroVad.Model = Modelos.Ruta("silencio.onnx");
         v.SileroVad.Threshold = 0.5f;
-        v.SileroVad.MinSilenceDuration = Pausa;
         v.SileroVad.MinSpeechDuration = 0.2f;
+        v.SileroVad.MinSilenceDuration = Pausa;
         v.SileroVad.MaxSpeechDuration = 25;
-        vad = new(v, 60);
+        paciente = new(v, 60);
+        v.SileroVad.MinSilenceDuration = PausaCorta;
+        v.SileroVad.MaxSpeechDuration = 7;
+        atento = new(v, 60);
         var r = new OfflineRecognizerConfig();
         r.ModelConfig.Transducer.Encoder = Modelos.Ruta("oido/encoder.int8.onnx");
         r.ModelConfig.Transducer.Decoder = Modelos.Ruta("oido/decoder.int8.onnx");
@@ -92,6 +101,8 @@ sealed class Oido : IDisposable
     {
         var resto = new List<float>();
         var hablaba = false;
+        var vad = paciente;
+        var recien = new Queue<float[]>(); // Los últimos 0,3 segundos, por si alguien empezó a hablar justo al cambiar de detector.
         try
         {
             foreach (var trozo in cola.GetConsumingEnumerable())
@@ -99,8 +110,11 @@ sealed class Oido : IDisposable
                 resto.AddRange(trozo);
                 while (resto.Count >= 512)
                 {
-                    vad.AcceptWaveform([.. resto.GetRange(0, 512)]);
+                    float[] x = [.. resto.GetRange(0, 512)];
                     resto.RemoveRange(0, 512);
+                    vad.AcceptWaveform(x);
+                    recien.Enqueue(x);
+                    if (recien.Count > 10) recien.Dequeue();
                 }
                 var habla = vad.IsSpeechDetected();
                 if (habla && !hablaba) { hablaba = true; Hablando?.Invoke(true); }
@@ -108,7 +122,7 @@ sealed class Oido : IDisposable
                 {
                     var muestras = vad.Front().Samples;
                     vad.Pop();
-                    var empezo = DateTime.UtcNow.AddSeconds(-(double)muestras.Length / Hertz - Pausa);
+                    var empezo = DateTime.UtcNow.AddSeconds(-(double)muestras.Length / Hertz - (vad == atento ? PausaCorta : Pausa));
                     try
                     {
                         var texto = Transcribir(muestras);
@@ -118,11 +132,17 @@ sealed class Oido : IDisposable
                 }
                 // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
                 if (!habla && hablaba) { hablaba = false; Hablando?.Invoke(false); }
+                var otro = HablaNexus?.Invoke() == true ? atento : paciente;
+                if (habla || otro == vad) continue; // Nunca a mitad de una frase.
+                vad = otro;
+                vad.Reset();
+                foreach (var x in recien) vad.AcceptWaveform(x);
             }
         }
         catch (ObjectDisposedException) { }
         if (!cerrado) return;
-        vad.Dispose();
+        paciente.Dispose();
+        atento.Dispose();
         motor.Dispose();
     }
 

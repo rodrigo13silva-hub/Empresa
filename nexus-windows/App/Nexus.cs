@@ -58,6 +58,7 @@ sealed partial class Nexus : ApplicationContext
         icono.MouseDoubleClick += (_, _) => cerebro.Ver();
         cerebro.Hablar = async (t, r) => { if (boca != null) { t = Revisa(t); Muestra("Nexus", t, Azul); await boca.Decir(t, Math.Clamp(r, 0.7f, 1.6f)); } };
         cerebro.Callar = () => boca?.Callar();
+        cerebro.Adelantar = (t, r) => boca?.Adelantar(t, Math.Clamp(r, 0.7f, 1.6f));
         cerebro.Dictar = () => Oir(10);
         cerebro.DejarDeDictar = () => espera?.TrySetResult("");
         cerebro.Libre = () => !Ocupado && !descansa;
@@ -124,6 +125,7 @@ sealed partial class Nexus : ApplicationContext
             var (o, b) = await Task.Run(() => (new Oido(), new Boca()));
             if (EnCelular) { o.Dispose(); b.Dispose(); return; } // Alcanzó a volver el celular.
             (oido, boca) = (o, propia = b);
+            o.HablaNexus = () => b.Sonando;
             o.Frase += (t, cuando, fuerza) => hilo.Post(_ => { if (oido == o) Oyo(t, cuando, fuerza); }, null);
             o.Hablando += si => hilo.Post(_ => { if (oido == o) habla = si; }, null); // Oír una voz no muestra nada: solo se nota cuando lo llaman.
             o.Problema += t => hilo.Post(_ => { if (oido != o) return; if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);

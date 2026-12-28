@@ -94,6 +94,39 @@ static class Prueba
         for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(5); }
         for (var i = 0; i < 100 && frases.Count == 0; i++) await Task.Delay(100);
         Es(frases.Any(f => Ordenes.TrasNombre(f) != null), $"Audio corrido: {string.Join(" / ", frases)}");
+        // Un párrafo de corrido: ninguna pausa más larga que la de un punto, y cortado en cada uno para poder interrumpirlo.
+        const string parrafo = "Buenos días, jefe. Hoy tienes dos visitas en la mañana y una reunión por la tarde. La primera es a las nueve, en San Fernando, y queda a cuarenta minutos de tu casa. Conviene salir temprano porque hay trabajos en la ruta.";
+        var fila = new Fila();
+        var llena = boca.Llenar(fila, parrafo, 1, CancellationToken.None);
+        await fila.Empezo;
+        var leido = new List<byte>();
+        var bloque = new byte[8820];
+        while (true)
+        {
+            if (fila.Esperando == 0 && !llena.IsCompleted) { await Task.Delay(20); continue; } // Aquí se lee más rápido de lo que suena.
+            var leidos = fila.Read(bloque, 0, bloque.Length);
+            if (leidos == 0) break;
+            leido.AddRange(bloque.AsSpan(0, leidos));
+        }
+        await llena;
+        var hzl = fila.WaveFormat.SampleRate;
+        var voz = new float[leido.Count / 2];
+        for (var i = 0; i < voz.Length; i++) voz[i] = BitConverter.ToInt16([.. leido.GetRange(i * 2, 2)]) / 32768f;
+        var (callado, mayor) = (0, 0);
+        foreach (var t in voz.Chunk(hzl / 100)) { callado = t.Max(Math.Abs) < 0.01f ? callado + 1 : 0; mayor = Math.Max(mayor, callado); }
+        Es(voz.Length > hzl * 8 && mayor is > 20 and < 65, $"Lee de corrido: {voz.Length / (double)hzl:0.0} s, la pausa mayor es de {mayor * 10} ms");
+        lock (frases) frases.Clear();
+        oido.HablaNexus = () => true;
+        pcm.Clear();
+        pcm.AddRange(new byte[32000]);
+        for (var i = 0.0; i < voz.Length; i += hzl / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(voz[(int)i] * 32000)));
+        pcm.AddRange(new byte[64000]);
+        for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(10); }
+        for (var i = 0; i < 100 && frases.Count < 3; i++) await Task.Delay(100);
+        await Task.Delay(1000);
+        oido.HablaNexus = null;
+        oido.Recibir(new byte[1280], 1280);
+        Es(frases.Count >= 3, $"Mientras lee, oye por frases: {string.Join(" / ", frases)}");
         // La ruta del día dictada con pausas: llega en pedazos, y tiene que esperar lo que falta.
         lock (frases) frases.Clear();
         var fin = false;

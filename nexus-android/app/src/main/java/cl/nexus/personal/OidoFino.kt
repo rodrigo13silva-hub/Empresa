@@ -18,9 +18,14 @@ import kotlin.math.sqrt
  * El mismo oído de Nexus en el computador: entiende cualquier frase, no solo una lista. Pesa bastante más que [Oido],
  * por eso solo se carga cuando este celular escucha por el computador. El audio no se guarda ni sale de aquí.
  */
-class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, private val avisar: (String) -> Unit, private val hablando: (Boolean) -> Unit) {
-    private val vad = Vad(config = VadModelConfig(
-        sileroVadModelConfig = SileroVadModelConfig(model = "$carpeta/silencio.onnx", threshold = 0.5f, minSilenceDuration = PAUSA, minSpeechDuration = 0.2f, windowSize = TROZO, maxSpeechDuration = 25f),
+class OidoFino(carpeta: File, private val hablaNexus: () -> Boolean, private val frase: (String, Long, Float) -> Unit, private val avisar: (String) -> Unit, private val hablando: (Boolean) -> Unit) {
+    private val paciente = detector(carpeta, PAUSA, 25f)
+    // Nexus lee de corrido, con pausas cortas, y el micrófono también lo oye a él: ahí se corta en cada punto,
+    // para que «Nexus, alto» no espere a que termine el párrafo.
+    private val atento = detector(carpeta, PAUSA_CORTA, 7f)
+    private var vad = paciente // Solo lo cambia el hilo que entiende.
+    private fun detector(carpeta: File, pausa: Float, tope: Float) = Vad(config = VadModelConfig(
+        sileroVadModelConfig = SileroVadModelConfig(model = "$carpeta/silencio.onnx", threshold = 0.5f, minSilenceDuration = pausa, minSpeechDuration = 0.2f, windowSize = TROZO, maxSpeechDuration = tope),
         sampleRate = Oido.HERTZ, numThreads = 1,
     ))
     private val motor = OfflineRecognizer(config = OfflineRecognizerConfig(modelConfig = OfflineModelConfig(
@@ -53,7 +58,8 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         if (sigue) return
         sigue = true
         cola.clear()
-        vad.clear()
+        paciente.clear()
+        atento.clear()
         hilos = listOf(Thread(::grabar, "mando-microfono"), Thread(::entender, "mando-oido")).onEach { it.start() }
     }
 
@@ -63,7 +69,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         antes.forEach { if (it !== Thread.currentThread()) it.join() }
     }
 
-    fun cerrar() { parar(); vad.release(); motor.release() }
+    fun cerrar() { parar(); paciente.release(); atento.release(); motor.release() }
 
     private fun grabar() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
@@ -127,13 +133,25 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
                 val muestras = vad.front().let { recortar(it.start.toLong(), it.samples.size) }
                 vad.pop()
                 tope = CALLADO // Cada frase con su propio volumen: después de una fuerte, a la de lejos se le perdía el comienzo.
-                val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - (PAUSA * 1000).toLong()
+                val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - ((if (vad === atento) PAUSA_CORTA else PAUSA) * 1000).toLong()
                 try { transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras)) } } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
             }
             // Desde cero también la cuenta de muestras, que es la que ubica cada frase en el audio original.
             if (corta) { vad.reset(); dados = 0; hay = 0; seguido = 0 }
             // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
             if (!habla && hablaba) { hablaba = false; hablando(false) }
+            val otro = if (hablaNexus()) atento else paciente
+            if (habla || otro === vad) continue // Nunca a mitad de una frase.
+            // Se le repasan los últimos 0,3 segundos, por si alguien empezó a hablar justo ahora.
+            val recien = minOf(dados, 10L * TROZO).toInt().let { recortar(dados - it, it) }
+            vad = otro
+            vad.reset()
+            dados = 0
+            for (d in 0 until recien.size / TROZO) {
+                val trozo = recien.copyOfRange(d * TROZO, (d + 1) * TROZO)
+                for (y in trozo) original[(dados++ % original.size).toInt()] = y
+                vad.acceptWaveform(acercar(trozo))
+            }
         }
     }
 
@@ -148,6 +166,7 @@ class OidoFino(carpeta: File, private val frase: (String, Long, Float) -> Unit, 
         @Volatile var corrido = 20
         private const val TAG = "NexusOidoFino"
         private const val PAUSA = 0.8f
+        private const val PAUSA_CORTA = 0.25f // Mientras habla Nexus.
         private const val CALLADO = 0.1f
         private const val TROZO = 512
     }
