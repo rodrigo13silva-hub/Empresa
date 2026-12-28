@@ -89,7 +89,7 @@ static class PruebaAgentes
         var ayer = ahora.AddDays(-1);
         var orden = Agentes.Ordenar([("a.PDF", ayer), ("b.xlsx", ayer), ("hoy.pdf", ahora), ("c.crdownload", ayer), ("raro.xyz", ayer), (".oculto.pdf", ayer), ("setup.exe", ayer)], ahora);
         si(orden.SequenceEqual([("a.PDF", "PDF"), ("b.xlsx", "Planillas"), ("setup.exe", "Instaladores")]), $"ordena solo lo que conoce y no es de hoy: {string.Join(", ", orden)}");
-        si(Agentes.Libre("/x/a.pdf", r => r is "/x/a.pdf" or "/x/a (2).pdf").Replace('\\', '/') == "/x/a (3).pdf", "nunca pisa otro archivo");
+        si(Agentes.Libre("/x/a.pdf", r => r.Replace('\\', '/') is "/x/a.pdf" or "/x/a (2).pdf").Replace('\\', '/') == "/x/a (3).pdf", "nunca pisa otro archivo");
 
         // El lector
         var dir = Directory.CreateTempSubdirectory("lector").FullName;
