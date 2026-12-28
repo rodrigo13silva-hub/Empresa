@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-28T02:57:57+00:00",
+ "actualizado": "2026-12-28T20:11:44+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,28 @@
    ],
    "items": [
     {
-     "id": "00bbfdd914d263ab",
-     "titulo": "Derrame: Kast rechaza \"aprovechamiento político de una crisis tan grave\"",
-     "texto": "El Presidente José Antonio Kast expresó este domingo su rechazo hacia lo que calificó como un \"aprovechamiento político\" de la crisis de contaminación en el Río Mapocho, aunque sin nombrar a los actores cuestionados.",
+     "id": "f4dd9fae36a9189e",
+     "titulo": "Doce playas en La Araucanía tienen prohibido el baño por presencia de fragata portuguesa",
+     "texto": "Un total de 12 playas en la Región de La Araucanía tienen prohibido el baño y la realización de actividades recreativas por la presencia de fragata portuguesa.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/derrame-kast-rechaza-aprovechamiento-politico-de-una-crisis-tan-grave/2026-12-27/221912.html",
-     "fecha": "2026-12-28T01:19:12+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-la-araucania/doce-playas-en-la-araucania-tienen-prohibido-el-bano-por-presencia-de/2026-12-28/155739.html",
+     "fecha": "2026-12-28T18:57:39+00:00"
+    },
+    {
+     "id": "97496c4978ee8caa",
+     "titulo": "El Banco Central y el IPC sin apellidos",
+     "texto": "El Banco Central y el IPC sin apellidos",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/28/el-banco-central-y-el-ipc-sin-apellidos/?utm_source=rss&utm_medium=rss&utm_campaign=el-banco-central-y-el-ipc-sin-apellidos",
+     "fecha": "2026-12-28T15:57:19+00:00"
+    },
+    {
+     "id": "07eaa90ab03d1449",
+     "titulo": "Las reacciones frente al Consulado de Cuba en Providencia tras el ataque de Estados Unidos",
+     "texto": "Las reacciones frente al Consulado de Cuba en Providencia tras el ataque de Estados Unidos",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/relaciones-exteriores/cuba/las-reacciones-frente-al-consulado-de-cuba-en-providencia-tras-el-ataque/2026-12-28/154555.html",
+     "fecha": "2026-12-28T18:45:55+00:00"
     },
     {
      "id": "7ddf9600bbab818a",
@@ -28,12 +44,12 @@
      "fecha": "2026-12-27T11:04:30+00:00"
     },
     {
-     "id": "8b086d0eb886ab8b",
-     "titulo": "Diálogo abierto previo a la consulta indígena de 2027 alcanzó más de 150 reuniones",
-     "texto": "Con el propósito de preparar la consulta indígena programada para marzo de 2027, el Gobierno ya suma más de 150 encuentros junto a comunidades, dirigentes y autoridades tradicionales y ancestrales en la zona centro-sur…",
+     "id": "0c74a81327fbb72f",
+     "titulo": "Presidente Kast no participará de cena del Escudo de las Américas",
+     "texto": "El ministro vocero de Gobierno, Gonzalo Arenas, confirmó que el Presidente José Antonio Kast no participará de la cena que el mandatario estadounidense Donald Trump organizó para los líderes del Escudo de las Américas.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/pueblos-originarios/dialogo-abierto-previo-a-la-consulta-indigena-de-2027-alcanzo-mas-de-150/2026-12-27/190755.html",
-     "fecha": "2026-12-27T22:07:55+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/presidente-kast/presidente-kast-no-participara-de-cena-del-escudo-de-las-americas/2026-12-28/154441.html",
+     "fecha": "2026-12-28T18:44:41+00:00"
     },
     {
      "id": "47c95b2cc4da9343",
@@ -42,74 +58,65 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/26/numero-reciclados-identidades-expuestas/?utm_source=rss&utm_medium=rss&utm_campaign=numero-reciclados-identidades-expuestas",
      "fecha": "2026-12-27T01:42:06+00:00"
-    },
-    {
-     "id": "b55e22171424c9da",
-     "titulo": "Meteorología proyectó altas temperaturas de hasta 36 grados en seis regiones",
-     "texto": "La Dirección Meteorológica de Chile (DMC) emitió un aviso de \"altas temperaturas\" para sectores de las regiones de Coquimbo, Valparaíso, Metropolitana, O'Higgins, Maule y Ñuble.",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/tiempo/meteorologia-proyecto-altas-temperaturas-de-hasta-36-grados-en-seis/2026-12-27/183153.html",
-     "fecha": "2026-12-27T21:31:53+00:00"
-    },
-    {
-     "id": "39d00a11381f44e5",
-     "titulo": "Acuerdo por US$ 5 mil millones entre Anglo American y Codelco queda en riesgo ante posible sanción a minera Los Bronces",
-     "texto": "Acuerdo por US$ 5 mil millones entre Anglo American y Codelco queda en riesgo ante posible sanción a minera Los Bronces",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/26/acuerdo-por-us-5-mil-millones-entre-anglo-american-y-codelco-queda-en-riesgo-ante-posible-sancion-a-minera-los-bronces/?utm_source=rss&utm_medium=rss&utm_campaign=acuerdo-por-us-5-mil-millones-entre-anglo-american-y-codelco-queda-en-riesgo-ante-posible-sancion-a-minera-los-bronces",
-     "fecha": "2026-12-26T13:00:08+00:00"
     }
    ]
   },
   {
-   "id": "finanzas",
-   "titulo": "Finanzas",
+   "id": "region",
+   "titulo": "Región de O'Higgins",
    "claves": [
-    "finanzas",
-    "dólar",
-    "uf",
-    "cobre"
+    "región",
+    "rancagua",
+    "ohiggins"
    ],
    "items": [
     {
-     "id": "dolar-20261224",
-     "titulo": "Dólar observado",
-     "texto": "El dólar observado está en mil diecisiete pesos.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-24T03:00:00+00:00"
+     "id": "015f8ff87700f0d0",
+     "titulo": "Comité de Ayuda Santa María impulsó operativo dental para más de 50 estudiantes de Chacayes",
+     "texto": "Gracias a un trabajo colaborativo en la zona, la intervención contempló acciones preventivas, educación en higiene bucal y evaluaciones odontológicas para detectar oportunamente posibles problemas de salud oral en niños…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/28/comite-de-ayuda-santa-maria-impulso-operativo-dental-para-mas-de-50-estudiantes-de-chacayes/",
+     "fecha": "2026-12-28T20:11:40+00:00"
     },
     {
-     "id": "uf-20261227",
-     "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos cuarenta y seis pesos.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-27T03:00:00+00:00"
+     "id": "9f14a90477004adf",
+     "titulo": "“La Reunión de Inicio de Turno nos permite una mejor comunicación, dejando las tareas claras”",
+     "texto": "Francis Berríos, operadora mina Proyecto Diamante.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/28/la-reunion-de-inicio-de-turno-nos-permite-una-mejor-comunicacion-dejando-las-tareas-claras/",
+     "fecha": "2026-12-28T20:08:08+00:00"
     },
     {
-     "id": "euro-20261224",
-     "titulo": "Euro",
-     "texto": "El euro está en mil ochenta y seis pesos.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-24T03:00:00+00:00"
+     "id": "58a9180c701a769f",
+     "titulo": "Alerta Roja comunal por incendio forestal que amenaza cuatro viviendas en Marchigüe",
+     "texto": "El siniestro denominado “Los Maitenes” se registra en el sector La Esperanza y afecta una superficie de una hectárea.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/28/alerta-roja-comunal-por-incendio-forestal-que-amenaza-cuatro-viviendas-en-marchigue/",
+     "fecha": "2026-12-28T20:00:24+00:00"
     },
     {
-     "id": "libra_cobre-20261224",
-     "titulo": "Cobre",
-     "texto": "La libra de cobre está en cinco coma treinta y nueve dólares.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-24T03:00:00+00:00"
+     "id": "fa56e432e24e4239",
+     "titulo": "Volcamiento de camión movilizó a equipos de emergencia en cuesta Idahue de Coltauco",
+     "texto": "Un accidente vehicular se registró durante la mañana de este lunes en la ruta H-30, específicamente en el sector de cuesta Idahue, comuna de Coltauco, donde un camión de alto tonelaje volcó por causas que se investigan.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/28/volcamiento-de-camion-movilizo-a-equipos-de-emergencia-en-cuesta-idahue-de-coltauco/",
+     "fecha": "2026-12-28T19:07:39+00:00"
     },
     {
-     "id": "tpm-20261224",
-     "titulo": "Tasa del Banco Central",
-     "texto": "La tasa del Banco Central es de cuatro coma setenta y cinco por ciento.",
-     "fuente": "mindicador.cl, con datos del Banco Central",
-     "url": "https://mindicador.cl/",
-     "fecha": "2026-12-24T03:00:00+00:00"
+     "id": "32b891bbdf597db0",
+     "titulo": "Alerta Amarilla regional por calor intenso y temperaturas de hasta 36°C",
+     "texto": "SENAPRED declaró la medida para todo O´Higgins debido al pronóstico de altas temperaturas.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/28/alerta-amarilla-regional-por-calor-intenso-y-temperaturas-de-hasta-36c/",
+     "fecha": "2026-12-28T18:45:26+00:00"
+    },
+    {
+     "id": "cd66e36c0d47e3e8",
+     "titulo": "Dos detenidos por robos en procedimientos policiales en Rengo",
+     "texto": "Dos procedimientos policiales realizados por personal de la Cuarta Comisaría de Carabineros de Rengo permitieron detener a dos personas, una de ellas por el delito de robo con violencia y la otra tras la recuperación de…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/28/dos-detenidos-por-robos-en-procedimientos-policiales-en-rengo/",
+     "fecha": "2026-12-28T18:34:42+00:00"
     }
    ]
   },
@@ -122,20 +129,20 @@
    ],
    "items": [
     {
-     "id": "0dfc5c4ec5ef474b",
-     "titulo": "\"No queremos la guerra, pero no la tememos\": Díaz-Canel responde a la posible operación militar de EE.UU. en Cuba",
-     "texto": "Díaz-Canel dice que Cuba no teme a la guerra y defenderá su soberanía \"hasta las últimas consecuencias\".",
+     "id": "55b0d53f3c1d60fb",
+     "titulo": "Por qué es tan significativo el ataque de EE.UU. a Cuba más allá de los objetivos militares",
+     "texto": "La acción anunciada por Trump es trascendente desde el punto de vista político e histórico, aunque sus consecuencias son inciertas.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cwvggp9e5gq0o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-27T22:47:14+00:00"
+     "url": "https://www.bbc.com/mundo/articles/c8r446ynxgnxo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-28T18:14:21+00:00"
     },
     {
-     "id": "8e57315acd380eba",
-     "titulo": "Reportan tres explosiones en bastión de Hezbolá en capital de Líbano",
-     "texto": "La información que fue divulgada establece que las detonaciones produjeron incendios en edificios y vehículos.",
+     "id": "dc58a37208f1ddd6",
+     "titulo": "El balance de palestinos muertos en la guerra en Gaza sube a 75.000",
+     "texto": "La muerte de un enfermero a disparos de las tropas israelíes eleva la cifra de víctimas mortales palestinas en la Franja de Gaza desde los ataques terroristas del 7 de octubre de 2023.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/reportan-tres-explosiones-en-bastión-de-hezbolá-en-capital-de-líbano/a-80302469?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-28T01:37:00+00:00"
+     "url": "https://www.dw.com/es/el-balance-de-palestinos-muertos-en-la-guerra-en-gaza-sube-a-75-000/a-80309734?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-28T19:14:00+00:00"
     },
     {
      "id": "23172ee03db9a738",
@@ -146,28 +153,28 @@
      "fecha": "2026-12-27T12:00:00+00:00"
     },
     {
-     "id": "8ab3f10c4282c222",
-     "titulo": "\"Desaté una oleada de furia en internet por el simple hecho de admitir que disfruto aplaudiendo cuando aterriza el avión\"",
-     "texto": "¿Por qué unos pocos segundos de aplausos cuando aterriza un avión pueden provocar reacciones sorprendentemente fuertes?",
+     "id": "a6fa25795b48acfc",
+     "titulo": "Las imágenes de la destrucción causada por el bombardeo de EE.UU. en Cuba",
+     "texto": "Trump alega que su gobierno buscaba destruir un arsenal de drones y misiles cubanos que podía ser usado en su contra, algo que la isla niega.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cw8dv1yqq029o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-27T17:17:13+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cwx22k9xy1nro?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-28T15:40:58+00:00"
     },
     {
-     "id": "64de4fecccf86b29",
-     "titulo": "Disturbios tras protesta contra gobierno en Israel dejan 100 detenidos",
-     "texto": "El primer ministro Gadi Eisenkot prepara una reunión del Consejo Nacional de Seguridad prevista para la noche de este domingo.",
+     "id": "559082b342f0a532",
+     "titulo": "Berlín pone en duda la legalidad del ataque de Trump contra Cuba",
+     "texto": "El Gobierno alemán pide explicaciones a Washington y llama a evitar una escalada militar, mientras que representantes políticos y medios alemanes cuestionan los argumentos de Trump.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/disturbios-tras-protesta-contra-gobierno-en-israel-dejan-100-detenidos/a-80302351?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-28T00:32:00+00:00"
+     "url": "https://www.dw.com/es/berlín-pone-en-duda-la-legalidad-del-ataque-de-trump-contra-cuba/a-80309521?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-28T18:18:00+00:00"
     },
     {
-     "id": "9427d71f6744b4f6",
-     "titulo": "Israel mata al jefe militar de Hezbolá en un ataque aéreo cerca de Beirut",
-     "texto": "Desde que iniciaron los ataques al Líbano por parte de Israel han muerto más de 4.000 personas entre civiles y militantes del grupo radical islamista.",
+     "id": "5d9a3fe08c304e23",
+     "titulo": "Cuba rompe relaciones diplomáticas con EE.UU. luego del ataque \"limitado\" que causó un herido",
+     "texto": "El presidente de Estados Unidos, Donald Trump, afirmó que el \"ataque de precisión\" destruyó \"la instalación militar y el astillero naval en el puerto de La Habana\".",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/ck2003991qd9o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-27T15:54:58+00:00"
+     "url": "https://www.bbc.com/mundo/articles/ck622q1qq5p5o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-28T14:04:28+00:00"
     }
    ]
   },
@@ -181,36 +188,28 @@
    ],
    "items": [
     {
+     "id": "1db186df85ebd2f5",
+     "titulo": "Congreso despacha a ley proyecto que faculta a Carabineros y a la PDI para realizar cotejos de ADN",
+     "texto": "La iniciativa busca reducir los tiempos de procesamiento de las huellas genéticas, permitiendo que los laboratorios policiales acreditados por el Servicio Médico Legal puedan comparar directamente los perfiles de ADN y…",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/congreso-despacha-a-ley-proyecto-que-faculta-a-carabineros-y-a-la-pdi-para-realizar-cotejos-de-adn",
+     "fecha": "2026-12-28T10:15:12+00:00"
+    },
+    {
+     "id": "e585fd6a6b028d4d",
+     "titulo": "Nueva ley amplía la carrera funcionaria de Carabineros e incorpora incentivos económicos al desempeño y la permanencia",
+     "texto": "La norma introduce un incentivo al desempeño policial, extiende los años máximos de permanencia en la institución y establece nuevas restricciones de ingreso a la Planta.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/nueva-ley-amplia-la-carrera-funcionaria-de-carabineros-e-incorpora-incentivos-economicos-al",
+     "fecha": "2026-12-28T09:30:12+00:00"
+    },
+    {
      "id": "86c8e262631cfd97",
      "titulo": "La postergación de la entrada en vigencia de la nueva ley de áridos",
      "texto": "La postergación de la entrada en vigencia de la Ley de Áridos y su aplicación gradual por regiones ofrecen una oportunidad para fortalecer la capacidad institucional, implementar mecanismos de trazabilidad y coordinar…",
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/cartas-al-director/la-postergacion-de-la-entrada-en-vigencia-de-la-nueva-ley-de-aridos",
      "fecha": "2026-12-28T00:26:13+00:00"
-    },
-    {
-     "id": "62b6958e50c8f09e",
-     "titulo": "Proyecto de ley busca eliminar rebaja del 25% en multas de la SMA tras crisis en el río Mapocho",
-     "texto": "Con el foco puesto en endurecer las sanciones por daños ecológicos, el diputado Francisco Orrego (RN) presentó un proyecto de ley orientado a poner límites al descuento del 25% en las multas que cursa la…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/proyecto-de-ley-busca-eliminar-rebaja-del-25-en-multas-de-la-sma-tras/2026-12-27/155047.html",
-     "fecha": "2026-12-27T18:50:47+00:00"
-    },
-    {
-     "id": "312a963c94565e48",
-     "titulo": "Más años de encierro para un servicio que aún no se evalúa: la contradicción entre la reforma a la Ley de Responsabilidad Penal Adolescente y el Servicio Nacional de Reinserción Social Juvenil",
-     "texto": "La reforma a la Ley N° 20.084, despachada por el Congreso en diciembre de 2026, duplica el máximo de internación para adolescentes de 14 y 15 años, y lo eleva a quince años para los de 16 y 17.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/cartas-al-director/mas-anos-de-encierro-para-un-servicio-que-aun-no-se-evalua-la-contradiccion-entre-la-reforma-a-la",
-     "fecha": "2026-12-27T01:01:02+00:00"
-    },
-    {
-     "id": "5f213df9892d9b54",
-     "titulo": "Nueva ley sanciona con penas de cárcel el ingreso ilícito de enfermedades animales y plagas vegetales a Chile",
-     "texto": "La Ley N°21.858 modifica el Código Penal para sancionar estas conductas aun cuando no se produzca la propagación de enfermedades o plagas.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/legislativo/nueva-ley-sanciona-con-penas-de-carcel-el-ingreso-ilicito-de-enfermedades-animales-y-plagas",
-     "fecha": "2026-12-26T11:45:12+00:00"
     }
    ]
   },
@@ -224,20 +223,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261227",
+     "id": "clima-rancagua-20261228",
      "titulo": "Clima en Rancagua",
      "texto": "Hoy en Rancagua, entre quince y treinta grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-28T02:57:57+00:00"
+     "fecha": "2026-12-28T20:11:44+00:00"
     },
     {
-     "id": "clima-santiago-20261227",
+     "id": "clima-santiago-20261228",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre dieciocho y treinta y dos grados.",
+     "texto": "Hoy en Santiago, entre dieciséis y treinta y dos grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-28T02:57:57+00:00"
+     "fecha": "2026-12-28T20:11:44+00:00"
     }
    ]
   }
