@@ -8,12 +8,13 @@ import { suggest } from './recomienda.js';
 import { onOther, soundBox, sounding } from './otra.js';
 import * as player from './player.js';
 import { isReading, pauseReading, reading, resumeReading, stepReading, stopReading } from './reader.js';
+import { road } from './pulso.js';
 import { settings } from './settings.js';
 import { dock, place } from './cine.js';
 import { openUrl } from './apps.js';
 import { newsRows, routeRows, rowsPane, SCREENS, tiles } from './pantallas.js';
 import { playVideo, suggestVideos } from './videos.js';
-import { currentTrip, lasting, minutesOf } from './viaje.js';
+import { currentTrip, lasting, minutesOf, waiting } from './viaje.js';
 import { clock, goBack, h, icon } from './ui.js';
 
 // Mantiene la pantalla encendida mientras se conduce.
@@ -165,15 +166,16 @@ export async function driveView({ id, signal }) {
   // El inicio: Nexus y las cuatro pantallas. Lo demás se pide hablando.
   function copilot() {
     const left = restIn();
+    const { known, driving, comuna } = road();
     return h('div', { class: 'copilot' },
       h('button', { class: 'copilot-face', 'aria-label': `Hablar con ${settings().name}`, onclick: assistant.talk }, avatar.show('reposo'),
-        h('span', {}, h('strong', { class: 'copilot-clock' }, new Date().toLocaleTimeString('es-CL', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })), h('span', {}, left === null ? 'En qué te ayudo' : left < 1 ? 'Ya toca parar un rato' : `Descanso en ${lasting(left, true)}`))),
+        h('span', {}, h('strong', { class: 'copilot-clock' }, new Date().toLocaleTimeString('es-CL', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })), h('span', {}, known && !driving ? (comuna ? `Estamos en ${comuna}` : 'Estamos detenidos') : left === null ? 'En qué te ayudo' : left < 1 ? 'Ya toca parar un rato' : `Descanso en ${lasting(left, true)}`))),
       tiles((n) => goScreen(n)));
   }
   // A dónde vamos y cuánto llevamos, siempre a la vista.
   function strip() {
     const trip = currentTrip();
-    return h('p', { class: 'drive-trip' }, h('strong', {}, trip?.place || 'En ruta'), h('span', {}, trip ? lasting(minutesOf(trip), true) : ''));
+    return h('p', { class: 'drive-trip' }, h('strong', {}, trip?.place || 'En ruta'), h('span', {}, waiting(trip) ? 'Aún no partimos' : trip ? lasting(minutesOf(trip), true) : ''));
   }
 
   // Lo que suena, siempre arriba, también mientras Nexus habla. No se repite si ya están los controles grandes o el video.

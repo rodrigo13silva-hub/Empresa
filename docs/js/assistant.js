@@ -22,6 +22,7 @@ import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
 import { EQUIPOS, esFutbol, resumenFutbol } from './futbol-datos.js';
 import { comunas, kmBetween, quietPlace } from './lugares.js';
+import { nextPulse } from './pulso.js';
 import { recall } from './memoria.js';
 import { chat, chatPhrases, intro, LIKES, LOST, options, quip } from './personaje.js';
 import { answered, clash, clockText, drop, dueText, finish, going, hold, later, low, markSaid, momentOf, move, nameOf, openItems, TIPS, toItem, whenSaid } from './pendientes.js';
@@ -42,7 +43,7 @@ import { isDesk, linked } from './equipo.js';
 import { errorText, isoDay, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { sync } from './enlace.js';
-import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, whereText } from './viaje.js';
+import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, waiting, whereText } from './viaje.js';
 import { brief, briefParts, fetchAhead, markTold, nextVisit, upcoming, VISIT_PHRASES } from './visita.js';
 import { afterName, canListen, findAmount, findByName, findWhen, hear, INTRO_PHRASES, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
 
@@ -227,7 +228,10 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       setSetting('comuna', where);
       w = await weatherHere(where);
     }
-    await say(w ? withQuip(weatherText(w, tomorrow), 'weather') : 'No tengo el clima actualizado. Prueba cuando haya señal.');
+    // Primero donde está; si va a otra comuna, también cómo está allá.
+    const there = !place && w && currentTrip()?.comuna;
+    const ahead = there && there !== w.comuna ? await weatherHere(there) : null;
+    await say(w ? withQuip([weatherText(w, tomorrow), ahead && weatherText(ahead, tomorrow)].filter(Boolean).join(' '), 'weather') : 'No tengo el clima actualizado. Prueba cuando haya señal.');
   }
 
   // Silencia lo que suena y recuerda cómo retomarlo.
@@ -1724,14 +1728,15 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let beats = 0;
   let temp = null;
   if (!idle) dueCare();
+  let felt = 0;
   const clockwork = !idle && setInterval(async () => {
     const trip = travel();
     const busy = () => state || armed || stop || document.hidden || signal.aborted;
     beats++;
-    if (!document.hidden) watchStops().then(async ({ here, left }) => { if (left) leftPlace(left); if (here) { atPlaces(here); await nearVisit(here); nearPlaces(await passBy(here)); } }).catch(() => {});
+    if (!document.hidden && Date.now() - felt >= nextPulse(waiting(trip)) - 5000) { felt = Date.now(); watchStops(true).then(async ({ here, left }) => { if (left) leftPlace(left); if (here) { atPlaces(here); await nearVisit(here); nearPlaces(await passBy(here)); } }).catch(() => {}); }
     if (beats % 20 === 1) temp = (await weatherHere().catch(() => null))?.temp ?? null;
     if (busy()) return;
-    const care = isReading() ? [] : dueCare(Date.now(), temp).filter((id) => id === 'piernas' || Date.now() >= quietUntil);
+    const care = isReading() ? [] : dueCare(temp).filter((id) => id === 'piernas' || Date.now() >= quietUntil);
     if (care.length) {
       announced(care);
       caring = { ids: care, at: Date.now() };

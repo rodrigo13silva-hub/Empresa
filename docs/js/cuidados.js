@@ -1,10 +1,11 @@
 // Cuidados del camino: agua, bloqueador, baño y estirar las piernas, cada cierto rato y con «aplázalo».
+// Los tiempos cuentan solo lo manejado, según el pulso de ubicación: en la casa o donde un cliente no corren ni suenan.
 import { findSpan } from './avisos.js';
+import { road } from './pulso.js';
 import { settings } from './settings.js';
 import { plain } from './voice.js';
 
 const MIN = 60000;
-const PAUSE = 20 * MIN; // Con Nexus cerrado más que esto, se supone que la persona ya paró.
 const TOGETHER = 12 * MIN; // Lo que toca casi al mismo tiempo se dice junto.
 const UNANSWERED = 15 * MIN;
 const HOT = 28;
@@ -18,17 +19,18 @@ export const CARE = [
 ];
 export const everyOf = (id) => settings().care?.[id] ?? CARE.find((c) => c.id === id).every;
 
-const load = () => { try { return JSON.parse(localStorage.getItem('cuidados') ?? '{}'); } catch { return {}; } };
-const save = (state) => localStorage.setItem('cuidados', JSON.stringify(state));
+const load = () => { try { return JSON.parse(localStorage.getItem('manejado') ?? '{}'); } catch { return {}; } };
+const save = (state) => localStorage.setItem('manejado', JSON.stringify(state));
 // Hay sol que cuidar entre las 9 y las 18, en los meses de más radiación o con calor.
 const sunny = (now, temp) => { const d = new Date(now); return d.getHours() >= 9 && d.getHours() < 18 && (d.getMonth() >= 8 || d.getMonth() <= 3 || temp >= 25); };
 const interval = (id, temp) => everyOf(id) * MIN * (id === 'agua' && temp >= HOT ? 2 / 3 : 1); // Con calor, agua más seguido.
 
 // Se llama cada cierto rato mientras se conduce. Devuelve lo que toca ahora.
-export function dueCare(now = Date.now(), temp = null) {
+export function dueCare(temp = null, clock = Date.now()) {
   const state = load();
-  const today = new Date(now).toDateString();
-  const rested = now - (state.seen ?? 0) > PAUSE;
+  const today = new Date(clock).toDateString();
+  const { ms: now, rest, driving } = road(clock);
+  const rested = state.rest !== rest;
   const next = { ...state.next };
   for (const { id } of CARE) {
     if (!everyOf(id)) { delete next[id]; continue; }
@@ -37,13 +39,16 @@ export function dueCare(now = Date.now(), temp = null) {
       if (state.day !== today || !next[id]) next[id] = now + 10 * MIN;
     } else if (rested || !next[id]) next[id] = now + interval(id, temp);
   }
-  save({ ...state, next, day: today, seen: now, ...(rested && { missed: {} }) });
-  const ready = (margin) => Object.keys(next).filter((id) => next[id] <= now + margin && (id !== 'bloqueador' || sunny(now, temp)));
+  save({ ...state, next, day: today, rest, ...(rested && { missed: {} }) });
+  if (!driving) return [];
+  const ready = (margin) => Object.keys(next).filter((id) => next[id] <= now + margin && (id !== 'bloqueador' || sunny(clock, temp)));
   return ready(0).length ? CARE.map((c) => c.id).filter((id) => ready(TOGETHER).includes(id)) : [];
 }
 // Minutos que faltan para parar, o null si no se recuerda.
-export function restIn(now = Date.now()) {
-  const at = load().next?.piernas;
+export function restIn() {
+  const { ms: now, rest } = road();
+  const state = load();
+  const at = state.rest === rest ? state.next?.piernas : now + interval('piernas');
   return at && everyOf('piernas') ? Math.max(0, Math.round((at - now) / MIN)) : null;
 }
 function move(ids, at, missed) {
@@ -53,9 +58,9 @@ function move(ids, at, missed) {
   save({ ...state, next, missed: { ...state.missed, ...Object.fromEntries(ids.map((id) => [id, missed(state.missed?.[id] ?? 0)])) } });
 }
 // Se acaba de decir: si no contesta, insiste una vez y después espera el turno siguiente.
-export const announced = (ids, now = Date.now()) => { const { missed = {} } = load(); move(ids, (id) => now + (missed[id] ? everyOf(id) * MIN : UNANSWERED), (n) => (n ? 0 : 1)); };
-export const careDone = (ids, now = Date.now(), temp = null) => move(ids, (id) => now + interval(id, temp), () => 0);
-export const careLater = (ids, minutes, now = Date.now()) => move(ids, () => now + minutes * MIN, () => 0);
+export const announced = (ids, now = road().ms) => { const { missed = {} } = load(); move(ids, (id) => now + (missed[id] ? everyOf(id) * MIN : UNANSWERED), (n) => (n ? 0 : 1)); };
+export const careDone = (ids, temp = null, now = road().ms) => move(ids, (id) => now + interval(id, temp), () => 0);
+export const careLater = (ids, minutes, now = road().ms) => move(ids, () => now + minutes * MIN, () => 0);
 
 const list = (parts) => (parts.length > 1 ? `${parts.slice(0, -1).join(', ')} y ${parts.at(-1)}` : parts[0]);
 export const careName = (ids) => list(CARE.filter((c) => ids.includes(c.id)).map((c) => c.what));
@@ -63,8 +68,9 @@ export const careName = (ids) => list(CARE.filter((c) => ids.includes(c.id)).map
 export function careText(ids, person = '', temp = null) {
   const name = person ? `, ${person}` : '';
   const heat = temp >= HOT && ids.some((id) => id === 'agua' || id === 'bloqueador') && Math.random() < 0.4 ? `Hay ${temp} grados. ` : '';
-  const stop = ids.includes('piernas') || ids.includes('bano') || ids.includes('bloqueador');
+  const stop = ids.includes('piernas') || ids.includes('bano');
   const lead = stop ? [`Hagamos una parada cuando puedas${name}.`, `Ojo${name}, busca dónde detenerte.`, `Ya es hora de una pausa${name}.`] : [`Un recordatorio${name}.`, `Pausa corta${name}.`, `Oye${name}.`];
+  if (!stop && ids.includes('bloqueador')) return `${heat}Para cuando te detengas${name}: te toca ${careName(ids)}.`;
   return `${heat}${lead[Math.floor(Math.random() * lead.length)]} Te toca ${careName(ids)}.`;
 }
 export const CARE_TIPS = ['ya lo hice', 'aplázalo diez minutos', 'más rato'];
