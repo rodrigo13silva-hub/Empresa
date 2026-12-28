@@ -57,7 +57,7 @@ sealed partial class Nexus : ApplicationContext
         menu.Items.Add("Cerrar Nexus", null, (_, _) => Salir());
         icono = new() { Icon = Icono(), Text = "Nexus", Visible = true, ContextMenuStrip = menu };
         icono.MouseDoubleClick += (_, _) => cerebro.Ver();
-        cerebro.Hablar = async (t, r) => { if (boca != null) { t = Revisa(t); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t, Math.Clamp(r * Datos.Ajustes.Ritmo / 1.05f, 0.7f, 1.6f)); } };
+        cerebro.Hablar = async (t, r) => { if (boca != null && !mudo) { t = Revisa(t); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t, Math.Clamp(r * Datos.Ajustes.Ritmo / 1.05f, 0.7f, 1.6f)); } };
         cerebro.Callar = () => boca?.Callar();
         cerebro.Adelantar = (t, r) => boca?.Adelantar(t, Math.Clamp(r, 0.7f, 1.6f));
         cerebro.Dictar = () => Oir(10);
@@ -262,6 +262,7 @@ sealed partial class Nexus : ApplicationContext
         if (Energia.Siempre && DateTime.UtcNow - apagado > TimeSpan.FromSeconds(30) && Win.TocadoHace() is { } hace && hace < 6000) Encender();
         despertador.Revisar(DateTime.Now);
         _ = RevisarProgramadas();
+        RevisarEquipo();
         if (dicta && !boca!.Sonando && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) { dicta = false; Tono(false); Reposo(); }
         if ((numeros != null || cuadros != null) && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) QuitarMarcas();
     }
@@ -310,7 +311,7 @@ sealed partial class Nexus : ApplicationContext
         dije.Add(t);
         return t;
     }
-    async Task Di(string t) { if (boca == null) return; t = Revisa(t); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t); Reposo(); }
+    async Task Di(string t) { if (boca == null) return; t = Revisa(Variado.De(t)); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t); Reposo(); }
     string anterior = ""; // Lo último que dijo, por si piden que lo repita.
 
     /// <summary>Espera una frase sin que la persona tenga que decir «Nexus». Vacío si no dijo nada.</summary>
@@ -515,7 +516,7 @@ sealed partial class Nexus : ApplicationContext
             return string.Join(", ", hizo.Where(x => x.Length > 0));
         }
         var ordenes = Ordenes.Entender(frase);
-        if (ordenes.Count == 0 && Libros.Buscar(frase, Libros.Respuestas) is { } pagina && await cerebro.Conoce(frase) != "answerDue") { await Contestar(pagina); return ""; }
+        if (ordenes.Count == 0 && Libros.Cotidiano(frase) is { } pagina && await cerebro.Conoce(frase) != "answerDue") { await Contestar(pagina); return ""; }
         if (ordenes.Count == 0) { await Conversar(frase); return ""; }
         // Un nombre larguísimo que no existe suele ser otra orden mal cortada: eso también se piensa.
         if (Piensa is { } piensa && ordenes.Any(o => o.Hacer == "abrir" && Texto.Plano(o.Que).Split(' ').Length >= 5 && Indice.Buscar(o.Que, o.En).Count == 0) && await Pensar(piensa, frase)) return "";
@@ -607,7 +608,7 @@ sealed partial class Nexus : ApplicationContext
                 return;
             }
             var suya = o is [{ Hacer: "claude" }] || DateTime.UtcNow < conClaude && o.Count == 0;
-            if (!suya && (o.Count > 0 || Libros.Buscar(orden, Datos.Sabe().Respuestas.Concat(Libros.Respuestas)) != null) || !await Claude.Lista()) return;
+            if (!suya && (o.Count > 0 || (Libros.Buscar(orden, Datos.Sabe().Respuestas) ?? Libros.Cotidiano(orden)) != null) || !await Claude.Lista()) return;
             await Task.Run(() => Claude.Calentar(suya ? Soy : ParaPensar, suya ? FormaRespuesta : FormaDecision, suya));
         }
         catch (Exception e) { Datos.Registro($"Claude: {e.Message}"); }
@@ -731,6 +732,9 @@ sealed partial class Nexus : ApplicationContext
                 return true;
             case "clientes": return await Clientes(o.Que, o.En);
             case "averiguar": return await Averiguar(o.Que);
+            case "agente": return await Encargar(o.Que, o.En);
+            case "agentes": return await SobreAgentes(o.Que, o.En);
+            case "agentes-cambia": return await CambiarAgentes(o.Que, o.En);
             case "ver-clientes": cerebro.IrA("prospectos/claude"); return true;
             case "cancelar-busqueda": Claude.Cancelar(); await Di("Listo, dejé de buscar."); return true;
             case "usar-celular": return await UsarCelular();

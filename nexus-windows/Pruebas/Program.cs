@@ -15,6 +15,9 @@ if (args is ["-p", ..])
         : $"{contenido[1].GetProperty("text").GetString()} {contenido[0].GetProperty("source").GetProperty("media_type").GetString()} {contenido[0].GetProperty("source").GetProperty("data").GetBytesFromBase64().Length} {args[Array.IndexOf(args, "--model") + 1]}";
     if (abierto) Console.WriteLine("""{"type":"system","subtype":"init"}""");
     if (pedido == "tope") Console.WriteLine("""{"is_error":true,"subtype":"success","result":"You've hit your session limit"}""");
+    // Para el equipo de agentes: entrega un trabajo que muestra lo que recibió.
+    else if (pedido.StartsWith("Eres el ")) Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { type = "result", is_error = false, structured_output = new { titulo = "Trabajo de prueba", resumen = $"Hecho con {(args[Array.IndexOf(args, "--tools") + 1] is { Length: > 0 } h ? h : "nada")}.{(pedido.Contains("compañeros:") ? " Vi lo anterior." : "")}{(pedido.Contains("Vence el 3 de mayo") ? " Vence el 3 de mayo." : "")}", texto = pedido.StartsWith("Eres el redactor") ? "Asunto: Prueba" : "", secciones = Array.Empty<object>(), pasos = pedido.StartsWith("Eres el planificador") ? new[] { "Medir la bodega", "Pintar la bodega" } : [], cambio = false, situacion = "Está en 900" } }));
+    else if (pedido == "repartir esto") Console.WriteLine("""{"type":"result","is_error":false,"structured_output":{"partes":[{"agente":"investigador","encargo":"buscar imprentas"},{"agente":"redactor","encargo":"escribirles"}]}}""");
     else if (pedido == "espera") Thread.Sleep(60000);
     else Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { type = "result", is_error = false, structured_output = new { pedido, forma = args[Array.IndexOf(args, "--json-schema") + 1], herramientas = args[Array.IndexOf(args, "--tools") + 1], clave = Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY") ?? "" } }));
     return 0;
@@ -451,5 +454,13 @@ Si(!Flujo.Completa("note", "anota pan") && !Flujo.Completa("plan", "x") && !Fluj
 Si(Flujo.Pregunta("quién fue Gabriela Mistral") && !Flujo.Pregunta("cómo estás tú hoy") && !Flujo.Pregunta("abre el informe"), "ofrece buscar solo lo que se busca");
 Si(Flujo.NoEntendi() != Flujo.NoEntendi(), "no repite siempre la misma disculpa");
 Es("habla más bajo", "volumen:baja::"); Es("habla más fuerte", "volumen:sube::"); Es("habla más despacio", "ritmo:lento::");
+PruebaAgentes.Correr(Es, Si);
+// Muchas formas de pedir lo mismo, y las que se parecen a una orden y no lo son (sin nada a la derecha)
+using (var habla = new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("habla.tsv")!))
+    while (habla.ReadLine() is { } linea) { var p = linea.Split('\t'); Es(p[0], p[1].Length > 0 ? [p[1]] : []); }
+Si(Habla.Enmendar("abre Word, no, perdón, Excel") == "abre Excel" && Habla.Enmendar("abre porfa la calculadora") == "abre la calculadora", "vale lo último que dijo");
+Si(Libros.Cotidiano("muchas gracias por todo, crack")?.Di.Contains("gracias") == true && Libros.Cotidiano("abre Steam") == null, "el libro reconoce lo mismo con otras palabras");
+var maneras = Enumerable.Range(0, 4).Select(_ => Variado.De("Listo, abrí Steam.")).ToHashSet();
+Si(maneras.Count == 4 && maneras.All(x => x.EndsWith(", abrí Steam.")) && Variado.De("Son las ocho.") == "Son las ocho.", "varía la forma y nunca el dato");
 Console.WriteLine($"{total - malas} de {total} bien");
 return malas == 0 ? 0 : 1;

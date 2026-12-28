@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Nexus;
 
 /// <summary>Prueba en un Windows real, sin micrófono ni parlante: se corre con --probar y deja el resultado en datos/prueba.txt.</summary>
-static class Prueba
+static partial class Prueba
 {
     static int malas;
     static readonly string Salida = Path.Combine(Datos.Carpeta, "prueba.txt");
@@ -321,6 +321,7 @@ static class Prueba
 
         // La página, con el puente puesto
         await Conversacion();
+        await ElEquipo();
         var cerebro = new Cerebro();
         var hablo = "";
         cerebro.Hablar = (t, _) => { hablo += t + " "; return Task.CompletedTask; };
@@ -329,7 +330,7 @@ static class Prueba
         for (var i = 0; i < 12 && !tomada; i++) { await Task.Delay(2500); tomada = await cerebro.Preguntar("hola"); }
         Es(tomada && hablo.Length > 0, $"La página responde: {hablo}");
         if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
-        Es(await cerebro.Conoce("cómo está el clima") == "weather" && await cerebro.Conoce("explícame qué es la inflación") == "", "Sabe qué conoce la página");
+        Es(await cerebro.Conoce("cómo está el clima") == "weather" && await cerebro.Conoce("explícame qué es la inflación") == "" && await cerebro.Conoce("cuándo juega el Real Madrid") == "football" && await cerebro.Conoce("me harías el favor de decirme cómo está el clima") == "weather", "Sabe qué conoce la página");
 
         var captura = Path.Combine(carpeta, "pantalla.png");
         Nexus.Foto(Screen.PrimaryScreen!, captura);

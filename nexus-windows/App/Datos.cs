@@ -57,6 +57,8 @@ static class Datos
 
     public static readonly Preferencias Ajustes = Leer<Preferencias>("ajustes.json");
     public static void GuardarAjustes() { lock (Llave) Guardar("ajustes.json", Ajustes); }
+    public static Equipo LeerEquipo() => Leer<Equipo>("equipo.json");
+    public static void GuardarEquipo(Equipo q) { lock (Llave) Guardar("equipo.json", q); }
     public static List<Alarma> LeerAlarmas() => Leer<List<Alarma>>("alarmas.json");
     public static List<Programada> LeerProgramadas() => Leer<List<Programada>>("programadas.json");
     public static void GuardarProgramadas(List<Programada> p) { lock (Llave) Guardar("programadas.json", p); }
