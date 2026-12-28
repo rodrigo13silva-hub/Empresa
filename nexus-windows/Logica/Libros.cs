@@ -39,6 +39,8 @@ public static class Libros
             }
         return casi;
     }
+    /// <summary>La página del libro que trae Nexus, dicha tal cual o con otras palabras: «muchas gracias por todo, crack» es «gracias».</summary>
+    public static Pagina? Cotidiano(string dicho) => Buscar(dicho, Respuestas) ?? Habla.Formas(dicho).Select(f => Buscar(f, Respuestas)).FirstOrDefault(p => p != null);
     static int Distancia(string a, string b)
     {
         if (Math.Abs(a.Length - b.Length) > 1) return 9;

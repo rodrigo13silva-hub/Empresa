@@ -17,6 +17,9 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
 8. Orden de búsqueda: lo que la persona enseñó, sus respuestas, varias cosas en una frase, las órdenes, el libro, la página y, al final, Claude.
 9. Las órdenes se cumplen como se dijeron. Con dudas, pregunta.
 10. Una frase se parte solo si cada parte se sabe hacer y ninguna, salvo la última, es texto dictado.
+    Si la frase no se entiende tal cual, se lleva a una forma conocida con `docs/js/habla.js` (rodeos, verbos, dichos y arrepentimientos). Es un solo archivo para la página y el computador. Ampliarlo es sumar una línea ahí y su prueba en `Pruebas/habla.tsv` o `herramientas/mejora/frases.json`.
+    Una frase con «no» delante, un relato («mi hermano apagó…») o algo de la casa («apaga la luz») no es una orden: hay pruebas para eso.
+    Lo que se repite todo el día se dice de varias maneras (`Logica/Variado.cs`), sin cambiar nunca un dato.
 11. Si no puede, ofrece una salida: buscarlo en internet o decirlo de otra forma. Queda anotado para la revisión.
 
 ## Qué confirma

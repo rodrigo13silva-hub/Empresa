@@ -17,7 +17,7 @@ public static class Flujo
 
     // --- Responder antes ---
     // Lo que la página ya entiende completo. Una nota, una ruta o una tarea no están: ahí la persona puede seguir dictando.
-    static readonly HashSet<string> Completas = ["weather", "time", "mail", "readMail", "firm", "agenda", "dayAhead", "tasks", "spent", "money", "calc", "timers", "clearTimers", "quotes", "news", "progress", "what", "play", "pause", "step", "repeat", "sayAgain", "improved", "list", "clearList", "nearSites", "talk", "learn", "sales", "debts", "buyList"];
+    static readonly HashSet<string> Completas = ["weather", "time", "mail", "readMail", "firm", "agenda", "dayAhead", "tasks", "spent", "money", "calc", "timers", "clearTimers", "quotes", "news", "progress", "what", "play", "pause", "step", "repeat", "sayAgain", "improved", "list", "clearList", "nearSites", "talk", "learn", "football", "sales", "debts", "buyList"];
     public static bool Completa(string que, string dicho) => Completas.Contains(que) || que == "timer" && Regex.IsMatch(Texto.Plano(dicho), $"^(?:pon(?:me)?|activa|crea|programa) (?:un |el )?(?:temporizador|timer|cronometro|aviso) (?:de|en|para|por) (?:media hora|(?:un )?cuarto de hora|.{{1,25}} (?:minutos?|horas?|segundos?))$");
     /// <summary>De eso, lo que se acepta sin que lo nombren: ni borrar, ni meterse en una conversación ajena.</summary>
     public static bool DeSeguido(string que, string dicho) => que is not ("talk" or "clearTimers" or "clearList") && Completa(que, dicho);
@@ -98,7 +98,7 @@ public static class Flujo
     // --- Cuando no sabe ---
     /// <summary>Parece una pregunta de las que se buscan, no una orden.</summary>
     public static bool Pregunta(string dicho) => Texto.Plano(dicho) is var t && t.Split(' ').Length >= 3 && Regex.IsMatch(t, "^(?:(?:dime|sabes|me (?:dices|puedes decir)) )?(?:que|quien|quienes|cual|cuales|cuanto|cuanta|cuantos|cuantas|cuando|donde|como|por que) ") && !Regex.IsMatch(t, @"\b(?:mi|mis|me|tu|tus|te|tengo|estas|eres|puedes|sabes|estamos|vamos|dije|dijiste)\b");
-    static readonly string[] Perdidas = ["Esa no la caché. Dímela de otra forma.", "Me perdí en esa. ¿Me la dices más corta?", "No te seguí. Prueba partiendo por la acción: abre, pon, busca, dime."];
+    static readonly string[] Perdidas = ["Esa no la caché. Dímela de otra forma.", "Me perdí en esa. ¿Me la dices más corta?", "No te seguí. Prueba partiendo por la acción: abre, pon, busca, dime.", "Esa me faltó. ¿Cómo más la dirías?", "Quedé en blanco con esa. Repítemela con otras palabras.", "No te capté bien. ¿Qué quieres que haga?"];
     static int vez = -1;
     public static string NoEntendi() => Perdidas[vez = (vez + 1) % Perdidas.Length];
 }

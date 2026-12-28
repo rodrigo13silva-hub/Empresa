@@ -1,8 +1,9 @@
 {
- "fecha": "2026-12-27",
+ "fecha": "2026-12-28",
  "hecho": [
-  "En el computador uso menos memoria al partir: mientras Claude me responda, no cargo mi propio modelo.",
-  "Si Claude falla o no hay internet, lo cargo solo y sigo pensando con él."
+  "Entiendo muchas más formas de pedir lo mismo, con rodeos, en otro orden o como te salga.",
+  "Si te corriges a mitad de camino, vale lo último que dijiste.",
+  "Respondo con más variedad, para no repetir siempre lo mismo."
  ],
  "falta": [
   "Reconocer mejor las frases que oigo cortadas o con la tele de fondo."
