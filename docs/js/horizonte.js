@@ -1,6 +1,7 @@
 // El horizonte: el fondo de Inicio y de Conducir. El día es un camino: en Inicio se ve desde arriba, con las visitas encima;
 // al partir se inclina y queda como se ve desde el asiento, con la cara de Nexus al final.
 // Cada pantalla es un momento: lo que se lee, un botón grande que siempre está en el mismo lugar y, si hace falta, otro.
+import { unseen } from './avatar.js';
 import { h, icon } from './ui.js';
 
 const POINTS = 60;
@@ -183,7 +184,7 @@ export function createHorizon({ signal, avatar, moving = () => false }) {
   }
   function loop(ms) {
     frame = 0;
-    if (signal.aborted || el.hidden || !el.isConnected || document.hidden || !W || !now) return;
+    if (signal.aborted || el.hidden || !el.isConnected || unseen() || !W || !now) return;
     const dt = Math.min(.05, (ms - last) / 1000);
     const goal = now.home ? 0 : 1;
     const tilting = tilt !== goal;
@@ -201,6 +202,7 @@ export function createHorizon({ signal, avatar, moving = () => false }) {
   resize.observe(el);
   resize.observe(say);
   document.addEventListener('visibilitychange', wake, { signal });
+  window.addEventListener('nexusfondo', wake, { signal });
   signal.addEventListener('abort', () => { resize.disconnect(); cancelAnimationFrame(frame); });
   return { el, set, show(on) { el.hidden = !on; if (on) { size(); wake(); } } };
 }

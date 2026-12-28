@@ -70,6 +70,10 @@ function painter(ctx, head, ring) {
   };
 }
 
+// En la app de Android la página sigue «visible» con la pantalla apagada, para poder conversar. Dibujar ahí solo le quita
+// procesador al oído, y batería al teléfono.
+export const unseen = () => document.hidden || !!window.NexusApp?.fondo;
+
 // Devuelve un lienzo que se puede sacar y volver a poner: solo dibuja mientras está a la vista.
 export function createAvatar(signal) {
   const el = h('canvas', { class: 'avatar', width: 480, height: 480, 'aria-hidden': 'true' });
@@ -77,10 +81,11 @@ export function createAvatar(signal) {
   let mode = 'reposo';
   let paint = null;
   let frame = 0;
+  let last = 0;
   const loop = (ms) => {
     frame = 0;
-    if (signal.aborted || !paint || !el.isConnected || document.hidden) return;
-    paint(ms / 1000, still.matches ? 'reposo' : mode);
+    if (signal.aborted || !paint || !el.isConnected || unseen()) return;
+    if (still.matches || ms - last >= 30) { last = ms; paint(ms / 1000, still.matches ? 'reposo' : mode); } // Treinta cuadros por segundo bastan.
     if (!still.matches) frame = requestAnimationFrame(loop);
   };
   const wake = () => { if (!frame) frame = requestAnimationFrame(loop); };
@@ -88,6 +93,7 @@ export function createAvatar(signal) {
     .then(([head, ring]) => { paint = painter(el.getContext('2d'), head, ring); wake(); })
     .catch(() => { el.hidden = true; }); // Sin las imágenes, el asistente funciona igual.
   document.addEventListener('visibilitychange', wake, { signal });
+  window.addEventListener('nexusfondo', wake, { signal });
   signal.addEventListener('abort', () => cancelAnimationFrame(frame));
   return { el, show(next) { mode = next; wake(); return el; } };
 }
