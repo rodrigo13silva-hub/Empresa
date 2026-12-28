@@ -440,6 +440,7 @@ Si(Flujo.Vencida(Flujo.Programar("apaga el computador en una hora", lunes)!, lun
 Si(!Flujo.SePrograma(Ordenes.Entender("borra el archivo")) && !Flujo.SePrograma(Ordenes.Entender("vacía la papelera")) && !Flujo.SePrograma(Ordenes.Entender("cierra todo")) && Flujo.SePrograma(Ordenes.Entender("apaga el computador")), "lo que borra no se deja programado");
 // Varias cosas en una frase
 Si(Flujo.Trozos("abre Steam y dime el clima") is ["abre Steam", "dime el clima"] && Flujo.Trozos("dime el clima, luego léeme mis correos y abre Excel").Count == 3, "varias cosas en una frase");
+Si(Flujo.Trozos("dime qué hora es y mis tareas").Count == 2 && Flujo.Trozos("dime el clima y las noticias").Count == 2, "la segunda cosa puede venir sin verbo");
 Si(Flujo.Trozos("abre Excel y Word").Count == 0 && Flujo.Trozos("escribe hola y dime cómo estás").Count == 0 && Flujo.Trozos("pan y leche").Count == 0, "lo que es una sola cosa no se parte");
 // Sin nombrarlo
 Si(new[] { "sube el volumen", "abre Excel", "qué hora es", "pon salsa" }.All(x => Flujo.Inofensiva(Ordenes.Entender(x))) && !new[] { "apaga el computador", "cierra Chrome", "cierra todo", "escribe hola", "borra el archivo", "vacía la papelera", "haz clic", "aprieta enter", "apaga los monitores", "en el celular, pon salsa" }.Any(x => Flujo.Inofensiva(Ordenes.Entender(x))), "sin su nombre solo hace lo que no daña nada");

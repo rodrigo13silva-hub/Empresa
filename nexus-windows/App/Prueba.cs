@@ -76,7 +76,9 @@ static class Prueba
         await Oye("a trabajar");
         var (aprendio, _) = await Oye("dime qué hora es y mis tareas");
         var (hizo, _) = await Oye("Oye Nexus, a trabajar");
-        Es(rutina.Contains("frase") && aprendio.StartsWith("Aprendido") && hizo.Contains("tareas"), $"Rutina: {rutina} {aprendio} {hizo}");
+        for (var i = 0; i < 20 && voz.Dijo.Count < 2; i++) await Task.Delay(200);
+        hizo = string.Join(" ", voz.Dijo);
+        Es(rutina.Contains("frase") && aprendio.StartsWith("Aprendido") && hizo.Contains(" la") && hizo.Contains("tareas"), $"Rutina: {rutina} {aprendio} {hizo}");
         await Oye("Oye Nexus, olvida la rutina a trabajar");
         await Oye("sí");
         Es(!Datos.Sabe().Atajos.Any(a => a.Di.Contains("a trabajar")), "Olvida una rutina si le dicen que sí");

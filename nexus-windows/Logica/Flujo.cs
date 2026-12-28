@@ -25,7 +25,7 @@ public static class Flujo
     public static int Corta => (int)(700 * Turno.Paciencia);
 
     // --- Varias cosas en una frase ---
-    static readonly Regex Corte = new(@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|tambi[eé]n)\s+)?(?=(?:me\s+)?(?:dime|dame|cu[eé]ntame|l[eé]eme|lee|recu[eé]rdame|av[ií]same|an[oó]ta|agr[eé]ga|mu[eé]strame|abre|juega|cierra|pon|ponme|sube|baja|busca|apaga|enciende|maximiza|minimiza|cambia|pasa|saca|pausa|qu[eé]|c[oó]mo|cu[aá]nto|cu[aá]ndo)\b)", Asi | RegexOptions.Compiled);
+    static readonly Regex Corte = new(@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|tambi[eé]n)\s+)?(?=(?:me\s+)?(?:dime|dame|cu[eé]ntame|l[eé]eme|lee|recu[eé]rdame|av[ií]same|an[oó]ta|agr[eé]ga|mu[eé]strame|abre|juega|cierra|pon|ponme|sube|baja|busca|apaga|enciende|maximiza|minimiza|cambia|pasa|saca|pausa|qu[eé]|c[oó]mo|cu[aá]nto|cu[aá]ndo|mis (?:tareas|correos|avisos)|(?:las )?noticias|el clima)\b)", Asi | RegexOptions.Compiled);
     // Texto libre: lo que sigue es parte de lo dictado, no otra orden.
     static readonly HashSet<string> Libres = ["escribir", "celular", "ensenar", "alarma", "clientes", "averiguar", "claude", "programar", "en-pantalla"];
     /// <summary>Los pedidos de una frase, por separado, si puede traer más de uno. Quien llama comprueba que cada uno se sepa hacer.</summary>
