@@ -17,6 +17,7 @@ export async function allView() {
       ['#oficina', 'desk', 'Oficina', 'Tu empresa, sin lo demás'],
       ['#correos', 'chat', 'Correos', 'Lo que llega a tu empresa'],
       ['#tareas', 'check', 'Tareas', tasks.length ? `${tasks.length} ${tasks.length === 1 ? 'pendiente' : 'pendientes'}` : 'Nada pendiente'],
+      ['#compras', 'check', 'Compras', 'Lista que se arma hablando'],
       ['#notas', 'note', 'Notas', 'Con fotos y fechas'],
       ['#calendario', 'calendar', 'Calendario', 'Lo agendado'],
       ['#transcribir', 'mic', 'Transcribir', 'Dicta y copia'],

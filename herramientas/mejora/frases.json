@@ -104,5 +104,15 @@
  {"di": "prepárame el viaje", "haz": "prepare"},
  {"di": "me respondió alguien", "haz": "mail"},
  {"di": "qué catálogos les enviamos", "haz": "mail"},
- {"di": "anota una visita", "haz": "visit"}
+ {"di": "anota una visita", "haz": "visit"},
+ {"di": "agrega pan a la lista de compras", "haz": "buy"},
+ {"di": "agrega leche, huevos y arroz a la lista", "haz": "buy"},
+ {"di": "qué hay en la lista de compras", "haz": "buyList"},
+ {"di": "qué tengo que comprar", "haz": "buyList"},
+ {"di": "saca el pan de la lista de compras", "haz": "bought"},
+ {"di": "borra la lista de compras", "haz": "buyClear"},
+ {"di": "cuánto le queda al temporizador", "haz": "timers"},
+ {"di": "qué avisos tengo", "haz": "timers"},
+ {"di": "cancela el temporizador", "haz": "clearTimers"},
+ {"di": "tengo que comprar tela", "haz": "addTask"}
 ]

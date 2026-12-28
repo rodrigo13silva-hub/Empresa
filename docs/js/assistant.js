@@ -13,6 +13,7 @@ import { all, askPersistence, get, put, uid } from './db.js';
 import { addPlan, closeDay, dayRows, followUps, mark, orderStops, passBy, pending, placesIn, routeUrl, tellDayPlan, tellPlan, tellSales, tellSite, todayKey, unsure, wantsAloud } from './jornada.js';
 import { aboutProduct, belowMin, findProducts, productText } from './productos.js';
 import { otherSound } from './otra.js';
+import { addShopping, clearShopping, countShopping, takeShopping, tellShopping } from './compras.js';
 import { addExpense, addTask, finishTask, tellSpent, tellTasks } from './diario.js';
 import { announceMails, catalogsToday, catalogsTold, freshMails, mailbox, MAIL_PHRASES, readMail, tellMails } from './correo.js';
 import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tellComuna, tellNear, tellQuotes } from './empresa.js';
@@ -1158,6 +1159,18 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
           return;
         }
         await logVisit(site?.nombre ?? name[0].toUpperCase() + name.slice(1), { site, told: order.text });
+        return;
+      }
+      case 'buy': await say(await addShopping(order.items)); return;
+      case 'bought': await say(await takeShopping(order.items)); return;
+      case 'buyList': await say(await tellShopping()); return;
+      case 'buyClear': {
+        const n = await countShopping();
+        if (!n) { await say('La lista de compras ya está vacía.'); return; }
+        const sure = yes(await ask(`En la lista hay ${n === 1 ? 'una cosa' : `${n} cosas`}. ¿La borro?`));
+        if (stop.signal.aborted) return;
+        if (sure) await clearShopping();
+        await say(sure ? 'Listo, lista vacía.' : 'La dejo como está.');
         return;
       }
       case 'tasks': {

@@ -1,0 +1,34 @@
+# Reglas de Nexus en el computador
+
+Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una regla cambia, primero cambia su prueba.
+
+## Cuándo escucha
+1. Para empezar hay que llamarlo: «oye Nexus» o un saludo.
+2. Después de cumplir algo escucha ocho segundos más sin que lo nombren (modo seguido). En ese rato solo acepta frases que entiende completas y que no hacen daño: `Flujo.Inofensiva` y `Flujo.DeSeguido`.
+3. Cerrar, borrar, escribir, hacer clic, apagar y mandar al celular siempre necesitan su nombre.
+4. Lo que suena mucho más bajo que la persona, o durante una llamada, se ignora.
+
+## Cuánto espera
+5. Una orden conocida se cumple al instante. Lo que la página sabe contestar espera 0,7 segundos (`Flujo.Corta`). Una pregunta con su signo de cierre, uno.
+6. Lo que se dicta (notas, tareas, rutas, visitas) no se acorta nunca.
+7. Una frase que termina a medias, como «dime el clima y», espera cinco segundos.
+
+## Cómo entiende
+8. Orden de búsqueda: lo que la persona enseñó, sus respuestas, varias cosas en una frase, las órdenes, el libro, la página y, al final, Claude.
+9. Las órdenes se cumplen como se dijeron. Con dudas, pregunta.
+10. Una frase se parte solo si cada parte se sabe hacer y ninguna, salvo la última, es texto dictado.
+11. Si no puede, ofrece una salida: buscarlo en internet o decirlo de otra forma. Queda anotado para la revisión.
+
+## Qué confirma
+12. Siempre pregunta antes de apagar, vaciar la papelera, borrar, cerrar todo u olvidar una rutina, y antes de tocar botones como Pagar o Eliminar.
+13. Lo que exige confirmación no se deja programado, salvo apagar, reiniciar o suspender: se confirma al pedirlo, avisa un minuto antes y se puede cancelar.
+14. Al apagar no fuerza el cierre: si falta guardar, Windows avisa.
+15. No abre instaladores ni programas recién descargados: los muestra.
+
+## Tareas a una hora
+16. Se hacen una sola vez, a su hora, con el computador encendido. Si estuvo suspendido más de diez minutos, no se hacen tarde.
+17. Si la persona está hablando o dictando, espera a que termine.
+
+## Privacidad y costo
+18. Lo copiado o marcado se lee en voz alta y no se guarda ni se manda a ninguna parte.
+19. Nada con costo: Claude solo por el plan de la persona.

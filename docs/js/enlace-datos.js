@@ -14,6 +14,7 @@ const LISTS = {
   lugar: { row: 'lugares', field: 'sitios', id: (x) => x.id },
   hallada: { row: 'halladas', field: 'list', id: (x) => x.id, sort: (a, b) => a.at - b.at },
   rutina: { row: 'rutinas', field: 'list', id: (x) => x.id },
+  compra: { row: 'compras', field: 'list', id: (x) => x.id, sort: (a, b) => a.created - b.created },
   duda: { row: 'aprendizaje', field: 'pending', id: (x) => x.text, sort: (a, b) => a.at - b.at },
   respuesta: { row: 'aprendizaje', field: 'learned', id: (x) => x.formas[0] },
   atajo: { row: 'aprendizaje', field: 'shortcuts', id: (x) => x.said },

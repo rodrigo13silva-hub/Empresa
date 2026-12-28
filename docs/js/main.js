@@ -9,6 +9,7 @@ import { copecView } from './copec.js';
 import { dayView } from './jornada.js';
 import { prospectsView } from './prospectos.js';
 import { loadProducts } from './productos.js';
+import { shoppingView } from './compras.js';
 import { expensesView, tasksView } from './diario.js';
 import { driveView } from './drive.js';
 import { mailView } from './correo.js';
@@ -53,6 +54,7 @@ const ROUTES = {
   prospectos: { view: prospectsView, tab: 'todo' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
+  compras: { view: shoppingView, tab: 'todo' },
   gastos: { view: expensesView, tab: 'todo' },
   empresa: { view: companyView, tab: 'todo' },
   cliente: { view: clientView, tab: 'todo' },
