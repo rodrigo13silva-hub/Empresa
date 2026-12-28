@@ -1,5 +1,6 @@
 import { APP_PHRASES, findApp, searchApp } from './apps.js';
 import { askTimer } from './avisos.js';
+import { askShopping } from './compras.js';
 import { bareCalc, calculate } from './calculo.js';
 import { takeNumber, value } from './numeros.js';
 import { careReply } from './cuidados.js';
@@ -451,6 +452,8 @@ function grasp(text, items) {
   if (plainOrder) return { do: plainOrder };
   const named = said.trim().match(/^(?:me llamo|mi nombre es|ll[aá]mame)\s+(\p{L}+)[.!]?$/iu);
   if (named && !/^(?:algo|todo|eso|la|el|ahora|despues|luego|noticias)$/i.test(plain(named[1]))) return { do: 'person', name: named[1], trato: /^ll/i.test(plain(said)) };
+  const shopping = askShopping(said);
+  if (shopping) return shopping;
   const claude = said.trim().match(/^(?:preg[uú]nta(?:le)?|consulta(?:le)?|dile) (?:a |al |con )?(?:claude|cloud|clod|clot)(?=$|[\s,:])[\s,:]*(?:que |si |sobre )?(.*)$/is);
   if (claude) return { do: 'claude', text: claude[1] };
   const told = visitTold(clean.trim());
@@ -485,7 +488,8 @@ function grasp(text, items) {
   const app = launch && !items.some((i) => plain(i.name) === launch[1]) && findApp(launch[1]);
   if (app) return { do: 'app', app };
   if (/^(?:(?:si )?(?:dime|leeme|lee|muestrame|revisa|cuales son) )?(?:mis|los) avisos(?: (?:de hoy|pendientes|que tengo|puestos))?$/.test(t)) return { do: 'timers' };
-  if (t === 'cancela mis avisos') return { do: 'clearTimers' };
+  if (/^(?:(?:dime )?cuanto (?:tiempo )?(?:le )?(?:falta|queda)(?: (?:al|para el|del|en el|a mi|para mi|de mi))? (?:temporizador|timer|cronometro|aviso)|(?:que|cuales|cuantos) (?:avisos|temporizadores)(?: (?:tengo|hay|son))?(?: puestos)?|como va el (?:temporizador|timer|cronometro))$/.test(t)) return { do: 'timers' };
+  if (/^(?:cancela|quita|borra|elimina|anula|deten|para|apaga)(?:r)? (?:el|los|mis|mi|todos los|ese) (?:avisos?|temporizador(?:es)?|timers?|cronometro)$/.test(t)) return { do: 'clearTimers' };
   const about = t.match(/^(?:que (?:sabes|anote|guarde|apunte|escribi|dije|te dije|tengo anotado|tengo guardado|hay anotado)(?: yo)? (?:de|del|sobre|acerca de|en|con|para)|(?:revisa|busca(?:r|me)? en) (?:mis |las )?notas|te acuerdas (?:de|del|que|donde|cuando)|(?:lee|leeme) (?:la|mi) nota (?:de|del|sobre)|(?=donde (?:deje|guarde|puse|anote)\b))\s*(.*)$/);
   if (about) return { do: 'recall', about: about[1].replace(/^donde (?:deje|guarde|puse|anote)\s*/, '') };
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);

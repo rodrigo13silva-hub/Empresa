@@ -18,6 +18,11 @@ class Preferencias
     public string Mente { get; set; } = "auto";
     /// <summary>Cuánto espera antes de dar por terminada una frase. 1 es lo normal, 2 es el doble.</summary>
     public double Paciencia { get; set; } = 1;
+    /// <summary>Después de cada orden escucha ocho segundos más sin que lo llamen.</summary>
+    public bool Seguido { get; set; } = true;
+    /// <summary>Un tono en vez de «listo».</summary>
+    public bool Breve { get; set; }
+    public bool AlarmaExplicada { get; set; }
     /// <summary>El celular conectado por cable escucha y habla por el computador.</summary>
     public bool Celular { get; set; }
     public string CelularSerie { get; set; } = "";
@@ -53,6 +58,8 @@ static class Datos
     public static readonly Preferencias Ajustes = Leer<Preferencias>("ajustes.json");
     public static void GuardarAjustes() { lock (Llave) Guardar("ajustes.json", Ajustes); }
     public static List<Alarma> LeerAlarmas() => Leer<List<Alarma>>("alarmas.json");
+    public static List<Programada> LeerProgramadas() => Leer<List<Programada>>("programadas.json");
+    public static void GuardarProgramadas(List<Programada> p) { lock (Llave) Guardar("programadas.json", p); }
     public static HashSet<DateTime> LeerCalladas() => Leer<HashSet<DateTime>>("calladas.json");
     public static void GuardarCalladas(HashSet<DateTime> c) { lock (Llave) Guardar("calladas.json", c); }
     public static void GuardarAlarmas(List<Alarma> a) { lock (Llave) Guardar("alarmas.json", a); }
@@ -79,6 +86,8 @@ static class Datos
             Guardar("aprendido.json", s);
         }
     }
+
+    public static void Olvidar(Atajo a) { var s = Sabe(); lock (Llave) { s.Atajos.Remove(a); Guardar("aprendido.json", s); } }
 
     // Dónde estaba lo que hubo que buscar con ayuda: la próxima vez se abre al instante.
     static Dictionary<string, string>? rutas;

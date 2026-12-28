@@ -37,7 +37,7 @@ public static class Alarmas
         var nombra = Regex.IsMatch(t, @"\balarmas?\b");
         if (nombra && Regex.IsMatch(t, "^(?:borra|elimina|quita|quitame|cancela|saca|sacame|desactiva|anula)")) return new(Que.Borrar);
         var despierta = Regex.IsMatch(t, @"^(?:(?:quiero|necesito) )?(?:que )?(?:me )?(?:despiert[ae]s?|levant[ae]s?|despiertame|levantame|despertarme|despertar)\b");
-        if (nombra && Regex.IsMatch(t, @"^(?:que|cuales|cuantas|tengo|hay|dime|mis|las|muestrame|revisa|a que hora)\b") && !Regex.IsMatch(t, @"\ba las? \d")) return new(Que.Ver);
+        if (nombra && Regex.IsMatch(t, @"^(?:que|cuales|cuantas|cuanto|tengo|hay|dime|mis|las|muestrame|revisa|a que hora)\b") && !Regex.IsMatch(t, @"\ba las? \d")) return new(Que.Ver);
         var pone = nombra && Regex.IsMatch(t, @"^(?:(?:quiero|necesito|me gustaria)\b.*|(?:me )?(?:pon|pongas?|agreg|crea|cree|program|configur|dej|activ|anad|sum|fij|haz|coloc|prende)\w*\b.*|(?:una |\d )?alarmas? .*)");
         if (!pone && !despierta) return null;
         // «En 20 minutos», «en media hora», «en una hora y media»: se cuenta desde ahora.

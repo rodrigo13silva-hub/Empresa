@@ -65,6 +65,8 @@ public static partial class Ordenes
     public static bool EsAlto(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:para|parale|callate|calla|cancela|cancelar|basta|detente|alto|silencio|stop|olvidalo|nada)(?: ya)?$");
     public static bool EsSi(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:si|sip|sipo|ya|yapo|dale|claro|confirmo|confirma|hazlo|correcto|eso|ok|obvio|por supuesto|hagale|de una(?! vez)|de todas maneras)\\b");
 
+    public static bool EsNo(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:no|nopo|nop|na|nunca|mejor no|cancela|dejalo|olvidalo|nada)\\b");
+
     /// <summary>Todas las órdenes de una frase, o una lista vacía si no se entiende completa.</summary>
     public static List<Orden> Entender(string dicho)
     {
@@ -75,6 +77,10 @@ public static partial class Ordenes
         var todo = Modismos.Todo(dicho);
         return todo != bordes && Directo(todo) is { Count: > 0 } o && !o.Any(x => x.Hacer is "escribir" or "ensenar") ? o : [];
     }
+
+    /// <summary>Igual que Entender, sin mirar si pide hacerlo a otra hora.</summary>
+    public static List<Orden> Simple(string dicho) { sinHora = true; try { return Entender(dicho); } finally { sinHora = false; } }
+    [ThreadStatic] static bool sinHora;
 
     static List<Orden> Directo(string dicho)
     {
@@ -92,8 +98,10 @@ public static partial class Ordenes
         limpio = Regex.Replace(limpio, @"^(abre|anda a|ve a)\s+cl(?:au|ou?)[dr]\w{0,2}\s+(?:y\s+)?(?=(?:escrib|dict))", "$1 Claude y ", RegexOptions.IgnoreCase);
         limpio = PegadoClic().Replace(limpio, "haz clic");
         if (limpio.Length == 0) return [];
+        // «Todos los días a las ocho dime las noticias»: todo lo demás es para esa hora.
+        if (!sinHora && Flujo.Programar(limpio, DateTime.Now) != null) return [new("programar", limpio.Trim(' ', '.'))];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
-        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" or "claude" || !Union().IsMatch(limpio))) return [sola];
+        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" or "claude" or "dividir" or "cuenta" || !Union().IsMatch(limpio))) return [sola];
         var partes = Union().Split(limpio);
         for (var corte = 1; corte < partes.Length; corte++)
         {
@@ -220,6 +228,23 @@ public static partial class Ordenes
 
         // Conversación y control de Nexus
         F("(?:oye )?(?:escuchame|pon atencion|necesito explicarte|quiero explicarte)(?: bien| con atencion)?(?: (?:algo|una cosa))?|te (?:voy a|quiero|tengo que) (?:explicar|contar|decir)(?: (?:algo|una cosa|varias cosas))?(?: (?:largo|larga))?", "escuchar-largo");
+        F("(?:repite(?:me|lo|melo)?|dimelo de nuevo|dilo de nuevo)(?: (?:eso|lo que dijiste|lo ultimo|por favor))?|(?:que|como) (?:dijiste|fue lo que dijiste)|no te (?:escuche|oi)(?: bien)?", "repetir");
+        F("(?:hazlo|otra vez|de nuevo)(?: (?:otra vez|de nuevo))?(?<!^hazlo)|repite (?:la orden|lo que hiciste)", "de-nuevo");
+        F("(?:habla(?:me)?|lee(?:me)?|di(?:lo)?) (?:un poco )?mas (?:lento|despacio|pausado)|mas lento|no hables tan rapido", "ritmo", "lento");
+        F("(?:habla(?:me)?|lee(?:me)?) (?:un poco )?mas (?:rapido|ligero)|no hables tan lento", "ritmo", "rapido");
+        F("(?:habla|vuelve a hablar|lee)(?:me)? (?:a velocidad )?normal|velocidad normal", "ritmo", "normal");
+        F("(?:activa (?:el )?)?modo breve|(?:se|habla) mas breve|habla menos|responde(?:me)? (?:mas )?(?:corto|breve)", "breve", "si");
+        F("(?:quita|desactiva|sal del) (?:el )?modo breve|respuestas? (?:normales|completas)|responde(?:me)? (?:normal|completo)", "breve", "no");
+        F("(?:activa (?:el )?)?modo seguido|sigue(?:me)? (?:escuchando|oyendo) (?:despues|sin que te llame|sin (?:decir )?tu nombre)", "seguido", "si");
+        F("(?:quita|desactiva) (?:el )?modo seguido|(?:escucha(?:me)?|responde(?:me)?) solo (?:cuando|si) te (?:llame|llamo|nombre)", "seguido", "no");
+        // Rutinas y tareas a una hora
+        F("(?:crea(?:r)?|haz|arma|agrega|quiero|nueva)(?:me)? ?(?:una )?(?:nueva )?rutina(?: nueva)?", "crear-rutina");
+        F("(?:que|cuales|dime|muestra(?:me)?|mis)(?: (?:son|mis|las))? ?(?:rutinas|tareas programadas)(?: (?:tengo|tienes|hay|sabes))?|que (?:tienes|tengo|hay) programado", "rutinas");
+        F("(?:cancela|anula|deten|para) (?:el )?(?:apagado|reinicio)|no (?:lo )?apagues(?: el computador)?|ya no apagues el computador", "cancelar-apagado");
+        R("(?:borra|olvida|elimina|quita|cancela) (?:la |esa )?(?:rutina|frase|tarea programada|orden programada)(?: (?:de |que (?:dice|se llama) )?(.+))?", (m, _) => new("olvidar-rutina", m.Groups[1].Value));
+        // Lo que se copió o está marcado
+        F("lee(?:me|lo)? (?:lo que )?(?:(?:tengo|esta|hay) )?(?:copie|copiado|(?:en )?el portapapeles)|lee(?:me)? lo que (?:copie|hay copiado|esta copiado)", "leer-copiado");
+        F("lee(?:me|lo)? (?:(?:lo que (?:tengo |esta )?)?(?:seleccionado|marcado|seleccione|marque)|(?:la seleccion|(?:este|ese|el) (?:parrafo|texto)(?: (?:seleccionado|marcado))?))", "leer-marcado");
         F("no me (?:interrumpas|cortes|entrecortes|apures)|me (?:cortas|interrumpes|entrecortas|estas cortando)(?: las palabras| la palabra)?|espera(?:me)? mas(?: tiempo)?(?: (?:antes de responder|a que termine))?|dame mas tiempo(?: para hablar)?|ten(?:me)? (?:mas )?paciencia", "paciencia", "mas");
         F("responde(?:me)? mas rapido|no esperes tanto|contesta mas rapido|espera menos", "paciencia", "menos");
         F("muestramel[oa]s|(?:muestrame|abre|quiero ver) (?:los clientes|las empresas|el resultado|lo) que (?:encontraste|hallaste)|muestrame lo que encontraste|muestrame los clientes nuevos", "ver-clientes");
@@ -252,6 +277,22 @@ public static partial class Ordenes
         F("(?:cuanta|como (?:esta|va)|cuanto (?:le )?queda (?:de|a)) ?(?:la )?bateria(?: (?:queda|tengo|tiene|me queda))?", "bateria");
         R("(apaga|reinicia|suspende|bloquea|hiberna)(?:r)? (?:el |la |mi )?(?:computador|computadora|equipo|pc|notebook|pantalla|sesion|windows)", (m, _) => new("equipo", m.Groups[1].Value));
 
+        // El equipo
+        R("(sube|baja|aumenta|disminuye)(?:le)?(?: (?:el|al))? brillo(?: (?:de la pantalla|del monitor))?(?: (.+))?", (m, _) => new("brillo", m.Groups[1].Value is "sube" or "aumenta" ? "sube" : "baja", "", Texto.Numero(m.Groups[2].Value)));
+        R("(?:pon(?:le)? )?(?:el )?brillo (?:al?|en) (.+?)(?: por ciento)?", (m, _) => m.Groups[1].Value.Contains("maximo") ? new("brillo", "poner", "", 100) : Texto.Numero(m.Groups[1].Value) is { } n ? new("brillo", "poner", "", n) : null);
+        F("(?:pon|activa|usa|cambia a)(?:me)? ?(?:el )?(?:modo|tema) (?:oscuro|noche)", "tema", "oscuro");
+        F("(?:pon|activa|usa|cambia a)(?:me)? ?(?:el )?(?:modo|tema) (?:claro|dia)|quita (?:el )?(?:modo|tema) oscuro", "tema", "claro");
+        F("(?:vacia|limpia)(?:r)? la papelera(?: de reciclaje)?", "vaciar-papelera");
+        F("cuanto espacio (?:libre )?(?:me )?(?:queda|tengo|hay)(?: libre)?(?: (?:en|de) (?:el |mi |los )?(?:discos?|computador|pc))?|(?:como esta|cuanto le queda al?) (?:el )?disco", "espacio");
+        F("cuanta memoria (?:estoy usando|tengo(?: libre)?|queda|me queda|hay)(?: libre)?", "memoria");
+        F("que (?:programas|ventanas|aplicaciones|cosas) (?:tengo|hay|estan|tienes) (?:abiert[oa]s|andando)|que tengo abierto", "abiertos");
+        R("(?:abre|muestra(?:me)?|entra a)(?: la)? configuracion(?: (?:de|del)(?: la| el| los| las)?)? (.+)|(?:prende|enciende|activa|apaga|desactiva|quita|conecta|desconecta)(?: el| la)? (wifi|wi fi|bluetooth|luz nocturna)", (m, _) => Pagina(m.Groups[1].Value + m.Groups[2].Value) is { } p ? new("configuracion", p) : null);
+        F("(?:abre|muestra(?:me)?)(?: el)? administrador de tareas", "administrador");
+        F("abre (?:la |mi |el )?(?:ultima descarga|ultimo archivo (?:descargado|que (?:baje|descargue))|lo ultimo que (?:baje|descargue))", "ultima-descarga");
+        R("(?:divide|parte)(?: la)? pantalla (?:con|entre) (.+?) y (.+)|pon (.+?) y (.+?) (?:lado a lado|uno al lado del otro|en media pantalla)", (m, _) => new("dividir", m.Groups[1].Value + m.Groups[3].Value, m.Groups[2].Value + m.Groups[4].Value));
+        F("cierra(?:r)? (?:todo|todos los programas|todas las ventanas|todo lo abierto)", "cerrar-todo");
+        R(".+", (_, crudo) => Cuentas.Responder(crudo, DateTime.Now, _ => "x") != null ? new("cuenta", crudo.Trim(' ', '.')) : null);
+
         // Pantallas y ventanas
         F($"(?:identifica|numera|muestra(?:me)?|cuales son)(?: (?:las|mis|los))? (?:numeros? de (?:las |los )?)?{Pant}(?: que tengo)?|cuantas {Pant} tengo", "ver-pantallas");
         R($"(?:pasa|mueve|manda|lleva|envia|pon|cambia)(?:r|me|la|lo)?(?: (?:esta ventana|esto|la ventana|el programa|eso))? (?:a|al|en) (?:la |el )?(?:otra|otro|siguiente) {Pant}", (_, c) => new("ventana-a-pantalla", "", "", null));
@@ -279,6 +320,7 @@ public static partial class Ordenes
         F("mas fuerte|sube(?:le)? el sonido", "volumen", "sube");
         F("mas (?:despacio|bajo|bajito)|baja(?:le)? el sonido", "volumen", "baja");
         F("(?:silencia|enmudece|quita|apaga)(?:r)? (?:el |todo el )?(?:sonido|volumen|audio|computador)|mudo", "volumen", "silenciar");
+        F("(?:pon|deja)(?: el)? (?:computador|sonido|equipo) en (?:silencio|mudo)", "volumen", "silenciar");
         F("(?:activa|devuelve|prende|vuelve)(?: a poner)? el (?:sonido|volumen|audio)", "volumen", "activar");
         F("(?:pausa|pausar|para|deten)(?:la)?(?: (?:la |el )?(?:musica|cancion|video|reproduccion))?", "medio", "pausa");
         F("(?:sigue|continua|reanuda|play|dale play)(?: (?:con )?(?:la |el )?(?:musica|cancion|video|reproduccion))?", "medio", "pausa");
@@ -286,6 +328,7 @@ public static partial class Ordenes
         F("(?:pon (?:la )?)?(?:cancion|video|tema) anterior", "medio", "anterior");
 
         // Internet
+        R("(?:pon(?:me)?|reproduce|toca|quiero (?:escuchar|oir)) (?:(?:a (?!la\\b|el\\b|las\\b|los\\b|mi\\b|un|cargar|grabar|descargar|bajar)|algo de |musica de |canciones de |temas de )(.+)|((?:salsa|cumbia|bachata|merengue|rock|jazz|blues|reggaeton|regueton|rap|trap|tango|bolero|boleros|vals|pop|rancheras|baladas|romanticas|electronica|musica (?:clasica|romantica|suave|relajante|chilena|electronica|alegre|tranquila))(?: .+)?))", (m, _) => new("youtube", m.Groups[1].Length > 0 ? $"{m.Groups[1].Value} canciones" : $"{m.Groups[2].Value} mix"));
         R("(?:busca(?:me)?|pon(?:me)?|reproduce|muestra(?:me)?) (.+?) en (?:el )?you ?tube|(?:busca(?:me)?|pon(?:me)?) en you ?tube (.+)", (m, _) => new("youtube", m.Groups[1].Value + m.Groups[2].Value));
         R("(?:busca(?:me)?|averigua) (.+?) en (?:google|internet|la web)|(?:busca(?:me)?|averigua) en (?:google|internet|la web) (.+)|googlea (.+)", (m, _) => (m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value) is var que && Regex.IsMatch(que, @"\bclientes para (?:rys|mi (?:empresa|negocio|pyme|tienda))\b") ? null : new("google", que)); // Eso lo busca Nexus, no Google.
         R("(?:abre|anda a|ve a|entra a)(?: la| el)?(?: (?:pagina|sitio|web)(?: web)?)?(?: de)? .+", (_, crudo) => Direccion().Match(crudo.Replace(" punto ", ".").Replace(" ", "").ToLowerInvariant()) is { Success: true } d && Regex.IsMatch(crudo, @"\w(?:\.| punto )\w", RegexOptions.IgnoreCase) ? new("pagina", Regex.Replace(d.Value, "^(?:abre|andaa|vea|entraa)?(?:la|el)?(?:pagina|página|sitio)?(?:web)?(?:de)?", "")) : null);
@@ -352,6 +395,15 @@ public static partial class Ordenes
         return [.. r];
     }
 
+    // Las páginas de Configuración de Windows, por cómo se piden.
+    static string? Pagina(string que) => Regex.Replace(que, "^(?:mi |la |el )", "") switch
+    {
+        "sonido" or "audio" or "parlantes" or "volumen" => "sound", "pantalla" or "pantallas" or "monitor" or "monitores" or "brillo" => "display", "wifi" or "wi fi" => "network-wifi", "internet" or "red" => "network", "bluetooth" => "bluetooth",
+        "luz nocturna" => "nightlight", "actualizaciones" or "windows update" or "actualizacion" => "windowsupdate", "bateria" or "energia" => "powersleep", "aplicaciones" or "programas" => "appsfeatures", "impresora" or "impresoras" => "printers",
+        "mouse" or "raton" => "mousetouchpad", "teclado" => "easeofaccess-keyboard", "idioma" => "regionlanguage", "microfono" => "privacy-microphone", "privacidad" => "privacy", "notificaciones" => "notifications", "fondo" or "fondo de pantalla" => "personalization-background", "almacenamiento" or "disco" => "storagesense", "fecha" or "hora" => "dateandtime",
+        _ => null,
+    };
+
     /// <summary>Lo que se puede decir a solas mientras se dicta. Null: es texto para escribir.</summary>
     public static Orden? EnDictado(string dicho)
     {
@@ -370,7 +422,7 @@ public static partial class Ordenes
     [GeneratedRegex(@"^(?:por favor|porfa|porfavor|me puedes|puedes|podr[ií]as|quiero que|necesito que|ahora|ya)[\s,]+|[\s,]+(?:por favor|porfa|porfavor|gracias)[.!]?$", RegexOptions.IgnoreCase)] private static partial Regex Cortesia();
     [GeneratedRegex($@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|ah[ií]|automáticamente)\s+)?(?=(?:{Verbos}))|[,.;]\s+(?=(?:{Verbos}))", RegexOptions.IgnoreCase)] private static partial Regex Union();
     [GeneratedRegex(@"^(?:h?a(?:[szd]|sk)\s?)cli(?:ck|c|k)\b", RegexOptions.IgnoreCase)] private static partial Regex PegadoClic();
-    [GeneratedRegex(@"^cuando (?:yo )?(?:te )?diga[\s,:]+(.+?)[\s,]+(?:tienes que|quiero que|t[uú]|haz|significa|quiere decir)[\s,:]+(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Ensenar();
+    [GeneratedRegex(@"^cuando (?:yo )?(?:te )?diga[\s,:]+(.+?)(?:[\s,]+(?:tienes que|quiero que|t[uú]|haz|significa|quiere decir)[\s,:]+|\s*,\s*|\s+(?=(?:abre|pon|dime|cierra|juega|sube|baja|busca|lee|apaga|cu[eé]ntame)\s))(.+)$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Ensenar();
     [GeneratedRegex(@"^(?:escribe|escribir|escr[ií]beme|anota ah[ií]|dicta)(?:[\s,]+en (?:el |la )?(?<en>[\wÁ-ú]+(?: (?!lo |que |esto)[\wÁ-ú]+)?)(?=[\s,:]+(?:lo siguiente|esto|que)\b|\s*[,:]|$))?(?:[\s,:]+(?:lo siguiente|esto))?(?:[\s,:.]+(?<que>.+))?$", RegexOptions.IgnoreCase | RegexOptions.Singleline)] private static partial Regex Escribir();
     [GeneratedRegex(@"[\w-]+(?:\.[\w-]+)*\.(?:cl|com|net|org|io|ai|gob|tv|es|app|dev)(?:\.\w{2})?(?:/\S*)?$")] private static partial Regex Direccion();
 }

@@ -412,5 +412,42 @@ Si(Corrido.Partes("Hola, jefe. Hoy tienes dos visitas en la mañana. La primera 
 Si(Corrido.Partes("La primera visita es a las nueve, en San Fernando, y queda a cuarenta minutos de tu casa por la ruta.") is ["La primera visita es a las nueve, en San Fernando,", _], "una primera frase larga parte antes");
 Si(Corrido.Partes("Vale 3.500 pesos").Count == 1 && Corrido.Partes("  ").Count == 0, "un número no se corta");
 Si(Corrido.Pausa("Hola,") < Corrido.Pausa("Hola.") && Corrido.Pausa("") == 0, "la coma se calla menos que el punto");
+// Las capacidades nuevas
+Es("qué hora es en Madrid", "cuenta:qué hora es en Madrid::"); Es("cuántos días faltan para año nuevo", "cuenta:cuántos días faltan para año nuevo::"); Es("lanza un dado", "cuenta:lanza un dado::");
+foreach (var (dicho, hace) in new[] { ("repite", "repetir:::"), ("qué dijiste", "repetir:::"), ("hazlo de nuevo", "de-nuevo:::"), ("habla más lento", "ritmo:lento::"), ("modo breve", "breve:si::"), ("quita el modo seguido", "seguido:no::"), ("crea una rutina", "crear-rutina:::"), ("qué rutinas tengo", "rutinas:::"), ("olvida la rutina a trabajar", "olvidar-rutina:a trabajar::"), ("cancela el apagado", "cancelar-apagado:::"),
+    ("sube el brillo", "brillo:sube::"), ("brillo al cincuenta", "brillo:poner::50"), ("pon el modo oscuro", "tema:oscuro::"), ("vacía la papelera", "vaciar-papelera:::"), ("qué programas tengo abiertos", "abiertos:::"), ("abre la configuración de sonido", "configuracion:sound::"), ("apaga el wifi", "configuracion:network-wifi::"), ("lee lo que copié", "leer-copiado:::"), ("lee lo que tengo seleccionado", "leer-marcado:::"), ("cierra todo", "cerrar-todo:::"), ("abre la última descarga", "ultima-descarga:::"), ("divide la pantalla con Word y Chrome", "dividir:word:chrome:"), ("pon a Bruno Mars", "youtube:bruno mars canciones::"),
+    ("cuando diga a trabajar, abre Chrome y dime mis tareas", "ensenar:a trabajar:abre Chrome y dime mis tareas:"), ("abre la configuración", "abrir:configuracion::"), ("cierra Chrome", "cerrar:chrome::"), ("pon a cargar el celular", null!) })
+    if (hace == null) Si(Ordenes.Entender(dicho).All(o => o.Hacer != "youtube"), dicho); else Es(dicho, hace);
+var lunes = new DateTime(2026, 12, 28, 21, 0, 0);
+string Cuenta(string x) => Cuentas.Responder(x, lunes, d => $"{d:HH:mm}") ?? "nada";
+Si(Cuenta("cuánto son diez pulgadas en centímetros") == "10 pulgadas son 25,4 centímetros." && Cuenta("cuántos gramos tiene un kilo") == "1 kilo es 1.000 gramos.", $"medidas: {Cuenta("cuánto son diez pulgadas en centímetros")} {Cuenta("cuántos gramos tiene un kilo")}");
+Si(Cuenta("cuánto son 2,5 metros en centímetros") == "2,5 metros son 250 centímetros." && Cuenta("cuánto son 1.500 metros en kilómetros") == "1.500 metros son 1,5 kilómetros." && Cuenta("cuánto son mil quinientos metros en kilómetros") == "1.500 metros son 1,5 kilómetros.", $"decimales y miles: {Cuenta("cuánto son 2,5 metros en centímetros")} {Cuenta("cuánto son 1.500 metros en kilómetros")}");
+Si(Cuenta("cuánto son 100 grados fahrenheit en celsius") == "100 grados Fahrenheit son 37,78 grados Celsius." && Cuenta("cuánto son diez kilos en metros") == "nada", $"temperatura, y no mezcla medidas: {Cuenta("cuánto son 100 grados fahrenheit en celsius")}");
+Si(Cuenta("cuántos días faltan para año nuevo").StartsWith("Faltan 4 días") && Cuenta("cuánto falta para el dieciocho de septiembre").StartsWith("Faltan 264 días") && Cuenta("en qué fecha cae el lunes") == "Cae lunes 4 de enero.", $"fechas: {Cuenta("cuántos días faltan para año nuevo")} {Cuenta("cuánto falta para el dieciocho de septiembre")} {Cuenta("en qué fecha cae el lunes")}");
+Si(Cuenta("cuánto falta para llegar") == "nada" && Cuenta("qué hora es en la cocina") == "nada", "lo que no es una cuenta no la inventa");
+// Hacer algo a una hora
+string Prog(string x) => Flujo.Programar(x, lunes) is { } p ? $"{p.Haz}|{string.Join(",", p.Cuando.Horas)}|{p.Cuando.Dias.Count}|{p.Cuando.Fecha:MM-dd}" : "nada";
+string H(int h, int m = 0) => $"{new TimeOnly(h, m)}";
+foreach (var (x, y) in new[] {
+    ("todos los días a las ocho de la mañana dime las noticias", $"dime las noticias|{H(8)}|7|"), ("de lunes a viernes a las siete y media de la tarde pon salsa", $"pon salsa|{H(19, 30)}|5|"), ("dime el clima todos los días a las siete", $"dime el clima|{H(7)}|7|"),
+    ("apaga el computador en una hora", $"apaga el computador|{H(22)}|0|12-28"), ("para la música en veinte minutos", $"para la música|{H(21, 20)}|0|12-28"), ("apaga el computador a las diez", $"apaga el computador|{H(22)}|0|12-28"), ("apaga el computador a las diez de la mañana", $"apaga el computador|{H(10)}|0|12-29"),
+    ("recuérdame todos los días a las nueve de la noche tomar la pastilla", $"recuérdame tomar la pastilla|{H(21)}|7|"),
+    ("avísame en veinte minutos", "nada"), ("recuérdame a las seis llamar a Pedro", "nada"), ("despiértame todos los días a las siete", "nada"), ("pon una alarma en una hora", "nada"), ("escribe nos vemos a las ocho", "nada"), ("agéndame una reunión a las cinco", "nada"), ("en el celular, pon salsa en una hora", "nada"), ("abre el archivo de las ocho", "nada") })
+    Si(Prog(x) == y, $"programar «{x}»: {Prog(x)}");
+var rutinaDiaria = Flujo.Programar("todos los días a las ocho de la mañana dime las noticias", lunes)!;
+Si(Flujo.Toca([rutinaDiaria], lunes.Date.AddHours(8).AddSeconds(-3), lunes.Date.AddHours(8).AddSeconds(2)).Count == 1 && Flujo.Toca([rutinaDiaria], lunes.Date.AddHours(8).AddSeconds(2), lunes.Date.AddHours(9)).Count == 0, "la tarea se hace una sola vez, a su hora");
+Si(Flujo.Vencida(Flujo.Programar("apaga el computador en una hora", lunes)!, lunes.AddHours(2)) && !Flujo.Vencida(rutinaDiaria, lunes.AddDays(9)), "lo de una vez vence");
+Si(!Flujo.SePrograma(Ordenes.Entender("borra el archivo")) && !Flujo.SePrograma(Ordenes.Entender("vacía la papelera")) && !Flujo.SePrograma(Ordenes.Entender("cierra todo")) && Flujo.SePrograma(Ordenes.Entender("apaga el computador")), "lo que borra no se deja programado");
+// Varias cosas en una frase
+Si(Flujo.Trozos("abre Steam y dime el clima") is ["abre Steam", "dime el clima"] && Flujo.Trozos("dime el clima, luego léeme mis correos y abre Excel").Count == 3, "varias cosas en una frase");
+Si(Flujo.Trozos("abre Excel y Word").Count == 0 && Flujo.Trozos("escribe hola y dime cómo estás").Count == 0 && Flujo.Trozos("pan y leche").Count == 0, "lo que es una sola cosa no se parte");
+// Sin nombrarlo
+Si(new[] { "sube el volumen", "abre Excel", "qué hora es", "pon salsa" }.All(x => Flujo.Inofensiva(Ordenes.Entender(x))) && !new[] { "apaga el computador", "cierra Chrome", "cierra todo", "escribe hola", "borra el archivo", "vacía la papelera", "haz clic", "aprieta enter", "apaga los monitores", "en el celular, pon salsa" }.Any(x => Flujo.Inofensiva(Ordenes.Entender(x))), "sin su nombre solo hace lo que no daña nada");
+Si(!Flujo.DeSeguido("talk", "x") && !Flujo.DeSeguido("clearList", "x") && !Flujo.DeSeguido("note", "x") && Flujo.DeSeguido("weather", "x"), "sin su nombre no se mete en otra conversación ni borra");
+// Cuánto espera
+Si(Turno.Espera("¿Cuál es la capital de Australia?") <= 1000 && Turno.Espera("quiero que me digas la hora de") == 5000 && Turno.AMedias("dime el clima y") && !Turno.AMedias("dime el clima"), "una pregunta completa no se hace esperar, y una a medias sí se espera");
+Si(!Flujo.Completa("note", "anota pan") && !Flujo.Completa("plan", "x") && !Flujo.Completa("addTask", "x") && Flujo.Completa("weather", "x") && Flujo.Completa("timer", "pon un temporizador de diez minutos") && !Flujo.Completa("timer", "avísame en diez minutos"), "lo que se dicta no se corta");
+Si(Flujo.Pregunta("quién fue Gabriela Mistral") && !Flujo.Pregunta("cómo estás tú hoy") && !Flujo.Pregunta("abre el informe"), "ofrece buscar solo lo que se busca");
+Si(Flujo.NoEntendi() != Flujo.NoEntendi(), "no repite siempre la misma disculpa");
 Console.WriteLine($"{total - malas} de {total} bien");
 return malas == 0 ? 0 : 1;

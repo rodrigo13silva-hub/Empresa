@@ -6,7 +6,7 @@ namespace Nexus;
 public static class Turno
 {
     // Órdenes que pueden traer algo más detrás, dicho libremente.
-    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma", "clientes", "averiguar", "claude"];
+    static readonly HashSet<string> Abiertas = ["escribir", "celular", "ensenar", "youtube", "google", "alarma", "clientes", "averiguar", "claude", "programar"];
     /// <summary>Cuánto más lento o más rápido espera, según lo que pidió la persona.</summary>
     public static double Paciencia { get; set; } = 1;
     const string Cierre = @"(?:eso es todo|eso seria todo|eso nomas|nada mas|termine|ya termine|listo nexus|fin del mensaje)";
@@ -21,14 +21,22 @@ public static class Turno
     /// <summary>Quita el «eso es todo» del final.</summary>
     public static string SinCierre(string dicho) => Regex.Match(dicho, @"^(.*?\S)[\s,;]+(?:eso es todo|eso ser[ií]a todo|eso nom[aá]s|(?:ya )?termin[eé]|listo nexus|fin del mensaje)[\s.!]*$", RegexOptions.IgnoreCase | RegexOptions.Singleline) is { Success: true } m ? m.Groups[1].Value : dicho;
 
+    /// <summary>«…y», «…a», «…hasta», una coma o unos puntos suspensivos: falta algo.</summary>
+    public static bool AMedias(string dicho)
+    {
+        var limpio = dicho.TrimEnd();
+        return limpio.EndsWith(',') || limpio.EndsWith("...") || limpio.EndsWith('…') || Regex.IsMatch(Texto.Plano(dicho), @"\b(?:y|e|o|u|ni|a|al|de|del|en|con|sin|para|pa|por|que|la|el|los|las|un|una|mi|mis|su|hasta|desde|hacia|donde|cuando|despues|luego|tambien|entonces|ademas|porque|pero|eh|em|este|mmm|o sea)$");
+    }
+
     static int Base(string dicho)
     {
         var t = Texto.Plano(dicho);
         if (t.Length == 0 || Regex.IsMatch(t, $@" {Cierre}$")) return 0;
         if (Regex.IsMatch(t, $"^{Explica}\\b.*") && t.Split(' ').Length > 5) return 7000;
-        // «…y», «…a», «…hasta», una coma o unos puntos suspensivos: quedó a medias.
+        if (AMedias(dicho)) return 5000;
         var limpio = dicho.TrimEnd();
-        if (limpio.EndsWith(',') || limpio.EndsWith("...") || limpio.EndsWith('…') || Regex.IsMatch(t, @"\b(?:y|e|o|u|ni|a|al|de|del|en|con|sin|para|pa|por|que|la|el|los|las|un|una|mi|mis|su|hasta|desde|hacia|donde|cuando|despues|luego|tambien|entonces|ademas|porque|pero|eh|em|este|mmm|o sea)$")) return 5000;
+        // Una pregunta con su signo de cierre está completa: el motor lo pone cuando la voz sube y termina.
+        if (limpio.EndsWith('?') && t.Split(' ').Length >= 3) return 1000;
         // «Necesito que me busques…», «manda al celular…», «dime cuántos clientes…»: falta lo principal.
         if (Regex.IsMatch(t, @"^(?:(?:necesito|quiero|quisiera|me gustaria) que(?: me| te| le| lo| la)? \w+|(?:manda|mandale|envia|enviale|pon|reproduce|abre|busca)(?: al| en el| en mi) (?:celular|telefono|computador)|(?:dime|cuentame|averigua) (?:cuantos|cuantas|cual|cuales|que|si) \w+)$")) return 4000;
         var o = Ordenes.Entender(dicho);

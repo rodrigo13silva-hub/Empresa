@@ -31,7 +31,10 @@ public sealed class Mente(HttpClient web, string url)
         - recuérdame en N minutos TEXTO | cómo está el clima | va a llover mañana | noticias de TEMA
         - cuándo juega EQUIPO | clientes cerca | cotizaciones | gasté MONTO en COSA | cuánto he gastado
         - busca clientes de RUBRO en LUGAR | averigua PREGUNTA (para algo que hay que buscar en internet)
-        - pon una alarma a las HORA | qué alarmas tengo | borra las alarmas
+        - pon una alarma a las HORA | qué alarmas tengo | borra las alarmas | cuánto le queda al temporizador | cancela el temporizador
+        - todos los días a las HORA ORDEN | ORDEN en N minutos | cancela el apagado (ORDEN es otra de estas formas)
+        - agrega COSA a la lista de compras | qué hay en la lista de compras | saca COSA de la lista de compras
+        - sube el brillo | baja el brillo | pon el modo oscuro | pon el modo claro | abre la configuración de TEMA | vacía la papelera | cuánto espacio me queda en el disco | qué programas tengo abiertos | lee lo que copié | lee lo marcado
         - qué hora es | qué puedes hacer
 
         "decir": lo que contestas en voz alta, en español chileno, cálido y breve, máximo dos frases.
