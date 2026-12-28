@@ -360,6 +360,16 @@ export async function dayView({ id, arg, rerender }) {
     !ahead && h('a', { class: 'btn quiet', href: `#prospectos/${key}` }, icon('bag'), 'Buscar clientes en esta ruta'));
 }
 
+// El día con el código de cada lugar, para que Claude lo anote en el Mapa de Clientes sin confundir dos nombres iguales.
+export function mapReport(key, rows, textOf = (r) => r.visit?.text ?? '') {
+  const place = (r) => { const de = siteById(r.site)?.de; return `${r.name}${r.comuna ? ` (${r.comuna})` : ''}${de ? ` [${de === 'RYS' ? 'rys' : 'inex'}__${r.site}]` : ' [no está en el Mapa]'}`; };
+  const visited = rows.filter((r) => r.visit);
+  const left = pending(rows);
+  return [`Anota mi ruta del ${longDay(key)} (${key}) en el Mapa de Clientes.`,
+    visited.length && 'Visité:', ...visited.map((r) => `- ${clock(r.visit.from)} ${place(r)}: ${textOf(r).trim() || 'sin detalle'}`),
+    left.length && 'Tenía planificado y no visité:', ...left.map((r) => `- ${place(r)}`)].filter(Boolean).join('\n');
+}
+
 // El cierre: qué se hizo en cada lugar visitado. Lo que se escribe se lee al tiro, para corregirlo ahí mismo.
 function closeView(key, rows) {
   const visited = rows.filter((r) => r.state === 'si');
@@ -390,12 +400,19 @@ function closeView(key, rows) {
     const report = [`Mi día en ruta, ${longDay(key)}:`, ...cards.map(({ r, area }) => `- ${clock(r.visit.from)} ${r.name}${r.comuna ? ` (${r.comuna})` : ''}: ${area.value.trim() || 'sin detalle'}`), '', 'Ordéname los pedidos y cotizaciones que debo hacer, y dime a quién conviene volver y cuándo.'].join('\n');
     openUrl(`https://claude.ai/new?${new URLSearchParams({ q: report.slice(0, 4000) })}`);
   };
+  const toMap = async () => {
+    const texts = new Map(cards.map(({ r, area }) => [r, area.value]));
+    try { await navigator.clipboard.writeText(mapReport(key, rows, (r) => texts.get(r) ?? '')); } catch { toast('No se pudo copiar.'); return; }
+    toast('Copiado. Pégalo en tu proyecto RUTA.');
+    openUrl('https://claude.ai/');
+  };
   return h('div', { class: 'page' }, h('header', { class: 'top' }, back(`jornada/${key}`), h('h1', {}, 'Terminar el día')),
     h('p', { class: 'meta' }, longDay(key)),
     doubt > 0 && h('a', { class: 'note-link', href: `#jornada/${key}` }, `Quedan ${doubt === 1 ? 'un lugar' : `${doubt} lugares`} sin ✓ ni ✕. Revisar`),
     cards.length ? h('form', { onsubmit: save }, cards.map((c) => c.el),
       h('label', { class: 'check line' }, tasks, h('span', {}, 'Pasar pedidos y cotizaciones a mis tareas')),
-      h('div', { class: 'actions end' }, h('button', { class: 'btn' }, 'Guardar el día'), h('button', { class: 'btn quiet', type: 'button', onclick: share }, 'Llevarlo a Claude')),
+      h('div', { class: 'actions end' }, h('button', { class: 'btn' }, 'Guardar el día'), h('button', { class: 'btn quiet', type: 'button', onclick: toMap }, 'Pasar al Mapa'), h('button', { class: 'btn quiet', type: 'button', onclick: share }, 'Llevarlo a Claude')),
+      h('p', { class: 'hint' }, '«Pasar al Mapa» copia el día con el código de cada cliente y abre Claude. Pégalo en tu proyecto RUTA y queda anotado en cada ficha.'),
       h('p', { class: 'hint' }, '«Llevarlo a Claude» abre su app con este resumen escrito. Tú decides si lo envías.'))
       : h('p', { class: 'hint' }, 'No marcaste visitas. Vuelve y toca ✓ en los lugares donde estuviste.'));
 }

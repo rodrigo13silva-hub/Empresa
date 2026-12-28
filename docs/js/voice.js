@@ -309,6 +309,7 @@ function dayOrder(t, raw) {
   const later = laterRoute(raw);
   if (later) return later;
   if (/^(?:(?:ya |quiero |vamos a |hay que )?(?:terminar|termina|termine|terminemos|cierra|cerrar|cerremos|finaliza|finalizar) (?:el |mi |la )?(?:dia|liga|jornada|ruta|recorrido|visitas)(?: de hoy)?|terminar)$/.test(t)) return { do: 'closeDay' };
+  if (/^(?:pasa|pasar|pasame|manda|mandar|envia|enviar|lleva|llevar|sube|subir|anota|guarda) (?:el |mi |la )?(?:dia|ruta|recorrido|visitas)(?: de hoy)? (?:al|en el) mapa(?: de clientes)?$/.test(t)) return { do: 'toMap' };
   if (/^(?:(?:cual es |dime |como va |ordena(?:me)? |revisa(?:r)? |muestra(?:me)? )?(?:la |mi )ruta(?: de hoy(?: dia)?)?|ruta de hoy(?: dia)?|que (?:paradas|visitas|lugares|clientes) (?:me |nos )?(?:quedan|faltan|tengo)(?: hoy)?|(?:que|quien|a quien) me (?:queda|falta) por visitar|(?:que|a quien|quien) me (?:falta|queda|toca) (?:por )?visitar|a quien me falta visitar)(?: hoy| todavia)?$/.test(t)) return { do: 'route' };
   if (/^(?:(?:cual es |llevame al? |vamos al? |ir al? |quien es )?(?:la |el |mi )?(?:siguiente|proxim[ao]) (?:parada|visita|cliente|lugar|apr)|quien sigue|a quien (?:le |me )?toca (?:ahora|visitar ahora|ver ahora)|a donde (?:sigo|voy ahora|vamos ahora))$/.test(t)) return { do: 'nextStop' };
   // Cómo se dicta el día de verdad: «la ruta de hoy día es…», «te voy a decir mi ruta», «primero…, después…».
@@ -357,7 +358,25 @@ const isSite = (name) => {
   const words = name.split(' ').filter((w) => w.length > 3);
   return words.length > 0 && hits.some((s) => { const own = plain(`${s.nombre} ${s.comuna}`).split(' '); return words.every((w) => own.includes(w)); });
 };
+// La nota al salir de un cliente: el nombre y después qué pasó. «Hoy atendí APR Los Olivos, venta, 2x40 de Niclon».
+const ATTENDED = /^(?:(?:hoy|reci[eé]n|ya|y|ahora|despu[eé]s)[\s,]+)*(?:(?:atend[ií]|cliente|visita)(?:[\s,:]+(?:a|al|en)(?=\s))?(?:[\s,:]+(?:al? )?cliente)?[\s,:]*)?/i;
+const HAPPENED = /^(?:(?:me|nos|les?) )?(?:solicit(?:a|an|[oó]|aron)|venta|vend(?:[ií]|imos)|compr(?:a|an|[oó]|aron)|pid(?:e|en|i[oó]|ieron)|pedido|necesitan?|quieren?|cotizaci[oó]n|cotizar|dej[eé]|entreg(?:a|u[eé])|no (?:necesitan?|hab[ií]a|estaban?|quieren?|compr\S+|atendieron)|sin novedad|cerrado|nadie|qued(?:a|[oó]|amos)|pag(?:a|[oó]|aron)|reclam(?:a|an|[oó]))(?=$|[\s,.;:])/i;
+function clientNote(raw) {
+  const lead = raw.match(ATTENDED)[0];
+  const said = raw.slice(lead.length).trim();
+  const attended = /atend|cliente|visita/i.test(lead);
+  if (!said) return /atend/i.test(lead) ? { do: 'visit', name: '' } : null;
+  const words = [...said.matchAll(/\S+/g)];
+  for (let i = 1; i < words.length; i++) {
+    const rest = said.slice(words[i].index);
+    const name = said.slice(0, words[i].index).replace(/[\s,.;:]+(?:y[\s,]+)?$/, '');
+    if (HAPPENED.test(rest) && (attended || isSite(plain(name)))) return { do: 'visit', name, text: rest };
+  }
+  return attended && isSite(plain(said)) ? { do: 'visit', name: said.replace(/[.,!?\s]+$/, '') } : null;
+}
 function visitTold(raw) {
+  const note = clientNote(raw);
+  if (note) return note;
   const went = raw.match(WENT);
   if (went) {
     const cut = went[1].match(new RegExp(`^(.+?)(?:\\s*[,.;]\\s*(?:y\\s+)?|\\s+y\\s+)(${DID}(?=\\s).+)$`, 'is'));

@@ -892,6 +892,13 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         return;
       }
       case 'closeDay': await finishDay(); return;
+      case 'toMap': {
+        const done = (await dayRows()).rows.filter((r) => r.visit).length;
+        if (!done) { await say('Hoy todavía no tienes visitas marcadas para pasar al Mapa.'); return; }
+        await say(`${done === 1 ? 'Hay una visita lista' : `Hay ${done} visitas listas`}. Cuando estés detenido, toca Pasar al Mapa.`);
+        if (!stop.signal.aborted) location.hash = `#jornada/${todayKey()}/terminar`;
+        return;
+      }
       case 'notVisited': {
         const site = await pickSite(order.name);
         if (!site || stop.signal.aborted) return;
@@ -1634,7 +1641,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'notVisited', 'site', 'prepareVisit', 'askQuote', 'videos', 'whatSaid', 'screen', 'pick', 'first', 'listed', 'undo', 'message', 'atPlace', 'morning', 'traffic', 'fuelPrice', 'shareDay', 'nearDebts', 'askedFor', 'chances', 'answerDue', 'reschedule', 'appointment'].includes(what)) deafen();
+    if (['note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'toMap', 'notVisited', 'site', 'prepareVisit', 'askQuote', 'videos', 'whatSaid', 'screen', 'pick', 'first', 'listed', 'undo', 'message', 'atPlace', 'morning', 'traffic', 'fuelPrice', 'shareDay', 'nearDebts', 'askedFor', 'chances', 'answerDue', 'reschedule', 'appointment'].includes(what)) deafen();
     run(() => obey(command));
   }
 

@@ -58,6 +58,22 @@ for (const { di, haz } of phrases) {
   else if ([haz].flat().includes(got)) good++;
   else fail(`«${di}» debía ser ${haz} y salió ${got}`);
 }
+// Las notas de una visita: «2x40» es cantidad y contenido en un tarro, y medida en una válvula.
+const notes = {
+  'venta, 2x40 de Niclon': 'deja: 2 tarros de Niclon de 40 kilos',
+  'venta dos por cuarenta de niclon': 'deja: 2 tarros de Niclon de 40 kilos',
+  'solicita cotización de una válvula de inyección EMEC, 6x8, 4x6': 'cotiza: 1 válvula de inyección EMEC, 6x8 y 4x6',
+  'venta de una válvula de inyección y 2x40 de Niclon': 'deja: 1 válvula de inyección + deja: 2 tarros de Niclon de 40 kilos',
+  'no necesitan Niclon': '',
+};
+for (const [said, want] of Object.entries(notes)) {
+  const got = await page.evaluate(async (text) => {
+    const { buildProducts, findProducts, productText } = await import('./js/productos.js');
+    buildProducts([{ id: 'n', nombre: 'Niclon', unidad: 'tarro', otros: [] }, { id: 'v', nombre: 'Válvula de inyección', unidad: 'unidad', otros: [] }, { id: 'e', nombre: 'Dosificador EMEC', unidad: 'unidad', otros: ['emec'] }]);
+    return findProducts(text).map((x) => `${x.act}: ${productText(x)}`).join(' + ');
+  }, said);
+  if (got !== want) fail(`la nota «${said}» debía ser «${want}» y salió «${got}»`);
+}
 await browser.close();
 server.close();
 console.log(`${good} de ${phrases.filter((p) => p.haz !== undefined).length} frases bien, ${failures.length} problemas`);
