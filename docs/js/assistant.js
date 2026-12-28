@@ -32,7 +32,8 @@ import { isReading, onReader, pauseReading, read, reading, resumeReading, stepRe
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
 import { openSong, placeName } from './canciones.js';
 import { numberIn, pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
-import { choose as chooseFirm, findProspect, findProspects, sendRequest, tellProspects, topProspects } from './prospectos.js';
+import { answerKinds } from './rubros.js';
+import { choose as chooseFirm, findAround, findProspect, findProspects, lookFor, sendRequest, tellProspects, topProspects } from './prospectos.js';
 import { addPlaceReminder, dayAhead, doneReminders, isCell, kmToday, lastNoted, longUnseen, moneyText, phoneOf, remindersAt, roughTrip, siteOf } from './manejando.js';
 import { SCREENS } from './pantallas.js';
 import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VIDEO_PHRASES, videosText } from './videos.js';
@@ -703,7 +704,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     const list = !inner && offered();
     const chosen = list && !/^siguiente/.test(plain(said)) && pickSong(said, list)?.song;
     if (chosen) { calm(); await offer(`Toca para abrir ${placeName()}`, `Va ${chosen.say}`, () => openSong(chosen)); return; }
-    const order = grasp(said);
+    let order = grasp(said);
     if (!inner) {
       if (spoken1.length) spoken0 = spoken1;
       spoken1 = [];
@@ -1108,18 +1109,26 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
           await say('Te abrí la búsqueda de clientes con Claude. Revisa la zona y aprieta Buscar.');
           return;
         }
+        if (order.ask) {
+          const said = await ask('¿Qué rubro, y en qué comuna o cerca de aquí?');
+          if (stop.signal.aborted) return;
+          const more = answerKinds(said);
+          if (!more) { await say(said ? 'No entendí el rubro ni la comuna. Dime, por ejemplo, viñas en Santa Cruz.' : 'No te escuché. Dime, por ejemplo, busca viñas en Santa Cruz.'); return; }
+          order = more;
+        }
+        const refine = { rubro: order.rubro ?? '', mail: !!order.mail, mobile: !!order.mobile };
         const at = order.here && !order.comuna ? await preciseSpot() : null;
         if (stop.signal.aborted) return;
         if (order.here && !order.comuna && !at) { await say('No pude ver dónde estamos. Revisa el permiso de ubicación en Ajustes.'); return; }
         const date = new Date();
         if (order.day === 'ayer') date.setDate(date.getDate() - 1);
-        const found = await findProspects({ key: isoDay(date), here: at, comuna: order.comuna });
+        const found = at ? await findAround(at, refine) : await findProspects({ key: isoDay(date), comuna: order.comuna, everywhere: !!order.zone, from: order.zone ? await quietPlace() : null, refine });
         if (stop.signal.aborted) return;
-        const text = tellProspects(found, isoDay(date), order.comuna || (at ? 'aquí' : ''));
+        const text = tellProspects(found, isoDay(date), order.comuna || (at ? 'aquí' : order.zone ? 'zona' : ''), refine);
         listed(topProspects(found).map((e) => ({ ...e, de: 'nueva' })));
         await say(text);
         // No cambia de pantalla sola: puede ir manejando.
-        if (!stop.signal.aborted) show('Toca para verlas', text, () => { clear(); location.hash = `prospectos/${order.comuna ? `comuna/${encodeURIComponent(order.comuna)}` : at ? 'aqui' : order.day}`; });
+        if (!stop.signal.aborted) show('Toca para verlas', text, () => { clear(); lookFor(refine); location.hash = `prospectos/${order.zone ? 'zona' : order.comuna ? `comuna/${encodeURIComponent(order.comuna)}` : at ? 'aqui' : order.day}`; });
         return;
       }
       case 'askQuote': {
@@ -1127,7 +1136,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         if (!name || stop.signal.aborted) return;
         const firm = await findProspect(name);
         if (stop.signal.aborted) return;
-        if (!firm) { await say(`No encontré ${name} entre las empresas cercanas. Elígela en Todo, en Clientes nuevos.`); return; }
+        if (!firm) { await say(`No encontré ${name} entre las empresas cercanas. Elígela en Clientes.`); return; }
         if (!yes(await ask(`¿Es ${firm.nombre}${firm.comuna ? `, de ${firm.comuna}` : ''}?`)) || stop.signal.aborted) return;
         const what = await ask('¿Qué le cotizo?');
         if (stop.signal.aborted) return;

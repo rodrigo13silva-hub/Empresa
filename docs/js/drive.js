@@ -13,7 +13,7 @@ import { road } from './pulso.js';
 import { settings } from './settings.js';
 import { dock, place } from './cine.js';
 import { openUrl } from './apps.js';
-import { actions, alarmPane, ALARMS, newsRows, routeRows, rowsPane, SCREENS, tiles } from './pantallas.js';
+import { actions, alarmPane, ALARMS, CLIENTS, newsRows, routeRows, rowsPane, SCREENS, tiles } from './pantallas.js';
 import { playVideo, suggestVideos } from './videos.js';
 import { currentTrip, lasting, minutesOf, waiting } from './viaje.js';
 import { clock, goBack, h, icon } from './ui.js';
@@ -68,7 +68,7 @@ export async function driveView({ id, signal }) {
     },
     offered: () => (mode === 'canciones' ? batch : null),
     numbered: () => ({
-      canciones: [], alarma: ALARMS, ruta: rows, noticias: rows,
+      canciones: [], alarma: ALARMS, clientes: CLIENTS, ruta: rows, noticias: rows,
       videos: clips.batch?.cards.map((c) => ({ run: () => playVideo(c) })),
     })[mode] ?? SCREENS.map((_, i) => ({ screen: i })), // Donde nada más tiene número, el número es de la pantalla.
   });
@@ -198,7 +198,7 @@ export async function driveView({ id, signal }) {
     const idle = !state && !isReading();
     const listing = mode === 'elegir' && idle;
     const clipping = state ? !!state.videos && !state.action : mode === 'videos' && idle;
-    const picking = clipping || (state ? !!state.songs && !state.action : idle && ['canciones', 'ruta', 'noticias', 'alarma'].includes(mode));
+    const picking = clipping || (state ? !!state.songs && !state.action : idle && ['canciones', 'ruta', 'noticias', 'alarma', 'clientes'].includes(mode));
     const home = mode === 'viaje' && idle;
     // Mientras suena, el video nunca se esconde.
     const showing = player.isVideo() && (player.isPlaying() || idle);
@@ -216,7 +216,7 @@ export async function driveView({ id, signal }) {
         state || isReading() || (home && !player.current()) ? '' : h('button', { class: 'drive-btn', onclick: () => { mode = home ? 'suena' : 'viaje'; draw(); } }, home ? 'Lo que suena' : 'Inicio')),
       box());
     rest.replaceChildren(
-      h('div', { class: listing || state || home || picking ? 'drive-now single' : 'drive-now' }, clipping ? watching(state) : picking ? (state || mode === 'canciones' ? songs(state) : mode === 'alarma' ? alarmPane((r) => { mode = 'viaje'; assistant.choose(r); }, (x) => { removeTimer(x.id); draw(); }) : rowsPane(rows, (r) => assistant.choose(r))) : state ? talkView(assistant, avatar, state) : isReading() ? lecture() : listing ? choose() : home ? copilot() : controls()),
+      h('div', { class: listing || state || home || picking ? 'drive-now single' : 'drive-now' }, clipping ? watching(state) : picking ? (state || mode === 'canciones' ? songs(state) : mode === 'alarma' ? alarmPane((r) => { mode = 'viaje'; assistant.choose(r); }, (x) => { removeTimer(x.id); draw(); }) : mode === 'clientes' ? rowsPane(CLIENTS, (r) => { mode = 'viaje'; assistant.choose(r); }) : rowsPane(rows, (r) => assistant.choose(r))) : state ? talkView(assistant, avatar, state) : isReading() ? lecture() : listing ? choose() : home ? copilot() : controls()),
       voiceBar(assistant, draw, { label: handsFree ? `«Oye ${settings().name}»` : 'Hablar' }));
     tick();
     place();

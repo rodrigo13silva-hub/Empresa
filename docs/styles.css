@@ -382,7 +382,7 @@ button.row-main { width: 100%; }
 @media (orientation: landscape) and (max-height: 520px) {
   .drive-now { min-width: 0; }
   .drive .sounding { grid-column: 1 / -1; margin: 0; }
-  .drive .songs { margin: 0; grid-template-columns: 1fr 1fr; align-content: start; }
+  .drive .songs { margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
   .drive .song-styles, .drive .song-more { grid-column: 1 / -1; }
   .song, .song.first { min-height: 64px; padding: 6px 12px; }
   .song.first strong { font-size: 21px; }
@@ -533,10 +533,10 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
 .drive-voice .on { background: #000; box-shadow: inset 0 0 0 3px var(--yellow); }
 .drive-voice small { display: block; font-size: 15px; font-weight: 600; color: #b9c4be; }
 .drive.solo .drive-voice, .drive.picking .drive-voice.stop { position: sticky; }
-.quick { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.quick { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .quick button { min-height: 112px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; border-radius: 14px; background: var(--green); text-align: left; }
 .quick .icon { width: 38px; height: 38px; color: var(--yellow); }
-.quick strong { display: block; font-size: 25px; font-weight: 800; line-height: 1.1; }
+.quick strong { display: block; font-size: clamp(19px, 5.6vw, 25px); font-weight: 800; line-height: 1.1; }
 .quick span span { display: block; font-size: 15px; line-height: 1.2; }
 .copilot .screens button { min-height: 72px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; padding: 8px 12px; }
 .copilot .screens :is(b, .icon) { position: static; }
@@ -570,7 +570,9 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
 @media (orientation: landscape) and (max-height: 520px) {
   .copilot { grid-template: 1fr 1fr / minmax(0, 1fr) minmax(0, 1.5fr); gap: 10px; }
   .copilot-face { grid-row: 1 / 3; }
-  .quick button { min-height: 0; padding: 8px 14px; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; }
+  .quick button { min-height: 0; padding: 8px 12px; justify-content: center; gap: 4px; }
+  .quick strong { font-size: 19px; }
+  .quick span span { display: none; }
   .copilot { height: calc(100dvh - 102px); }
   .copilot .screens button { min-height: 0; padding: 4px 14px; }
   .drive:has(.sounding) .copilot { height: calc(100dvh - 166px); }
@@ -584,3 +586,13 @@ summary { min-height: 44px; font-weight: 700; cursor: pointer; }
   .alarms .screens b { display: none; }
   .alarms .screens strong { font-size: 19px; }
 }
+
+/* Todo: lo de todos los días, grande y junto, para tocarlo con el pulgar. */
+.daily { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.daily > * { min-height: 104px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 6px; border-radius: 14px; background: var(--green); color: var(--on-green); text-align: left; }
+.daily .icon { width: 34px; height: 34px; }
+.daily strong { display: block; font-size: 20px; font-weight: 800; line-height: 1.15; }
+.daily span span { display: block; font-size: 14.5px; line-height: 1.25; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.picks select { width: 100%; min-width: 0; }
+@media (min-width: 600px) { .daily { grid-template-columns: repeat(3, 1fr); } }

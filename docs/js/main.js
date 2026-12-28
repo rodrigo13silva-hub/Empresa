@@ -54,7 +54,7 @@ const ROUTES = {
   jornada: { view: dayView, tab: 'hoy' },
   porhacer: { view: duesView, tab: 'hoy' },
   elegir: { view: pickView, tab: 'hoy', quiet: true },
-  prospectos: { view: prospectsView, tab: 'todo' },
+  prospectos: { view: prospectsView, tab: 'prospectos' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
   compras: { view: shoppingView, tab: 'todo' },
@@ -80,7 +80,7 @@ const ROUTES = {
   nota: { view: noteView, tab: 'todo', quiet: true },
   calendario: { view: calendarView, tab: 'todo' },
 };
-const TABS = [['hoy', 'Viaje', 'drive'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
+const TABS = [['hoy', 'Viaje', 'drive'], ['prospectos', 'Clientes', 'search'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
 
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');
