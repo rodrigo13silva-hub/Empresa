@@ -3,7 +3,7 @@ using System.Diagnostics;
 namespace Nexus;
 
 /// <summary>Prueba en un Windows real, sin micrófono ni parlante: se corre con --probar y deja el resultado en datos/prueba.txt.</summary>
-static class Prueba
+static partial class Prueba
 {
     static int malas;
     static readonly string Salida = Path.Combine(Datos.Carpeta, "prueba.txt");
@@ -321,6 +321,7 @@ static class Prueba
 
         // La página, con el puente puesto
         await Conversacion();
+        await ElEquipo();
         var cerebro = new Cerebro();
         var hablo = "";
         cerebro.Hablar = (t, _) => { hablo += t + " "; return Task.CompletedTask; };

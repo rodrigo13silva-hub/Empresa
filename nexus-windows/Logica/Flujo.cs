@@ -12,7 +12,7 @@ public static class Flujo
 
     // --- Seguir sin repetir el nombre ---
     // Solo lo que no hace daño si lo dijo la tele o alguien que pasaba.
-    static readonly HashSet<string> Inofensivas = ["hora", "fecha", "bateria", "volumen", "medio", "abrir", "ubicar", "youtube", "google", "pagina", "alarma", "numeros", "cuadricula", "quitar-marcas", "ir-a-pantalla", "ver-pantallas", "ventana", "rueda", "repetir", "de-nuevo", "ritmo", "cuenta", "brillo", "espacio", "memoria", "abiertos", "configuracion", "azar", "rutinas", "leer-copiado", "ayuda", "por-donde", "que-veo", "pantallazo"];
+    static readonly HashSet<string> Inofensivas = ["hora", "fecha", "bateria", "volumen", "medio", "abrir", "ubicar", "youtube", "google", "pagina", "alarma", "numeros", "cuadricula", "quitar-marcas", "ir-a-pantalla", "ver-pantallas", "ventana", "rueda", "repetir", "de-nuevo", "ritmo", "cuenta", "brillo", "espacio", "memoria", "abiertos", "configuracion", "azar", "rutinas", "leer-copiado", "ayuda", "por-donde", "que-veo", "pantallazo", "agentes"];
     public static bool Inofensiva(IReadOnlyCollection<Orden> o) => o.Count > 0 && o.All(x => Inofensivas.Contains(x.Hacer));
 
     // --- Responder antes ---
@@ -27,7 +27,7 @@ public static class Flujo
     // --- Varias cosas en una frase ---
     static readonly Regex Corte = new(@"[\s,.;]+(?:y|luego|despu[eé]s)\s+(?:(?:luego|despu[eé]s|tambi[eé]n)\s+)?(?=(?:me\s+)?(?:dime|dame|cu[eé]ntame|l[eé]eme|lee|recu[eé]rdame|av[ií]same|an[oó]ta|agr[eé]ga|mu[eé]strame|abre|juega|cierra|pon|ponme|sube|baja|busca|apaga|enciende|maximiza|minimiza|cambia|pasa|saca|pausa|qu[eé]|c[oó]mo|cu[aá]nto|cu[aá]ndo|mis (?:tareas|correos|avisos)|(?:las )?noticias|el clima)\b)", Asi | RegexOptions.Compiled);
     // Texto libre: lo que sigue es parte de lo dictado, no otra orden.
-    static readonly HashSet<string> Libres = ["escribir", "celular", "ensenar", "alarma", "clientes", "averiguar", "claude", "programar", "en-pantalla"];
+    static readonly HashSet<string> Libres = ["escribir", "celular", "ensenar", "alarma", "clientes", "averiguar", "agente", "claude", "programar", "en-pantalla"];
     /// <summary>Los pedidos de una frase, por separado, si puede traer más de uno. Quien llama comprueba que cada uno se sepa hacer.</summary>
     public static List<string> Trozos(string dicho)
     {
@@ -50,13 +50,15 @@ public static class Flujo
     static readonly HashSet<string> ConHora = ["volumen", "medio", "equipo", "abrir", "cerrar", "apagar-monitores", "encender-monitores", "youtube", "tema", "brillo"];
 
     /// <summary>Si se puede dejar para una hora en que quizás no haya nadie para confirmar.</summary>
-    public static bool SePrograma(IReadOnlyCollection<Orden> o) => o.All(x => ConHora.Contains(x.Hacer) || Inofensivas.Contains(x.Hacer) || x.Hacer is "celular" or "averiguar" or "claude") && (o.Count == 1 || o.All(x => x.Hacer != "equipo")) && o.All(x => x is not { Hacer: "equipo", Que: "bloquea" });
+    public static bool SePrograma(IReadOnlyCollection<Orden> o) => o.All(x => ConHora.Contains(x.Hacer) || Inofensivas.Contains(x.Hacer) || x.Hacer is "celular" or "averiguar" or "agente" or "claude") && (o.Count == 1 || o.All(x => x.Hacer != "equipo")) && o.All(x => x is not { Hacer: "equipo", Que: "bloquea" });
 
     /// <summary>«Todos los días a las ocho dime las noticias», «apaga el computador en una hora». Null si no pide eso: los recordatorios de una vez los lleva la página, y las alarmas, el despertador.</summary>
     public static Programada? Programar(string dicho, DateTime ahora)
     {
         var limpio = dicho.Trim().TrimEnd('.', '!', '?').TrimStart('¿', '¡', ' ');
         if (Alarmas.Entender(limpio, ahora) != null || Regex.IsMatch(limpio, @"^(?:escribe|dicta|anota|agrega|agenda|ag[eé]ndame|cuando|en el (?:celular|tel[eé]fono)|preg[uú]nta|tengo|hay)\b", Asi)) return null;
+        // «Redáctame un correo que diga que abrimos todos los días a las ocho»: la hora es parte del encargo.
+        if (Agentes.Entender(limpio)?.Hacer == "agente") return null;
         foreach (var r in Repite)
             if (r.Match(limpio) is { Success: true } m)
             {
