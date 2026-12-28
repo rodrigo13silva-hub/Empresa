@@ -451,5 +451,12 @@ Si(!Flujo.Completa("note", "anota pan") && !Flujo.Completa("plan", "x") && !Fluj
 Si(Flujo.Pregunta("quién fue Gabriela Mistral") && !Flujo.Pregunta("cómo estás tú hoy") && !Flujo.Pregunta("abre el informe"), "ofrece buscar solo lo que se busca");
 Si(Flujo.NoEntendi() != Flujo.NoEntendi(), "no repite siempre la misma disculpa");
 Es("habla más bajo", "volumen:baja::"); Es("habla más fuerte", "volumen:sube::"); Es("habla más despacio", "ritmo:lento::");
+// Muchas formas de pedir lo mismo, y las que se parecen a una orden y no lo son (sin nada a la derecha)
+using (var habla = new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("habla.tsv")!))
+    while (habla.ReadLine() is { } linea) { var p = linea.Split('\t'); Es(p[0], p[1].Length > 0 ? [p[1]] : []); }
+Si(Habla.Enmendar("abre Word, no, perdón, Excel") == "abre Excel" && Habla.Enmendar("abre porfa la calculadora") == "abre la calculadora", "vale lo último que dijo");
+Si(Libros.Cotidiano("muchas gracias por todo, crack")?.Di.Contains("gracias") == true && Libros.Cotidiano("abre Steam") == null, "el libro reconoce lo mismo con otras palabras");
+var maneras = Enumerable.Range(0, 4).Select(_ => Variado.De("Listo, abrí Steam.")).ToHashSet();
+Si(maneras.Count == 4 && maneras.All(x => x.EndsWith(", abrí Steam.")) && Variado.De("Son las ocho.") == "Son las ocho.", "varía la forma y nunca el dato");
 Console.WriteLine($"{total - malas} de {total} bien");
 return malas == 0 ? 0 : 1;

@@ -310,7 +310,7 @@ sealed partial class Nexus : ApplicationContext
         dije.Add(t);
         return t;
     }
-    async Task Di(string t) { if (boca == null) return; t = Revisa(t); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t); Reposo(); }
+    async Task Di(string t) { if (boca == null) return; t = Revisa(Variado.De(t)); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t); Reposo(); }
     string anterior = ""; // Lo último que dijo, por si piden que lo repita.
 
     /// <summary>Espera una frase sin que la persona tenga que decir «Nexus». Vacío si no dijo nada.</summary>
@@ -515,7 +515,7 @@ sealed partial class Nexus : ApplicationContext
             return string.Join(", ", hizo.Where(x => x.Length > 0));
         }
         var ordenes = Ordenes.Entender(frase);
-        if (ordenes.Count == 0 && Libros.Buscar(frase, Libros.Respuestas) is { } pagina && await cerebro.Conoce(frase) != "answerDue") { await Contestar(pagina); return ""; }
+        if (ordenes.Count == 0 && Libros.Cotidiano(frase) is { } pagina && await cerebro.Conoce(frase) != "answerDue") { await Contestar(pagina); return ""; }
         if (ordenes.Count == 0) { await Conversar(frase); return ""; }
         // Un nombre larguísimo que no existe suele ser otra orden mal cortada: eso también se piensa.
         if (Piensa is { } piensa && ordenes.Any(o => o.Hacer == "abrir" && Texto.Plano(o.Que).Split(' ').Length >= 5 && Indice.Buscar(o.Que, o.En).Count == 0) && await Pensar(piensa, frase)) return "";
@@ -607,7 +607,7 @@ sealed partial class Nexus : ApplicationContext
                 return;
             }
             var suya = o is [{ Hacer: "claude" }] || DateTime.UtcNow < conClaude && o.Count == 0;
-            if (!suya && (o.Count > 0 || Libros.Buscar(orden, Datos.Sabe().Respuestas.Concat(Libros.Respuestas)) != null) || !await Claude.Lista()) return;
+            if (!suya && (o.Count > 0 || (Libros.Buscar(orden, Datos.Sabe().Respuestas) ?? Libros.Cotidiano(orden)) != null) || !await Claude.Lista()) return;
             await Task.Run(() => Claude.Calentar(suya ? Soy : ParaPensar, suya ? FormaRespuesta : FormaDecision, suya));
         }
         catch (Exception e) { Datos.Registro($"Claude: {e.Message}"); }

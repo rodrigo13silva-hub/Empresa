@@ -8,5 +8,6 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="libro.json" LogicalName="libro.json" />
+    <EmbeddedResource Include="../../docs/js/habla.js" LogicalName="habla.js" />
   </ItemGroup>
 </Project>
