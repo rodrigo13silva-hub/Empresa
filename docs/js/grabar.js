@@ -25,9 +25,9 @@ export function openRecorder({ hold = () => {}, release = () => {}, onDone = () 
 }
 
 async function record({ hold }) {
-  const sounded = player.isPlaying();
+  hold();
+  const sounded = player.isPlaying(); // Lo que calló Nexus lo retoma él.
   player.pause();
-  await hold();
   const time = h('strong', { class: 'rec-time' }, '0:00');
   const level = h('i', {});
   const title = h('p', { class: 'rec-title', role: 'status' }, 'Un momento');
@@ -42,6 +42,7 @@ async function record({ hold }) {
   let meter;
   let lock;
   try {
+    await new Promise((done) => { setTimeout(done, 250); }); // El motor de voz demora un poco en soltar el micrófono.
     stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
     lock = await navigator.wakeLock?.request('screen').catch(() => null);
     const type = TYPES.find((x) => MediaRecorder.isTypeSupported(x));

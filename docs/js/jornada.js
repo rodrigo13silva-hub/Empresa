@@ -71,7 +71,7 @@ export async function mark(key, row, yes) {
     }
   } else {
     // Lo escrito no se pierde: queda como una parada.
-    for (const e of row.entries.filter((x) => x.visit)) { if (e.text) await patchEntry(e.id, { visit: false }); else await removeEntry(e.id); }
+    for (const e of row.entries.filter((x) => x.visit)) { if (e.text || e.audio) await patchEntry(e.id, { visit: false }); else await removeEntry(e.id); }
   }
   await change(key, (day, skips) => {
     let stop = day.stops.find((s) => samePlace(s, row));
@@ -268,7 +268,10 @@ export function placesSaid(said) {
   const kept = [];
   const parts = regrets(withoutFillers(said));
   parts.forEach((part, i) => {
-    for (const piece of part.split(/[,;.]+/)) {
+    for (const some of part.split(/[,;.]+/)) {
+      // «Y también…», con el lugar dicho recién en la frase siguiente.
+      const piece = some.replace(/^(?:\s*(?:y|e|tambi[eé]n|adem[aá]s)(?=\s|$))+|(?:(?:^|\s+)(?:y|e|tambi[eé]n|adem[aá]s|despu[eé]s|luego))+\s*$/gi, ' ');
+      if (!piece.trim()) continue;
       const off = piece.match(/^\s*(?:y |mejor |pero )?(?:saca|quita|borra|elimina)(?:me|le)? (?:a )?(.+)$/i);
       if (off) {
         const gone = placesIn(off[1]).found;

@@ -412,6 +412,25 @@ class NexusTest {
         esperar("suelta el micrófono al salir") { audio.activeRecordingConfigurations.isEmpty() && CompaniaService.activo == null }
     }
 
+    /** Con manos libres, el motor de voz ya tiene el micrófono: tiene que soltarlo para grabar y retomarlo después. */
+    @Test fun grabaLaVisitaCompleta() {
+        activarManosLibres()
+        esperar("parte la compañía", 30) { CompaniaService.activo != null }
+        js("window.__audio = -1; [...document.querySelectorAll('.quick button')].find((b) => b.textContent.startsWith('Visita')).click()")
+        esperar("graba", 20) { js("!!document.querySelector('.recorder.live')") == "true" }
+        SystemClock.sleep(7000)
+        foto("grabadora")
+        js("document.querySelector('.rec-end').click()")
+        esperar("guarda y cierra", 20) { js("!document.querySelector('.recorder')") == "true" }
+        js("(async () => { const de = (f) => import(new URL(f, document.baseURI).href); const e = (await (await de('js/bitacora.js')).entries()).findLast((x) => x.audio); __audio = e ? (await (await de('js/db.js')).getBlob('audio-' + e.audio))?.size ?? 0 : 0; })(); 1")
+        esperar("lee el audio") { js("__audio") != "-1" }
+        val pesa = js("__audio").toInt()
+        Log.i("NexusPrueba", "La visita pesa $pesa")
+        assertTrue("El audio quedó vacío: $pesa", pesa > 500)
+        val audio = app.getSystemService(AudioManager::class.java)
+        esperar("vuelve a escuchar", 30) { audio.activeRecordingConfigurations.isNotEmpty() }
+    }
+
     @Test fun terminarDesdeElAvisoApagaTodo() {
         Oido.abrirFuente = { Grabacion() }
         activarManosLibres()

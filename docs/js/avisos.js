@@ -14,7 +14,9 @@ export const pendingTimers = () => load().sort((a, b) => a.at - b.at);
 const NUM = `(?:\\d+|(?:${Object.keys(UNITS).join('|')})(?: y (?:${Object.keys(UNITS).join('|')}))?)`;
 const SPAN = `(?:(?:un )?cuarto de hora|media hora|hora y media|hora(?! y)|(${NUM}) (horas?|minutos?|segundos?)(?: y (media|un cuarto|cuarto|${NUM}(?= minutos?)(?: minutos?)))?)`;
 const CLOCK = /\b(?:a|para) las? (?:\d{1,2}(?::\d{2})?|\w+)(?: y (?:media|cuarto|\w+))?(?: (?:de|en|por) la (?:manana|tarde|noche)| (?:am|pm))?/;
-const START = /^(?:avisa(?:me)?|despierta(?:me)?|recuerda(?:me)?|acuerda(?:me|te)|hazme acordar|(?:pon(?:me|er)?|programa|activa|crea)(?: (?:un|una|el|la))? (?:aviso|alarma|temporizador|timer|cronometro)|temporizador|alarma|aviso|timer)\b/;
+const START = /^(?:avisa(?:me)?|despierta(?:me)?|recuerda(?:me)?|acuerda(?:me|te)|hazme acordar|(?:pon(?:me|er)?|programa|activa|crea|quiero|necesito)(?: (?:un|una|el|la|otra?))? (?:aviso|alarma|temporizador|timer|cronometro)|temporizador|alarma|aviso|timer)\b/;
+const OTHER_DAY = /\b(?:manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/;
+const DAY_WORDS = /(?:^|\s)(?:(?:para )?(?:el )?(?:pasado )?ma[ñn]ana|(?:para )?el (?:pr[oó]ximo )?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))(?=\s|$)/i;
 const words = (s) => s.split(' ').reduce((n, w) => n + (/^\d+$/.test(w) ? Number(w) : UNITS[w] ?? 0), 0);
 
 // Cuánto falta, en milisegundos, y qué parte de la frase lo decía.
@@ -45,8 +47,19 @@ export function askTimer(said, now = new Date()) {
   if (span) { at = now.getTime() + span.ms; cut = [span.at, span.end]; } else if (clock) {
     const rest = t.replace(clock[0], ' ').replace(/\b(?:de|en|por) la manana\b/g, ' ');
     // Lo que es para otro día va a la agenda.
-    if (/\b(?:manana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(rest)) return memo ? null : { do: 'note', text: said.trim().split(/\s+/).slice(start[0].split(' ').length).join(' ') };
-    const { time } = findWhen(`hoy ${clock[0].replace(/^para/, 'a')}`, now);
+    const other = OTHER_DAY.test(rest);
+    // Una alarma sí puede ser para otro día. «Mañana a las 7», sin más, es temprano.
+    if (other && (wake || /alarma/.test(start[0]))) {
+      const { date, time } = findWhen(t, now);
+      if (date && time) {
+        const [y, mo, d] = date.split('-').map(Number);
+        let [hh, mm] = time.split(':').map(Number);
+        if (hh >= 17 && hh <= 19 && !/tarde|noche|pm|\b1[7-9]\b/.test(clock[0])) hh -= 12;
+        at = new Date(y, mo - 1, d, hh, mm).getTime();
+        cut = [clock.index, clock.index + clock[0].length];
+      }
+    } else if (other) return memo ? null : { do: 'note', text: said.trim().split(/\s+/).slice(start[0].split(' ').length).join(' ') };
+    const { time } = at ? {} : findWhen(`hoy ${clock[0].replace(/^para/, 'a')}`, now);
     if (time) {
       const [hh, mm] = time.split(':').map(Number);
       const day = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm);
@@ -64,7 +77,7 @@ export function askTimer(said, now = new Date()) {
     if (pos >= start[0].length && (pos < cut[0] || pos >= cut[1])) left.push(w);
     pos += p.length + 1;
   }
-  const text = left.join(' ').replace(/^(?:(?:que|de|para|a|hoy)\s+)+/i, '').replace(/^(?:que|de|para|a|hoy)$/i, '').replace(/[\s,.]+$/, '');
+  const text = left.join(' ').replace(at - now > 0 && OTHER_DAY.test(t) && (wake || /alarma/.test(start[0])) ? DAY_WORDS : /$^/, ' ').trim().replace(/^(?:(?:que|de|para|a|hoy)\s+)+/i, '').replace(/^(?:que|de|para|a|hoy)$/i, '').replace(/[\s,.]+$/, '');
   return { do: 'timer', at, text, wake };
 }
 
@@ -74,13 +87,37 @@ export function addTimer({ at, text = '', wake = false }) {
   return timer;
 }
 export const removeTimer = (id) => save(load().filter((t) => t.id !== id));
+// «Cancela la alarma», «cancela la alarma de las 5», «borra todas las alarmas». Devuelve { do, all, at } o null. at: la hora que dijo, en minutos dentro de medio día.
+const THING = '(?:avisos?|alarmas?|recordatorios?|temporizador(?:es)?|timers?|cronometro)';
+const CLEAR = new RegExp(`^(?:cancela|quita|saca|borra|elimina|anula|deten|para|apaga|desactiva)(?:me|r)? (?:(todos|todas) )?(?:(?:el|la|los|las|mis|mi|es[ea]|es[oa]s) )?(${THING})(?: (?:de|para|que es a|que suena a|del?) (.+))?$`);
+export function askClear(said) {
+  const t = plain(said);
+  const m = t.match(CLEAR);
+  if (!m) return null;
+  const all = !!m[1] || (/s$/.test(m[2]) && !m[3]);
+  const clock = m[3]?.match(/^(?:a )?(las? .+)$/);
+  const { time } = clock ? findWhen(`hoy a ${clock[1]}`) : {};
+  const [hh, mm] = (time || '').split(':').map(Number);
+  return { do: 'clearTimers', all, at: time ? (hh % 12) * 60 + mm : null, about: m[3] && !time ? m[3] : '' };
+}
+// De las puestas, las que calzan con lo que pidió quitar.
+export function timersFor({ all, at, about }) {
+  const list = pendingTimers();
+  if (all) return list;
+  if (at != null) return list.filter((x) => { const d = new Date(x.at); return (d.getHours() % 12) * 60 + d.getMinutes() === at; });
+  return about ? list.filter((x) => plain(x.text).includes(plain(about))) : list;
+}
 export function clearTimers() { const n = load().length; save([]); return n; }
 
 const rounded = (ms) => { const min = Math.round(ms / MIN); return ms < 90000 ? `${Math.max(1, Math.round(ms / 1000))} segundos` : min < 60 ? `${min} minutos` : `${min < 120 ? 'una hora' : `${Math.floor(min / 60)} horas`}${min % 60 ? ` y ${min % 60 === 1 ? 'un minuto' : `${min % 60} minutos`}` : ''}`; };
-export const spokenTime = (at) => { const d = new Date(at); const m = d.getMinutes(); return `${d.getHours() % 12 === 1 ? 'la' : 'las'} ${d.getHours() % 12 || 12}${m ? ` con ${m}` : ''}`; };
+const dayGap = (at) => Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+export const spokenTime = (at) => { const d = new Date(at); const m = d.getMinutes(); const days = dayGap(at); return `${days === 1 ? 'mañana a ' : days > 1 ? `el ${d.toLocaleDateString('es-CL', { weekday: 'long' })} a ` : ''}${d.getHours() % 12 === 1 ? 'la' : 'las'} ${d.getHours() % 12 || 12}${m ? ` con ${m}` : ''}`; };
+// «A las 5», «mañana a las 5».
+export const atTime = (at) => { const said = spokenTime(at); return /^las? /.test(said) ? `a ${said}` : said; };
+export const clockOf = (at) => { const d = new Date(at); const days = dayGap(at); return `${days === 1 ? 'Mañana ' : days > 1 ? `${d.toLocaleDateString('es-CL', { weekday: 'short' })} ` : ''}${d.toLocaleTimeString('es-CL', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })}`; };
 export function tellTimers(now = Date.now()) {
   const list = pendingTimers();
-  if (!list.length) return 'No tienes avisos puestos.';
+  if (!list.length) return 'No tienes alarmas ni avisos puestos.';
   return list.slice(0, 4).map((t, i) => `${i ? 'Otro' : list.length > 1 ? `Tienes ${list.length} avisos. El primero` : 'Tu aviso'} suena en ${rounded(t.at - now)}${t.text ? `: ${t.text}` : ''}.`).join(' ');
 }
 export function timerText(timer, now = Date.now()) {

@@ -36,6 +36,7 @@ import { videosView } from './videos.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
 import { notesView, noteView } from './notes.js';
+import { road } from './pulso.js';
 import * as player from './player.js';
 import { h, icon, toast } from './ui.js';
 
@@ -153,6 +154,8 @@ tellDoubts().catch(console.error).then(loadLearned).catch(() => {}); // Sin lo a
 // Sin las propias, quedan las que vienen escritas. Si el teléfono demora en entregarlas, la pantalla no espera en blanco.
 await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
 startTimers();
+// Si ya va manejando, abre de inmediato la pantalla de conducir, sin toques de más.
+if (!location.hash && !isDesk() && road().driving) history.replaceState(null, '', '#conducir');
 render();
 startLink();
 startTrail(() => !!route.full);

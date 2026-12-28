@@ -94,6 +94,7 @@ const routes = {
   'eh, Los Olivos, mmm, a ver, y El Molino': 'Los Olivos + El Molino',
   'Los Olivos, no, perdón, El Molino': 'El Molino',
   'La Esquina y Los Olivos no perdón El Molino': 'La Esquina + El Molino',
+  'Los Olivos y también, El Molino': 'Los Olivos + El Molino',
   'Los Olivos, El Molino, saca Los Olivos': 'El Molino',
 };
 for (const [said, want] of Object.entries(routes)) {

@@ -1,4 +1,5 @@
 [
+ {"di": "visité la APR Los Olivos en donde no necesitan nada por el momento, de la comuna de Chimbarongo", "haz": "visit"},
  {"di": "agrega a la ruta", "haz": "plan"},
  {"di": "agrega un punto a la ruta", "haz": "plan"},
  {"di": "agrega a la ruta Los Olivos y El Molino", "haz": "plan"},
@@ -219,5 +220,11 @@
  {"di": "cómo le fue al Chelsea", "haz": "football"},
  {"di": "cuántos goles lleva Mbappé", "haz": "football"},
  {"di": "en qué se me ha ido la plata", "haz": "spent"},
- {"di": "qué cosas entiendes", "haz": "help"}
+ {"di": "qué cosas entiendes", "haz": "help"},
+  {"di": "no me hables por media hora", "haz": "quiet"},
+  {"di": "cancela eso", "haz": "dismiss"},
+  {"di": "puedes hablar", "haz": "unquiet"},
+  {"di": "pon una alarma mañana a las 7", "haz": "timer"},
+  {"di": "cancela la alarma de las 5", "haz": "clearTimers"},
+  {"di": "qué alarmas tengo", "haz": "timers"}
 ]
