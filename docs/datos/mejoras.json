@@ -1,8 +1,8 @@
 {
- "fecha": "2026-12-25",
+ "fecha": "2026-12-27",
  "hecho": [
-  "En el computador, si dices mi nombre dos veces o lo oigo cambiado mientras conversamos, igual hago lo que pides.",
-  "Así respondo al tiro pedidos como «mis correos», sin tener que pensarlos."
+  "En el computador uso menos memoria al partir: mientras Claude me responda, no cargo mi propio modelo.",
+  "Si Claude falla o no hay internet, lo cargo solo y sigo pensando con él."
  ],
  "falta": [
   "Reconocer mejor las frases que oigo cortadas o con la tele de fondo."

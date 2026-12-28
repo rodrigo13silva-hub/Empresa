@@ -13,7 +13,7 @@ sealed class Cabeza : IDisposable
     readonly HttpClient web = new() { Timeout = TimeSpan.FromSeconds(60) };
     Process? motor;
     int caidas;
-    bool cerrado;
+    bool cerrado, partio;
     public Mente? Mente { get; private set; }
 
     static double Gigas(long b) => b / 1073741824.0;
@@ -29,12 +29,30 @@ sealed class Cabeza : IDisposable
         return Gigas(mejor);
     }
 
+    static string? Elegido => Datos.Ajustes.Mente switch { "no" => null, "grande" => Modelos.Grande, "chica" => Modelos.Chica, _ => Memoria >= 14 ? Modelos.Grande : Memoria >= 7 ? Modelos.Chica : null };
+    readonly SemaphoreSlim turno = new(1);
+
+    /// <summary>Deja el modelo bajado, sin cargarlo: sirve el día que no haya internet.</summary>
+    public async Task Preparar(Action<string> avisa)
+    {
+        Datos.Registro("Pienso con Claude: el modelo del computador queda sin cargar");
+        await turno.WaitAsync();
+        try { Matar(); if (Elegido is { } modelo) await Modelos.PrepararMente(modelo, avisa); }
+        catch (Exception e) { Datos.Registro($"Modelo: {e.Message}"); }
+        finally { turno.Release(); }
+    }
+
+    /// <summary>Carga el modelo, una sola vez aunque se pida de nuevo.</summary>
     public async Task Partir(Action<string> avisa)
     {
+        if (partio) return;
+        partio = true;
+        await turno.WaitAsync(); // Si todavía se está bajando, lo espera: dos descargas a la vez dañan el archivo.
         try
         {
+            if (cerrado) return;
             var (memoria, grafica, nucleos) = (Memoria, Grafica(), Environment.ProcessorCount);
-            var modelo = Datos.Ajustes.Mente switch { "no" => null, "grande" => Modelos.Grande, "chica" => Modelos.Chica, _ => memoria >= 14 ? Modelos.Grande : memoria >= 7 ? Modelos.Chica : null };
+            var modelo = Elegido;
             Datos.Registro($"Equipo: {memoria:0.0} GB de memoria, {grafica:0.0} GB de gráfica, {nucleos} núcleos. Modelo: {modelo ?? "ninguno"}");
             if (modelo == null) return;
             await Modelos.PrepararMente(modelo, avisa);
@@ -42,6 +60,7 @@ sealed class Cabeza : IDisposable
             await Levantar(modelo, grafica >= 7.5);
         }
         catch (Exception e) { Datos.Registro($"Modelo: {e.Message}"); }
+        finally { turno.Release(); }
     }
 
     static string Pid => Path.Combine(Datos.Carpeta, "mente.pid");

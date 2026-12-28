@@ -373,7 +373,9 @@ static class Prueba
         // El modelo, en este mismo equipo y sin tarjeta gráfica
         Datos.Ajustes.Mente = "chica";
         using var cabeza = new Cabeza();
-        await cabeza.Partir(Anota);
+        await cabeza.Preparar(Anota);
+        Es(cabeza.Mente == null && !File.Exists(Path.Combine(Datos.Carpeta, "mente.pid")), "Con Claude, el modelo queda bajado y sin cargar");
+        await Task.WhenAll(cabeza.Partir(Anota), cabeza.Partir(Anota)); // Pedirlo dos veces lo parte una.
         Es(cabeza.Mente != null, "El modelo queda andando");
         if (cabeza.Mente is { } mente)
             foreach (var (dicho, clave) in new[] { ("oye fíjate que tengo que pasar a Rancagua primero y de ahí me voy a Rengo hoy", "Rengo"), ("la música está demasiado fuerte me duele la cabeza", "volumen") })
