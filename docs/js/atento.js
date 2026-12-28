@@ -4,8 +4,10 @@ import { createAvatar } from './avatar.js';
 import { openSong, songPane } from './canciones.js';
 import { isReading, reading, stopReading } from './reader.js';
 import { isDesk, place } from './equipo.js';
+import { clockOf } from './avisos.js';
+import { isQuiet, quietUntil, setQuiet } from './callar.js';
 import { settings } from './settings.js';
-import { h } from './ui.js';
+import { h, icon } from './ui.js';
 import { myTurn } from './pendientes.js';
 import { likeTopic, playVideo, videoPane } from './videos.js';
 
@@ -16,6 +18,20 @@ export const talkView = (assistant, avatar, state) => [
     !state.action && avatar.show(FACE[state.status] ?? 'reposo'),
     h('span', {}, state.action ? state.status : `${state.status || settings().name}. Toca para cancelar`), h('strong', {}, state.text)),
   state.tips.length > 0 && h('div', { class: `tips${state.tips.length > 3 ? ' many' : ''}`, role: 'group', 'aria-label': 'Puedes decir' }, state.tips.map((t) => h('button', { onclick: () => assistant.choose(t) }, `«${t.label}»`)))];
+
+// Los botones de abajo, siempre en el mismo lugar. Si Nexus habla o escucha, uno solo y ancho para cortarlo; si no, silencio y hablar.
+export function voiceBar(assistant, redraw, { label = 'Hablar', calls = true } = {}) {
+  const { state } = assistant;
+  const press = (cls, ic, text, onclick, more = {}) => h('button', { class: cls, onclick, ...more }, ic && icon(ic), text);
+  if (state) {
+    const text = state.action ? 'Cancelar' : { 'Te escucho': 'Cancelar', Transcribiendo: 'Terminar' }[state.status] ?? 'Callar';
+    return h('div', { class: 'drive-voice stop' }, press('hush', text === 'Callar' ? 'mute' : 'close', text, () => (state.action ? assistant.dismiss() : assistant.cancel())));
+  }
+  const talk = calls && press('say', 'mic', label, assistant.talk);
+  if (isReading()) return h('div', { class: 'drive-voice' }, press('hush', 'mute', 'Callar', () => stopReading()), talk);
+  const quiet = isQuiet();
+  return h('div', { class: 'drive-voice' }, press(quiet ? 'on' : '', quiet ? null : 'mute', quiet ? h('span', {}, 'Callado', h('small', {}, `hasta ${clockOf(quietUntil())}`)) : 'Silencio', () => { setQuiet(quiet ? 0 : undefined); redraw(); }, { 'aria-pressed': String(quiet), 'aria-label': quiet ? 'Volver a hablar' : 'Silencio por 20 minutos' }), talk);
+}
 
 // Las canciones recomendadas, con lo que dice Nexus arriba si está conversando. onStyle: muestra otras, de ese estilo.
 export const songTalk = (assistant, avatar, state, { batch, where }, onStyle, onLists = null) => [
@@ -67,8 +83,9 @@ function start(items, signal) {
     root.classList.toggle('picking', picking);
     now.replaceChildren(...(clipping ? videoTalk(assistant, avatar, state, { topic: state.videos.topic, page: state.videos.page, batch: state.videos }, (topic) => { location.hash = `videos/${topic}`; }) : picking ? songTalk(assistant, avatar, state, state.songs, otherSongs) : state ? talkView(assistant, avatar, state) : [
       h('div', { class: 'drive-title' }, h('span', {}, `${reading.title}, ${reading.at + 1} de ${reading.segments.length}`), h('strong', { class: 'lecture' }, reading.segments[reading.at])),
-      h('button', { class: 'drive-btn', onclick: stopReading }, `Terminar ${reading.title.toLowerCase()}`),
     ]).filter(Boolean));
+    root.querySelector('.drive-voice')?.remove();
+    root.append(voiceBar(assistant, () => {}, { calls: false }));
   } });
   return assistant;
 }

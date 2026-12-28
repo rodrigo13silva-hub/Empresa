@@ -29,6 +29,8 @@ const PATHS = {
   all: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
   gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   learn: '<path d="M3 9l9-4.500L21 9l-9 4.500zM7 11v5c3 2.5 7 2.5 10 0v-5"/>',
+  alarm: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9v4.2l2.8 1.800M3 6.500 6.200 3.800M21 6.500 17.800 3.800M6.800 18.500 5 20.500M17.200 18.500 19 20.500"/>',
+  mute: '<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
