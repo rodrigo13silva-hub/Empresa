@@ -15,6 +15,7 @@ import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { askMail } from './correo.js';
+import { askReview } from './repaso.js';
 import { askVisit } from './visita.js';
 import { askAppointment, askReschedule } from './reprogramar.js';
 import { canonical, direct, VARIANTS } from './variants.js';
@@ -454,7 +455,7 @@ function grasp(text, items) {
   if (many) return many;
   const visiting = askVisit(clean, isSite);
   if (visiting) return visiting;
-  const mail = askMail(clean);
+  const mail = askReview(clean) ?? askMail(clean);
   if (mail) return mail;
   const agreed = askReschedule(clean) ?? askAppointment(clean);
   if (agreed) return agreed;
