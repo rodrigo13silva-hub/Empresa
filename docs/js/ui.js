@@ -13,6 +13,8 @@ export function h(tag, props = {}, ...children) {
 }
 
 const PATHS = {
+  fuel: '<path d="M5 20V5h8v15M3.5 20h11M5 11h8M13 9h2.5v7a1.8 1.8 0 0 0 3.6 0V9L16.5 6"/>',
+  home: '<path d="M4 11.5 12 4l8 7.5V20h-5.5v-5.5h-5V20H4z"/>',
   play: '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M6 4.5h4.2v15H6zM13.8 4.5H18v15h-4.2z" fill="currentColor" stroke="none"/>',
   next: '<path d="M5 5v14l10-7z" fill="currentColor" stroke="none"/><path d="M18 5v14"/>',

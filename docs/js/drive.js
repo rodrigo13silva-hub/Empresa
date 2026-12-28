@@ -1,6 +1,5 @@
 import { createAssistant, loadItems } from './assistant.js';
 import { songTalk, talkView, videoTalk, voiceBar } from './atento.js';
-import { removeTimer } from './avisos.js';
 import { createAvatar } from './avatar.js';
 import { restIn } from './cuidados.js';
 import { engineReady } from './engine.js';
@@ -13,7 +12,9 @@ import { road } from './pulso.js';
 import { settings } from './settings.js';
 import { dock, place } from './cine.js';
 import { openUrl } from './apps.js';
-import { actions, alarmPane, ALARMS, CLIENTS, newsRows, routeRows, rowsPane, SCREENS, tiles } from './pantallas.js';
+import { newsRows, routeRows, rowsPane, SCREENS } from './pantallas.js';
+import { dayRows, orderStops, pending } from './jornada.js';
+import { driveBoard } from './tablero.js';
 import { playVideo, suggestVideos } from './videos.js';
 import { currentTrip, lasting, minutesOf, waiting } from './viaje.js';
 import { clock, goBack, h, icon } from './ui.js';
@@ -51,8 +52,9 @@ export async function driveView({ id, signal }) {
   const rest = h('div', { class: 'part' });
   const root = h('div', { class: 'drive' }, top, theatre, rest);
   const avatar = createAvatar(signal);
-  // Qué se ve cuando nadie habla: «viaje» (el inicio), «suena» (los controles), «elegir» (tus listas) o una de las pantallas numeradas.
-  let mode = player.current() && (player.isPlaying() || id !== 'salida') ? 'suena' : 'viaje';
+  // Qué se ve cuando nadie habla: «viaje» (el tablero), «suena» (el video en grande), «elegir» (tus listas) o una pantalla pedida por voz.
+  const showing = () => (player.isVideo() ? 'suena' : 'viaje');
+  let mode = player.current() && (player.isPlaying() || id !== 'salida') ? showing() : 'viaje';
   let batch = null; // Las canciones recomendadas que se están mostrando.
   let clips = { topic: '', page: 0, batch: null }; // Los videos que se están mostrando.
   let rows = []; // Las filas numeradas de «Mi ruta» y «Noticias».
@@ -62,13 +64,13 @@ export async function driveView({ id, signal }) {
     onState: (state) => {
       // Si al conversar se puso otra cosa, se muestran sus controles. Un video recomendado sigue en chico.
       const now = player.state.collection;
-      if (state === null && player.isPlaying() && now?.id !== heard && !now?.title) mode = 'suena';
-      if (state === null) heard = now?.id;
+      if (state === null && player.isPlaying() && now?.id !== heard && !now?.title) mode = showing();
+      if (state === null) { heard = now?.id; seeRoute().then(draw).catch(() => {}); }
       draw();
     },
     offered: () => (mode === 'canciones' ? batch : null),
     numbered: () => ({
-      canciones: [], alarma: ALARMS, clientes: CLIENTS, ruta: rows, noticias: rows,
+      canciones: [], ruta: rows, noticias: rows,
       videos: clips.batch?.cards.map((c) => ({ run: () => playVideo(c) })),
     })[mode] ?? SCREENS.map((_, i) => ({ screen: i })), // Donde nada más tiene número, el número es de la pantalla.
   });
@@ -117,7 +119,7 @@ export async function driveView({ id, signal }) {
     if (isLink(item)) { openLink(item); return; }
     if (isReading()) stopReading();
     await player.load(item.id);
-    mode = 'suena';
+    mode = showing();
     draw();
   }
 
@@ -163,20 +165,18 @@ export async function driveView({ id, signal }) {
     ];
   }
 
-  // El inicio: Nexus, lo que más se toca y las cuatro pantallas. Lo demás se pide hablando.
-  function copilot() {
-    const left = restIn();
-    const { known, driving, comuna } = road();
-    return h('div', { class: 'copilot' },
-      h('button', { class: 'copilot-face', 'aria-label': `Hablar con ${settings().name}`, onclick: assistant.talk }, avatar.show('reposo'),
-        h('span', {}, h('strong', { class: 'copilot-clock' }, new Date().toLocaleTimeString('es-CL', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })), h('span', {}, known && !driving ? (comuna ? `Estamos en ${comuna}` : 'Estamos detenidos') : left === null ? 'En qué te ayudo' : left < 1 ? 'Ya toca parar un rato' : `Descanso en ${lasting(left, true)}`))),
-      actions(assistant, (m) => { mode = m; draw(); }),
-      tiles((n) => goScreen(n)));
-  }
-  // A dónde vamos y cuánto llevamos, siempre a la vista.
+  // La única pantalla al manejar: el tablero. Nada abre otro menú.
+  let next = null; // La próxima parada de la ruta.
+  const seeRoute = async () => { const { rows: stops } = await dayRows(); const wait = pending(stops); next = wait.length ? orderStops(wait, road().at).path[0] : null; };
+  // La hora, a dónde vamos y cuánto llevamos o falta para descansar, siempre a la vista.
   function strip() {
     const trip = currentTrip();
-    return h('p', { class: 'drive-trip' }, h('strong', {}, trip?.place || 'En ruta'), h('span', {}, waiting(trip) ? 'Aún no partimos' : trip ? lasting(minutesOf(trip), true) : ''));
+    const left = restIn();
+    const { known, driving, comuna } = road();
+    const where = trip?.place ? `A ${trip.place}` : known && comuna ? `En ${comuna}` : 'En ruta';
+    const rest = known && !driving ? 'Detenidos' : left === null ? '' : left < 1 ? 'Ya toca parar un rato' : `Descanso en ${lasting(left, true)}`;
+    return h('p', { class: 'drive-trip' }, h('strong', {}, new Date().toLocaleTimeString('es-CL', { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' })),
+      h('span', {}, [where, trip && !waiting(trip) && lasting(minutesOf(trip), true)].filter(Boolean).join(', ')), rest && h('span', {}, rest));
   }
 
   // Lo que suena, siempre arriba, también mientras Nexus habla. No se repite si ya están los controles grandes o el video.
@@ -194,36 +194,37 @@ export async function driveView({ id, signal }) {
   function draw() {
     if (signal.aborted) return;
     const state = assistant?.state;
-    if (mode === 'suena' && !player.current()) mode = 'viaje';
+    if (mode === 'suena' && !player.isVideo()) mode = 'viaje';
     const idle = !state && !isReading();
     const listing = mode === 'elegir' && idle;
     const clipping = state ? !!state.videos && !state.action : mode === 'videos' && idle;
-    const picking = clipping || (state ? !!state.songs && !state.action : idle && ['canciones', 'ruta', 'noticias', 'alarma', 'clientes'].includes(mode));
+    const picking = clipping || (state ? !!state.songs && !state.action : idle && ['canciones', 'ruta', 'noticias'].includes(mode));
     const home = mode === 'viaje' && idle;
     // Mientras suena, el video nunca se esconde.
-    const showing = player.isVideo() && (player.isPlaying() || idle);
-    const tiny = showing && !(mode === 'suena' && idle);
-    screen.hidden = theatre.hidden = !showing;
+    const seen = player.isVideo() && (player.isPlaying() || idle);
+    const tiny = seen && !(mode === 'suena' && idle);
+    screen.hidden = theatre.hidden = !seen;
     theatre.classList.toggle('tiny', tiny);
     side.replaceChildren(...(tiny ? beside() : []));
-    root.classList.toggle('video', showing);
+    root.classList.toggle('video', seen);
     root.classList.toggle('solo', !!state);
     root.classList.toggle('picking', picking);
     top.replaceChildren(
       h('header', {},
         h('button', { class: 'drive-btn', onclick: () => goBack('hoy') }, 'Salir'),
         strip(),
-        state || isReading() || (home && !player.current()) ? '' : h('button', { class: 'drive-btn', onclick: () => { mode = home ? 'suena' : 'viaje'; draw(); } }, home ? 'Lo que suena' : 'Inicio')),
+        state || isReading() ? '' : home ? h('button', { class: 'drive-face', 'aria-label': `Hablar con ${settings().name}`, onclick: assistant.talk }, avatar.show('reposo'))
+          : h('button', { class: 'drive-btn', onclick: () => { mode = 'viaje'; draw(); } }, 'Volver')),
       box());
     rest.replaceChildren(
-      h('div', { class: listing || state || home || picking ? 'drive-now single' : 'drive-now' }, clipping ? watching(state) : picking ? (state || mode === 'canciones' ? songs(state) : mode === 'alarma' ? alarmPane((r) => { mode = 'viaje'; assistant.choose(r); }, (x) => { removeTimer(x.id); draw(); }) : mode === 'clientes' ? rowsPane(CLIENTS, (r) => { mode = 'viaje'; assistant.choose(r); }) : rowsPane(rows, (r) => assistant.choose(r))) : state ? talkView(assistant, avatar, state) : isReading() ? lecture() : listing ? choose() : home ? copilot() : controls()),
+      h('div', { class: listing || state || home || picking ? 'drive-now single' : 'drive-now' }, clipping ? watching(state) : picking ? (state || mode === 'canciones' ? songs(state) : rowsPane(rows, (r) => assistant.choose(r))) : state ? talkView(assistant, avatar, state) : isReading() ? lecture() : listing ? choose() : home ? driveBoard(assistant, { next }) : controls()),
       voiceBar(assistant, draw, { label: handsFree ? `«Oye ${settings().name}»` : 'Hablar' }));
     tick();
     place();
   }
   player.onChange(() => { if (!assistant.state) draw(); }, signal);
   player.onTime(tick, signal);
-  onOther(() => { root.querySelector('.sounding')?.remove(); top.append(box()); }, signal);
+  onOther(() => { if (!assistant.state) draw(); }, signal);
   // Al día el reloj y lo que llevamos, sin redibujar mientras se elige o se conversa.
   const minute = setInterval(() => {
     root.querySelector('.drive-trip')?.replaceWith(strip());
@@ -231,6 +232,7 @@ export async function driveView({ id, signal }) {
   }, 20000);
   signal.addEventListener('abort', () => clearInterval(minute));
   draw();
+  seeRoute().then(draw).catch(() => {});
   if (id === 'salida') { history.replaceState(null, '', '#conducir'); assistant.depart(); }
   return root;
 }

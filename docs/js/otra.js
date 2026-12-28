@@ -12,7 +12,7 @@ let was = false;
 window.addEventListener('nexusotra', () => { const now = !!app?.otra()?.suena; if (was && !now) ended = Date.now(); was = now; });
 const latest = () => was || Date.now() - ended < 60000;
 
-const own = () => (player.current() ? { title: player.current().name, from: player.state.collection.name, playing: player.isPlaying(), own: true, toggle: player.toggle, step: player.step } : null);
+const own = () => (player.current() ? { title: player.current().name, from: player.state.collection.name, playing: player.isPlaying(), own: true, toggle: player.toggle, step: (by) => (player.isBook() ? player.skip(30 * by) : player.step(by)) } : null);
 const theirs = () => {
   const playing = !!app?.otra()?.suena;
   return app && { title: playing ? 'Suena tu música' : 'Tu música', from: playing ? 'En tu otra app' : 'Toca para seguirla', playing, toggle: () => app.mandarOtra(playing ? 'pausar' : 'seguir'), step: (by) => app.mandarOtra(by > 0 ? 'siguiente' : 'anterior') };

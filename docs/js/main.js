@@ -80,7 +80,7 @@ const ROUTES = {
   nota: { view: noteView, tab: 'todo', quiet: true },
   calendario: { view: calendarView, tab: 'todo' },
 };
-const TABS = [['hoy', 'Viaje', 'drive'], ['prospectos', 'Clientes', 'search'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
+const TABS = [['hoy', 'Inicio', 'home'], ['prospectos', 'Clientes', 'search'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
 
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');

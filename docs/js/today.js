@@ -11,6 +11,9 @@ import { isReading, onReader, pauseReading, read, reading, resumeReading, stopRe
 import { startLesson } from './lessons.js';
 import { canHandsFree, engineReady } from './engine.js';
 import { place } from './equipo.js';
+import { clockOf, pendingTimers, removeTimer } from './avisos.js';
+import { openDues } from './cuentas.js';
+import { homeBoard } from './tablero.js';
 import { canInstall } from './instalar.js';
 import { blockAfter, blockAt, itemFor, searchFor, spoken, title } from './programa.js';
 import { allowLocation, settings } from './settings.js';
@@ -53,7 +56,7 @@ async function destinations() {
 
 // La pantalla de inicio: todo lo que hace falta para salir, en orden.
 export async function todayView({ signal, rerender }) {
-  const [places, items, study, tasks, located, ready] = await Promise.all([destinations(), loadItems(), progress(), openTasks(), locationReady(), engineReady()]);
+  const [places, items, study, tasks, dues, located, ready] = await Promise.all([destinations(), loadItems(), progress(), openTasks(), openDues(), locationReady(), engineReady()]);
   const { rows, closed } = await dayRows();
   const [left, doubt, seen] = [pending(rows).length, unsure(rows).filter((r) => !r.plan).length, rows.filter((r) => r.state === 'si').length];
   const trip = currentTrip();
@@ -80,9 +83,9 @@ export async function todayView({ signal, rerender }) {
   let chosen = going ? { name: trip.place, address: trip.address } : null;
   const where = h('strong', {});
   const input = h('input', { placeholder: 'Escribe a dónde vas', 'aria-label': 'A dónde vas', maxLength: 120, enterKeyHint: 'go', value: '' });
-  const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Destinos' }, places.map((p) => h('button', { type: 'button', onclick: () => { chosen = chosen === p ? null : p; input.value = ''; paint(); } }, p.name)));
+  const chips = h('div', { class: 'chips slide', role: 'group', 'aria-label': 'Destinos' }, places.map((p) => h('button', { type: 'button', onclick: () => { chosen = chosen === p ? null : p; input.value = ''; paint(); } }, p.name)));
   function paint() {
-    where.textContent = chosen ? `Partir a ${chosen.name}` : 'Partir';
+    where.textContent = chosen ? `Partir a ${chosen.name}` : 'Conducir';
     [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', String(chosen === places[i])));
   }
   input.addEventListener('input', () => { const text = input.value.trim(); chosen = text ? { name: text, address: text } : null; paint(); });
@@ -94,6 +97,7 @@ export async function todayView({ signal, rerender }) {
   const own = b && itemFor(b, items);
   const follow = !!trip?.follow;
   if (window.NexusApp) await loadApps();
+  const alarms = pendingTimers();
   const missing = [
     canPickTube() && !myTube() && press('listen', 'Elegir tu YouTube', 'Una sola vez. Después todo se abre con ese', async () => { if (await pickTube()) { toast('Listo. Desde ahora abro siempre ese YouTube.'); rerender(); } }),
     canHandsFree && !(settings().handsFree && ready) && link('#ajustes', 'mic', 'Activar manos libres', `Para que responda a «oye ${settings().name}»`),
@@ -109,8 +113,10 @@ export async function todayView({ signal, rerender }) {
         h('a', { class: 'sign', href: '#conducir' }, icon('drive'), h('span', {}, h('strong', {}, `Seguir a ${trip.place}`), h('span', {}, waiting(trip) ? 'Aún no partimos' : `Llevamos ${lasting(minutesOf(trip), true)}`))),
         h('button', { class: 'btn quiet', onclick: async () => { toast(await endTrip()); rerender(); } }, icon('check'), 'Llegamos'))
       : h('form', { class: 'leave', onsubmit: leave }, input, places.length > 0 && chips,
-        h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, `${settings().name} te acompaña en el camino`)))),
-    h('ul', { class: 'rows day-line' }, link('#jornada', 'pin', 'Mi ruta de hoy', closed ? 'Día cerrado' : [left && `${left} por visitar`, seen && `${seen} ${seen === 1 ? 'visitada' : 'visitadas'}`, doubt && `${doubt} por confirmar`].filter(Boolean).join(', ') || 'Anota a dónde vas y marca donde estuviste')),
+        h('button', { class: 'sign' }, icon('drive'), h('span', {}, where, h('span', {}, 'Todo a un toque o hablando')))),
+    homeBoard({ route: closed ? 'Día cerrado' : [left && `${left} por visitar`, doubt && `${doubt} por confirmar`, !left && !doubt && seen && `${seen} ${seen === 1 ? 'visitada' : 'visitadas'}`].filter(Boolean).join(', ') || 'Anótala', dues: dues.filter((d) => d.open).length, tasks: tasks.length, onDone: rerender }),
+    alarms.length > 0 && h('section', {}, h('h2', {}, 'Alarmas puestas'), h('ul', { class: 'rows' }, alarms.map((x) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, clockOf(x.at)), h('span', {}, x.text || (x.wake ? 'Despertar' : 'Alarma'))),
+      h('button', { class: 'text', 'aria-label': `Quitar la de ${clockOf(x.at)}`, onclick: () => { removeTimer(x.id); rerender(); } }, 'Quitar'))))),
     canInstall && place === 'teléfono' && h('a', { class: 'btn install', href: '#instalar' }, icon('phone'), 'Instalar en Android'),
     missing.length > 0 && h('section', {}, h('h2', {}, 'Déjalo listo antes de salir'), h('ul', { class: 'rows' }, missing)),
     h('section', {}, h('h2', {}, 'Para el camino'),
@@ -121,9 +127,7 @@ export async function todayView({ signal, rerender }) {
             if (own) { go(`conducir/${own.id}`); return; }
             openUrl(`https://www.youtube.com/results?${new URLSearchParams({ search_query: searchFor(b) })}`);
           }) : later ? h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon('today'), h('span', {}, h('strong', {}, title(later)), h('span', {}, `A las ${later.at}, según tu programa`)))) : null,
-        link('#noticias', 'news', 'Noticias', 'Lo de hoy, para leer o escuchar'),
-        study.lessons.length > 0 && link('#aprender', 'learn', 'Tu lección', study.next ? study.next.titulo : 'Terminaste todas las lecciones'),
-        tasks.length > 0 && link('#tareas', 'check', 'Tareas', `${tasks.length === 1 ? '1 pendiente' : `${tasks.length} pendientes`}: ${tasks[0].text}`)),
+        study.lessons.length > 0 && link('#aprender', 'learn', 'Tu lección', study.next ? study.next.titulo : 'Terminaste todas las lecciones')),
       (b || later) && h('button', { class: 'btn quiet', 'aria-pressed': String(follow), onclick: () => { patchTrip({ follow: !follow, block: '' }); rerender(); } }, icon(follow ? 'check' : 'play'), follow ? 'Siguiendo el programa' : 'Seguir el programa del día')));
 }
 
