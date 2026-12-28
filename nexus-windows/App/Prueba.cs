@@ -104,9 +104,9 @@ static class Prueba
         while (true)
         {
             if (fila.Esperando == 0 && !llena.IsCompleted) { await Task.Delay(20); continue; } // Aquí se lee más rápido de lo que suena.
-            var n = fila.Read(bloque, 0, bloque.Length);
-            if (n == 0) break;
-            leido.AddRange(bloque.AsSpan(0, n));
+            var leidos = fila.Read(bloque, 0, bloque.Length);
+            if (leidos == 0) break;
+            leido.AddRange(bloque.AsSpan(0, leidos));
         }
         await llena;
         var hzl = fila.WaveFormat.SampleRate;
