@@ -57,7 +57,7 @@ sealed partial class Nexus : ApplicationContext
         menu.Items.Add("Cerrar Nexus", null, (_, _) => Salir());
         icono = new() { Icon = Icono(), Text = "Nexus", Visible = true, ContextMenuStrip = menu };
         icono.MouseDoubleClick += (_, _) => cerebro.Ver();
-        cerebro.Hablar = async (t, r) => { if (boca != null) { t = Revisa(t); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t, Math.Clamp(r * Datos.Ajustes.Ritmo / 1.05f, 0.7f, 1.6f)); } };
+        cerebro.Hablar = async (t, r) => { if (boca != null && !mudo) { t = Revisa(t); Muestra("Nexus", t, Azul); anterior = t; await boca.Decir(t, Math.Clamp(r * Datos.Ajustes.Ritmo / 1.05f, 0.7f, 1.6f)); } };
         cerebro.Callar = () => boca?.Callar();
         cerebro.Adelantar = (t, r) => boca?.Adelantar(t, Math.Clamp(r, 0.7f, 1.6f));
         cerebro.Dictar = () => Oir(10);
@@ -262,6 +262,7 @@ sealed partial class Nexus : ApplicationContext
         if (Energia.Siempre && DateTime.UtcNow - apagado > TimeSpan.FromSeconds(30) && Win.TocadoHace() is { } hace && hace < 6000) Encender();
         despertador.Revisar(DateTime.Now);
         _ = RevisarProgramadas();
+        RevisarEquipo();
         if (dicta && !boca!.Sonando && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) { dicta = false; Tono(false); Reposo(); }
         if ((numeros != null || cuadros != null) && DateTime.UtcNow - ultimaVez > TimeSpan.FromMinutes(2)) QuitarMarcas();
     }
@@ -731,6 +732,9 @@ sealed partial class Nexus : ApplicationContext
                 return true;
             case "clientes": return await Clientes(o.Que, o.En);
             case "averiguar": return await Averiguar(o.Que);
+            case "agente": return await Encargar(o.Que, o.En);
+            case "agentes": return await SobreAgentes(o.Que, o.En);
+            case "agentes-cambia": return await CambiarAgentes(o.Que, o.En);
             case "ver-clientes": cerebro.IrA("prospectos/claude"); return true;
             case "cancelar-busqueda": Claude.Cancelar(); await Di("Listo, dejé de buscar."); return true;
             case "usar-celular": return await UsarCelular();

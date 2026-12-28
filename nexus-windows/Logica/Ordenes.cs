@@ -106,7 +106,7 @@ public static partial class Ordenes
         // «Todos los días a las ocho dime las noticias»: todo lo demás es para esa hora.
         if (!sinHora && Flujo.Programar(limpio, DateTime.Now) != null) return [new("programar", limpio.Trim(' ', '.'))];
         // Lo que se dicta o se manda al celular es texto libre: no se parte.
-        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" or "claude" or "dividir" or "cuenta" || !Union().IsMatch(limpio))) return [sola];
+        if (Una(limpio) is { } sola && (sola.Hacer is "escribir" or "celular" or "ensenar" or "alarma" or "clientes" or "averiguar" or "agente" or "agentes" or "agentes-cambia" or "claude" or "dividir" or "cuenta" || !Union().IsMatch(limpio))) return [sola];
         var partes = Union().Split(limpio);
         for (var corte = 1; corte < partes.Length; corte++)
         {
@@ -144,6 +144,8 @@ public static partial class Ordenes
     {
         var t = Texto.Plano(crudo);
         if (t.Length == 0) return null;
+        // Buscar clientes ya tiene su propio camino, con lo que se sabe de la empresa.
+        if (Agentes.Entender(crudo) is { } equipo) return equipo.En == "equipo" && Clientes(equipo.Que) is { } suyo ? suyo : equipo;
         // Texto libre primero, sobre lo que se dijo tal cual, para no perder tildes ni comas.
         if (EnCelular(crudo) is { } c) return c;
         var ensena = Ensenar().Match(crudo);

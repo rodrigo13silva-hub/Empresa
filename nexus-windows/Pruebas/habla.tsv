@@ -207,28 +207,29 @@ la música de esa película es muy buena
 tú crees que suba el dólar	
 necesito quinientos metros de tela	
 quita la mano	
-pídele al investigador que busque proveedores de tela	
-investigador, busca precios de overoles	
-encárgate de buscar clientes	
-pídele al equipo que revise los correos	
-hazme un informe sobre telas ignífugas	
-compara precios de zapatos de seguridad	
-redáctame un correo para un cliente	
-hazme un plan para la semana	
-vigila el precio del algodón	
-deja de vigilar el algodón	
-ordena mis descargas	
-resúmeme el archivo de ventas	
-cómo van los agentes	
-muéstrame el equipo	
-qué hizo el investigador	
-léeme lo del redactor	
-copia lo del redactor	
-cancela lo del investigador	
-pasa el plan a mis tareas	
+pídele al investigador que busque proveedores de tela	agente:busque proveedores de tela:investigador:
+investigador, busca precios de overoles	agente:busca precios de overoles:investigador:
+encárgate de buscar clientes	clientes:::
+pídele al equipo que revise los correos	agente:revise los correos:equipo:
+hazme un informe sobre telas ignífugas	agente:telas ignífugas:investigador:
+compara precios de zapatos de seguridad	agente:zapatos de seguridad:comprador:
+redáctame un correo para un cliente	agente:redáctame un correo para un cliente:redactor:
+hazme un plan para la semana	agente:la semana:planificador:
+vigila el precio del algodón	agente:el precio del algodón:vigia:
+deja de vigilar el algodón	agentes-cambia:el algodón:no-vigilar:
+ordena mis descargas	agente:descargas:archivero:
+resúmeme el archivo de ventas	agente:el archivo de ventas:lector:
+cómo van los agentes	agentes::estado:
+muéstrame el equipo	agentes::ver:
+qué hizo el investigador	agentes:investigador:contar:
+léeme lo del redactor	agentes:redactor:leer:
+copia lo del redactor	agentes-cambia:redactor:copiar:
+cancela lo del investigador	agentes-cambia:investigador:cancelar:
+pasa el plan a mis tareas	agentes-cambia::tareas:
 reparte las invitaciones entre los clientes	
 quítale dos a la lista	
 la siguiente semana viajo a Concepción	
 el precio del pan subió mucho	
 olvida lo que te dije	
 deja el apagado como está	
+me harías el favor de pedirle al investigador un informe sobre el cobre	agente:un informe sobre el cobre:investigador:

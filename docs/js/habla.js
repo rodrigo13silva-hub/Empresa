@@ -45,6 +45,8 @@ export default {
  ],
  "colas": "(?: (?:por favor|porfa|por fa|porfis|gracias|si puedes|si eres tan amable|si no es molestia|cuando puedas|nomas|no mas|al tiro|altiro|jefe|nexus|quieres|puede ser|se puede|te parece|dale|para mi))+$",
  "verbos": [
+  ["pide", "pid(?:e|es|as|a|iendo|ieras|iera)|ped(?:ir|irle|irles)|pidele|pidas?le"],
+  ["encarga", "encarg(?:a|ar|arle|ando|aras|ara|ale)|encargu(?:e|es)"],
   ["abre", "abr(?:e|es|er|ir|iendo|ieras|iera)|abr(?:a|as)"],
   ["cierra", "cierr(?:a|as|e|es)|cerr(?:ar|ando|aras|ara)|mat(?:a|ar)"],
   ["juega", "jueg(?:a|as|ue|ues)|jug(?:ar|ando|aras)|juguemos"],
