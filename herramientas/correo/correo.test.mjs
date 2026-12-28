@@ -174,3 +174,21 @@ test('con un lector instalado antes, solo cuenta las respuestas de esa empresa',
 });
 
 test('al leer deja fuera lo citado', () => assert.equal(ownText('Hola.\nGracias.\n\nEl mié, 23 dic 2026, X <x@x.cl> escribió:\n> viejo'), 'Hola. Gracias.'));
+
+const waiting = (post) => JSON.parse(post(JSON.stringify({ clave: KEY, porContestar: true }))).porContestar;
+test('lo que espera respuesta trae el borrador más nuevo de esa conversación', (t) => {
+  const { post } = serve(t, [...base(), mail('e1', 'ca4', at(0, 10), { From: 'yo@r.cl', Subject: 'Re: Catálogo' }, 'Hola Ana', ['DRAFT'], 'Hola Ana, le cotizo.'), mail('e0', 'd4', at(2, 9), { From: 'yo@r.cl', Subject: 'Precios' }, 'viejo', ['DRAFT'], 'Borrador anterior al correo')]);
+  const list = waiting(post);
+  assert.deepEqual(list.map((m) => m.id).sort(), ['b2', 'b4'].map(long));
+  assert.deepEqual(list.find((m) => m.hilo === 'ca4').borrador, { id: long('e1'), texto: 'Hola Ana, le cotizo.' });
+  assert.equal(list.find((m) => m.hilo === 'd4').borrador, undefined, 'un borrador anterior al último correo contestaba otra cosa');
+});
+test('lo ya contestado y los rebotes no esperan respuesta', (t) => {
+  const { post } = serve(t, [...base(), mail('f1', 'ca4', at(0, 11), { From: 'yo@r.cl', To: 'ana@cuatro.cl', Subject: 'Re: Catálogo' }, 'Enviado', ['SENT']), mail('f2', 'ca4', at(0, 10), { From: 'yo@r.cl' }, 'viejo', ['DRAFT'])]);
+  assert.deepEqual(waiting(post).map((m) => m.id), [long('b4')]);
+});
+test('un borrador no se toma por un correo recibido', async (t) => {
+  serve(t, [...base(), mail('g1', 'd4', at(0, 11), { From: 'Yo <yo@r.cl>', Subject: 'Precios' }, 'a medio escribir', ['DRAFT', 'L2'])]);
+  const { list } = await tellMails(box, { kind: 'pendiente' });
+  assert.deepEqual(list.map((m) => m.id), [long('b4')]);
+});

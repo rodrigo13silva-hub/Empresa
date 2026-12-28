@@ -18,7 +18,7 @@ function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (x) {}
   if (p.clave !== CLAVE) return responder({ error: 'clave' });
-  try { return responder(p.leer ? leer(String(p.leer)) : p.cliente ? conversado(p.cliente) : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
+  try { return responder(p.leer ? leer(String(p.leer)) : p.cliente ? conversado(p.cliente) : p.porContestar ? porContestar() : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
 }
 function responder(d) { return ContentService.createTextOutput(JSON.stringify(d)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -44,7 +44,7 @@ function revisar(p) {
   if (p.empresa) {
     var hilos = Gmail.Users.Threads.list('me', { q: 'label:rys-por-responder newer_than:30d', maxResults: 10 }).threads || [];
     salida.pendientes = hilos.map(function (t) {
-      var ms = Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }).messages || [];
+      var ms = (Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }).messages || []).filter(enviado);
       return ms.length ? ficha(ms[ms.length - 1], nombres) : null;
     }).filter(function (f) { return f && !f.mio; });
   }
@@ -74,7 +74,7 @@ function conversado(c) {
     (Gmail.Users.Threads.list('me', { q: q + ' -in:chats -in:drafts newer_than:1y', maxResults: 8 }).threads || []).forEach(function (t) {
       if (vistos[t.id]) return;
       vistos[t.id] = true;
-      var ms = (Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'To', 'Subject'] }).messages || []).filter(function (m) { return (m.labelIds || []).indexOf('DRAFT') < 0; });
+      var ms = (Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'To', 'Subject'] }).messages || []).filter(enviado);
       var fichas = ms.map(function (m) { var f = ficha(m, nombres); f.para = dato(m, 'to'); return f; });
       var esCatalogo = function (f) { return f.mio && f.etiquetas.some(function (e) { return /prospecci/i.test(e); }); };
       var catalogo = fichas.some(esCatalogo);
@@ -84,6 +84,32 @@ function conversado(c) {
   });
   salida.sort(function (a, b) { return b.fecha - a.fecha; });
   return { cliente: salida.slice(0, 30) };
+}
+// Un borrador aparece dentro de la conversación, pero nadie lo ha recibido.
+function enviado(m) { return (m.labelIds || []).indexOf('DRAFT') < 0; }
+// Lo que espera respuesta: lo marcado por responder y los clientes que contestaron un catálogo, con el borrador más nuevo si lo hay.
+// Un borrador anterior al último mensaje contestaba otra cosa, así que no cuenta.
+function porContestar() {
+  var catalogos = conversaciones('in:sent -to:me label:rys-prospeccion newer_than:120d');
+  var rebotes = conversaciones('from:(mailer-daemon OR postmaster) -subject:delay newer_than:120d');
+  var ids = (Gmail.Users.Threads.list('me', { q: 'label:rys-por-responder newer_than:30d', maxResults: 15 }).threads || []).map(function (t) { return t.id; });
+  Object.keys(conversaciones('-from:me -in:chats -category:promotions -category:social newer_than:60d')).forEach(function (id) {
+    if (catalogos[id] && !rebotes[id] && ids.indexOf(id) < 0) ids.push(id);
+  });
+  return { porContestar: ids.slice(0, 25).map(function (id) {
+    var ms = (Gmail.Users.Threads.get('me', id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }).messages || []).sort(function (a, b) { return a.internalDate - b.internalDate; });
+    var ultimo = ms.filter(enviado).pop();
+    if (!ultimo || (ultimo.labelIds || []).indexOf('SENT') >= 0) return null;
+    var f = leer(ultimo.id).correo;
+    f.hilo = id;
+    f.catalogo = !!catalogos[id];
+    var borrador = ms.filter(function (m) { return !enviado(m) && Number(m.internalDate) > f.fecha; }).pop();
+    if (borrador && !f.delicado) {
+      var b = leer(borrador.id).correo;
+      f.borrador = { id: b.id, texto: b.texto };
+    }
+    return f;
+  }).filter(Boolean) };
 }
 function conversaciones(q) {
   var n = {};
