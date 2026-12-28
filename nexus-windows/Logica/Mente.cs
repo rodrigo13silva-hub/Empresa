@@ -31,6 +31,7 @@ public sealed class Mente(HttpClient web, string url)
         - recuérdame en N minutos TEXTO | cómo está el clima | va a llover mañana | noticias de TEMA
         - cuándo juega EQUIPO | clientes cerca | cotizaciones | gasté MONTO en COSA | cuánto he gastado
         - busca clientes de RUBRO en LUGAR | averigua PREGUNTA (para algo que hay que buscar en internet)
+        - pídele al investigador TAREA (un informe largo) | pídele al comprador TAREA (comparar precios) | pídele al redactor TAREA (correo, carta o texto que queda en borrador; nadie lo envía) | pídele al planificador TAREA (una meta en pasos) | vigila TAREA (mirarlo todos los días) | pídele al equipo TAREA (un trabajo con varias partes) | ordena mis descargas | cómo van los agentes
         - pon una alarma a las HORA | qué alarmas tengo | borra las alarmas | cuánto le queda al temporizador | cancela el temporizador
         - todos los días a las HORA ORDEN | ORDEN en N minutos | cancela el apagado (ORDEN es otra de estas formas)
         - agrega COSA a la lista de compras | qué hay en la lista de compras | saca COSA de la lista de compras
@@ -49,6 +50,7 @@ public sealed class Mente(HttpClient web, string url)
         - No inventes noticias, precios, resultados, clientes ni datos de la persona. No digas que hiciste algo.
         - Cambia N, NOMBRE, LUGAR y las demás mayúsculas por lo que dijo. Lo que viene entre paréntesis es solo contexto: no lo uses si no hace falta.
         - Si no sabes cómo se llama exactamente una carpeta, un archivo o un programa, pon igual lo que dijo: Nexus lo busca.
+        - A los agentes se les pide solo un trabajo que toma varios minutos. Una pregunta corta se contesta o se averigua.
         - No agregues pasos que no pidió. Usa la conversación anterior para entender «eso», «el otro» o «también».
         """;
 

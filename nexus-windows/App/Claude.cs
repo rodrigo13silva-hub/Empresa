@@ -13,6 +13,7 @@ static class Claude
     /// <summary>La prueba automática la cambia por un programa de mentira.</summary>
     public static string? Programa;
     static Process? andando;
+    static bool ocupado, cancelada;
     // Con una de estas, el uso se cobraría aparte en vez de salir del plan.
     static readonly string[] Pagadas = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"];
 
@@ -73,22 +74,26 @@ static class Claude
         catch (Exception e) when (e is JsonException or InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { Datos.Registro($"Claude: {e.Message}"); return "cuenta"; }
     }
 
-    /// <summary>Devuelve los datos pedidos, o el motivo por el que no se pudo.</summary>
-    public static async Task<(JsonElement? datos, string error)> Buscar(string pedido, string forma)
+    /// <summary>Un trabajo largo, de a uno. Devuelve los datos pedidos, o el motivo por el que no se pudo. Sin «web», Claude no tiene ninguna herramienta.</summary>
+    public static async Task<(JsonElement? datos, string error)> Buscar(string pedido, string forma, bool web = true)
     {
-        if (andando != null) return (null, "ocupado");
-        var estado = await Estado();
-        if (estado != "listo") return (null, estado);
+        if (ocupado) return (null, "ocupado");
+        (ocupado, cancelada) = (true, false);
         try
         {
+            var estado = await Estado();
+            if (estado != "listo") return (null, estado);
+            if (cancelada) return (null, "cancelado");
+            string[] usa = web ? ["--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch"] : ["--tools", ""];
             var (_, salida, error) = await Correr(Encontrar()!, ["-p", "--output-format", "json", "--json-schema", forma, "--model", "sonnet",
-                "--tools", "WebSearch,WebFetch", "--allowedTools", "WebSearch,WebFetch", "--permission-mode", "dontAsk",
+                .. usa, "--permission-mode", "dontAsk",
                 "--strict-mcp-config", "--setting-sources", "project", "--no-session-persistence"], pedido, TimeSpan.FromMinutes(10), true);
             if (error == "tope") return (null, "demora");
-            if (salida.Length == 0) { Datos.Registro($"Claude: {error}"); return (null, "cancelado"); }
+            if (salida.Length == 0) { Datos.Registro($"Claude: {error}"); return (null, cancelada ? "cancelado" : "nada"); }
             return Leer(salida);
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or System.ComponentModel.Win32Exception or IOException) { Datos.Registro($"Claude: {e.Message}"); return (null, "nada"); }
+        finally { ocupado = false; }
     }
     static DateTime vista = DateTime.MinValue, fallo = DateTime.MinValue;
     static Task<bool>? probando;
@@ -180,7 +185,7 @@ static class Claude
         return (null, dijo.Contains("limit", StringComparison.OrdinalIgnoreCase) ? "limite" : dijo.Contains("authenticate", StringComparison.OrdinalIgnoreCase) || dijo.Contains("expired", StringComparison.OrdinalIgnoreCase) || dijo.Contains("login", StringComparison.OrdinalIgnoreCase) ? "cuenta" : "nada");
     }
 
-    public static void Cancelar() { try { andando?.Kill(true); } catch (InvalidOperationException) { /* ya terminó */ } }
+    public static void Cancelar() { cancelada = true; try { andando?.Kill(true); } catch (InvalidOperationException) { /* ya terminó */ } }
 
     /// <summary>Abre una ventana a la vista que instala Claude Code, si falta, y pide entrar con la cuenta en el navegador.</summary>
     public static void Preparar()
