@@ -211,5 +211,11 @@
  {"di": "cómo le fue al Chelsea", "haz": "football"},
  {"di": "cuántos goles lleva Mbappé", "haz": "football"},
  {"di": "en qué se me ha ido la plata", "haz": "spent"},
- {"di": "qué cosas entiendes", "haz": "help"}
+ {"di": "qué cosas entiendes", "haz": "help"},
+  {"di": "no me hables por media hora", "haz": "quiet"},
+  {"di": "cancela eso", "haz": "dismiss"},
+  {"di": "puedes hablar", "haz": "unquiet"},
+  {"di": "pon una alarma mañana a las 7", "haz": "timer"},
+  {"di": "cancela la alarma de las 5", "haz": "clearTimers"},
+  {"di": "qué alarmas tengo", "haz": "timers"}
 ]

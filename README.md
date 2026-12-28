@@ -92,3 +92,4 @@ En `docs/` hay una app web instalable, publicada con GitHub Pages: música y aud
 - `docs/js/lib/` trae qrcode-generator (MIT) y jsQR (Apache 2.0), sin cambios; se cargan solo al vincular.
 - Al publicar un cambio hay que subir `VERSION` en `docs/sw.js`; si no, los celulares siguen usando la copia anterior.
 - El repositorio y la página son públicos: los enlaces a informes privados se guardan en el teléfono, nunca en el código.
+- Lo que se dice en Conducir para callar a Nexus y manejar las alarmas se prueba con `node --test herramientas/callar/callar.test.mjs`.

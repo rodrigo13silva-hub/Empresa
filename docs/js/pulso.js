@@ -82,6 +82,8 @@ export function road(now = Date.now(), s = lastPulse()) {
   const known = !!s?.at && !s.blind && now - s.last < OLD;
   return { ms: s?.ms ?? 0, rest: s?.rest ?? 0, known, driving: !!s?.driving && (known || (!!s.blind && now - s.clock < OLD)), since: s?.since ?? 0, fast: s?.fast ?? 0, at: known ? s.at : null, comuna: known ? comunaAt(s.at) : '' };
 }
+// Se vio en el mapa que avanza: más de tres kilómetros. Sin ubicación, tener Conducir abierto no lo demuestra.
+export const onTheMove = (now = Date.now(), s = lastPulse()) => { const r = road(now, s); return r.known && r.driving && s.trail?.length > 1; };
 // Cada cuánto toca el próximo pulso.
 export const nextPulse = (leaving) => { const r = road(); return r.driving ? FAST : leaving ? LEAVING : SLOW; };
 

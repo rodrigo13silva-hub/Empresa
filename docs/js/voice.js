@@ -1,5 +1,6 @@
 import { APP_PHRASES, findApp, searchApp } from './apps.js';
-import { askTimer } from './avisos.js';
+import { askClear, askTimer } from './avisos.js';
+import { askQuiet } from './callar.js';
 import { askShopping } from './compras.js';
 import { bareCalc, calculate } from './calculo.js';
 import { takeNumber, value } from './numeros.js';
@@ -463,6 +464,8 @@ function grasp(text, items) {
   if (road) return road;
   const care = careReply(clean);
   if (care) return care;
+  const hush = askQuiet(text) ?? askQuiet(clean) ?? askClear(clean);
+  if (hush) return hush;
   const timer = askTimer(clean);
   if (timer) return timer;
   const sum = calculate(clean);
@@ -513,9 +516,8 @@ function grasp(text, items) {
   if (launch && /^(?:(?:(?:una|la) )?(?:app|aplicacion))?$/.test(launch[1])) return { do: 'app', app: null };
   const app = launch && !items.some((i) => plain(i.name) === launch[1]) && findApp(launch[1]);
   if (app) return { do: 'app', app };
-  if (/^(?:(?:si )?(?:dime|leeme|lee|muestrame|revisa|cuales son) )?(?:mis|los) avisos(?: (?:de hoy|pendientes|que tengo|puestos))?$/.test(t)) return { do: 'timers' };
-  if (/^(?:(?:dime )?cuanto (?:tiempo )?(?:le )?(?:falta|queda)(?: (?:al|para el|del|en el|a mi|para mi|de mi))? (?:temporizador|timer|cronometro|aviso)|(?:que|cuales|cuantos) (?:avisos|temporizadores)(?: (?:tengo|hay|son))?(?: puestos)?|como va el (?:temporizador|timer|cronometro))$/.test(t)) return { do: 'timers' };
-  if (/^(?:cancela|quita|borra|elimina|anula|deten|para|apaga)(?:r)? (?:el|los|mis|mi|todos los|ese) (?:avisos?|temporizador(?:es)?|timers?|cronometro)$/.test(t)) return { do: 'clearTimers' };
+  if (/^(?:(?:si )?(?:dime|leeme|lee|muestrame|revisa|cuales son) )?(?:(?:mis|los) avisos|(?:mis|las) alarmas)(?: (?:de hoy|pendientes|que tengo|puest[oa]s))?$/.test(t)) return { do: 'timers' };
+  if (/^(?:(?:dime )?cuanto (?:tiempo )?(?:le )?(?:falta|queda)(?: (?:al|para el|del|en el|a mi|para mi|de mi))? (?:temporizador|timer|cronometro|aviso)|(?:que|cuales|cuant[oa]s|tengo|hay) (?:avisos?|alarmas?|temporizadores)(?: (?:tengo|hay|son))?(?: puest[oa]s?)?|como va el (?:temporizador|timer|cronometro))$/.test(t)) return { do: 'timers' };
   const about = t.match(/^(?:que (?:sabes|anote|guarde|apunte|escribi|dije|te dije|tengo anotado|tengo guardado|hay anotado)(?: yo)? (?:de|del|sobre|acerca de|en|con|para)|(?:revisa|busca(?:r|me)? en) (?:mis |las )?notas|te acuerdas (?:de|del|que|donde|cuando)|(?:lee|leeme) (?:la|mi) nota (?:de|del|sobre)|(?=donde (?:deje|guarde|puse|anote)\b))\s*(.*)$/);
   if (about) return { do: 'recall', about: about[1].replace(/^donde (?:deje|guarde|puse|anote)\s*/, '') };
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);

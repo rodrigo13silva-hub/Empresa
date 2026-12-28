@@ -78,7 +78,7 @@ export const CARE_TIPS = ['ya lo hice', 'aplázalo diez minutos', 'más rato'];
 const idsIn = (t) => CARE.filter((c) => c.words.test(t)).map((c) => c.id);
 // Entiende la respuesta a un recordatorio, o una frase completa como «ya tomé agua». recent: lo que se recordó recién.
 export function careReply(said, recent = []) {
-  const t = plain(said).replace(/^(?:oye |no |ya |si )+(?=apla|pospon)/, '');
+  const t = plain(said).replace(/\bminutitos?\b/g, 'minutos').replace(/^(?:oye |no |ya |si )+(?=apla|pospon)/, '');
   const ids = idsIn(t);
   const set = t.match(/^(?:recuerda(?:me)?|avisa(?:me)?|acuerda(?:me)?)\b.*\bcada\b/);
   if (set && ids.length) {
