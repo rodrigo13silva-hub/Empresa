@@ -1,6 +1,7 @@
 // La bitácora: dónde se detuvo la persona, a quién visitó y qué hizo, por día y hora.
 import { all, askPersistence, get, put, uid } from './db.js';
 import { comunaAt, kmBetween, locationReady } from './lugares.js';
+import { feel } from './pulso.js';
 import { allSites, rankOf } from './sitios.js';
 import { confirmBox, goBack, h, icon, isoDay, pad, toast } from './ui.js';
 import { lasting } from './viaje.js';
@@ -52,9 +53,12 @@ export function follow(state, here, now) {
   return { state: { at: here, from: now, last: now }, left };
 }
 const loadSpot = () => { try { return JSON.parse(localStorage.getItem('parada') ?? 'null'); } catch { return null; } };
-// Se llama cada minuto mientras se conduce. Devuelve dónde está y, si acaba de irse de una parada, cuál fue.
-export async function watchStops(now = Date.now()) {
+// Es el pulso de ubicación. Devuelve dónde está y, si acaba de irse de una parada, cuál fue.
+// wheel: Conducir está abierto.
+export async function watchStops(wheel = false) {
   const here = await preciseSpot();
+  const now = Date.now();
+  feel(here, now, wheel);
   if (!here) return { here: null, left: null };
   const { state, left } = follow(loadSpot(), here, now);
   localStorage.setItem('parada', JSON.stringify(state));
