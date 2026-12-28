@@ -243,7 +243,7 @@ sealed partial class Nexus
             var desde = ahora - revisado > TimeSpan.FromMinutes(10) ? ahora.AddMinutes(-10) : revisado;
             revisado = ahora;
             foreach (var p in Flujo.Toca(programadas, desde.AddMinutes(1), ahora.AddMinutes(1)).Where(p => Apaga(p.Haz)))
-                if (p.Cuando.Proxima(ahora) is [var d, ..] && !saltadas.Contains((p.Haz, d)) && anunciadas.Add((p.Haz, d))) await Di($"En un minuto hago lo que me pediste: {p.Haz}. Si cambiaste de idea, di: Nexus, cancela el apagado.");
+                if (p.Cuando.Proxima(ahora) is [var d, ..] && !saltadas.Contains((p.Haz, d)) && anunciadas.Add((p.Haz, d))) await Di($"En un minuto hago lo que me pediste: {p.Haz}. Si cambiaste de idea, di: oye Nexus, cancela el apagado.");
             foreach (var p in Flujo.Toca(programadas, desde, ahora))
             {
                 var toco = p.Cuando.Proxima(desde)[0];

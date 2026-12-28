@@ -317,8 +317,8 @@ public static partial class Ordenes
         // Volumen y música
         R("(?:pon(?:le)? )?(?:el )?volumen (?:al?|en) (.+?)(?: por ciento)?", (m, _) => Texto.Numero(m.Groups[1].Value) is { } n ? new("volumen", "poner", "", n) : m.Groups[1].Value.Contains("maximo") ? new("volumen", "poner", "", 100) : null);
         R("(sube|baja)(?:le)?(?: (?:el |al )?volumen)(?: (.+))?", (m, _) => new("volumen", m.Groups[1].Value, "", Texto.Numero(m.Groups[2].Value)));
-        F("mas fuerte|sube(?:le)? el sonido", "volumen", "sube");
-        F("mas (?:despacio|bajo|bajito)|baja(?:le)? el sonido", "volumen", "baja");
+        F("(?:habla(?:me)? )?mas fuerte|sube(?:le)? el sonido", "volumen", "sube");
+        F("(?:habla(?:me)? )?mas (?:bajo|bajito|despacito)|mas despacio|baja(?:le)? el sonido", "volumen", "baja");
         F("(?:silencia|enmudece|quita|apaga)(?:r)? (?:el |todo el )?(?:sonido|volumen|audio|computador)|mudo", "volumen", "silenciar");
         F("(?:pon|deja)(?: el)? (?:computador|sonido|equipo) en (?:silencio|mudo)", "volumen", "silenciar");
         F("(?:activa|devuelve|prende|vuelve)(?: a poner)? el (?:sonido|volumen|audio)", "volumen", "activar");

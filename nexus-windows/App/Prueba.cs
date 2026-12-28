@@ -55,7 +55,7 @@ static class Prueba
             return (string.Join(" ", voz.Dijo), demora);
         }
         for (var i = 0; i < 20 && !(await nexus.Conoce("mis tareas")); i++) await Task.Delay(1500);
-        var (hora, tardo) = await Oye("Nexus, ¿qué hora es?");
+        var (hora, tardo) = await Oye("Oye Nexus, ¿qué hora es?");
         Es(hora.StartsWith("Son las") || hora.StartsWith("Es la"), $"Da la hora en {tardo:0.0} s: {hora}");
         var (disco, _) = await Oye("cuánto espacio me queda en el disco");
         Es(disco.Contains("libres de"), $"Sigue sin que lo llamen: {disco}");
@@ -63,46 +63,47 @@ static class Prueba
         Es(nada == "", $"Sin su nombre no cierra nada: {nada}");
         var (tele, _) = await Oye("el presidente viajó ayer a la zona norte", 3);
         Es(tele == "", $"Lo que no entiende sin su nombre no era para él: {tele}");
-        var (dos, _) = await Oye("Nexus, dime qué hora es y dime cuántos días faltan para navidad");
+        var (dos, _) = await Oye("Oye Nexus, dime qué hora es y dime cuántos días faltan para navidad");
         Es(dos.Contains("la") && (dos.Contains("Falta") || dos.Contains("hoy")), $"Hace las dos cosas: {dos}");
-        var (repite, _) = await Oye("Nexus, repite");
+        var (repite, _) = await Oye("Oye Nexus, repite");
         Es(repite.Length > 0 && dos.EndsWith(repite), $"Repite lo último: {repite}");
-        var (tareas, demora) = await Oye("Nexus, mis tareas");
+        var (tareas, demora) = await Oye("Oye Nexus, mis tareas");
         Es(tareas.Contains("tareas") && demora < 2, $"Lo que la página sabe lo contesta en {demora:0.0} s: {tareas}");
-        var (agrega, _) = await Oye("Nexus, agrega pan y leche a la lista de compras");
-        var (lista, _) = await Oye("Nexus, qué hay en la lista de compras");
+        var (agrega, _) = await Oye("Oye Nexus, agrega pan y leche a la lista de compras");
+        var (lista, _) = await Oye("Oye Nexus, qué hay en la lista de compras");
         Es(agrega.Contains("pan y leche") && lista.Contains("pan y leche"), $"Lista de compras: {agrega} {lista}");
-        var (rutina, _) = await Oye("Nexus, crea una rutina");
+        var (rutina, _) = await Oye("Oye Nexus, crea una rutina");
         await Oye("a trabajar");
         var (aprendio, _) = await Oye("dime qué hora es y mis tareas");
-        var (hizo, _) = await Oye("Nexus, a trabajar");
+        var (hizo, _) = await Oye("Oye Nexus, a trabajar");
         Es(rutina.Contains("frase") && aprendio.StartsWith("Aprendido") && hizo.Contains("tareas"), $"Rutina: {rutina} {aprendio} {hizo}");
-        await Oye("Nexus, olvida la rutina a trabajar");
+        await Oye("Oye Nexus, olvida la rutina a trabajar");
         await Oye("sí");
         Es(!Datos.Sabe().Atajos.Any(a => a.Di.Contains("a trabajar")), "Olvida una rutina si le dicen que sí");
-        var (diaria, _) = await Oye("Nexus, todos los días a las ocho de la mañana dime las noticias");
-        var (cuales, _) = await Oye("Nexus, qué rutinas tengo");
+        var (diaria, _) = await Oye("Oye Nexus, todos los días a las ocho de la mañana dime las noticias");
+        var (cuales, _) = await Oye("Oye Nexus, qué rutinas tengo");
         Es(diaria.Contains("Todos los días a las ocho de la mañana") && cuales.Contains("noticias"), $"Tarea de todos los días: {diaria} {cuales}");
-        var (apaga, _) = await Oye("Nexus, apaga el computador en una hora");
+        var (apaga, _) = await Oye("Oye Nexus, apaga el computador en una hora");
         await Oye("sí");
-        var (cancela, _) = await Oye("Nexus, cancela el apagado");
+        var (cancela, _) = await Oye("Oye Nexus, cancela el apagado");
         Es(apaga.Contains("¿Lo dejo así?") && cancela.Contains("ya no lo apago"), $"Apagado con hora: {apaga} {cancela}");
-        await Oye("Nexus, en un minuto pon el modo claro");
-        await Oye("Nexus, pon el modo oscuro");
+        await Oye("Oye Nexus, en un minuto pon el modo claro");
+        await Oye("Oye Nexus, pon el modo oscuro");
         static object? Tema() { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"); return k?.GetValue("AppsUseLightTheme"); }
         Es(Tema() is 0, "Pone el modo oscuro");
         for (var i = 0; i < 18 && Tema() is not 1; i++) { await Task.Delay(5000); await nexus.RevisarProgramadas(); }
         Es(Tema() is 1, "Hace a su hora lo que quedó programado");
         Clipboard.SetText("Esto estaba copiado.");
-        Es((await Oye("Nexus, lee lo que copié")).dijo == "Esto estaba copiado.", "Lee lo copiado");
-        var (memoria, _) = await Oye("Nexus, cuánta memoria estoy usando");
+        Es((await Oye("Oye Nexus, lee lo que copié")).dijo == "Esto estaba copiado.", "Lee lo copiado");
+        var (memoria, _) = await Oye("Oye Nexus, cuánta memoria estoy usando");
         Es(memoria.Contains("por ciento"), memoria);
-        var (busca, _) = await Oye("Nexus, abre zapallito italiano", 30);
+        var (busca, _) = await Oye("Oye Nexus, abre zapallito italiano", 30);
         var (deja, _) = await Oye("no", 3);
         Es(busca.Contains("¿Lo busco en internet?") && deja == "", $"Si no lo encuentra, ofrece una salida: {busca}");
-        await Oye("Nexus, modo breve");
-        Es((await Oye("Nexus, pon el modo oscuro", 3)).dijo == "", "En modo breve solo suena un tono");
-        await Oye("Nexus, quita el modo breve");
+        await Oye("Oye Nexus, pon el modo claro");
+        await Oye("Oye Nexus, modo breve");
+        Es((await Oye("Oye Nexus, pon el modo oscuro", 3)).dijo == "" && Tema() is 0, "En modo breve solo suena un tono");
+        await Oye("Oye Nexus, quita el modo breve");
         nexus.Apagado();
     }
 
