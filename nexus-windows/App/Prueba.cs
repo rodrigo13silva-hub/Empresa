@@ -170,7 +170,8 @@ static partial class Prueba
         Es(falladas <= 1, $"Entiende lo que se le dice ({falladas} falladas)");
         // La cadena completa: audio corrido, con silencios, como llega del micrófono.
         var frases = new List<string>();
-        oido.Frase += (t, _, _) => { lock (frases) frases.Add(t); };
+        var tarde = DateTime.MinValue; // El comienzo más reciente que se le atribuyó a una frase.
+        oido.Frase += (t, cuando, _) => { lock (frases) { frases.Add(t); if (cuando > tarde) tarde = cuando; } };
         var (a, ha) = boca.Calcular("Oye Nexus, abre la calculadora.");
         var pcm = new List<byte>(new byte[32000]);
         for (var i = 0.0; i < a.Length; i += ha / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(Math.Clamp(a[(int)i], -1, 1) * 30000)));
@@ -206,8 +207,10 @@ static partial class Prueba
         for (var i = 0.0; i < voz.Length; i += hzl / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(voz[(int)i] * 32000)));
         pcm.AddRange(new byte[64000]);
         for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(10); }
+        var callo = DateTime.UtcNow;
         for (var i = 0; i < 100 && frases.Count < 3; i++) await Task.Delay(100);
         await Task.Delay(1000);
+        lock (frases) Es(tarde < callo, $"Aunque transcriba atrasado, su propia voz no parece dicha después de callarse ({(callo - tarde).TotalMilliseconds:0} ms antes)");
         oido.HablaNexus = null;
         oido.Recibir(new byte[1280], 1280);
         Es(frases.Count >= 3, $"Mientras lee, oye por frases: {string.Join(" / ", frases)}");

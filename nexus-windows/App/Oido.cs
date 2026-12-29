@@ -11,7 +11,7 @@ sealed class Oido : IDisposable
     const int Hertz = 16000;
     const float Pausa = 0.8f; // Con menos, parte las palabras de quien habla lento.
     const float PausaCorta = 0.25f; // Mientras habla Nexus.
-    readonly BlockingCollection<float[]> cola = new(400);
+    readonly BlockingCollection<(float[] x, DateTime llego)> cola = new(400);
     readonly VoiceActivityDetector paciente, atento;
     readonly OfflineRecognizer motor;
     IWaveIn? mic;
@@ -94,7 +94,7 @@ sealed class Oido : IDisposable
     {
         var x = new float[largo / 2];
         for (var i = 0; i < x.Length; i++) x[i] = BitConverter.ToInt16(pcm, i * 2) / 32768f;
-        cola.TryAdd(x); // Si el computador no alcanza, se pierde audio en vez de acumular atraso.
+        cola.TryAdd((x, DateTime.UtcNow)); // Si el computador no alcanza, se pierde audio en vez de acumular atraso.
     }
 
     void Trabajar()
@@ -105,7 +105,7 @@ sealed class Oido : IDisposable
         var recien = new Queue<float[]>(); // Los últimos 0,3 segundos, por si alguien empezó a hablar justo al cambiar de detector.
         try
         {
-            foreach (var trozo in cola.GetConsumingEnumerable())
+            foreach (var (trozo, llego) in cola.GetConsumingEnumerable())
             {
                 resto.AddRange(trozo);
                 while (resto.Count >= 512)
@@ -122,7 +122,8 @@ sealed class Oido : IDisposable
                 {
                     var muestras = vad.Front().Samples;
                     vad.Pop();
-                    var empezo = DateTime.UtcNow.AddSeconds(-(double)muestras.Length / Hertz - (vad == atento ? PausaCorta : Pausa));
+                    // Desde que llegó del micrófono, no desde ahora: si venía atrasado transcribiendo, su propia voz parecía dicha después de callarse.
+                    var empezo = llego.AddSeconds(-(double)muestras.Length / Hertz - (vad == atento ? PausaCorta : Pausa));
                     try
                     {
                         var texto = Transcribir(muestras);

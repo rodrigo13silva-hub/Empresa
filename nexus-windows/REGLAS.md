@@ -4,7 +4,7 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
 
 ## Cuándo escucha
 1. Para empezar hay que llamarlo: «oye Nexus» o un saludo.
-2. Después de cumplir algo escucha ocho segundos más sin que lo nombren (modo seguido). En ese rato solo acepta frases que entiende completas y que no hacen daño: `Flujo.Inofensiva` y `Flujo.DeSeguido`.
+2. Después de cumplir algo escucha ocho segundos más sin que lo nombren (modo seguido). En ese rato solo acepta frases que entiende completas y que no hacen daño: `Flujo.Inofensiva` y `Flujo.DeSeguido`. Después de leer algo largo, la página también queda oyendo: si no entiende lo que oye, se calla en vez de contestar (`forMe`, en `docs/js/assistant.js`).
 3. Cerrar, borrar, escribir, hacer clic, apagar y mandar al celular siempre necesitan su nombre.
 4. Lo que suena mucho más bajo que la persona, o durante una llamada, se ignora.
 

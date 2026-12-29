@@ -46,3 +46,7 @@ test('la partida normal no es un error, pero que el modelo no parta sí', () => 
   const log = ['Equipo: 11,4 GB de memoria', 'Escucho y hablo desde el computador', 'Claude: contestó en 4200 ms', 'Modelo listo en 9000 ms, sin tarjeta gráfica', 'Primera respuesta: 800 ms', 'El modelo no partió, código 1', 'Claude: no contestó a tiempo'].map((l) => `2026-01-05T10:00:00 ${l}`);
   assert.deepEqual(review({ log }).errores, log.slice(5));
 });
+test('lo que oyó mientras esperaba una respuesta se muestra, sin contarlo como orden', () => {
+  const r = review({ heard: [order('00:01', 'abre Steam'), { ...order('00:09', 'mmm'), que: 'respuesta' }] });
+  assert.deepEqual([r.ordenes, r.seguidas], [1, ['mmm']]);
+});
