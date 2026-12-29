@@ -60,6 +60,7 @@ export function review({ failed = [], heard = [], log = [] }, since = '') {
     frenadas: stopped,
     corregidas: misses.filter((m) => m.motivo === 'La persona dijo que no era eso').map((m) => m.frase),
     noTomadas: lines.filter((x) => x.que.startsWith('sin nombre')).map((x) => x.frase),
+    seguidas: lines.filter((x) => x.que === 'respuesta').map((x) => x.frase), // Dicho sin su nombre, mientras Nexus esperaba. Si no calza con una pregunta, pudo ser la tele o su propia voz.
     pensadas: lines.filter((x) => x.que.startsWith('pensó')).map((x) => ({ dijo: x.frase, hizo: x.que.slice(7) })),
     errores: log.filter((l) => (!since || l.slice(0, 19) > since) && !/^\S+ (?:Índice|Orden recibida|Micrófono|El celular trabaja|Pienso con|Equipo:|Escucho y hablo desde|Claude: contestó en|Modelo listo en|Primera respuesta: \d|Celular: (?:batería|unido|escucha y habla|Oigo un sonido))/.test(l)),
     sonidoSinPausas: log.filter((l) => (!since || l.slice(0, 19) > since) && l.includes('Oigo un sonido sin pausas')).length, // Una tele o un juego: a lo más un aviso cada diez minutos.

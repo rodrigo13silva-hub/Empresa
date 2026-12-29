@@ -103,6 +103,8 @@ export default {
   ["borra", "olvid(?:a|es|ar)"]
  ],
  "dichos": [
+  ["(?:(?:dame|dime|cuentame|lee|leeme|pon|ponme|quiero|escuchar) )?(?:(?:el|un|mi) )?boletin(?: (?:del dia|de hoy|de la manana|de la tarde|de la noche|de noticias|informativo|noticioso))*", "noticias"],
+  ["(?:(?:dame|dime|cuentame|lee|leeme|quiero) )?lo mas (?:relevante|importante|destacado)(?: (?:del dia|de hoy|de las noticias|de la manana))?", "noticias"],
   ["(?:pon|deja|quiero|necesito|escuchar)(?: (?:el|la))? ((?:discord|chrome|google chrome|edge|firefox|word|excel|power ?point|outlook|steam|spotify|whatsapp|telegram|claude|paint|calculadora|bloc de notas|explorador|zoom|teams|netflix|obs|configuracion|visual studio(?: code)?))(?: (?:abiert[oa]|a la vista|listo|lista))?", "abre $1", "pc"],
   ["(?:casi )?no (?:(?:se|te|lo|la) )?(?:escucha|escucho|oye|oigo|alcanzo a oir|alcanzo a escuchar|siento)(?: (?:nada|bien|casi nada|mucho|muy bien|el {SUENA}|la {SUENA}))*", "sube el volumen"],
   ["(?:el |la |esta |este )?{SUENA}? ?(?:se (?:escucha|oye|siente)|esta|suena|quedo)(?: sonando)?(?: {MUY})+ (?:baj[oa]|bajit[oa]|despacio|despacito|suave|desp)(?: (?:el|la|esta|este) {SUENA})?", "sube el volumen"],

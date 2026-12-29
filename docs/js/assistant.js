@@ -303,7 +303,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
 
   async function tellNews(topic, greeted = false) {
     const sections = await news();
-    const want = topic ? plain(topic).split(' ').filter((w) => w.length > 2) : [];
+    // «Lo más relevante de hoy» no es un tema: pide las noticias, sin más.
+    const want = topic ? plain(topic).split(' ').filter((w) => w.length > 2 && !/^(?:mas|muy|del|los|las|que|dia|hoy|semana|ahora|(?:relevante|importante|principal|general|actual|reciente|nuev[oa]|destacad[oa]|ultim[oa]|tod[oa])(?:e?s)?)$/.test(w)) : [];
     const chosen = want.length ? sections.filter((s) => want.some((w) => plain([s.titulo, ...(s.claves ?? [])].join(' ')).includes(w))) : sections;
     const hour = new Date().getHours();
     const segments = newsSegments(chosen);
@@ -1724,6 +1725,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       if (stop !== mine) return;
       const order = said && reply(afterName(said, settings().name) || said);
       open = false;
+      // El computador oye también la tele y a sí mismo. Nadie preguntó nada: lo que no se entiende no era para Nexus, y contestarlo alargaba la conversación sola.
+      if (order && window.NexusPC && !forMe(order)) break;
       if (order && !mine.signal.aborted) work = () => obey(order);
     }
     stop = null;
@@ -1777,7 +1780,13 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     e.detail.done = write(e.detail.text);
   }, { signal });
   // Qué haría con una frase, sin hacerlo: el computador decide si la responde esta página o su propio modelo.
-  window.addEventListener('nexusconoce', (e) => { e.detail.que = reply(e.detail.text) !== e.detail.text ? 'reply' : (aboutDue(e.detail.text) ?? understand(e.detail.text, items)).do; if (e.detail.que === 'unknown' && esFutbol(e.detail.text)) e.detail.que = 'football'; }, { signal });
+  function known(text) {
+    const what = reply(text) !== text ? 'reply' : (aboutDue(text) ?? understand(text, items)).do;
+    return what === 'unknown' && esFutbol(text) ? 'football' : what;
+  }
+  // Lo que calza con una conversación conocida o es una pregunta larga sí parece para Nexus.
+  const forMe = (text) => known(text) !== 'unknown' || !!chat(text, true) || (/^(?:y )?(?:que|como|cual|cuant[oa]s?|quien|por que|para que|cuando|donde)\b/.test(plain(text)) && plain(text).split(' ').length >= 4);
+  window.addEventListener('nexusconoce', (e) => { e.detail.que = known(e.detail.text); }, { signal });
   // La ruta y las visitas se dictan de a poco: la primera pausa no es el final.
   function longer(said) {
     const { do: what, text, name } = grasp(withoutFillers(said));

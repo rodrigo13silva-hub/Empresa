@@ -121,6 +121,36 @@ const audio = await page.evaluate(async () => {
   return { size: blob?.size ?? 0, name: row?.name };
 });
 if (audio.size < 2000 || !audio.name?.startsWith('Audio de las')) fail(`la grabadora no guardó el audio: ${JSON.stringify(audio)}`);
+// En el computador, después de las noticias queda oyendo un momento. Lo que no entiende puede ser la tele o su propia voz: se calla y no sigue sola.
+const pc = await browser.newContext({ serviceWorkers: 'block', locale: 'es-CL', timezoneId: 'America/Santiago' });
+await pc.route((url) => url.origin !== new URL(home).origin, (r) => (r.request().url().endsWith('/noticias.json') ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { secciones: [{ titulo: 'Chile', items: [{ id: 'a', titulo: 'Un titular', texto: 'Su texto', fuente: 'Diario', fecha: new Date().toISOString() }] }] } }) : r.abort()));
+await pc.addInitScript(() => {
+  const listeners = [];
+  Object.assign(window, { dicho: [], porOir: [], chrome: { webview: { addEventListener: (_, f) => listeners.push(f), postMessage(s) {
+    const { t, id, texto } = JSON.parse(s);
+    const back = (data) => setTimeout(() => listeners.forEach((f) => f({ data })), 30);
+    if (t === 'hablar') { dicho.push(texto); back({ t: 'hablado', id }); }
+    if (t === 'dictar') { const oye = porOir.shift() ?? ''; dicho.push(`(${oye})`); back({ t: 'dictado', id, texto: oye }); }
+    if (t === 'libre') back({ t, id, r: true });
+  } } } });
+});
+await pc.addInitScript({ path: join(HERE, '../../nexus-windows/App/puente.js') });
+const desk = await pc.newPage();
+desk.on('pageerror', (e) => fail(`Error en el computador: ${e.message}`));
+await desk.goto(`${home}#conducir`);
+await desk.waitForTimeout(2000);
+for (const [heard, end] of [[['asdf qwer', 'qué hora es'], '(asdf qwer)'], [['te enseño, o ayuda', 'qué hora es'], '(te enseño, o ayuda)'], [['qué hora es', 'asdf qwer', 'qué hora es'], '(asdf qwer)']]) {
+  const said = await desk.evaluate(async (list) => {
+    dicho.length = 0;
+    porOir.splice(0, porOir.length, ...list);
+    const detail = { text: 'lo más importante de hoy' };
+    dispatchEvent(new CustomEvent('nexusorden', { detail, cancelable: true }));
+    await detail.done;
+    for (let n = -1; n !== dicho.length;) { n = dicho.length; await new Promise((ok) => { setTimeout(ok, 1500); }); }
+    return [...dicho];
+  }, heard);
+  if (!said.some((x) => x.includes('Un titular')) || said.at(-1) !== end) fail(`tras las noticias oyó «${heard.join(' / ')}» y siguió: ${said.slice(-3).join(' | ')}`);
+}
 await browser.close();
 server.close();
 console.log(`${good} de ${phrases.filter((p) => p.haz !== undefined).length} frases bien, ${failures.length} problemas`);

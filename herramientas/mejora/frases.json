@@ -242,5 +242,10 @@
  {"di": "busca empresas de seguridad en Curicó con whatsapp", "haz": "prospects"},
  {"di": "busca un taller cerca", "haz": "near"},
  {"di": "busca hoteles en Pichilemu", "haz": "map"},
- {"di": "clientes cerca", "haz": "nearSites"}
+ {"di": "clientes cerca", "haz": "nearSites"},
+ {"di": "léeme el boletín de la mañana", "haz": "news"},
+ {"di": "quiero el boletín informativo", "haz": "news"},
+ {"di": "cuéntame lo más importante de hoy", "haz": "news"},
+ {"di": "lo más destacado", "haz": "news"},
+ {"di": "noticias de lo más importante", "haz": "news"}
 ]
