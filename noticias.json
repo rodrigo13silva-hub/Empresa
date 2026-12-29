@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-29T03:46:59+00:00",
+ "actualizado": "2026-12-29T17:26:00+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "02a5fef41b2d2b57",
-     "titulo": "Con disparos al aire: Encapuchados quemaron bus en Pedro Aguirre Cerda",
-     "texto": "Al menos siete encapuchados quemaron un bus del recorrido 102 de la Red Metropolitana de Movilidad la noche de este lunes, en la comuna de Pedro Aguirre Cerda.",
+     "id": "893f174cc672f348",
+     "titulo": "Diputados exigen a Kast condenar ataque de Estados Unidos contra Cuba",
+     "texto": "Diputados exigen a Kast condenar ataque de Estados Unidos contra Cuba",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/incendios/con-disparos-al-aire-encapuchados-quemaron-bus-en-pedro-aguirre-cerda/2026-12-28/234349.html",
-     "fecha": "2026-12-29T02:43:49+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/relaciones-exteriores/cuba/diputados-exigen-a-kast-condenar-ataque-de-estados-unidos-contra-cuba/2026-12-29/134552.html",
+     "fecha": "2026-12-29T16:45:52+00:00"
     },
     {
      "id": "97496c4978ee8caa",
@@ -28,36 +28,36 @@
      "fecha": "2026-12-28T15:57:19+00:00"
     },
     {
-     "id": "ea48cad61e333cc8",
-     "titulo": "Violentos incidentes marcaron nueva jornada de protesta contra Anglo American",
-     "texto": "Violentos incidentes marcaron nueva jornada de protesta contra Anglo American",
+     "id": "1107783ba51d08d3",
+     "titulo": "ANEF denunció desvinculaciones \"arbitrarias\" de funcionarios públicos y anunció acciones",
+     "texto": "El presidente de la Agrupación Nacional de Empleados Fiscales (ANEF), José Pérez Debelli, acusó despidos arbitrarios en el sector público y advirtió que el gremio recurrirá a todas las instancias nacionales e…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/manifestaciones/violentos-incidentes-marcaron-nueva-jornada-de-protesta-contra-anglo/2026-12-28/221252.html",
-     "fecha": "2026-12-29T01:12:52+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/trabajo/gremios/anef-denuncio-desvinculaciones-arbitrarias-de-funcionarios-publicos-y/2026-12-29/134206.html",
+     "fecha": "2026-12-29T16:42:06+00:00"
     },
     {
-     "id": "7ddf9600bbab818a",
-     "titulo": "La fragilidad del progreso",
-     "texto": "La fragilidad del progreso",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/27/la-fragilidad-del-progreso/?utm_source=rss&utm_medium=rss&utm_campaign=la-fragilidad-del-progreso",
-     "fecha": "2026-12-27T11:04:30+00:00"
+     "id": "106f7087f25f54bf",
+     "titulo": "Minsal lanza plataforma de monitoreo del río Mapocho",
+     "texto": "El Ministerio de Salud presentó este martes una plataforma pública que reúne los resultados de los monitoreos de la cuenca del río Mapocho, tras las descargas contaminantes provenientes de la mina Los Bronces.",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/minsal-lanza-plataforma-de-monitoreo-del-rio-mapocho/2026-12-29/132458.html",
+     "fecha": "2026-12-29T16:24:58+00:00"
     },
     {
-     "id": "353729e48de76e9f",
-     "titulo": "Justicia condenó a 10 años de cárcel a pastor evangélico por abusar de niña en Valdivia",
-     "texto": "La Justicia condenó a 10 años de cárcel a un pastor evangélico por abusar sexualmente de una niña que asistía al templo de la Unión Evangélica Pentecostal en la comuna de Valdivia (Región de Los Ríos).",
+     "id": "4485711bf15220bd",
+     "titulo": "Efecto elecciones: ¿Por qué el Imacec de noviembre tendrá un alza?",
+     "texto": "\"Claramente una golondrina no hace verano, pero hace tiempo que no veíamos una golondrina\", comentó en Cooperativa el economista Rodrigo Wagner respecto a las cifras de crecimiento de noviembre pasado, que -estimó-…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/judicial/menores/justicia-condeno-a-10-anos-de-carcel-a-pastor-evangelico-por-abusar-de/2026-12-28/214226.html",
-     "fecha": "2026-12-29T00:42:26+00:00"
+     "url": "https://www.cooperativa.cl/noticias/economia/crecimiento/efecto-elecciones-por-que-el-imacec-de-noviembre-tendra-un-alza/2026-12-29/125819.html",
+     "fecha": "2026-12-29T15:58:19+00:00"
     },
     {
-     "id": "2337f52cb37c99e1",
-     "titulo": "Oficinas de la Seremi de Economía del Biobío sufrieron robo de computadores durante Navidad",
-     "texto": "Tras las celebraciones de Navidad, el personal de la Seremi de Economía de la Región del Biobío se encontró este lunes con una lamentable sorpresa: sus oficinas fueron objeto de un robo.",
+     "id": "4fe2b346205ed365",
+     "titulo": "Ecoansiedad: El fenómeno psicológico que creció tras contaminación del Mapocho",
+     "texto": "Ecoansiedad: El fenómeno psicológico que creció tras contaminación del Mapocho",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/robos/oficinas-de-la-seremi-de-economia-del-biobio-sufrieron-robo-de/2026-12-28/211946.html",
-     "fecha": "2026-12-29T00:19:46+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/salud/ecoansiedad-el-fenomeno-psicologico-que-crecio-tras-contaminacion-del/2026-12-29/122606.html",
+     "fecha": "2026-12-29T15:26:06+00:00"
     }
    ]
   },
@@ -123,6 +123,22 @@
    ],
    "items": [
     {
+     "id": "f40c29a24e88db16",
+     "titulo": "GOPE y Bomberos mantienen búsqueda de joven de 18 años desaparecido en sector Las Leñas de Machalí",
+     "texto": "Un amplio operativo de búsqueda se desarrolla en la comuna de Machalí para dar con el paradero de un joven de 18 años, quien se encuentra desaparecido desde la tarde del lunes, luego de concurrir al sector Las Leñas.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/29/gope-y-bomberos-mantienen-busqueda-de-joven-de-18-anos-desaparecido-en-sector-las-lenas-de-machali/",
+     "fecha": "2026-12-29T16:49:20+00:00"
+    },
+    {
+     "id": "192394ab053b47c0",
+     "titulo": "¿A quiénes Dios bendice?",
+     "texto": "“Bienaventurado, feliz todo aquel que teme a Jehová, Que sigue, que anda en sus caminos.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2026/12/29/a-quienes-dios-bendice/",
+     "fecha": "2026-12-29T10:51:00+00:00"
+    },
+    {
      "id": "96be41bc24ab988a",
      "titulo": "División El Teniente destaca a sus rescatistas en conmemoración del Día del Brigadista",
      "texto": "En una emotiva ceremonia en el Teniente Club, en Sewell, la minera reconoció el trabajo y labor de los equipos de rescate de Minas, Rajo Sewell, Plantas y Fundición.",
@@ -153,22 +169,6 @@
      "fuente": "El Rancagüino",
      "url": "https://www.elrancaguino.cl/2026/12/28/incendio-destruyo-una-vivienda-y-dejo-dos-personas-lesionadas-en-santa-cruz/",
      "fecha": "2026-12-28T22:55:00+00:00"
-    },
-    {
-     "id": "13fac338159aea03",
-     "titulo": "Otro año pidiéndoles más a las familias",
-     "texto": "Por Carmen de la Maza, directora ejecutiva de Fundación ALMA Durante 2026 les pedimos a las familias que leyeran más con sus hijos, que limitaran el uso de pantallas, que estuvieran pendientes de su desempeño escolar y…",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/28/otro-ano-pidiendoles-mas-a-las-familias/",
-     "fecha": "2026-12-28T22:54:40+00:00"
-    },
-    {
-     "id": "001375df928f77ec",
-     "titulo": "Manifestantes salieron a las calles de Rancagua en defensa del agua y los ríos.",
-     "texto": "Fotos: Marco Lara Unas 200 personas se congregaron este lunes en el centro de Rancagua para participar en una manifestación convocada en rechazo a las operaciones de la minera Los Bronces, de Anglo American, y en…",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/28/manifestantes-salieron-a-las-calles-de-rancagua-en-defensa-del-agua-y-los-rios/",
-     "fecha": "2026-12-28T22:48:11+00:00"
     }
    ]
   },
@@ -181,52 +181,52 @@
    ],
    "items": [
     {
-     "id": "372cbb11630baa81",
-     "titulo": "\"Trump está haciendo lo que ningún presidente hizo\": el exilio cubano en Miami celebra el ataque de EE.UU. a Cuba pese a las dudas sobre lo que viene",
-     "texto": "La Pequeña Habana de Miami se llenó este lunes de personas que celebraron el ataque que EE.UU. lanzó contra Cuba esta madrugada.",
+     "id": "39731c7846c3439a",
+     "titulo": "Las imágenes satelitales que muestran el antes y el después del ataque de EE.UU. contra Cuba",
+     "texto": "Las imágenes del lugar exacto donde ocurrió el ataque perpetrado por EE.UU. tomadas antes y después permiten visualizar el daño provocado por las explosiones.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cmj667eg620wo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-29T01:47:01+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cmd99274dw1go?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-29T16:46:53+00:00"
     },
     {
-     "id": "a9a278f34681d48c",
-     "titulo": "EEUU destruye dron marítimo iraní sospechoso de colocar minas en Ormuz",
-     "texto": "El ejército estadounidense reveló que un avión militar atacó la embarcación no tripulada con municiones de precisión.",
+     "id": "48a259d712087386",
+     "titulo": "Donald Trump anuncia nuevo intercambio de prisioneros en Ucrania",
+     "texto": "El presidente estadounidense afirma que 1.400 prisioneros rusos y ucranianos serán intercambiados los días 30 y 31 de diciembre a través de Bielorrusia gracias a la mediación de Estados Unidos.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/eeuu-destruye-dron-marítimo-iraní-sospechoso-de-colocar-minas-en-ormuz/a-80311182?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-29T02:06:00+00:00"
+     "url": "https://www.dw.com/es/donald-trump-anuncia-nuevo-intercambio-de-prisioneros-en-ucrania/a-80316765?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-29T16:34:00+00:00"
     },
     {
-     "id": "f82d90be2957774c",
-     "titulo": "Sudán: Los combates en la frontera con Etiopía amenazan con extender la guerra al Cuerno de África",
-     "texto": "Casi 5500 personas se vieron obligadas a abandonar sus hogares el día de Navidad en el este de Sudán, donde la intensificación de los combates pone en peligro a más de 205.000 refugiados y desplazados.",
+     "id": "15477e1683329b5a",
+     "titulo": "Ecuador: Más de 57.000 niños necesitan ayuda humanitaria por las inundaciones asociadas a El Niño",
+     "texto": "Las lluvias y el agua estancada favorecen la proliferación de los mosquitos que transmiten el dengue, una enfermedad que este año ha cobrado la vida de 44 menores de 20 años en el país.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542339",
-     "fecha": "2026-12-28T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542341",
+     "fecha": "2026-12-29T12:00:00+00:00"
     },
     {
-     "id": "dd7681f3ea6b36d3",
-     "titulo": "Qué dicen los expertos sobre la supuesta amenaza de los drones de Cuba a EE.UU. (y cuál es la capacidad militar de la isla)",
-     "texto": "Estados Unidos asegura haber destruido un programa de armamento ofensivo cubano, pero los expertos cuestionan el alcance de la amenaza y destacan el deterioro de las Fuerzas Armadas de la isla.",
+     "id": "b66581ba56190761",
+     "titulo": "Por qué a Trump le será difícil replicar en Cuba el modelo de Venezuela",
+     "texto": "La captura de Nicolás Maduro en Venezuela abrió una nueva etapa de presión estadounidense sobre Cuba.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c65yyv12n15no?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-28T22:58:02+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cq0llz3k80rzo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-29T13:11:33+00:00"
     },
     {
-     "id": "7fa71ef047260b88",
-     "titulo": "Ataque saudí en puerto yemenita de Mocha deja al menos 10 muertos",
-     "texto": "El número de víctimas entre trabajadores y rescatistas podría aumentar en las próximas horas, según las autoridades.",
+     "id": "0284329f4f2b7ef9",
+     "titulo": "España: Alberto Núñez Feijóo recibe el encargo de formar gobierno",
+     "texto": "El rey de encarga la tarea al líder del Partido Popular, que afirma disponer de mayoría para celebrar la investidura, fijada para el 12 y 13 de enero, a tiempo para representar a España en la próxima cumbre en Bruselas.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/ataque-saudí-en-puerto-yemenita-de-mocha-deja-al-menos-10-muertos/a-80311175?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-29T00:48:00+00:00"
+     "url": "https://www.dw.com/es/españa-alberto-núñez-feijóo-recibe-el-encargo-de-formar-gobierno/a-80316509?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-29T16:15:00+00:00"
     },
     {
-     "id": "7ba3a7bc2e357d11",
-     "titulo": "El aumento de los ataques contra las personas LGBTIQ+ nos perjudica a todos",
-     "texto": "La creciente persecución de las personas lesbianas, gais, bisexuales, transgénero, queer e intersexuales (LGBTIQ+) representa un peligro para toda la sociedad, advirtió este lunes el Alto Comisionado de las Naciones…",
+     "id": "b3ce6e937236768e",
+     "titulo": "El Consejo de Seguridad se reúne de emergencia tras los ataques de Estados Unidos contra Cuba",
+     "texto": "El máximo órgano de seguridad de la ONU aborda este martes la situación en Cuba, un día después de los ataques militares estadounidenses contra la isla.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542338",
-     "fecha": "2026-12-28T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542340",
+     "fecha": "2026-12-29T12:00:00+00:00"
     }
    ]
   },
@@ -240,28 +240,28 @@
    ],
    "items": [
     {
+     "id": "3a18b214ffecced9",
+     "titulo": "¿Qué se entiende por promulgación?",
+     "texto": "La promulgación es el acto mediante el cual el Presidente de la República certifica la existencia de una ley, reconoce que se han cumplido los trámites constitucionales para su formación y ordena su cumplimiento.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/educacion-civica/que-se-entiende-por-promulgacion",
+     "fecha": "2026-12-29T13:38:08+00:00"
+    },
+    {
+     "id": "ef11091a896e2c60",
+     "titulo": "Contraloría descarta pronunciarse sobre eventuales conflictos de interés en proyecto de ley de reconstrucción nacional",
+     "texto": "El órgano contralor precisó que carece de facultades para intervenir en actuaciones colegislativas del Congreso y del Ejecutivo.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/contraloria/contraloria-descarta-pronunciarse-sobre-eventuales-conflictos-de-interes-en-proyecto-de-ley-de",
+     "fecha": "2026-12-29T08:00:12+00:00"
+    },
+    {
      "id": "d42e9276d783475e",
      "titulo": "La Ley Karin: la discutible reconfiguración de la relación laboral como una relación permanente de potenciales víctimas y victimarios",
      "texto": "El autor examina los fundamentos filosóficos, jurídicos y culturales de la Ley Karin, cuestiona las responsabilidades que impone a los empleadores, especialmente a las pequeñas empresas, y propone modificaciones…",
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/opinion/la-ley-karin-la-discutible-reconfiguracion-de-la-relacion-laboral-como-una-relacion-permanente-de",
      "fecha": "2026-12-28T23:47:32+00:00"
-    },
-    {
-     "id": "1db186df85ebd2f5",
-     "titulo": "Congreso despacha a ley proyecto que faculta a Carabineros y a la PDI para realizar cotejos de ADN",
-     "texto": "La iniciativa busca reducir los tiempos de procesamiento de las huellas genéticas, permitiendo que los laboratorios policiales acreditados por el Servicio Médico Legal puedan comparar directamente los perfiles de ADN y…",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/legislativo/congreso-despacha-a-ley-proyecto-que-faculta-a-carabineros-y-a-la-pdi-para-realizar-cotejos-de-adn",
-     "fecha": "2026-12-28T10:15:12+00:00"
-    },
-    {
-     "id": "e585fd6a6b028d4d",
-     "titulo": "Nueva ley amplía la carrera funcionaria de Carabineros e incorpora incentivos económicos al desempeño y la permanencia",
-     "texto": "La norma introduce un incentivo al desempeño policial, extiende los años máximos de permanencia en la institución y establece nuevas restricciones de ingreso a la Planta.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/legislativo/nueva-ley-amplia-la-carrera-funcionaria-de-carabineros-e-incorpora-incentivos-economicos-al",
-     "fecha": "2026-12-28T09:30:12+00:00"
     }
    ]
   },
@@ -277,18 +277,18 @@
     {
      "id": "clima-rancagua-20261229",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre diecisiete y veintiocho grados.",
+     "texto": "Hoy en Rancagua, entre diecisiete y veintisiete grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-29T03:46:59+00:00"
+     "fecha": "2026-12-29T17:26:00+00:00"
     },
     {
      "id": "clima-santiago-20261229",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre diecinueve y treinta y un grados.",
+     "texto": "Hoy en Santiago, entre dieciocho y treinta grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-29T03:46:59+00:00"
+     "fecha": "2026-12-29T17:26:00+00:00"
     }
    ]
   }
