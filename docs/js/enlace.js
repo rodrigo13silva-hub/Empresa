@@ -97,7 +97,7 @@ async function round(link, force) {
   const marks = {};
   for (const [part, items] of Object.entries(files)) {
     const name = `${link.device}.${part}.txt`;
-    const mark = Object.entries(items).map(([k, { at }]) => `${k}@${at}`).sort().join('\n');
+    const mark = Object.entries(items).map(([k, { at }]) => `${k}@${at}`).sort().join('\n') + (part === 'vivo' ? `\n${link.name}` : '');
     const digest = toBase64(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(mark))));
     if (sent[name] === digest || (!mark && !sent[name] && part === 'archivo')) continue;
     marks[name] = digest;
@@ -198,6 +198,13 @@ export async function createLink(raw) {
   const key = toUrl(crypto.getRandomValues(new Uint8Array(32)));
   const { id } = await api(token, '', 'POST', { description: 'Copia cifrada de Nexus. No borrar: une tus equipos.', public: false, files: { 'LEEME.txt': { content: 'Aquí Nexus deja lo que comparten tus equipos. Está cifrado: solo se puede leer en los equipos que vinculaste.' } } });
   return begin({ token, gist: id, key });
+}
+// Marca este celular como el que se queda en casa, o lo devuelve a ser el que va con la persona.
+export function setHome(home) {
+  const link = load();
+  if (!link) return Promise.resolve();
+  localStorage.setItem('enlace', JSON.stringify({ ...link, home, name: home ? 'Celular antiguo' : 'Celular' }));
+  return sync(true);
 }
 // Los demás se suman con el código del primero.
 export async function joinLink(raw) {

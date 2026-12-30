@@ -2,6 +2,7 @@
 // Cada cosa guardada (una nota, una visita, una tarea) tiene su clave y su marca { at, h, by }: cuándo cambió, su huella y qué equipo la cambió.
 // Gana siempre el cambio más nuevo, y lo borrado también viaja ({ gone }), para que no reaparezca.
 import { tx } from './db.js';
+import { place } from './equipo.js';
 
 const WEEK = 7 * 86400000;
 const ROWS = ['notes', 'tareas', 'gastos', 'collections'];
@@ -23,7 +24,7 @@ const LISTS = {
   atajo: { row: 'aprendizaje', field: 'shortcuts', id: (x) => x.said },
 };
 // Filas de «datos» que se comparten enteras.
-const WHOLE = ['empresa', 'productos', 'correo', 'avisado', 'cotizaciones'];
+const WHOLE = ['empresa', 'productos', 'correo', 'avisado', 'boletin', 'boletin-clave', 'cotizaciones'];
 // Lo que se guarda en localStorage, por clave. only: solo esas claves, con su valor de fábrica, que no cuenta como elegido; lo demás es de cada equipo.
 const LOCAL = { leccion: { key: 'aprendido' }, gusto: { key: 'videos-gustos' }, ajuste: { key: 'ajustes', only: { name: 'Nexus', person: '', trato: 'jefe', comuna: '', humor: true } } };
 
@@ -48,7 +49,14 @@ const readLocal = (key) => { try { return JSON.parse(localStorage.getItem(key) ?
 const shareable = (c) => !['playlist', 'audiolibro'].includes(c.kind);
 const withoutPlace = ({ pos, lastPlayed, trackIds, ...rest }) => rest;
 
-export function collect(rows, datos) {
+// El camino de hoy crece a cada rato: viaja hasta el último corte, para no enviar todo de nuevo a cada minuto.
+const CUT = 10; // Minutos.
+export function untilCut(track, now = Date.now()) {
+  const end = Math.floor(now / 60000 / CUT) * CUT;
+  return track.filter((p) => p[2] <= end).map((p) => (p[3] > end ? [...p.slice(0, 3), end] : p));
+}
+
+export function collect(rows, datos, me = '', now = Date.now()) {
   const all = new Map();
   for (const store of ROWS) for (const x of rows[store]) if (store !== 'collections' || shareable(x)) all.set(`${store}/${x.id}`, store === 'collections' ? withoutPlace(x) : x);
   for (const [kind, l] of Object.entries(LISTS)) for (const x of datos.get(l.row)?.[l.field] ?? []) if (text(l.id(x))) all.set(`${kind}/${l.id(x)}`, x);
@@ -64,6 +72,9 @@ export function collect(rows, datos) {
   // De los clientes nuevos viaja lo decidido; el directorio, que es grande y público, se abre en cada equipo.
   for (const [id, m] of Object.entries(datos.get('prospectos')?.marks ?? {})) all.set(`prospecto/${id}`, m);
   for (const [id, gist] of Object.entries(datos.get('fotos')?.map ?? {})) all.set(`foto/${id}`, gist);
+  // Por dónde anduvo, por día y por equipo: cada uno publica solo el suyo, y lo que trajo de otro lo deja como llegó.
+  for (const [key, track] of Object.entries(datos.get('caminos')?.days ?? {})) if (!key.endsWith(`/${me}`)) all.set(`camino/${key}`, track);
+  for (const [day, track] of Object.entries(datos.get('recorridos')?.days ?? {})) { const sent = untilCut(track, now); if (sent.length > 1) all.set(`camino/${day}/${me}`, sent); }
   for (const [kind, { key, only }] of Object.entries(LOCAL)) for (const [k, v] of Object.entries(readLocal(key))) if (!only || (k in only && v !== only[k])) all.set(`${kind}/${k}`, v);
   return all;
 }
@@ -125,6 +136,11 @@ function writeRows(t, changes, datos, before) {
     else if (kind === 'datos') { if (v !== undefined && WHOLE.includes(id)) rows.set(id, { ...v, id }); } else if (kind === 'foto') {
       const f = row('fotos', { map: {} });
       if (v === undefined) delete f.map[id]; else f.map[id] = v;
+    } else if (kind === 'camino') {
+      const { days } = row('caminos', { days: {} });
+      // El celular guarda un mes. Lo que él ya soltó, el computador lo conserva.
+      if (v === undefined && days[id] && place === 'computador') row('caminos-antes', { days: {} }).days[id] = days[id];
+      if (v === undefined) delete days[id]; else days[id] = v;
     } else if (kind === 'prospecto') {
       const { marks } = row('prospectos', { marks: {} });
       if (v === undefined) delete marks[id]; else marks[id] = v;
@@ -171,7 +187,7 @@ export async function reconcile(me, incoming, work) {
       try {
         for (const r of e.target.result) datos.set(r.id, r);
         const state = datos.get('enlace') ?? { id: 'enlace', stamps: {}, seen: {}, sent: {}, first: true };
-        const all = collect(rows, datos);
+        const all = collect(rows, datos, me);
         stamp(state.stamps, all, me, state.first);
         state.first = false;
         const changes = merge(state.stamps, incoming);

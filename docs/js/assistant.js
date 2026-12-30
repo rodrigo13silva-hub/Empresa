@@ -22,6 +22,7 @@ import { callUrl, company, comunaNames, findCompany, findComuna, saveVisit, tell
 import { engineReady, startEngine } from './engine.js';
 import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
+import { bulletin, isToday, partOf, reading as readingOf, refresh, unheard } from './boletin.js';
 import { EQUIPOS, esFutbol, resumenFutbol } from './futbol-datos.js';
 import { comunas, kmBetween, quietPlace } from './lugares.js';
 import { nextPulse } from './pulso.js';
@@ -84,6 +85,7 @@ const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', '
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
 const PRIVATE = ['dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'sendCatalog', 'readyQuotes', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
+const OWN_NEWS = /\b(?:boletin|resumen)\b(?! de(?:l)? (?:partido|futbol|la fecha|noticias))/; // El suyo, con lo de su empresa.
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
 const NAME_MS = 1500;
@@ -330,6 +332,18 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     const madrid = want.length ? null : await Promise.race([resumenFutbol('real madrid'), new Promise((r) => { setTimeout(r, 3000, null); })]); // Con mala señal, las noticias no esperan al fútbol.
     const extra = madrid && !madrid.startsWith('No pude') ? sentences(madrid) : [];
     readAloud({ title: 'Noticias', segments: [intro, ...segments.map((s) => s.text), ...extra], onIndex: (i) => { if (segments[i - 1]) markHeard([segments[i - 1].id]); } }, 'news');
+  }
+
+  // Su resumen diario, el que trae lo de su empresa. Devuelve si había uno para leer.
+  async function tellBulletin() {
+    await Promise.race([refresh(), new Promise((r) => { setTimeout(r, 4000); })]); // Con mala señal se lee el último guardado.
+    const b = await bulletin().catch(() => null);
+    if (stop.signal.aborted) return true;
+    if (!b) return false;
+    const { title, segments, at, onIndex, onDone } = readingOf(b);
+    if (!isToday(b)) segments.unshift(`Todavía no me llega el de hoy. Este es el del ${b.fecha.toLowerCase() || 'último día'}.`);
+    readAloud({ title, segments, at: isToday(b) ? at : 0, onIndex: (i) => { if (isToday(b)) onIndex(i); }, onDone }, 'news');
+    return true;
   }
 
   // Los correos y las novedades de su empresa. Sin conectar, se dice cómo, y de la empresa quedan las noticias del rubro.
@@ -795,7 +809,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (!inner && ['unknown', 'claude', 'news', 'note', 'recall', 'whatSaid'].includes(order.do)) likeTopic(topicOf(said));
     const lecture = isReading();
     next = tipsAfter(order.do, said);
-    if (idle && (PRIVATE.includes(order.do) || order.do === 'agenda' && otherDays(order.asked)) && await window.NexusApp?.bloqueado?.()) {
+    if (idle && (PRIVATE.includes(order.do) || order.do === 'chances' || order.do === 'news' && OWN_NEWS.test(plain(said)) && await bulletin().catch(() => null) || order.do === 'agenda' && otherDays(order.asked)) && await window.NexusApp?.bloqueado?.()) {
       next = null;
       await say('Eso es privado. Desbloquea el teléfono y te lo cuento.');
       return;
@@ -1028,15 +1042,17 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         return;
       }
       case 'chances':
+        if (await tellBulletin()) return;
         if (yes(await ask('Las licitaciones y oportunidades de tu empresa llegan en tu resumen diario, y todavía no las recibo aquí. Lo que sí puedo es buscar empresas nuevas cerca. ¿Las busco?')) && !stop.signal.aborted) await obey('clientes nuevos cerca de aquí', true);
         return;
       case 'dayAhead': await say(await dayAhead(order.tomorrow)); return;
       case 'morning': {
         const w = await Promise.race([weatherHere().catch(() => null), new Promise((done) => { setTimeout(done, 2500, null); })]);
+        const edition = await unheard().catch(() => null);
         const person = callMe();
         const hour = new Date().getHours();
         const hello = `${hour < 12 ? '¡Buenos días' : hour < 20 ? '¡Buenas tardes' : '¡Buenas noches'}${person ? `, ${person}` : ''}!`;
-        if (yes(await ask([hello, w && weatherText(w), await dayAhead(), '¿Te leo las noticias?'].filter(Boolean).join(' '))) && !stop.signal.aborted) await tellNews('', true);
+        if (yes(await ask([hello, w && weatherText(w), await dayAhead(), edition ? `¿Te leo tu resumen ${partOf(edition)}?` : '¿Te leo las noticias?'].filter(Boolean).join(' '))) && !stop.signal.aborted && !(edition && await tellBulletin())) await tellNews('', true);
         return;
       }
       case 'driven': {
@@ -1338,7 +1354,10 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         await say(answer.text);
         return;
       }
-      case 'news': await tellNews(order.topic); return;
+      case 'news':
+        if (OWN_NEWS.test(plain(said)) && await tellBulletin()) return;
+        await tellNews(OWN_NEWS.test(plain(said)) ? '' : order.topic);
+        return;
       case 'learn': await learn(); return;
       case 'otherLesson': if (!await otherLesson({ readAloud, follow: true })) await say('No tengo otra lección por ahora.'); return;
       case 'rate': {

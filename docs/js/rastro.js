@@ -1,8 +1,8 @@
 // El recorrido del día: cada cierto tiempo se anota dónde está el celular, para saber por dónde anduvo.
 // Es también el pulso con que Nexus sabe si la persona está detenida o manejando.
-// Funciona mientras Nexus esté abierto o atento, y no sale del teléfono. En Conducir lo hace el copiloto.
+// Funciona mientras Nexus esté abierto o atento, y solo va a sus equipos vinculados, cifrado. En Conducir lo hace el copiloto.
 import { keepStop, preciseSpot, watchStops } from './bitacora.js';
-import { place } from './equipo.js';
+import { place, staysHome } from './equipo.js';
 import { passBy } from './jornada.js';
 import { feel, nextPulse, SLOW } from './pulso.js';
 import { settings } from './settings.js';
@@ -19,7 +19,7 @@ export function startTrail(busy) {
     clearTimeout(timer);
     let wait = SLOW;
     try {
-      if (!busy() && !document.hidden) {
+      if (!busy() && !document.hidden && !staysHome()) {
         if (settings().trail) {
           const { here, left } = await watchStops();
           if (left) await keepStop(left);
