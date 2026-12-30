@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-30T17:10:34+00:00",
+ "actualizado": "2026-12-30T22:49:53+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,44 @@
    ],
    "items": [
     {
-     "id": "6fde68caa72e7e1f",
-     "titulo": "Los Bronces: Recortes presupuestarios se instalan en discusión por fiscalización ambiental a empresas",
-     "texto": "Los recortes presupuestarios del Gobierno de José Antonio Kast se instalaron en la comisión especial investigadora de la Cámara Baja instalada para indagar las responsabilidades políticas de la emergencia ambiental…",
+     "id": "ee8d5a89d576b73e",
+     "titulo": "Gobierno de Trump vuele a aprobar la minera de Luksic en Minnesota",
+     "texto": "En 2019, en la primera administración de Donald Trump, Twin Metals Minnesota LLC -propiedad de Antofagasta Minerals- fue autorizada para iniciar un proyecto de cobre, níquel y cobalto junto a Boundary Waters Canoe Area…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/los-bronces-recortes-presupuestarios-se-instalan-en-discusion-por/2026-12-30/135816.html",
-     "fecha": "2026-12-30T16:58:16+00:00"
+     "url": "https://www.cooperativa.cl/noticias/economia/sectores-productivos/mineria/gobierno-de-trump-vuele-a-aprobar-la-minera-de-luksic-en-minnesota/2026-12-30/191647.html",
+     "fecha": "2026-12-30T22:16:47+00:00"
+    },
+    {
+     "id": "3151f36b3baa1ac5",
+     "titulo": "Académico de la Usach matiza riesgo de embargo de fondos de pensiones: “Endeudarme en el corto plazo no es problema mientras pueda pagar”",
+     "texto": "Académico de la Usach matiza riesgo de embargo de fondos de pensiones: “Endeudarme en el corto plazo no es problema mientras pueda pagar”",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/30/academico-de-la-usach-matiza-riesgo-de-embargo-de-fondos-de-pensiones-endeudarme-en-el-corto-plazo-no-es-problema-mientras-pueda-pagar/?utm_source=rss&utm_medium=rss&utm_campaign=academico-de-la-usach-matiza-riesgo-de-embargo-de-fondos-de-pensiones-endeudarme-en-el-corto-plazo-no-es-problema-mientras-pueda-pagar",
+     "fecha": "2026-12-30T20:46:10+00:00"
+    },
+    {
+     "id": "ebaba0bdeb012f0f",
+     "titulo": "Alerta roja en Lampa por incendio forestal que ha consumido 180 hectáreas",
+     "texto": "La comuna de Lampa, perteneciente a la Provincia de Chacabuco, en la zona norte de la Región Metropolitana, se encuentra esta tarde bajo alerta roja debido a un incendio forestal que ha consumido alrededor de 180…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/alerta-roja-en-lampa-por-incendio-forestal-que-ha-consumido-180-hectareas/2026-12-30/184300.html",
+     "fecha": "2026-12-30T21:43:00+00:00"
+    },
+    {
+     "id": "b2206579ded080e4",
+     "titulo": "Fiscal Carrera y formalización de Chadwick: “Por ahora no, pero no es que esa puerta esté cerrada”",
+     "texto": "Fiscal Carrera y formalización de Chadwick: “Por ahora no, pero no es que esa puerta esté cerrada”",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/30/fiscal-carrera-y-formalizacion-de-chadwick-por-ahora-no-pero-no-es-que-esa-puerta-este-cerrada/?utm_source=rss&utm_medium=rss&utm_campaign=fiscal-carrera-y-formalizacion-de-chadwick-por-ahora-no-pero-no-es-que-esa-puerta-este-cerrada",
+     "fecha": "2026-12-30T19:35:29+00:00"
+    },
+    {
+     "id": "aa5210bcdcb7c0e2",
+     "titulo": "Trabajadores sufrieron paro cardiorrespiratorio al intoxicarse en sala de bombas de un edificio",
+     "texto": "Dos trabajadores fueron hospitalizados tras inhalar monóxido de carbono y entrar en paro cardiorrespiratorio, la tarde de este miércoles, en la comuna de Ñuñoa.",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/policial/trabajadores-sufrieron-paro-cardiorrespiratorio-al-intoxicarse-en-sala/2026-12-30/180421.html",
+     "fecha": "2026-12-30T21:04:21+00:00"
     },
     {
      "id": "e0f9d24f63d6b697",
@@ -26,38 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/30/asi-gastan-las-municipalidades-los-fondos-del-royalty-minero/?utm_source=rss&utm_medium=rss&utm_campaign=asi-gastan-las-municipalidades-los-fondos-del-royalty-minero",
      "fecha": "2026-12-30T16:33:05+00:00"
-    },
-    {
-     "id": "ac43cf4a9b77cd07",
-     "titulo": "Greenpeace: Anglo American utilizó el tranque Pérez Caldera para botadero sin permiso",
-     "texto": "Greenpeace: Anglo American utilizó el tranque Pérez Caldera para botadero sin permiso",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/greenpeace-anglo-american-utilizo-el-tranque-perez-caldera-para/2026-12-30/132057.html",
-     "fecha": "2026-12-30T16:20:57+00:00"
-    },
-    {
-     "id": "ab98ab0c40bdf030",
-     "titulo": "El descuento que no espera al atrasado",
-     "texto": "El descuento que no espera al atrasado",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/30/el-descuento-que-no-espera-al-atrasado/?utm_source=rss&utm_medium=rss&utm_campaign=el-descuento-que-no-espera-al-atrasado",
-     "fecha": "2026-12-30T15:28:17+00:00"
-    },
-    {
-     "id": "70c8e7862debf388",
-     "titulo": "Kast designó a Cristián Loewe como su tercer subsecretario general de Gobierno",
-     "texto": "El Presidente José Antonio Kast designó este miércoles a Cristián Loewe Valdés como nuevo subsecretario general de Gobierno.",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/gobierno/gabinete/kast-designo-a-cristian-loewe-como-su-tercer-subsecretario-general-de/2026-12-30/130329.html",
-     "fecha": "2026-12-30T16:03:29+00:00"
-    },
-    {
-     "id": "319d4260f858f536",
-     "titulo": "Bombardeo en Cuba: un motivo no es una estrategia",
-     "texto": "Bombardeo en Cuba: un motivo no es una estrategia",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/30/bombardeo-en-cuba-un-motivo-no-es-una-estrategia/?utm_source=rss&utm_medium=rss&utm_campaign=bombardeo-en-cuba-un-motivo-no-es-una-estrategia",
-     "fecha": "2026-12-30T12:38:40+00:00"
     }
    ]
   },
@@ -122,20 +122,20 @@
    ],
    "items": [
     {
-     "id": "331c21e24c7c7da9",
-     "titulo": "Muere a los 25 años Diógenes, arquero del Santos de Brasil, en un accidente de lancha junto a su hijo",
-     "texto": "Además del futbolista, en el accidente también murieron su hijo, Miguel, de 11 meses; su madre, Vilma Maria Silva, y la niñera del bebé, Kátia Regina Nunes.",
+     "id": "e192e0094d6ff00e",
+     "titulo": "\"No estamos dispuestos a rendirnos y arrodillarnos ante el imperio\": el desafío del presidente Díaz-Canel a EE.UU. tras el ataque contra Cuba",
+     "texto": "En un programa de la radio estatal, el presidente cubano adoptó una postura desafiante dos días después de que el ejército estadounidense lanzara un ataque contra un astillero en La Habana.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cv0ll0w960wno?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-30T16:51:35+00:00"
+     "url": "https://www.bbc.com/mundo/articles/c6d99lxgevw9o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-30T22:17:28+00:00"
     },
     {
-     "id": "bdbd4be23272d888",
-     "titulo": "Irán afirma que Israel estuvo detrás del asesinato de dos científicos",
-     "texto": "Medios iraníes atribuyen a Israel una explosión cerca de Teherán que mató a dos personas e hirio a varias y lo califican como \"asesinato selectivo\".",
+     "id": "f70e370c83aa45f1",
+     "titulo": "Israel atacó un bus en Líbano alegando que llevaba armas de Hezbolá",
+     "texto": "El grupo chií Hezbolá niega que transportara armas en el vehículo, que quedó completamente destrozado, pero en el que no hubo víctimas.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/irán-afirma-que-israel-estuvo-detrás-del-asesinato-de-dos-científicos/a-80322882?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-30T16:33:00+00:00"
+     "url": "https://www.dw.com/es/israel-atacó-un-bus-en-líbano-alegando-que-llevaba-armas-de-hezbolá/a-80323383?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-30T20:25:00+00:00"
     },
     {
      "id": "15477e1683329b5a",
@@ -147,19 +147,19 @@
     },
     {
      "id": "5128ebfbd311385a",
-     "titulo": "\"La muerte es para todos, pero no para morir de esa manera\": BBC Mundo en San Vicente, una de las localidades de Ecuador más afectadas por el fenómeno de El Niño",
+     "titulo": "\"El agua llenaba las casas hasta el techo\": la destrucción que deja El Niño en la costa de Ecuador con decenas de muertos y miles de damnificados",
      "texto": "La provincia ecuatoriana de Manabí ha sido una de las más afectadas por el fenómeno climatológico.",
      "fuente": "BBC Mundo",
      "url": "https://www.bbc.com/mundo/articles/cx1llp0peeepo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-30T13:26:31+00:00"
+     "fecha": "2026-12-30T20:53:34+00:00"
     },
     {
-     "id": "0fe1626db2566afe",
-     "titulo": "¿Cómo han cambiado Bulgaria y Rumania tras 20 años en la UE?",
-     "texto": "El 1 de enero se cumplen 20 años del ingreso de Bulgaria y Rumania en la Unión Europea, apenas 17 años después de abandonar el comunismo.",
+     "id": "740ccef9184b3b63",
+     "titulo": "Cinco riesgos para la economía mundial en 2027",
+     "texto": "2026 dejó al descubierto graves problemas en la energía, el comercio, la inflación, la IA y la deuda pública.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/¿cómo-han-cambiado-bulgaria-y-rumania-tras-20-años-en-la-ue/a-80322132?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-30T15:43:00+00:00"
+     "url": "https://www.dw.com/es/cinco-riesgos-para-la-economía-mundial-en-2027/a-80322883?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-30T18:33:00+00:00"
     },
     {
      "id": "b3ce6e937236768e",
@@ -221,7 +221,7 @@
      "texto": "Hoy en Rancagua, entre catorce y treinta y un grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-30T17:10:34+00:00"
+     "fecha": "2026-12-30T22:49:53+00:00"
     },
     {
      "id": "clima-santiago-20261230",
@@ -229,7 +229,7 @@
      "texto": "Hoy en Santiago, entre diecisiete y treinta y cuatro grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-30T17:10:34+00:00"
+     "fecha": "2026-12-30T22:49:53+00:00"
     }
    ]
   }
