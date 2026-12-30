@@ -18,7 +18,7 @@ import { clientView, companyView } from './empresa.js';
 import { onStatus, startLink } from './enlace.js';
 import { sendOrder, watchOrders } from './encargos.js';
 import { watchQuestions } from './consultar.js';
-import { isDesk, linked, onDeskChange } from './equipo.js';
+import { isDesk, linked, onDeskChange, staysHome } from './equipo.js';
 import { futbolView } from './futbol.js';
 import { guideView } from './guide.js';
 import { installView } from './instalar.js';
@@ -35,6 +35,7 @@ import { loadSites, sitesView } from './sitios.js';
 import { settings, settingsView } from './settings.js';
 import { deviceView, statusText } from './vincular.js';
 import { videosView } from './videos.js';
+import { tutorialView } from './tutorial.js';
 import { transcribeView } from './transcribe.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
 import { notesView, noteView } from './notes.js';
@@ -50,13 +51,14 @@ const ROUTES = {
   noticias: { view: newsView, tab: 'todo', quiet: true },
   viajes: { view: tripsView, tab: 'todo' },
   aprender: { view: learnView, tab: 'todo', quiet: true },
-  transcribir: { view: transcribeView, tab: 'todo', quiet: true },
+  transcribir: { view: transcribeView, tab: 'transcribir', quiet: true },
+  tutorial: { view: tutorialView, bare: true, noMini: true, quiet: true },
   tareas: { view: tasksView, tab: 'todo' },
   bitacora: { view: logView, tab: 'todo' },
   jornada: { view: dayView, tab: 'hoy' },
   porhacer: { view: duesView, tab: 'hoy' },
   elegir: { view: pickView, tab: 'hoy', quiet: true },
-  prospectos: { view: prospectsView, tab: 'prospectos' },
+  prospectos: { view: prospectsView, tab: 'todo' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
   compras: { view: shoppingView, tab: 'todo' },
@@ -71,18 +73,18 @@ const ROUTES = {
   ayuda: { view: guideView, tab: 'todo' },
   instalar: { view: installView, tab: 'hoy' },
   ajustes: { view: settingsView, tab: 'todo' },
-  escuchar: { view: listenView, tab: 'escuchar' },
-  canciones: { view: songsView, tab: 'escuchar', quiet: true },
-  videos: { view: videosView, tab: 'escuchar', quiet: true },
-  lista: { view: collectionView, tab: 'escuchar' },
-  sonando: { view: playerView, tab: 'escuchar', noMini: true },
-  vincular: { view: linkView, tab: 'escuchar' },
+  escuchar: { view: listenView, tab: 'todo' },
+  canciones: { view: songsView, tab: 'todo', quiet: true },
+  videos: { view: videosView, tab: 'todo', quiet: true },
+  lista: { view: collectionView, tab: 'todo' },
+  sonando: { view: playerView, tab: 'todo', noMini: true },
+  vincular: { view: linkView, tab: 'todo' },
   conducir: { view: driveView, full: true },
   notas: { view: notesView, tab: 'todo' },
   nota: { view: noteView, tab: 'todo', quiet: true },
   calendario: { view: calendarView, tab: 'todo' },
 };
-const TABS = [['hoy', 'Inicio', 'home'], ['prospectos', 'Clientes', 'search'], ['escuchar', 'Escuchar', 'listen'], ['todo', 'Todo', 'all']];
+const TABS = [['hoy', 'Inicio', 'home'], ['transcribir', 'Transcribir', 'mic'], ['todo', 'Todo', 'all']];
 
 const view = document.getElementById('view');
 const mini = document.getElementById('mini');
@@ -113,7 +115,7 @@ function drawDesk(here) {
     h('a', { class: 'brand', href: '#oficina' }, h('img', { src: 'icons/icon-192.png', alt: '', width: 40, height: 40 }), h('strong', {}, settings().name)),
     ...NAV.map(([title, links]) => h('div', { class: 'nav-group' }, title && h('p', {}, title), links.map(([key, ic, label]) => h('a', { href: `#${key}`, 'aria-current': known === key ? 'page' : null }, icon(ic), label)))),
     h('a', { class: 'link-state', href: '#equipos' }, icon('phone'), h('span', {}, linkText())));
-  command.hidden = !!route.full || route === ROUTES.transcribir;
+  command.hidden = !!route.full || ownMic();
   if (!command.firstChild) command.append(commandBar({ name: settings().name, talk: talkNexus, ask: askNexus }));
 }
 onStatus(() => { const el = tabs.querySelector('.link-state span'); if (el) el.textContent = linkText(); });
@@ -126,7 +128,7 @@ async function render(keepScroll = false) {
   const [name, id, arg] = location.hash.slice(1).split('/').map(decode);
   const here = ROUTES[name] && !(name === 'hoy' && isDesk()) ? name : isDesk() ? 'oficina' : 'hoy'; // En el computador, el inicio es la oficina.
   route = ROUTES[here];
-  if (route.full) await standby();
+  if (route.full || ownMic()) await standby();
   let content;
   try {
     content = await route.view({ id, arg, signal, rerender: () => { if (!signal.aborted) render(true); } });
@@ -147,7 +149,8 @@ async function render(keepScroll = false) {
   standby();
 }
 // Atento a su nombre en todas las pantallas, menos donde ya se usa el micrófono.
-const standby = () => syncStandby(!!route.full || route === ROUTES.transcribir).catch(console.error);
+const ownMic = () => route === ROUTES.transcribir || route === ROUTES.tutorial;
+const standby = () => syncStandby(!!route.full || ownMic()).catch(console.error);
 watchStandby(standby);
 
 startCine();
@@ -159,6 +162,7 @@ await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().cat
 startTimers();
 // Si ya va manejando, abre de inmediato la pantalla de conducir, sin toques de más.
 if (!location.hash && !isDesk() && onTheMove()) history.replaceState(null, '', '#conducir');
+else if (!location.hash && !isDesk() && !staysHome() && settings().tutorial) history.replaceState(null, '', '#tutorial');
 render();
 startLink();
 startTrail(() => !!route.full);

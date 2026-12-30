@@ -44,7 +44,7 @@ export function createHorizon({ signal, avatar, moving = () => false }) {
     face.setAttribute('aria-label', m.talk[0]);
     face.onclick = m.talk[1];
     el.classList.toggle('home', !!m.home);
-    top.replaceChildren(...[!m.home && h('div', { class: 'hz-clock' }, m.strip), m.corner && h('button', { onclick: m.corner[1] }, m.corner[0])].filter(Boolean));
+    top.replaceChildren(...[!m.home && m.strip && h('div', { class: 'hz-clock' }, m.strip), m.corner && h('button', { onclick: m.corner[1] }, m.corner[0])].filter(Boolean));
     const [ic, label, press] = m.main;
     main.replaceChildren(icon(ic), h('span', {}, label));
     main.onclick = press;

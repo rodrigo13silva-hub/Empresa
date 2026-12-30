@@ -498,6 +498,8 @@ function grasp(text, items) {
   const t = plain(said);
   const ask = t.match(/^(?:ayuda(?:me)?|que (?:mas )?(?:te )?puedo (?:decir|pedir|preguntar)\w*|que sabes hacer)\b(?: (?:de|del|con|sobre))?\s*(.*)$/);
   if (ask) return { do: 'help', topic: ask[1] };
+  const tour = t.match(/^(?:(activa|activar|muestra siempre|desactiva|desactivar|apaga|quita|saca|no (?:me )?muestres(?: mas)?)|(?:muestra(?:me)?|abre|ver|quiero ver|repite|empieza|hazme|dame))? ?(?:el |un |tu )?(?:tutorial|recorrido de nexus)$|^(?:ensename|explicame|muestrame) (?:a usarte|como (?:usarte|te uso|se usa nexus|funcionas))$|^como (?:te uso|se usa nexus)$/);
+  if (tour) return { do: 'tutorial', ...(tour[1] && { on: /^(?:activa|muestra)/.test(tour[1]) }) };
   // «¿Qué mejoraste hoy?»: lo que cambió en Nexus, no lo que aprendió la persona.
   if (/^(?:(?:dime|cuentame) )?(?:que (?:has mejorado|mejoraste|aprendiste|has aprendido|cambio en ti|hay de nuevo en ti|novedades tienes)|en que (?:mejoraste|has mejorado)|tus mejoras|informe de mejoras)(?: (?:tu|hoy|ayer|esta semana|nexus|nexo|nexos))*$/.test(t)) return { do: 'improved' };
   // Lo del viaje.
@@ -570,7 +572,7 @@ function grasp(text, items) {
   if (call) return { do: 'call', name: call[1] };
   const note = said.trim().match(/^(?:toma(?:r)? nota(?: de)?|(?:nueva |crea(?:r)? (?:una )?|guarda(?:r)? (?:una )?)?nota|an[oó]ta(?:r|me)?|apunta(?:r|me)?|recu[eé]rda(?:me)?|acu[eé]rda(?:me|te)|hazme acordar|que no se me olvide|no me dejes olvidar)(?=$|[\s,:.])[\s,:.]*(?:(?:que|de(?= \S+[aei]r\b))\s+)?(.*)$/is);
   if (note) return { do: 'note', text: note[1].trim() };
-  if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };
+  if (/^(?:(?:pon|activa|abre|empieza a|quiero|modo)(?:me|te)?(?: (?:a|el|la))?(?: modo)? )?(transcrib\w*|transcripcion|dictado|modo dictado|escribe (?:todo )?lo que (?:te )?(?:digo|diga|voy diciendo|vaya diciendo))\b/.test(t)) return { do: 'transcribe' };
   if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
   if (/^(?:te enseno|aprende esto|aprende)$/.test(t)) return { do: 'teach' };
   if (/\b(clima|temperatura|pronostico|llover|llueve|lluvia|lloviendo|paraguas)\b/.test(t) && !/\bnoticias\b/.test(t)) return { do: 'weather', tomorrow: /\bmanana\b/.test(t), asked: t, place: t.replace(new RegExp(` ${DAY}(?= |$)| (?:en|por|para) la (?:manana|tarde|noche)(?= |$)`, 'g'), '').match(/\b(?:en|para) (?!manana|hoy|la manana)(.+?)(?: (?:hoy|manana))?$/)?.[1] ?? '' };

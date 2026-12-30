@@ -572,3 +572,15 @@ body.bare #tabs { display: none; }
   .hz-stop[aria-pressed=true] strong { font-size: 23px; }
   .drive.video .horizon.flat .hz-main { height: 68px; }
 }
+
+/* Transcribir: el botón grande siempre abajo, igual que en Inicio. */
+.page.transcribing { padding-bottom: 110px; }
+.transcribing .transcript { min-height: 30dvh; font-size: 19px; }
+.transcribe-bar { position: fixed; z-index: 2; left: 0; right: 0; bottom: calc(var(--tabs) + var(--safe-b)); padding: 10px 14px; background: linear-gradient(transparent, var(--bg) 30%); }
+.transcribe-bar .hz-main { max-width: 640px; height: 80px; margin: 0 auto; }
+.grasped input[type=checkbox] { width: 30px; height: 30px; margin-left: auto; flex: none; accent-color: var(--accent); }
+.rest summary { min-height: 56px; display: flex; align-items: center; margin-top: 18px; color: var(--accent); font-size: 18px; font-weight: 700; cursor: pointer; }
+.rest summary::after { content: '▾'; margin-left: 8px; }
+.rest[open] summary::after { content: '▴'; }
+body.bare .toast { top: calc(130px + env(safe-area-inset-top, 0px)); bottom: auto; }
+.rows + .tiles, section + .tiles { margin-top: 18px; }
