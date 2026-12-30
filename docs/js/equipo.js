@@ -10,5 +10,7 @@ export const isDesk = () => !mobile && wide.matches && viewChoice() !== 'celular
 export const onDeskChange = (fn) => wide.addEventListener('change', fn);
 
 export const linked = () => !!localStorage.getItem('enlace');
+// Un celular que se queda en casa, como el antiguo: ve todo, pero no anota por dónde anda ni cumple órdenes para el que va en el auto.
+export const staysHome = () => { try { return !!JSON.parse(localStorage.getItem('enlace'))?.home; } catch { return false; } };
 // Dónde queda lo que se guarda, dicho como es.
 export const kept = () => (linked() ? 'Se guarda en tus equipos vinculados.' : `Queda solo en este ${place}.`);

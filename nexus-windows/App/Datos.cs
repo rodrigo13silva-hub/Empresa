@@ -66,6 +66,16 @@ static class Datos
     public static void GuardarCalladas(HashSet<DateTime> c) { lock (Llave) Guardar("calladas.json", c); }
     public static void GuardarAlarmas(List<Alarma> a) { lock (Llave) Guardar("alarmas.json", a); }
 
+    /// <summary>El resumen diario, si Claude lo dejó aquí, y la clave con que se abre el publicado. Los lee la página de Nexus.</summary>
+    public static object Boletin()
+    {
+        string clave = ""; JsonElement? edicion = null;
+        try { if (File.Exists(En("boletin.clave"))) clave = File.ReadAllText(En("boletin.clave")).Trim(); } catch (IOException e) { Registro($"Boletín: {e.Message}"); }
+        try { if (File.Exists(En("boletin.json"))) { using var d = JsonDocument.Parse(File.ReadAllText(En("boletin.json"))); edicion = d.RootElement.Clone(); } }
+        catch (Exception e) when (e is IOException or JsonException) { Registro($"Boletín: {e.Message}"); }
+        return new { clave, edicion };
+    }
+
     // Lo aprendido se vuelve a leer si cambia el archivo: así una mejora llega sin reinstalar ni reiniciar.
     static Aprendido aprendido = new();
     static DateTime leido;

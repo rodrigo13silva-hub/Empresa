@@ -1,7 +1,7 @@
 // Órdenes de un equipo a otro: «en el celular, pon Bruno Mars», dicho en el computador.
 // Usan la misma copia cifrada que une los equipos. Quien no tenga la clave no puede leerlas ni inventar una.
 import { api, contentOf, load, sealJson, unsealJson } from './enlace.js';
-import { place } from './equipo.js';
+import { place, staysHome } from './equipo.js';
 import { uid } from './db.js';
 
 const LOOK = 10000; // Con Nexus a la vista.
@@ -54,7 +54,7 @@ export function watchOrders(obey) {
   const round = async () => {
     clearTimeout(timer);
     const link = load();
-    if (link && !busy && navigator.onLine) {
+    if (link && !busy && navigator.onLine && !staysHome()) {
       busy = true;
       try {
         for (const order of await look(link, 'encargo', seen)) {

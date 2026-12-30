@@ -96,12 +96,18 @@ export function kmToPath(p, a, b) {
   return Math.hypot(px - t * bx, py - t * by);
 }
 let last = null;
-// Por dónde se anduvo, para ver el camino y buscar empresas cerca. Solo el último mes, dentro del teléfono:
+// Por dónde se anduvo, para ver el camino y buscar empresas cerca. Aquí queda el último mes; con los equipos vinculados, el computador guarda también lo anterior:
 // [latitud, longitud, minuto en que llegó, último minuto en que seguía ahí].
 const TRACK_DAYS = 31;
 const FINE = 0.05; // Kilómetros entre un punto y otro: alcanza para seguir a alguien a pie.
 const ROUGH = 0.3; // Con mala señal un punto puede bailar: se exige más distancia.
-export const trackOf = async (key = todayKey()) => (await get('datos', 'recorridos'))?.days?.[key] ?? [];
+// El de este equipo o, si no salió con él, el que llegó del otro por el vínculo.
+export async function trackOf(key = todayKey()) {
+  const own = (await get('datos', 'recorridos'))?.days?.[key];
+  if (own?.length) return own;
+  const [now, before] = await Promise.all([get('datos', 'caminos'), get('datos', 'caminos-antes')]);
+  return Object.entries({ ...before?.days, ...now?.days }).filter(([k]) => k.startsWith(`${key}/`)).map(([, track]) => track).sort((a, b) => b.length - a.length)[0] ?? [];
+}
 // El último punto conocido, para cuando no hay señal.
 export async function lastSpot() {
   const days = (await get('datos', 'recorridos'))?.days ?? {};

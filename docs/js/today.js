@@ -1,6 +1,7 @@
 import { agendaText, markHeard, news, newsSegments, plan, progress, saveProgress } from './data.js';
 import { canPickTube, loadApps, myTube, openUrl, pickTube } from './apps.js';
 import { loadItems } from './assistant.js';
+import { bulletin, minutes, partOf, reading as readingOf, unheard } from './boletin.js';
 import { createAvatar } from './avatar.js';
 import { all } from './db.js';
 import { openTasks } from './diario.js';
@@ -54,7 +55,7 @@ async function destinations() {
 
 // La pantalla de inicio: el día como un camino, visto desde arriba. Se toca una parada para partir a ella.
 export async function todayView({ signal, rerender }) {
-  const [places, tasks, { rows, closed }, more] = await Promise.all([destinations(), openTasks(), dayRows(), toPrepare({ rerender })]);
+  const [places, tasks, { rows, closed }, more, edition] = await Promise.all([destinations(), openTasks(), dayRows(), toPrepare({ rerender }), unheard().catch(() => null)]);
   const wait = pending(rows);
   const visits = wait.length ? orderStops(wait, road().at).path : [];
   for (const w of wait) if (!visits.includes(w)) visits.push(w); // Las que no tienen ubicación van al final.
@@ -99,6 +100,8 @@ export async function todayView({ signal, rerender }) {
       tell,
       stops: stops.map((s) => ({ ...s, on: chosen === s, run: () => { chosen = chosen === s && !n ? null : s; input.value = ''; paint(); } })),
       field,
+      sound: edition && h('button', { class: 'sounding told', onclick: () => { voice?.abort(); go('conducir/boletin'); } }, h('span', { class: 'cover' }, icon('play')),
+        h('p', {}, h('strong', {}, `Tu resumen ${partOf(edition)}`), h('span', {}, `${minutes(edition)} min. ${edition.titulo}`))),
       corner: going ? ['Llegamos', async () => { toast(await endTrip()); rerender(); }] : [more.length ? `Todo (${more.length})` : 'Todo', open('todo')],
       talk: [`Hablar con ${name}`, () => { voice?.abort(); go('conducir/hablar'); }],
       dock: [['road', 'Ruta', open('jornada')], ['search', 'Clientes', open('prospectos')], ['listen', 'Música', open('escuchar')], ['mail', 'Correos', open('correos')]],
@@ -149,7 +152,7 @@ export async function programNow({ rerender }) {
 }
 
 export async function newsView({ signal }) {
-  const [sections, agenda] = await Promise.all([news(), agendaText()]);
+  const [sections, agenda, mine] = await Promise.all([news(), agendaText(), bulletin().catch(() => null)]);
   const listen = () => {
     const segments = newsSegments(sections);
     player.pause();
@@ -159,6 +162,9 @@ export async function newsView({ signal }) {
     h('header', { class: 'top' }, h('button', { class: 'round quiet', 'aria-label': 'Volver', onclick: () => goBack('hoy') }, icon('back')), h('h1', {}, 'Noticias'),
       sections.length > 0 && h('button', { class: 'btn', onclick: listen }, icon('play'), 'Escuchar')),
     readerBar(signal),
+    mine && h('section', {}, h('h3', {}, mine.fecha || `Tu resumen ${partOf(mine)}`),
+      h('button', { class: 'btn', onclick: () => { player.pause(); read(readingOf(mine)); } }, icon('play'), `Escuchar tu resumen, ${minutes(mine)} min`),
+      mine.capitulos.map((c) => [h('h4', {}, c.titulo), c.texto.map((t) => h('p', {}, t))])),
     !sections.length && h('p', { class: 'hint' }, 'Todavía no llegan noticias. Vuelve a entrar cuando tengas señal.'),
     sections.map((s) => h('section', {}, h('h3', {}, s.titulo),
       h('ul', { class: 'rows' }, s.items.map((i) => h('li', { class: 'row' },
