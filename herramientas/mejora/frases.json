@@ -247,5 +247,18 @@
  {"di": "quiero el boletín informativo", "haz": "news"},
  {"di": "cuéntame lo más importante de hoy", "haz": "news"},
  {"di": "lo más destacado", "haz": "news"},
- {"di": "noticias de lo más importante", "haz": "news"}
+ {"di": "noticias de lo más importante", "haz": "news"},
+ {"di": "qué me toca el jueves", "haz": "agenda"},
+ {"di": "qué me toca pasado mañana", "haz": "agenda"},
+ {"di": "qué reuniones tengo el viernes", "haz": "agenda"},
+ {"di": "tengo algo el fin de semana", "haz": "agenda"},
+ {"di": "agenda del lunes", "haz": "agenda"},
+ {"di": "va a llover el domingo", "haz": "weather"},
+ {"di": "clima del fin de semana en Rancagua", "haz": "weather"},
+ {"di": "qué día es mañana", "haz": "date"},
+ {"di": "qué día cae el 20 de enero", "haz": "date"},
+ {"di": "cuánto falta para el viernes", "haz": "date"},
+ {"di": "cuánto falta para navidad", "haz": "date"},
+ {"di": "cuánto falta para llegar", "haz": "howFar"},
+ {"di": "tengo una reunión el jueves a las 5", "haz": "appointment"}
 ]

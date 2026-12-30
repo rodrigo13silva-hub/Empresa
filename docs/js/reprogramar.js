@@ -52,6 +52,11 @@ const DATES = [
   [/\b(?:para |en )?(?:la )?(?:proxima semana|otra semana|semana que viene|siguiente semana|semana proxima)\b|\ben una semana(?: mas)?\b/, (now, m, base) => plus(base && base > now ? base : now, 7)],
   [new RegExp(`\\b(?:en|dentro de) (${NUM}) (dias?|semanas?)(?: mas)?\\b`), (now, m) => plus(now, num(m[1]) * (m[2].startsWith('s') ? 7 : 1))],
 ];
+// El día que nombra una frase ya simplificada, o null.
+export function dayIn(t, now = new Date()) {
+  for (const [re, read] of DATES) { const m = t.match(re); const got = m && read(now, m, null); if (got) return got; }
+  return null;
+}
 function plus(now, days) { return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days); }
 const at = (day, h, m = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m);
 

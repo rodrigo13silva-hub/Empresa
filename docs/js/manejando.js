@@ -1,6 +1,7 @@
 // Lo que se dice manejando y no nombra una función: «la primera», «¿qué me dijiste?», «borra lo último», «avísame cuando llegue a…».
 import { entries, removeEntry } from './bitacora.js';
-import { agendaText, news } from './data.js';
+import { dayName } from './cuando.js';
+import { agendaOn, agendaText, news } from './data.js';
 import { all, remove, removeNote } from './db.js';
 import { openTasks, tellTasks } from './diario.js';
 import { dayRows, pending, trackOf } from './jornada.js';
@@ -114,6 +115,18 @@ export async function dayAhead(tomorrow = false) {
   const route = stops.length ? `${when} te ${stops.length === 1 ? 'queda la parada' : `quedan ${stops.length} paradas:`} ${stops.length > 1 ? `${stops.slice(0, -1).join(', ')} y ` : ''}${stops.at(-1)}.` : '';
   const free = /no tienes nada/.test(agenda);
   return [route, free && (route || tasks.length) ? '' : agenda, tasks.length ? await tellTasks() : ''].filter(Boolean).join(' ');
+}
+// Lo que hay otro día, o en varios: «el jueves», «el fin de semana». Los días sin nada no se nombran uno por uno.
+export async function daysAhead({ days, name }) {
+  const told = [];
+  for (const day of days) {
+    const [notes, { rows }] = await Promise.all([agendaOn(day), dayRows(isoDay(day))]);
+    const stops = pending(rows).map((r) => r.name);
+    const when = dayName(day);
+    const has = [notes && `tienes ${notes}`, stops.length && `${notes ? 'También' : 'te'} ${stops.length === 1 ? 'queda la parada' : `quedan ${stops.length} paradas:`} ${stops.length > 1 ? `${stops.slice(0, -1).join(', ')} y ` : ''}${stops.at(-1)}.`].filter(Boolean).join(' ');
+    if (has) told.push(`${when[0].toUpperCase()}${when.slice(1)} ${has}`);
+  }
+  return told.join(' ') || `No tienes nada agendado ${name ? `para ${name}` : days.length === 1 ? `para ${dayName(days[0])}` : ''}.`;
 }
 export async function kmToday() {
   const track = await trackOf();

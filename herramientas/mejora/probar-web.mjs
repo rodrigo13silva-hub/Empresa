@@ -124,6 +124,8 @@ if (audio.size < 2000 || !audio.name?.startsWith('Audio de las')) fail(`la graba
 // En el computador, después de las noticias queda oyendo un momento. Lo que no entiende puede ser la tele o su propia voz: se calla y no sigue sola.
 const pc = await browser.newContext({ serviceWorkers: 'block', locale: 'es-CL', timezoneId: 'America/Santiago' });
 await pc.route((url) => url.origin !== new URL(home).origin, (r) => (r.request().url().endsWith('/noticias.json') ? r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { secciones: [{ titulo: 'Chile', items: [{ id: 'a', titulo: 'Un titular', texto: 'Su texto', fuente: 'Diario', fecha: new Date().toISOString() }] }] } }) : r.abort()));
+const hours = Array.from({ length: 168 }, (_, i) => i);
+await pc.route('**/clima.json', (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { desde: Math.floor(Date.now() / 3600000) * 3600, comunas: { Rancagua: { t: hours.map(() => 20), p: hours.map(() => 0), mm: hours.map(() => 0) } } } }));
 await pc.addInitScript(() => {
   const listeners = [];
   Object.assign(window, { dicho: [], porOir: [], chrome: { webview: { addEventListener: (_, f) => listeners.push(f), postMessage(s) {
@@ -150,6 +152,36 @@ for (const [heard, end] of [[['asdf qwer', 'qué hora es'], '(asdf qwer)'], [['t
     return [...dicho];
   }, heard);
   if (!said.some((x) => x.includes('Un titular')) || said.at(-1) !== end) fail(`tras las noticias oyó «${heard.join(' / ')}» y siguió: ${said.slice(-3).join(' | ')}`);
+}
+// Por otro día se contesta con ese día, no con hoy. Y a «¿qué?» le sigue la misma pregunta otra vez.
+const talk = (text, heard = []) => desk.evaluate(async ([order, list]) => {
+  dicho.length = 0;
+  porOir.splice(0, porOir.length, ...list);
+  const detail = { text: order };
+  dispatchEvent(new CustomEvent('nexusorden', { detail, cancelable: true }));
+  await detail.done;
+  await new Promise((ok) => { setTimeout(ok, 500); });
+  return dicho.join(' | ');
+}, [text, heard]);
+const other = await desk.evaluate(async () => {
+  const { put } = await import('./js/db.js');
+  const { isoDay } = await import('./js/ui.js');
+  const { setSetting } = await import('./js/settings.js');
+  setSetting('comuna', 'Rancagua');
+  const day = new Date();
+  await put('notes', { id: 'prueba-hoy', title: '', text: 'Pagar la luz', date: isoDay(day), time: '23:58', images: [], created: 1 });
+  day.setDate(day.getDate() + 3);
+  await put('notes', { id: 'prueba-otro', title: '', text: 'Reunión con Los Olivos', date: isoDay(day), time: '10:00', images: [], created: 2 });
+  return day.toLocaleDateString('es-CL', { weekday: 'long' });
+});
+for (const [ask, has, not, heard] of [
+  [`qué me toca el ${other}`, 'Los Olivos', 'Pagar la luz'], [`agenda del ${other}`, 'Los Olivos', 'Pagar la luz'], ['qué tengo hoy', 'Pagar la luz', 'Los Olivos'],
+  [`va a llover el ${other}`, `El ${other}`, 'En Rancagua hay'], ['cómo está el clima', 'En Rancagua hay', `El ${other}`], ['qué día es mañana', 'Mañana es', 'Hoy'],
+  ['agrega tarea', 'agregada: Comprar cinta', 'agregada: Qué', ['¿Qué pasó?', 'comprar cinta']],
+]) {
+  const said = await talk(ask, heard);
+  if (process.env.VER) console.log(`${ask} => ${said}`);
+  if (!said.includes(has) || said.includes(not)) fail(`en el computador «${ask}» contestó: ${said}`);
 }
 await browser.close();
 server.close();

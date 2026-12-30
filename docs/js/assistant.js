@@ -6,7 +6,8 @@ import { addTimer, askClear, atTime, askTimer, chime, onTimer, removeTimer, spok
 import { HUSH_MIN, isQuiet, minutesText, setQuiet, thisNotice } from './callar.js';
 import { addEntry, closeVisit, comunaOf, entries, keepStop, patchEntry, preciseSpot, siteAt, tellDay, watchStops } from './bitacora.js';
 import { calculate } from './calculo.js';
-import { weatherHere, weatherText } from './clima.js';
+import { weatherFor, weatherHere, weatherText } from './clima.js';
+import { dateAnswer, daysAsked, daysFrom } from './cuando.js';
 import { findStations, kmText, placeText } from './copec.js';
 import { offered, record, usual } from './costumbres.js';
 import { announced, CARE_PHRASES, CARE_TIPS, careDone, careLater, careName, careReply, careText, dueCare, restIn } from './cuidados.js';
@@ -34,7 +35,7 @@ import { openSong, placeName } from './canciones.js';
 import { numberIn, pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
 import { answerKinds } from './rubros.js';
 import { choose as chooseFirm, findAround, findProspect, findProspects, lookFor, sendRequest, tellProspects, topProspects } from './prospectos.js';
-import { addPlaceReminder, dayAhead, doneReminders, isCell, kmToday, lastNoted, longUnseen, moneyText, phoneOf, remindersAt, roughTrip, siteOf } from './manejando.js';
+import { addPlaceReminder, dayAhead, daysAhead, doneReminders, isCell, kmToday, lastNoted, longUnseen, moneyText, phoneOf, remindersAt, roughTrip, siteOf } from './manejando.js';
 import { SCREENS } from './pantallas.js';
 import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VIDEO_PHRASES, videosText } from './videos.js';
 import { allRoutines } from './rutinas.js';
@@ -177,6 +178,8 @@ export async function transcribe(signal, onText) {
   return parts.join('. ');
 }
 
+const missed = (said) => /^(?:ah |eh |oye )?(?:que|como|que cosa|mande|que paso|como dices|que (?:me )?(?:dijiste|preguntaste|decias|dices)|no te (?:escuche|oi|entendi)(?: bien| nada)?|repite(?:me|la|lo)?(?: (?:la pregunta|eso|por favor))?)$/.test(plain(said));
+
 function timeText() {
   const now = new Date();
   const hour = now.getHours();
@@ -249,7 +252,11 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     next = { kind: 'talk', tips: suggested.map((x) => ({ label: x, say: x })) };
     await say(freshest(list));
   }
-  async function tellWeather({ tomorrow, place }) {
+  // Lo que se pregunta por un día que no es hoy ni mañana. Null: sigue como siempre.
+  const otherDays = (asked) => { const got = asked && daysAsked(asked); return got && (got.days.length > 1 || daysFrom(got.days[0]) > 1) ? got : null; };
+  async function tellWeather({ tomorrow, place, asked }) {
+    const other = otherDays(asked);
+    const tell = (x) => (other ? weatherFor(x, other.days) : weatherText(x, tomorrow));
     const find = (said) => findByName(said, comunas().map((name) => ({ name })))?.name;
     let where = place && find(place);
     if (place && !where) { await say(`No tengo el clima de ${place}.`); return; }
@@ -265,7 +272,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     // Primero donde está; si va a otra comuna, también cómo está allá.
     const there = !place && w && currentTrip()?.comuna;
     const ahead = there && there !== w.comuna ? await weatherHere(there) : null;
-    await say(w ? withQuip([weatherText(w, tomorrow), ahead && weatherText(ahead, tomorrow)].filter(Boolean).join(' '), 'weather') : 'No tengo el clima actualizado. Prueba cuando haya señal.');
+    await say(w ? withQuip([tell(w), ahead && tell(ahead)].filter(Boolean).join(' '), 'weather') : 'No tengo el clima actualizado. Prueba cuando haya señal.');
   }
 
   // Silencia lo que suena y recuerda cómo retomarlo.
@@ -453,11 +460,14 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   }
   const claudeUrl = (q) => `https://claude.ai/new?${new URLSearchParams({ q })}`;
 
-  async function ask(question) {
+  async function ask(question, again = false) {
     await say(question);
     if (stop.signal.aborted) return '';
     show('Te escucho', question);
-    return dictate(stop.signal, (p) => show('Te escucho', p));
+    const said = await dictate(stop.signal, (p) => show('Te escucho', p));
+    // «¿Qué?», «¿qué pasó?»: no oyó la pregunta. Se repite una vez, en vez de tomarlo como respuesta.
+    if (again || !missed(said) || stop.signal.aborted) return said;
+    return ask(question, true);
   }
   // Lo mismo, pero sin apuro: para dictar lugares o contar una visita.
   const CALM = 'Tómate tu tiempo. Di «listo» al terminar';
@@ -712,13 +722,13 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       if (spoken1.length) spoken0 = spoken1;
       spoken1 = [];
       if (!KEEPS.includes(order.do)) queue = [];
-      const habit = order.routine ?? (order.do === 'open' && order.item.kind !== 'lugar' ? `pon ${order.item.name}` : order.topic || order.place || order.tomorrow || order.from || order.kind || order.when ? '' : HABITS[order.do]);
+      const habit = order.routine ?? (order.do === 'open' && order.item.kind !== 'lugar' ? `pon ${order.item.name}` : order.topic || order.place || order.tomorrow || otherDays(order.asked) || order.from || order.kind || order.when ? '' : HABITS[order.do]);
       if (habit && settings().habits) record(habit);
     }
     if (!inner && ['unknown', 'claude', 'news', 'note', 'recall', 'whatSaid'].includes(order.do)) likeTopic(topicOf(said));
     const lecture = isReading();
     next = tipsAfter(order.do, said);
-    if (idle && PRIVATE.includes(order.do) && await window.NexusApp?.bloqueado?.()) {
+    if (idle && (PRIVATE.includes(order.do) || order.do === 'agenda' && otherDays(order.asked)) && await window.NexusApp?.bloqueado?.()) {
       next = null;
       await say('Eso es privado. Desbloquea el teléfono y te lo cuento.');
       return;
@@ -1249,9 +1259,11 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
         await say('¡Aprendido! Cada día más culto…');
         return;
       }
+      case 'date': await say(dateAnswer(order.asked)); return;
       case 'time': await say(withQuip(timeText(), 'time')); return;
       case 'agenda': {
-        const text = await agendaText(order.tomorrow);
+        const other = otherDays(order.asked);
+        const text = other ? await daysAhead(other) : await agendaText(order.tomorrow);
         await say(text.includes('no tienes nada') ? withQuip(text, 'emptyDay') : text);
         return;
       }
