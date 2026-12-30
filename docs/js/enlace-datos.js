@@ -17,6 +17,8 @@ const LISTS = {
   compra: { row: 'compras', field: 'list', id: (x) => x.id, sort: (a, b) => a.created - b.created },
   duda: { row: 'aprendizaje', field: 'pending', id: (x) => x.text, sort: (a, b) => a.at - b.at },
   respuesta: { row: 'aprendizaje', field: 'learned', id: (x) => x.formas[0] },
+  contada: { row: 'historias', field: 'told', id: (x) => x.id, sort: (a, b) => a.at - b.at },
+  historia: { row: 'historias', field: 'pool', id: (x) => x.id, sort: (a, b) => a.at - b.at },
   repaso: { row: 'repaso', field: 'list', id: (x) => x.id },
   atajo: { row: 'aprendizaje', field: 'shortcuts', id: (x) => x.said },
 };

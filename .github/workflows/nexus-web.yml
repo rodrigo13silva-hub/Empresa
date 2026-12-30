@@ -27,3 +27,4 @@ jobs:
           echo "Android $a, página $p, computador $c"; [ -n "$a" ] && [ "$a" = "$p" ] && [ "$a" = "$c" ]
       - run: npm install --no-save --no-package-lock playwright
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-web.mjs
+      - run: NAVEGADOR=chrome node herramientas/mejora/probar-claude.mjs

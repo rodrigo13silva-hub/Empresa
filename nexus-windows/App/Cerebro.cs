@@ -106,6 +106,10 @@ sealed class Cerebro : Form
                 if (!await Claude.Lista()) return new { error = "falta" };
                 var (entendido, falla) = await Claude.Conversar(m.GetProperty("instrucciones").GetString()!, m.GetProperty("pedido").GetString()!, m.GetProperty("forma").GetRawText(), false, TimeSpan.FromSeconds(8));
                 return new { datos = entendido, error = falla };
+            case "contar": // Una historia o una respuesta completa. Puede buscar en la web, y nada más.
+                if (!await Claude.Lista()) return new { error = await Claude.Estado() is var e && e == "listo" ? "nada" : e };
+                var (contado, motivo) = await Claude.Conversar(m.GetProperty("instrucciones").GetString()!, m.GetProperty("pedido").GetString()!, m.GetProperty("forma").GetRawText(), true, TimeSpan.FromSeconds(100));
+                return new { datos = contado, error = motivo };
             default: return new { error = "nada" };
         }
     }

@@ -1,6 +1,8 @@
 {
- "fecha": "2026-12-29",
+ "fecha": "2026-12-30",
  "hecho": [
+  "Pídeme una historia, un cuento o un dato curioso, con el tema que quieras. Las nuevas se las pido a Claude, y no repito las que ya te conté.",
+  "En el celular, lo que no sé se lo pregunto a Claude a través de tu computador, si está encendido y vinculado, y te digo la respuesta.",
   "Si me preguntas por otro día, como el jueves o el fin de semana, te contesto por ese día. Antes te daba la agenda o el clima de hoy.",
   "Ya sé decirte qué día es mañana, qué día cae una fecha y cuánto falta para ella.",
   "Si te pregunto algo y me dices «¿qué?», te repito la pregunta."
