@@ -242,7 +242,7 @@ export async function askForQuote(order, talk) {
   const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
   const fail = box ? await mailRequest(box, `cotización para ${e.nombre}`, text) : 'permiso';
   if (talk.stopped() && fail) return;
-  if (!fail) { await setMarks([e.id], { s: 'pedida', at: Date.now() }); await keep(); await talk.say(`Listo, le pedí a agentes la cotización de ${e.nombre}. Te aviso cuando esté, y sale solo si la aceptas.`); return; }
+  if (!fail) { await setMarks([e.id], { s: 'pedida', at: Date.now() }); await keep(); await talk.say(`Listo, salió el pedido de cotización para ${e.nombre}. No sé cuándo lo tomará agentes. Si llega, te la leo, y sale solo si la aceptas.`); return; }
   if (WHY[fail]) { await talk.say(WHY[fail]); return; }
   choose(e, what2);
   await talk.offer('Toca para copiar', `Dejé lista la solicitud para ${e.nombre}`, async () => { await keep(); if (!await sendRequest([e], `\n${what2}`)) location.hash = 'prospectos/pedir'; }, { sure: false, more: 'Tócala para copiarla y pégala en agentes. Para que la pida yo sin tocar nada, actualiza el lector en Correos.' });
@@ -324,7 +324,7 @@ async function reprice(q, margin, box, talk) {
   const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', 'Precios netos nuevos, por unidad:', ...next.map((r) => `- ${r.item.name} (${r.item.ref})${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
   const fail = await mailRequest(box, `corregir la cotización para ${q.nombre}`, text);
   if (!fail) await note({ ...q.pedido, at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
-  await talk.say(fail ? doneWith(q, fail) : 'Listo, pedí la corrección. Te aviso cuando esté.');
+  await talk.say(fail ? doneWith(q, fail) : 'Listo, salió el pedido de corrección. Todavía no está corregida.');
 }
 // Las que llegaron desde el último aviso. Se marcan al decirlas.
 export async function newQuotes(box) {

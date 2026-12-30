@@ -84,7 +84,7 @@ for (const [name, options] of [['celular', devices['Pixel 7']], ['computador', {
   check(/Cerca de aquí hay/.test(said) && !/Reciente/.test(said), `donde está: ${said}`);
 
   said = await tell('cotízale 20 pantalones cargo negros a Viña Lejana Cuatro', 'ponle 60', 'súmale 19', 'sí');
-  check(/veinte Pantalón Cargo.*negros: te cuesta diez mil.*quince mil.*cincuenta por.*dieciséis mil.*sesenta por.*diecisiete mil novecientos.*setenta y nueve por.*Listo, le pedí a agentes/.test(said), `cotiza y cambia la ganancia: ${said}`);
+  check(/veinte Pantalón Cargo.*negros: te cuesta diez mil.*quince mil.*cincuenta por.*dieciséis mil.*sesenta por.*diecisiete mil novecientos.*setenta y nueve por.*Listo, salió el pedido de cotización/.test(said), `cotiza y cambia la ganancia: ${said}`);
   const asked = last('pedir');
   check(/17\.900/.test(asked?.texto) && /pdf#page=\d+/.test(asked.texto) && /cuatro@prueba\.cl/.test(asked.texto) && /borrador en Gmail/.test(asked.texto), 'el pedido lleva precio, página, cliente y dónde dejarla');
   if (name === 'celular') console.log(asked.asunto, '\n', asked.texto);
