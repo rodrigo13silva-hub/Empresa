@@ -124,7 +124,7 @@
  {"di": "me respondió algún cliente", "haz": "mail"},
  {"di": "han contestado los catálogos", "haz": "mail"},
  {"di": "contestó alguna empresa", "haz": "mail"},
- {"di": "mándale un catálogo a Martínez", "haz": "unknown"},
+ {"di": "mándale un catálogo a Martínez", "haz": "sendCatalog"},
  {"di": "reprograma la reunión con Juan para mañana a las 6", "haz": "reschedule"},
  {"di": "cancela la hora con el dentista", "haz": "reschedule"},
  {"di": "mueve la reunión para el lunes", "haz": "reschedule"},
