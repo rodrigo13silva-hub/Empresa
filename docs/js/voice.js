@@ -23,6 +23,7 @@ import { askAppointment, askReschedule } from './reprogramar.js';
 import { canonical, direct, VARIANTS } from './variants.js';
 import { chilean, edges } from './modismos.js';
 import { forms, mend } from './sintaxis.js';
+import { asksDay, dateAnswer, DAY } from './cuando.js';
 import { isoDay, pad } from './ui.js';
 
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
@@ -569,9 +570,10 @@ function grasp(text, items) {
   if (/^(transcrib\w*|transcripcion|dictado|modo dictado)\b/.test(t)) return { do: 'transcribe' };
   if (/^(pausa|pausar|para|parar|deten|detener|detente|silencio|callate|stop|basta)\b/.test(t)) return { do: 'pause' };
   if (/^(?:te enseno|aprende esto|aprende)$/.test(t)) return { do: 'teach' };
-  if (/\b(clima|temperatura|pronostico|llover|llueve|lluvia|lloviendo|paraguas)\b/.test(t) && !/\bnoticias\b/.test(t)) return { do: 'weather', tomorrow: /\bmanana\b/.test(t), place: t.match(/\b(?:en|para) (?!manana|hoy|la manana)(.+?)(?: (?:hoy|manana))?$/)?.[1] ?? '' };
+  if (/\b(clima|temperatura|pronostico|llover|llueve|lluvia|lloviendo|paraguas)\b/.test(t) && !/\bnoticias\b/.test(t)) return { do: 'weather', tomorrow: /\bmanana\b/.test(t), asked: t, place: t.replace(new RegExp(` ${DAY}(?= |$)| (?:en|por|para) la (?:manana|tarde|noche)(?= |$)`, 'g'), '').match(/\b(?:en|para) (?!manana|hoy|la manana)(.+?)(?: (?:hoy|manana))?$/)?.[1] ?? '' };
   if (/^que hora\b(?!.*\b(?:jueg|partido))/.test(t) || /^(?:(?:dime|dame|me (?:dices|das|puedes decir)|cual es) )?la hora(?: (?:actual|exacta|ahora|que es))?(?: por favor)?$/.test(t)) return { do: 'time' };
-  if (/\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t) };
+  if (dateAnswer(t)) return { do: 'date', asked: t };
+  if (asksDay(t) || /\b(que tengo|agenda|mi dia|pendientes)\b/.test(t)) return { do: 'agenda', tomorrow: /\bmanana\b/.test(t), asked: t };
   if (/^que (esta sonando|suena|escucho)/.test(t)) return { do: 'what' };
   if (/^como voy\b/.test(t)) return { do: 'progress' };
   if (/\bpreguntas\b/.test(t)) return { do: 'quiz' };

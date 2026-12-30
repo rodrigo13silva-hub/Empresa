@@ -10,7 +10,7 @@ import urllib.parse
 import urllib.request
 
 LUGARES = pathlib.Path(__file__).resolve().parents[2] / "docs/js/lugares.js"
-HORAS = 60
+HORAS = 168  # Una semana: así se puede preguntar por el fin de semana desde el lunes.
 GRUPO = 25
 
 
