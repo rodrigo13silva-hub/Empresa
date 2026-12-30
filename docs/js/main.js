@@ -29,6 +29,7 @@ import { tripsView } from './viaje.js';
 import { visitView } from './visita.js';
 import { pickView } from './elegir.js';
 import { startTrail } from './rastro.js';
+import { startBulletin } from './boletin.js';
 import { loadRoutines, routinesView } from './rutinas.js';
 import { loadSites, sitesView } from './sitios.js';
 import { settings, settingsView } from './settings.js';
@@ -163,6 +164,7 @@ startLink();
 startTrail(() => !!route.full);
 watchOrders(obeyOther);
 watchQuestions();
+startBulletin();
 startPending(() => !!route.full);
 // Nexus movió o cerró una cita o una tarea: se ve al tiro. La nota abierta se vuelve a leer, para que no guarde encima la fecha antigua.
 window.addEventListener('nexusagenda', ({ detail }) => {
