@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-30T00:50:58+00:00",
+ "actualizado": "2026-12-30T08:02:30+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,12 @@
    ],
    "items": [
     {
-     "id": "76b41da91d955a0c",
-     "titulo": "Corte ratificó multa a TV+ por \"denigrantes\" dichos de Daniela Aránguiz sobre Cony Capelli",
-     "texto": "La Corte de Apelaciones de Santiago ratificó la multa aplicada a TV+ por los \"denigrantes\" dichos de Daniela Aránguiz contra Cony Capelli en el programa \"Sígueme\", emitido el 28 de septiembre de 2025.",
+     "id": "4e086e1cac5887d4",
+     "titulo": "Valparaíso y Viña del Mar activaron plan de seguridad y refuerzo policial para Año Nuevo",
+     "texto": "Valparaíso y Viña del Mar activaron plan de seguridad y refuerzo policial para Año Nuevo",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/magazine/personajes/corte-ratifico-multa-a-tv-por-denigrantes-dichos-de-daniela-aranguiz/2026-12-29/210611.html",
-     "fecha": "2026-12-30T00:06:11+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-valparaiso/valparaiso-y-vina-del-mar-activaron-plan-de-seguridad-y-refuerzo/2026-12-30/002823.html",
+     "fecha": "2026-12-30T03:28:23+00:00"
     },
     {
      "id": "195e0603a0049dff",
@@ -28,12 +28,12 @@
      "fecha": "2026-12-29T23:00:36+00:00"
     },
     {
-     "id": "4c4d98ec05331d0a",
-     "titulo": "Los Bronces: Elizalde acusó \"mala fe\" de legisladores republicanos por vinculación con Gobierno anterior",
-     "texto": "El exministro del Interior Álvaro Elizalde acusó en Cooperativa una \"mala fe\" de parte de diputados republicanos que \"insisten\" en vincular al Gobierno de Boric (del que él fue parte también como otrora titular de la…",
+     "id": "b8ae68b5bcd9bc25",
+     "titulo": "Detuvieron en Santiago a ciudadano dominicano con alerta roja de Interpol por homicidio",
+     "texto": "Un delincuente de nacionalidad dominicana, con alerta roja emitida por la Interpol y con situación irregular en el país, fue detenido la madrugada de este martes por su vinculación con una balacera registrada en la…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/medioambiente/contaminacion/los-bronces-elizalde-acuso-mala-fe-de-legisladores-republicanos-por/2026-12-29/200556.html",
-     "fecha": "2026-12-29T23:05:56+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/policial/detuvieron-en-santiago-a-ciudadano-dominicano-con-alerta-roja-de/2026-12-29/232444.html",
+     "fecha": "2026-12-30T02:24:44+00:00"
     },
     {
      "id": "fb60ab3dfcda1e38",
@@ -44,12 +44,12 @@
      "fecha": "2026-12-29T22:56:26+00:00"
     },
     {
-     "id": "1200b5e72266f19c",
-     "titulo": "Delegado de la provincia Antártica proyectó término de la ruta Vicuña–Yendegaia para diciembre de 2029",
-     "texto": "Delegado de la provincia Antártica proyectó término de la ruta Vicuña–Yendegaia para diciembre de 2029",
+     "id": "223fe0134507fde8",
+     "titulo": "EFE Sur fijó para 2033 la llegada del Biotrén a Lota y proyectó mayor espera para Penco",
+     "texto": "La Empresa de los Ferrocarriles del Estado en la zona sur (EFE Sur) sinceró el calendario que maneja para concretar los anhelados proyectos de expansión del Biotrén en la Región del Biobío.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/region-de-magallanes/delegado-de-la-provincia-antartica-proyecto-termino-de-la-ruta/2026-12-29/195942.html",
-     "fecha": "2026-12-29T22:59:42+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/region-del-biobio/efe-sur-fijo-para-2033-la-llegada-del-biotren-a-lota-y-proyecto-mayor/2026-12-29/224411.html",
+     "fecha": "2026-12-30T01:44:11+00:00"
     },
     {
      "id": "9798dba8ac669651",
@@ -72,44 +72,44 @@
    ],
    "items": [
     {
-     "id": "dolar-20261229",
+     "id": "dolar-20261230",
      "titulo": "Dólar observado",
-     "texto": "El dólar observado está en mil diecinueve pesos.",
+     "texto": "El dólar observado está en mil veintidós pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-29T03:00:00+00:00"
+     "fecha": "2026-12-30T03:00:00+00:00"
     },
     {
-     "id": "uf-20261229",
+     "id": "uf-20261230",
      "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos sesenta y dos pesos.",
+     "texto": "La UF está en cuarenta y un mil seiscientos setenta pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-29T03:00:00+00:00"
+     "fecha": "2026-12-30T03:00:00+00:00"
     },
     {
-     "id": "euro-20261229",
+     "id": "euro-20261230",
      "titulo": "Euro",
      "texto": "El euro está en mil ochenta y siete pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-29T03:00:00+00:00"
+     "fecha": "2026-12-30T03:00:00+00:00"
     },
     {
-     "id": "libra_cobre-20261229",
+     "id": "libra_cobre-20261230",
      "titulo": "Cobre",
      "texto": "La libra de cobre está en cinco coma cuarenta y cinco dólares.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-29T03:00:00+00:00"
+     "fecha": "2026-12-30T03:00:00+00:00"
     },
     {
-     "id": "tpm-20261229",
+     "id": "tpm-20261230",
      "titulo": "Tasa del Banco Central",
      "texto": "La tasa del Banco Central es de cuatro coma setenta y cinco por ciento.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-29T03:00:00+00:00"
+     "fecha": "2026-12-30T03:00:00+00:00"
     }
    ]
   },
@@ -181,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "698926f9eb4fbe51",
-     "titulo": "Por qué los expertos concluyen que el ataque de EE.UU. a Cuba es ilegal bajo el derecho internacional",
-     "texto": "Expertos en derecho internacional, el secretario general de la ONU y varios países califican el ataque de Washington en La Habana como una violación a la legalidad.",
+     "id": "4451322823868e4a",
+     "titulo": "Cómo Marco Rubio, hijo de migrantes cubanos, influye en la dura política de Trump hacia América Latina",
+     "texto": "Marco Rubio fue en su momento uno de los principales críticos del presidente Trump.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cmkgg1y2vxgeo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-29T21:48:51+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cwlyyr1grdg5o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-30T04:58:22+00:00"
     },
     {
-     "id": "f76ca9375b51855f",
-     "titulo": "Rusia lanza misiles contra Kiev horas antes de tregua de Año Nuevo",
-     "texto": "Rusia ha intensificado sus ataques contra Ucrania en los últimos días; hizo una pausa en Navidad por la primera tregua.",
+     "id": "3e825582963bf195",
+     "titulo": "China en nuevos patrullajes cerca de atolón disputado con Filipinas",
+     "texto": "El atolón permanece bajo control efectivo de Pekín desde 2012, aunque Manila reivindica su soberanía y sostiene que se encuentra dentro de su zona económica exclusiva.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/rusia-lanza-misiles-contra-kiev-horas-antes-de-tregua-de-año-nuevo/a-80317754?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-30T00:12:00+00:00"
+     "url": "https://www.dw.com/es/china-en-nuevos-patrullajes-cerca-de-atolón-disputado-con-filipinas/a-80318108?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-30T03:58:00+00:00"
     },
     {
      "id": "15477e1683329b5a",
@@ -205,20 +205,20 @@
      "fecha": "2026-12-29T12:00:00+00:00"
     },
     {
-     "id": "8ba2b88db6a8848d",
-     "titulo": "El niño de 11 años elegido como líder budista de Mongolia que provoca la ira de China",
-     "texto": "En 2023, el Dalái Lama reconoció públicamente al niño como el último miembro del linaje Bogd.",
+     "id": "12fc43f09918add2",
+     "titulo": "La ansiedad y los temores de los cubanos ante lo que podría suceder tras los ataques de EE.UU. en La Habana",
+     "texto": "El ataque estadounidense a un astillero en La Habana ha generado incertidumbre entre los cubanos sobre lo que sucederá a continuación.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/ckzddnqy22yeo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-29T21:44:30+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cmwyyd25ljdro?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-30T03:14:55+00:00"
     },
     {
-     "id": "7b836dff828d55e6",
-     "titulo": "Fuertes críticas en la ONU al ataque de Estados Unidos contra Cuba",
-     "texto": "Solo Colombia y Argentina expresaron su apoyo a Washington en una bronca reunión del Consejo de Seguridad de Naciones Unidas que rechazó el ataque estadounidense y pidió levantar el embargo.",
+     "id": "2cf7a2663e65d60a",
+     "titulo": "Corea del Norte acusa a Estados Unidos de violar la soberanía de Cuba",
+     "texto": "\"Condenamos en los términos más enérgicos el ataque militar de Estados Unidos contra Cuba”, expresó Kim Jong-un.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/fuertes-críticas-en-la-onu-al-ataque-de-estados-unidos-contra-cuba/a-80317445?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-29T20:07:00+00:00"
+     "url": "https://www.dw.com/es/corea-del-norte-acusa-a-estados-unidos-de-violar-la-soberanía-de-cuba/a-80318107?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-30T03:42:00+00:00"
     },
     {
      "id": "b3ce6e937236768e",
@@ -240,20 +240,28 @@
    ],
    "items": [
     {
+     "id": "bdecc687cbbb4fb4",
+     "titulo": "Ley de Quorum Calificado",
+     "texto": "Una ley de quórum calificado es una categoría especial de ley en Chile que exige, para establecerse, modificarse o derogarse, el voto favorable de la mayoría absoluta de los diputados y senadores en ejercicio.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/educacion-civica/ley-de-quorum-calificado-2",
+     "fecha": "2026-12-30T02:43:28+00:00"
+    },
+    {
+     "id": "461a5227d32fd1e8",
+     "titulo": "Ley Bustos: la reforma laboral que nadie está mirando",
+     "texto": "La Ley Bustos obliga al empleador a pagar remuneraciones sin límite de tiempo mientras adeude cotizaciones, y eso alimenta la judicialización de los despidos.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/cartas-al-director/ley-bustos-la-reforma-laboral-que-nadie-esta-mirando",
+     "fecha": "2026-12-30T01:04:57+00:00"
+    },
+    {
      "id": "3a18b214ffecced9",
      "titulo": "¿Qué se entiende por promulgación?",
      "texto": "La promulgación es el acto mediante el cual el Presidente de la República certifica la existencia de una ley, reconoce que se han cumplido los trámites constitucionales para su formación y ordena su cumplimiento.",
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/educacion-civica/que-se-entiende-por-promulgacion",
      "fecha": "2026-12-29T13:38:08+00:00"
-    },
-    {
-     "id": "ef11091a896e2c60",
-     "titulo": "Contraloría descarta pronunciarse sobre eventuales conflictos de interés en proyecto de ley de reconstrucción nacional",
-     "texto": "El órgano contralor precisó que carece de facultades para intervenir en actuaciones colegislativas del Congreso y del Ejecutivo.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/contraloria/contraloria-descarta-pronunciarse-sobre-eventuales-conflictos-de-interes-en-proyecto-de-ley-de",
-     "fecha": "2026-12-29T08:00:12+00:00"
     }
    ]
   },
@@ -267,20 +275,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261229",
+     "id": "clima-rancagua-20261230",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre diecisiete y veintisiete grados.",
+     "texto": "Hoy en Rancagua, entre quince y treinta y dos grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-30T00:50:58+00:00"
+     "fecha": "2026-12-30T08:02:30+00:00"
     },
     {
-     "id": "clima-santiago-20261229",
+     "id": "clima-santiago-20261230",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre dieciocho y treinta grados.",
+     "texto": "Hoy en Santiago, entre dieciocho y treinta y cinco grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-30T00:50:58+00:00"
+     "fecha": "2026-12-30T08:02:30+00:00"
     }
    ]
   }
