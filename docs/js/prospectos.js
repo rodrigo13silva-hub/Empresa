@@ -37,12 +37,16 @@ export async function importDirectory(file) {
   loaded = { id: 'directorio', fecha: /^\d{4}-\d{2}-\d{2}$/.test(raw.fecha) ? raw.fecha : '', fuente: text(raw.fuente, 60), agentes: /^https:\/\/claude\.ai\//.test(raw.agentes) ? text(raw.agentes) : '', empresas,
     // A quién ya se le escribió: [id en el Mapa de Clientes, correo, fecha, rubro, si pidió no recibir más].
     contactos: (Array.isArray(raw.contactos) ? raw.contactos : []).filter(Array.isArray).map((c) => [text(c[0], 80), text(c[1], 120).toLowerCase(), /^\d{4}-\d{2}-\d{2}$/.test(c[2]) ? c[2] : '', text(c[3], 40), !!c[4]]),
+    // Cuánto cuesta y en cuánto se vende cada producto del catálogo, en valores netos. Es privado: nunca va en lo que ve un cliente.
+    costos: { fecha: text(raw.costos?.fecha, 10), productos: Object.fromEntries(Object.entries(raw.costos?.productos ?? {}).filter(([, v]) => Array.isArray(v) && v[0] > 0 && v[1] > 0).map(([k, v]) => [text(k, 120), [Number(v[0]), Number(v[1])]])) },
     envio: raw.envio && ['cuenta', 'asunto', 'correo', 'whatsapp'].every((k) => text(raw.envio[k])) ? Object.fromEntries(['cuenta', 'asunto', 'correo', 'whatsapp'].map((k) => [k, text(raw.envio[k], 3000)])) : null };
   await put('datos', loaded);
   askPersistence();
   return empresas.length;
 }
 
+const town = (c) => plain(c ?? '').replace('taguatagua', 'tagua tagua'); // El directorio lo trae escrito de las dos formas.
+export const costs = async () => (await directory())?.costos?.productos ?? {};
 export const envio = async () => (await directory())?.envio ?? null;
 
 // Lo que la persona decidió de cada empresa: { s: 'no' | 'pedida' | 'catalogo', at }. Un catálogo lleva además por dónde y cuál.
@@ -111,16 +115,16 @@ function finder(sites) {
   };
 }
 
-// Las empresas que quedaron cerca, de la más conveniente a la menos. where: { key } un día, { here } un punto, { comuna }, { everywhere } todo el directorio, o { claude } lo que halló Claude.
+// Las empresas que quedaron cerca, de la más conveniente a la menos. named: todas, también las que ya tiene, para buscar por nombre. where: { key } un día, { here } un punto, { comuna }, { everywhere } todo el directorio, o { claude } lo que halló Claude.
 // refine: { rubro, mail, mobile }, para traer solo esas. from: dónde está ahora, para ordenar por distancia al buscar en todo.
 // also: dónde está ahora, para sumarlo a la ruta del día.
-export async function findProspects({ key = todayKey(), here = null, comuna = '', claude = false, everywhere = false, from = null, also = null, reach, refine = null } = {}) {
+export async function findProspects({ key = todayKey(), here = null, comuna = '', claude = false, everywhere = false, from = null, also = null, reach, refine = null, named = false } = {}) {
   const [data, seen, found, last] = await Promise.all([directory(), marks(), foundFirms(), reached()]);
   if (!data && !claude) return { empty: 'directorio', list: [], known: [] };
   const zone = comuna || claude || everywhere ? null : here ? { stops: [{ at: here, when: 0 }], near: [], track: [], reach } : await zoneOf(key);
   if (also && zone) zone.stops.push({ at: also, when: 0 });
   if (zone && !zone.stops.length && !zone.near.length && !zone.track.length) return { empty: 'recorrido', list: [], known: [], agentes: data.agentes };
-  const measure = (e) => (everywhere ? (from && Number.isFinite(e.lat) ? { km: kmBetween(from, [e.lat, e.lon]), how: 'zona', when: 0 } : { km: 0, how: 'comuna', when: 0 }) : claude || comuna ? (claude || plain(e.comuna) === plain(comuna) ? { km: 0, how: 'comuna', when: 0 } : null) : Number.isFinite(e.lat) ? closest(zone, [e.lat, e.lon]) : null);
+  const measure = (e) => (everywhere ? (from && Number.isFinite(e.lat) ? { km: kmBetween(from, [e.lat, e.lon]), how: 'zona', when: 0 } : { km: 0, how: 'comuna', when: 0 }) : claude || comuna ? (claude || town(e.comuna) === town(comuna) ? { km: 0, how: 'comuna', when: 0 } : null) : Number.isFinite(e.lat) ? closest(zone, [e.lat, e.lon]) : null);
   const sites = allSites();
   // Un cliente de Inex, o un APR, no se ofrece para la otra empresa.
   const away = finder(sites.filter((s) => s.de === 'Inex' || s.de === 'APR'));
@@ -144,8 +148,8 @@ export async function findProspects({ key = todayKey(), here = null, comuna = ''
     else list.push({ ...e, spot, mark: seen[e.id] });
   }
   for (const e of [...list, ...known.values()]) e.last = last(e);
-  for (const s of claude || everywhere || refine?.rubro || refine?.mail || refine?.mobile ? [] : mine) {
-    if (known.has(s.id) || (s.aprox && !comuna) || (!comuna && !Number.isFinite(s.lat))) continue;
+  for (const s of claude || (everywhere && !named) || refine?.rubro || refine?.mail || refine?.mobile ? [] : mine) {
+    if (known.has(s.id) || (s.aprox && !comuna && !named) || (!comuna && !named && !Number.isFinite(s.lat))) continue;
     const spot = measure(s);
     const c = contacts.get(s.id);
     if (spot) known.set(s.id, { id: s.id, nombre: s.nombre, rubro: c?.[3] ?? '', comuna: s.comuna, lat: s.lat, lon: s.lon, telefono: tidy(s.telefono), correo: c?.[1] ?? '', web: '', direccion: s.direccion, spot, estado: s.estado, mark: seen[s.id] });
@@ -173,7 +177,8 @@ const dayName = (key) => { const yesterday = new Date(); yesterday.setDate(yeste
 
 // Para escuchar: cuántas hay, de qué son, y las tres primeras.
 // Las que se nombran en voz alta, en el mismo orden.
-export const topProspects = ({ list }) => fresh(list).slice(0, 3);
+// A quien se le escribió hace menos de dos meses no se recomienda, salvo que no haya otra.
+export const topProspects = ({ list }) => { const some = fresh(list); const rested = some.filter((e) => !e.last || Date.now() - Date.parse(e.last) > 60 * 86400000); return (rested.length ? rested : some).slice(0, 3); };
 export function tellProspects({ empty, list }, key, place = '', refine = null) {
   const where = place === 'zona' ? 'en tu zona' : !place ? `cerca de donde anduviste ${dayName(key)}` : place === 'aquí' ? 'cerca de aquí' : `en ${place}`;
   if (empty === 'directorio') return 'Todavía no tengo el directorio de empresas. Se carga en Clientes.';
@@ -188,13 +193,13 @@ export function tellProspects({ empty, list }, key, place = '', refine = null) {
   const top = topProspects({ list }).map((e) => `${e.nombre}${e.comuna ? `, en ${e.comuna}` : ''}`);
   return `${where[0].toUpperCase()}${where.slice(1)} hay ${some.length === 1 ? 'una empresa' : `${some.length.toLocaleString('es-CL')} empresas`}${sort && ` ${sort}`} que no tienes.${refine?.rubro ? '' : ` Entre ellas, ${kinds.join(', ')}.`} Yo partiría por ${top.join('; ')}.`;
 }
-// La empresa nombrada, entre las de hoy y las demás del directorio.
-export async function findProspect(said) {
-  const { list, known } = await findProspects();
-  const near = [...list, ...known];
-  const hit = (some) => findByName(said, some.map((e) => ({ name: e.nombre, e })))?.e ?? null;
-  const strict = (e) => (e && core(said).some((w) => w.length > 3 && core(e.nombre).includes(w)) ? e : null);
-  return strict(hit(near)) ?? (await directory())?.empresas.find((e) => plain(e.nombre) === plain(said)) ?? null;
+// La empresa nombrada, o la de ese lugar guardado, con su correo y cuándo se le escribió. Aquí no aparecen las de Inex, los APR ni quien pidió no recibir más.
+export async function findFirm({ name = '', id = '' }) {
+  const { list, known } = await findProspects({ everywhere: true, named: true });
+  const every = [...known, ...list];
+  if (id) return every.find((e) => e.id === id) ?? null;
+  const e = findByName(name, every.map((x) => ({ name: x.nombre, x })))?.x ?? null;
+  return e && core(name).some((w) => w.length > 3 && core(e.nombre).includes(w)) ? e : null;
 }
 
 // Lo que se le pasa a quien cotiza. Se entiende solo, sin haber visto Nexus, y no dice a quién se visitó.

@@ -67,6 +67,7 @@ export async function driveView({ id, signal }) {
   let heard = player.state.collection?.id;
   const assistant = createAssistant({
     items, signal, goScreen,
+    firmShown: () => (mode === 'clientes' ? firms[firm] ?? null : null), // «Envíale un catálogo» es para la que está a la vista.
     onState: (state) => {
       // Si al conversar se puso otra cosa, se muestran sus controles. Un video recomendado sigue en chico.
       const now = player.state.collection;
