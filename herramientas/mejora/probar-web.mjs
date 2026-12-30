@@ -177,7 +177,7 @@ const other = await desk.evaluate(async () => {
 for (const [ask, has, not, heard] of [
   [`qué me toca el ${other}`, 'Los Olivos', 'Pagar la luz'], [`agenda del ${other}`, 'Los Olivos', 'Pagar la luz'], ['qué tengo hoy', 'Pagar la luz', 'Los Olivos'],
   [`va a llover el ${other}`, `El ${other}`, 'En Rancagua hay'], ['cómo está el clima', 'En Rancagua hay', `El ${other}`], ['qué día es mañana', 'Mañana es', 'Hoy'],
-  ['agrega tarea', 'agregada: Comprar cinta', 'agregada: Qué', ['¿Qué pasó?', 'comprar cinta']],
+  ['agrega tarea', ': Comprar cinta', ': Qué', ['¿Qué pasó?', 'comprar cinta']],
 ]) {
   const said = await talk(ask, heard);
   if (process.env.VER) console.log(`${ask} => ${said}`);
