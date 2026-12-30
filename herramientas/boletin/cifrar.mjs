@@ -1,7 +1,7 @@
 // Cifra el resumen diario para que lo abran solo los equipos de la persona.
 // Uso: node herramientas/boletin/cifrar.mjs datos.json archivo-de-clave salida.txt
 // Si el archivo de la clave no existe, la crea. La clave nunca va en este repositorio.
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 
@@ -15,7 +15,7 @@ export async function seal(clave, value) {
   return Buffer.concat([iv, Buffer.from(data)]).toString('base64');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
   const [from, keyFile, to] = process.argv.slice(2);
   if (!to) { console.error('Uso: cifrar.mjs datos.json archivo-de-clave salida.txt'); process.exit(1); }
   if (!existsSync(keyFile)) writeFileSync(keyFile, newKey(), { mode: 0o600 });
