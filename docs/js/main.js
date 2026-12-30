@@ -17,6 +17,7 @@ import { mailView } from './correo.js';
 import { clientView, companyView } from './empresa.js';
 import { onStatus, startLink } from './enlace.js';
 import { sendOrder, watchOrders } from './encargos.js';
+import { watchQuestions } from './consultar.js';
 import { isDesk, linked, onDeskChange } from './equipo.js';
 import { futbolView } from './futbol.js';
 import { guideView } from './guide.js';
@@ -161,6 +162,7 @@ render();
 startLink();
 startTrail(() => !!route.full);
 watchOrders(obeyOther);
+watchQuestions();
 startPending(() => !!route.full);
 // Nexus movió o cerró una cita o una tarea: se ve al tiro. La nota abierta se vuelve a leer, para que no guarde encima la fecha antigua.
 window.addEventListener('nexusagenda', ({ detail }) => {

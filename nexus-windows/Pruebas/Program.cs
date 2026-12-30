@@ -447,6 +447,8 @@ Si(Flujo.Trozos("dime qué hora es y mis tareas").Count == 2 && Flujo.Trozos("di
 Si(Flujo.Trozos("abre Excel y Word").Count == 0 && Flujo.Trozos("escribe hola y dime cómo estás").Count == 0 && Flujo.Trozos("pan y leche").Count == 0, "lo que es una sola cosa no se parte");
 // Sin nombrarlo
 Si(new[] { "sube el volumen", "abre Excel", "qué hora es", "pon salsa" }.All(x => Flujo.Inofensiva(Ordenes.Entender(x))) && !new[] { "apaga el computador", "cierra Chrome", "cierra todo", "escribe hola", "borra el archivo", "vacía la papelera", "haz clic", "aprieta enter", "apaga los monitores", "en el celular, pon salsa" }.Any(x => Flujo.Inofensiva(Ordenes.Entender(x))), "sin su nombre solo hace lo que no daña nada");
+foreach (var d in new[] { "háblame de los volcanes de Chile", "explícame cómo vuela un avión", "quién inventó el cierre", "qué es la inflación" }) Si(Flujo.Abierta(d), $"«{d}» va a Claude");
+foreach (var d in new[] { "háblame de mis clientes", "qué es esto", "explícame esta ventana", "cuéntame un chiste", "abre Steam", "cómo está el clima" }) Si(!Flujo.Abierta(d), $"«{d}» no va a Claude");
 Si(!Flujo.DeSeguido("talk", "x") && !Flujo.DeSeguido("clearList", "x") && !Flujo.DeSeguido("note", "x") && Flujo.DeSeguido("weather", "x"), "sin su nombre no se mete en otra conversación ni borra");
 // Cuánto espera
 Si(Turno.Espera("¿Cuál es la capital de Australia?") <= 1000 && Turno.Espera("quiero que me digas la hora de") == 5000 && Turno.AMedias("dime el clima y") && !Turno.AMedias("dime el clima"), "una pregunta completa no se hace esperar, y una a medias sí se espera");

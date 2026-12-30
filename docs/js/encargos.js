@@ -8,15 +8,15 @@ const LOOK = 10000; // Con Nexus a la vista.
 const LOOK_HIDDEN = 30000;
 const FRESH = 3 * 60000; // Una orden vieja no se cumple: nadie quiere música tres horas después.
 const ANSWER = 60000;
-const FILE = /^([\w-]{8,40})\.(encargo|recibo)\.txt$/;
+const FILE = /^([\w-]{8,40})\.(encargo|recibo|consulta|respuesta)\.txt$/;
 const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
-async function put(link, kind, value) {
+export async function put(link, kind, value) {
   const name = `${link.device}.${kind}.txt`;
   await api(link.token, `/${link.gist}`, 'PATCH', { files: { [name]: { content: await sealJson(link.key, name, { ...value, at: Date.now() }) } } });
 }
 // Lo que dejaron los demás equipos, recién escrito.
-async function look(link, kind, seen) {
+export async function look(link, kind, seen) {
   const { files } = await api(link.token, `/${link.gist}`);
   const found = [];
   for (const [name, file] of Object.entries(files)) {

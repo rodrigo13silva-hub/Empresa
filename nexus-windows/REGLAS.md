@@ -35,6 +35,7 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
 ## Privacidad y costo
 18. Lo copiado o marcado se lee en voz alta y no se guarda ni se manda a ninguna parte.
 19. Nada con costo: Claude solo por el plan de la persona.
+    Las historias y las preguntas abiertas («háblame de…», «quién inventó…») van a Claude sin que lo nombre. El celular se las pasa al computador por la copia cifrada (`docs/js/consultar.js`), y lo que habla de la persona o sus clientes no sale sin preguntar.
 
 ## El equipo de agentes
 20. Ningún agente envía, compra, paga, publica ni borra. Dejan todo listo y lo que falta lo decide la persona.

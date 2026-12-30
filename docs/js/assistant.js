@@ -44,6 +44,8 @@ import { parseWhen, readReply, withoutWhen } from './reprogramar.js';
 import { callMe, mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
 import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
 import { isDesk, linked } from './equipo.js';
+import { canConsult, consult, isDirect } from './consultar.js';
+import { markStory, moreStory, savedStory, STORY_PHRASES, toldTitles } from './historias.js';
 import { errorText, isoDay, longDay } from './ui.js';
 import { closest, FOOTBALL_ASKS } from './variants.js';
 import { sync } from './enlace.js';
@@ -57,6 +59,9 @@ import { afterName, canListen, findAmount, findByName, findWhen, hear, INTRO_PHR
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
 const LOG = ['visité', 'anota una visita', 'qué hice hoy', 'qué hice ayer', 'mis visitas', 'necesito bencina', 'pregúntale a claude'];
+// Lo que se le pide a Claude sin nombrarlo, y lo que habla de la persona y no se le manda sin preguntar.
+const OPEN = /^(?:(?:hablame|cuentame|platicame) (?:de|del|sobre|acerca)|explica\w*|ensename (?:de|sobre)|que sabes (?:de|del|sobre)) \w/;
+const OWN = /\b(?:mis?|me|nos|nuestr[oa]s?|tengo|debo|cliente|clientes|debe|deben|cotizacion\w*|factura\w*|tus?|te|eres)\b/;
 const WORK = ['clientes', 'empresas', 'clientes cerca', 'empresas cerca', 'clientes en', 'empresas en', 'cotizaciones', 'cotizaciones pendientes', 'anota una visita', 'a quién visito'];
 let lately = { sites: [], at: 0 }; // La última lista dicha en voz alta. Se conserva al cambiar de pantalla.
 // Elige una forma de decirlo, distinta de la última que usó.
@@ -212,6 +217,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let asking = null; // La cita o tarea por la que preguntó y que espera respuesta: { item, at }.
   let talked = null; // La última de la que se habló, para «mejor muévela a las 7».
   let caring = { ids: [], at: 0 }; // Lo último que recordó, para entender «aplázalo».
+  let lastStory = null; // La última historia pedida, para «otra»: { order, at }.
+  let consulted = null; // Lo último que contestó Claude, para «¿y cuánto pesa?»: { asked, answer, at }.
   let lastSong = ''; // De qué fue la última recomendación, para «otra».
   let songs = null; // Las canciones que está ofreciendo: { batch, where }.
   let videos = null; // Los videos que está ofreciendo.
@@ -654,6 +661,48 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     await say(`No tengo ${place} entre tus lugares. Si me dices «vamos a ${place}», lo busco en el mapa, y al llegar lo guardo.`);
   }
 
+  // Le pasa la pregunta a Claude y dice la respuesta. False si no hay por dónde, para seguir con lo de siempre.
+  async function askClaude(what) {
+    if (!canConsult()) return false;
+    const { signal: mine } = stop;
+    const before = consulted && Date.now() - consulted.at < 5 * 60000 ? consulted : null;
+    const [got] = await Promise.all([consult({ kind: 'pregunta', text: what, before }, mine), say(pick(['Le pregunto a Claude.', 'Se lo paso a Claude, dame un momento.', 'Déjame consultarlo con Claude.']))]);
+    if (mine.aborted) return true;
+    if (!got.text) {
+      if (got.error !== 'limite') return false;
+      await say('Tu plan de Claude llegó a su límite por ahora. Prueba más tarde.');
+      return true;
+    }
+    consulted = { asked: what, answer: got.text, at: Date.now() };
+    next = null;
+    await say(got.text);
+    return true;
+  }
+  // Una historia que no haya oído. En el computador la cuenta Claude en el momento. En el celular parte al tiro con una guardada,
+  // y solo le pregunta al computador si pidió un tema o si ya las oyó todas.
+  async function tellStory(order) {
+    const { signal: mine } = stop;
+    const { kind, about } = order;
+    let story = isDirect() || kind === 'dato' ? null : await savedStory({ kind, about, fresh: true });
+    let lead = '';
+    if (!story && canConsult()) {
+      const [got] = await Promise.all([toldTitles().then((avoid) => consult({ kind, text: about, avoid }, mine)), say(pick(['Le pido una buena a Claude. Dame un momento.', 'Déjame conseguirte una que no hayas oído.', 'Voy por una nueva con Claude, ya vuelvo.']))]);
+      if (mine.aborted) return;
+      story = got.story;
+      if (!story) lead = got.error === 'limite' ? 'Tu plan de Claude llegó a su límite por ahora, así que va una de las mías.' : 'No pude hablar con Claude, así que va una de las mías.';
+    }
+    if (!story) {
+      story = await savedStory({ kind, about });
+      if (!story) { story = await savedStory({ kind: kind === 'cuento' ? kind : 'historia' }); lead = `${lead ? 'No pude hablar con Claude, y no' : 'No'} tengo ninguna guardada ${/^(?:de|del|sobre|con|para|acerca)\b/.test(about) ? about : `de ${about}`}. Pero escucha esta.`; }
+    }
+    if (mine.aborted) return;
+    await markStory(story);
+    lastStory = { order, at: Date.now() };
+    await say(`${lead ? `${lead} ` : ''}${story.title}. ${story.text}`);
+    lastStory.at = Date.now();
+    next = { kind: 'talk', tips: [{ label: 'otra', say: kind === 'dato' ? 'otro dato curioso' : kind === 'cuento' ? 'otro cuento' : 'otra historia' }, { label: 'cuéntame un chiste', say: 'cuéntame un chiste' }] };
+  }
+
   // Hace varias órdenes seguidas. Si una es una lectura larga, el resto espera a que termine.
   async function doSteps(steps) {
     queue = [];
@@ -674,6 +723,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (notice && Date.now() - notice.at < NOTICE_MS && thisNotice(said)) return { do: 'dismiss' };
     const alarm = rang.timer && Date.now() - rang.at < NOTICE_MS && rang.at > caring.at && careReply(said, [ALARM]);
     if (alarm?.ids?.includes(ALARM)) return alarm;
+    if (lastStory && Date.now() - lastStory.at < NOTICE_MS && moreStory(said)) return lastStory.order;
     return aboutDue(said) ?? ((Date.now() - caring.at < NOTICE_MS && careReply(said, caring.ids)) || onScreen(said) || understand(said, items));
   };
   // Callar lo que avisó cuenta como respuesta: no lo repite al rato. Devuelve qué clase de aviso era.
@@ -820,7 +870,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       }
       case 'claude': {
         const what = order.text || await ask('¿Qué le pregunto a Claude?');
-        if (!what || stop.signal.aborted) return;
+        if (!what || stop.signal.aborted || await askClaude(what)) return;
         await offer('Toca para abrir Claude', 'Te abro Claude con la pregunta', () => openUrl(claudeUrl(what)));
         return;
       }
@@ -1247,6 +1297,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       case 'skip': player.skip(order.by); return;
       case 'what': if (!resume?.music && otherSound()?.playing) { await say('Es de tu otra app. No alcanzo a ver el nombre, pero puedo pausarla o cambiarla.'); return; } await say(player.current() ? `${pick(['Es', 'Está sonando', 'Escuchas'])} ${player.current().name}, de ${player.state.collection.name}.` : pick(['No hay nada sonando.', 'No tengo nada puesto.'])); return;
       case 'talk': await converse(order.talk, said); return;
+      case 'story': await tellStory(order); return;
       case 'weather': await tellWeather(order); return;
       case 'teach': {
         const what = lost || await ask('¿Qué frase me quieres enseñar?');
@@ -1467,7 +1518,10 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
             if (yes(reply)) { await addShortcut(plain(said), guess); await obey(guess); return; }
           }
           // Una pregunta de verdad, que no está entre lo guardado: Claude sí puede responderla.
-          if (!inner && /^(?:y )?(?:que|como|cual|cuanto|cuanta|cuantos|cuantas|quien|por que|para que|cuando|donde|explica\w*)\b/.test(plain(said)) && said.trim().split(/\s+/).length >= 4) {
+          if (!inner && (OPEN.test(plain(said)) || /^(?:y )?(?:que|como|cual|cuanto|cuanta|cuantos|cuantas|quien|por que|para que|cuando|donde)\b/.test(plain(said)) && said.trim().split(/\s+/).length >= 4)) {
+            // Lo que es de la persona no sale solo: se pregunta antes, como siempre.
+            if (!isDirect() && !OWN.test(plain(said)) && await askClaude(said)) return;
+            if (stop.signal.aborted) return;
             await remember(said);
             if (yes(await ask('Eso no lo tengo guardado, pero Claude sí puede saberlo. ¿Se lo pregunto?')) && !stop.signal.aborted) await offer('Toca para abrir Claude', 'Te abro Claude con la pregunta', () => openUrl(claudeUrl(said)));
             return;
@@ -1860,7 +1914,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     ears = mine;
     try {
       const work = await company();
-      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...REVIEW_PHRASES, ...VISIT_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...REVIEW_PHRASES, ...VISIT_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...STORY_PHRASES, ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
         // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
         onEnd: () => { if (ears === mine) { ears = null; again(); } } });
