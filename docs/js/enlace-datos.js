@@ -21,6 +21,7 @@ const LISTS = {
   contada: { row: 'historias', field: 'told', id: (x) => x.id, sort: (a, b) => a.at - b.at },
   historia: { row: 'historias', field: 'pool', id: (x) => x.id, sort: (a, b) => a.at - b.at },
   repaso: { row: 'repaso', field: 'list', id: (x) => x.id },
+  dato: { row: 'persona', field: 'list', id: (x) => x.id, sort: (a, b) => a.at - b.at },
   atajo: { row: 'aprendizaje', field: 'shortcuts', id: (x) => x.said },
 };
 // Filas de «datos» que se comparten enteras.

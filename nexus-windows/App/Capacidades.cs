@@ -24,6 +24,8 @@ sealed partial class Nexus
     async Task<bool> SinLlamar(string t)
     {
         if (Texto.Plano(t).Split(' ').Length is < 2 or > 16 || Energia.OtroOye()) return false;
+        if (Falta(t) is { } falta) return Flujo.Inofensiva([falta]);
+        if (Contexto.Corregida(t) is { Length: > 0 } bien) t = bien;
         var trozos = Flujo.Trozos(t);
         foreach (var x in trozos.Count > 0 ? trozos : [t])
         {
@@ -169,7 +171,7 @@ sealed partial class Nexus
     }
     async Task ContarRutinas()
     {
-        var frases = Datos.Sabe().Atajos.Where(a => a.Di.Count > 0).ToList();
+        var frases = Datos.Sabe().Atajos.Where(a => a.Di.Count > 0 && !a.Solo).ToList();
         var ahora = DateTime.Now;
         if (frases.Count + programadas.Count == 0) { await Di("Todavía no tienes rutinas. Para crear una, di: crea una rutina."); return; }
         var t = frases.Count == 0 ? "" : $"{(frases.Count == 1 ? "Tienes una rutina" : $"Tienes {Cifra(frases.Count)} rutinas")}. {string.Concat(frases.Take(5).Select(a => $"Con {a.Di[0]}, hago esto: {a.Haz.TrimEnd('.')}. "))}";

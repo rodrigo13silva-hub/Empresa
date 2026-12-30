@@ -116,7 +116,7 @@
  {"di": "me respondió algún cliente", "haz": "mail"},
  {"di": "han contestado los catálogos", "haz": "mail"},
  {"di": "contestó alguna empresa", "haz": "mail"},
- {"di": "mándale un catálogo a Martínez", "haz": "unknown"},
+ {"di": "mándale un catálogo a Martínez", "haz": "sendCatalog"},
  {"di": "reprograma la reunión con Juan para mañana a las 6", "haz": "reschedule"},
  {"di": "cancela la hora con el dentista", "haz": "reschedule"},
  {"di": "mueve la reunión para el lunes", "haz": "reschedule"},
@@ -279,5 +279,14 @@
  {"di": "transcribe", "haz": "transcribe"},
  {"di": "escribe todo lo que te digo", "haz": "transcribe"},
  {"di": "pon el modo transcribir", "haz": "transcribe"},
- {"di": "quiero transcribir", "haz": "transcribe"}
+ {"di": "quiero transcribir", "haz": "transcribe"},
+ {"di": "habla más lento", "haz": "setting"},
+ {"di": "cambia la voz", "haz": "setting"},
+ {"di": "no me avises de los correos", "haz": "setting"},
+ {"di": "usa waze", "haz": "setting"},
+ {"di": "activa siempre atento", "haz": "setting"},
+ {"di": "avísame media hora antes de las citas", "haz": "setting"},
+ {"di": "qué puedo cambiar", "haz": "setting"},
+ {"di": "abre waze", "haz": "app"},
+ {"di": "cambia la canción", "haz": "step"}
 ]

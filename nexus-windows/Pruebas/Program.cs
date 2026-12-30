@@ -450,6 +450,17 @@ Si(new[] { "sube el volumen", "abre Excel", "qué hora es", "pon salsa" }.All(x 
 foreach (var d in new[] { "háblame de los volcanes de Chile", "explícame cómo vuela un avión", "quién inventó el cierre", "qué es la inflación" }) Si(Flujo.Abierta(d), $"«{d}» va a Claude");
 foreach (var d in new[] { "háblame de mis clientes", "qué es esto", "explícame esta ventana", "cuéntame un chiste", "abre Steam", "cómo está el clima" }) Si(!Flujo.Abierta(d), $"«{d}» no va a Claude");
 Si(!Flujo.DeSeguido("talk", "x") && !Flujo.DeSeguido("clearList", "x") && !Flujo.DeSeguido("note", "x") && Flujo.DeSeguido("weather", "x"), "sin su nombre no se mete en otra conversación ni borra");
+// Lo recién dicho: qué falta, qué corrige y qué se aprende
+Es("escríbele que voy atrasado"); Es("escríbele a Juan que llego tarde"); Es("escribe que voy atrasado", "escribir:que voy atrasado::");
+string Falta(string x, string antes, string abierto = "") => Contexto.Seguir(x, Ordenes.Entender(antes), abierto) is { } f ? $"{f.Hacer}:{f.Que}" : "nada";
+foreach (var (x, antes, y) in new[] { ("un poco más", "sube el volumen", "volumen:sube"), ("más", "baja el brillo", "brillo:baja"), ("no tanto", "sube el volumen", "volumen:baja"), ("otro poco", "sube el volumen", "volumen:sube"), ("un poco más", "abre Excel", "nada"), ("más", "volumen al cincuenta", "nada"), ("abre Word", "sube el volumen", "nada") })
+    Si(Falta(x, antes) == y, $"tras «{antes}», «{x}»: {Falta(x, antes)}");
+Si(Falta("ábrelo de nuevo", "cierra Excel", "Excel") == "abrir:Excel" && Falta("vuelve a abrirlo", "qué hora es", "Steam") == "abrir:Steam" && Falta("ábrelo de nuevo", "qué hora es") == "nada", "reabre lo último");
+foreach (var (x, y) in new[] { ("no, quería decir las noticias", "las noticias"), ("Eso no, abre Excel.", "abre Excel"), ("no te pedí eso, te pedí el clima", "el clima"), ("me refería a la carpeta de facturas", "la carpeta de facturas"), ("no", ""), ("no quiero", ""), ("abre Word", ""), ("no me avises de los correos", "") })
+    Si(Contexto.Corregida(x) == y, $"corrige «{x}»: «{Contexto.Corregida(x)}»");
+bool Sirve(string p) => Flujo.Inofensiva(Ordenes.Entender(p));
+Si(Contexto.SeAprende("ponle color al ambiente", ["pon salsa"], Sirve) && Contexto.SeAprende("prepara la oficina", ["abre Excel", "pon salsa"], Sirve), "aprende lo que no hace daño");
+Si(!Contexto.SeAprende("limpia el escritorio", ["cierra todo"], Sirve) && !Contexto.SeAprende("haz eso de nuevo", ["pon salsa"], Sirve) && !Contexto.SeAprende("ponlo", ["pon salsa"], Sirve) && !Contexto.SeAprende("deja la otra", ["pon salsa"], Sirve) && !Contexto.SeAprende("termina el día", ["abre Excel", "apaga el computador"], Sirve) && !Contexto.SeAprende("prepara la oficina", [], Sirve), "no aprende lo delicado ni lo que dependía del momento");
 // Cuánto espera
 Si(Turno.Espera("¿Cuál es la capital de Australia?") <= 1000 && Turno.Espera("quiero que me digas la hora de") == 5000 && Turno.AMedias("dime el clima y") && !Turno.AMedias("dime el clima"), "una pregunta completa no se hace esperar, y una a medias sí se espera");
 Si(!Flujo.Completa("note", "anota pan") && !Flujo.Completa("plan", "x") && !Flujo.Completa("addTask", "x") && Flujo.Completa("weather", "x") && Flujo.Completa("timer", "pon un temporizador de diez minutos") && !Flujo.Completa("timer", "avísame en diez minutos"), "lo que se dicta no se corta");

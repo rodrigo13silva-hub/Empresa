@@ -38,7 +38,7 @@ public sealed class Mente(HttpClient web, string url)
         - sube el brillo | baja el brillo | pon el modo oscuro | pon el modo claro | abre la configuración de TEMA | vacía la papelera | cuánto espacio me queda en el disco | qué programas tengo abiertos | lee lo que copié | lee lo marcado
         - qué hora es | qué puedes hacer
 
-        "decir": lo que contestas en voz alta, en español chileno, cálido y breve, máximo dos frases.
+        "decir": lo que contestas en voz alta, en español neutro, cercano y breve, máximo dos frases. No uses modismos ni jerga, aunque la persona los use: entiéndelos y contesta con palabras comunes.
 
         Reglas:
         - Si hay algo que hacer, llena "pasos" y deja "decir" vacío: cada orden ya avisa su resultado.

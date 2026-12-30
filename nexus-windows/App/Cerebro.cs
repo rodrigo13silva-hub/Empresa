@@ -86,6 +86,7 @@ sealed class Cerebro : Form
                     foreach (var d in m.GetProperty("lista").EnumerateArray())
                         Datos.NoPudo(d.GetProperty("text").GetString()!, "El celular no supo responder", "celular", DateTimeOffset.FromUnixTimeMilliseconds((long)d.GetProperty("at").GetDouble()).LocalDateTime, d.GetProperty("count").GetInt32());
                     break;
+                case "persona": Persona = m.GetProperty("texto").GetString()!; break;
                 case "duda": Duda = m.GetProperty("texto").GetString()!; break;
                 case "respondida" or "celular" or "conoce" or "clientes": if (esperas.TryRemove(id, out var t)) t.TrySetResult(m); break;
             }
@@ -126,6 +127,8 @@ sealed class Cerebro : Form
         esperas.TryRemove(id, out _);
         return null;
     }
+    /// <summary>Lo que la persona ha contado de sí misma. Queda en sus equipos y acompaña lo que se le pregunta a su Claude.</summary>
+    public string Persona { get; private set; } = "";
     /// <summary>Responde con lo que sabe Nexus. False si la página no está o no se hizo cargo.</summary>
     public async Task<bool> Preguntar(string texto)
     {

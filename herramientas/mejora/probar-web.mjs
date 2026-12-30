@@ -141,6 +141,19 @@ const desk = await pc.newPage();
 desk.on('pageerror', (e) => fail(`Error en el computador: ${e.message}`));
 await desk.goto(`${home}#conducir`);
 await desk.waitForTimeout(2000);
+// Los ajustes se cambian hablando, y se puede volver atrás.
+for (const [order, heard, key, want] of [['habla más lento', [], 'rate', 0.9], ['déjalo como estaba', [], 'rate', undefined], ['cambia el navegador', ['mejor Waze'], 'maps', 'waze'], ['no me avises de los correos', [], 'mails', false], ['avísame media hora antes de las citas', [], 'lead', 30], ['pon todos los botones', [], 'buttons', 'todos'], ['cambia la velocidad', ['no sé'], 'rate', undefined]]) {
+  const got = await desk.evaluate(async ([text, list, k]) => {
+    porOir.splice(0, porOir.length, ...list);
+    const detail = { text };
+    dispatchEvent(new CustomEvent('nexusorden', { detail, cancelable: true }));
+    await detail.done;
+    porOir.length = 0;
+    return JSON.parse(localStorage.getItem('ajustes') ?? '{}')[k];
+  }, [order, heard, key]);
+  if (got !== want && !(want === undefined && key === 'rate' && got === 1.05)) fail(`con «${order}» el ajuste ${key} debía quedar ${want} y quedó ${got}`);
+}
+await desk.evaluate(() => localStorage.removeItem('ajustes'));
 for (const [heard, end] of [[['asdf qwer', 'qué hora es'], '(asdf qwer)'], [['te enseño, o ayuda', 'qué hora es'], '(te enseño, o ayuda)'], [['qué hora es', 'asdf qwer', 'qué hora es'], '(asdf qwer)']]) {
   const said = await desk.evaluate(async (list) => {
     dicho.length = 0;
