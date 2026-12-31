@@ -29,6 +29,7 @@ import { comunas, kmBetween, locationReady, quietPlace } from './lugares.js';
 import { addPeople, allPeople, approaching, calling, chatUrl, findPeople, knownSites, namesIn, nearText, patchPerson, peopleAt, PEOPLE_PHRASES, phoneAloud, placeOf, readPhone, removePeople, sitesHere, whoText, worksText } from './gente.js';
 import { nextPulse, onTheMove } from './pulso.js';
 import { told as toldAll, understandAll } from './entender.js';
+import { forgetSayings, tellSayings, turnSayings } from './midia.js';
 import { recall } from './memoria.js';
 import { chat, chatPhrases, intro, LIKES, LOST, options, quip } from './personaje.js';
 import { answered, clash, clockText, drop, dueText, finish, going, hold, later, low, markSaid, momentOf, move, nameOf, openItems, TIPS, toItem, whenSaid } from './pendientes.js';
@@ -91,7 +92,7 @@ const DAY = ['agrega a la ruta', 'graba la visita', 'qué me falta facturar', 's
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
-const PRIVATE = ['whoWorks', 'whereWorks', 'reach', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'readyQuotes', 'nearDebts', 'notSeen', 'message', 'sendCatalog', 'contact', 'noteAbout', 'aboutMe', 'forgetMe', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
+const PRIVATE = ['sayings', 'whoWorks', 'whereWorks', 'reach', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'readyQuotes', 'nearDebts', 'notSeen', 'message', 'sendCatalog', 'contact', 'noteAbout', 'aboutMe', 'forgetMe', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
 const OWN_NEWS = /\b(?:boletin|resumen)\b(?! de(?:l)? (?:partido|futbol|la fecha|noticias))/; // El suyo, con lo de su empresa.
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
@@ -1685,6 +1686,17 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       case 'product': {
         const p = aboutProduct(order.name);
         await say(p.nota || `Tengo ${p.nombre} en tu lista, pero sin más detalles.`);
+        return;
+      }
+      case 'sayings': {
+        if (order.on !== undefined) { await say(await turnSayings(order.on)); return; }
+        if (order.forget) {
+          if (!yes(await ask(order.forget > 60 ? '¿Borro todo lo que escribí de hoy?' : `¿Borro lo que escribí en ${order.forget === 30 ? 'la última media hora' : 'la última hora'}?`)) || stop.signal.aborted) return;
+          await forgetSayings(order.forget > 60 ? new Date().getHours() * 60 + new Date().getMinutes() : order.forget);
+          await say('Listo, lo borré.');
+          return;
+        }
+        await say(await tellSayings(order) ?? await recall(said, { strict: true }) ?? `No encontré nada tuyo sobre ${order.about}.`);
         return;
       }
       case 'log': {

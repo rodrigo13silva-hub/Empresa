@@ -20,7 +20,18 @@ import kotlin.math.sqrt
  * El mismo oído de Nexus en el computador: entiende cualquier frase, no solo una lista. Pesa bastante más que [Oido],
  * por eso solo se carga cuando este celular escucha por el computador. El audio no se guarda ni sale de aquí.
  */
-class OidoFino(private val carpeta: File, private val hablaNexus: () -> Boolean, private val frase: (String, Long, Float, Juicio, FloatArray?) -> Unit, private val avisar: (String) -> Unit, private val hablando: (Boolean, Boolean) -> Unit) {
+class OidoFino(
+    private val carpeta: File, private val hablaNexus: () -> Boolean, private val frase: (String, Long, Float, Juicio, FloatArray?) -> Unit, private val avisar: (String) -> Unit,
+    /** De dónde sale el sonido. El diario del día usa lo que ya oye [Oido]. */
+    private val abrir: () -> Fuente = { Oido.abrirFuente() },
+    /** Si una frase, según de quién es y cuántas muestras tiene, se pasa a texto. Lo que no, se olvida sin leerlo. */
+    private val sirve: (Juicio, Int) -> Boolean = { _, _ -> true },
+    /** Pasar a texto también lo que dijeron otros dentro de la misma frase. */
+    private val conOtros: () -> Boolean = { false },
+    nucleos: Int = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4),
+    espera: Int = 200,
+    private val hablando: (Boolean, Boolean) -> Unit,
+) {
     // Quién habla. Llega solo si la persona le enseñó su voz a Nexus: sin él todo sigue como siempre.
     @Volatile private var voces: SpeakerEmbeddingExtractor? = null
     private val timbre = Timbre(::huella)
@@ -54,9 +65,9 @@ class OidoFino(private val carpeta: File, private val hablaNexus: () -> Boolean,
     ))
     private val motor = OfflineRecognizer(config = OfflineRecognizerConfig(modelConfig = OfflineModelConfig(
         transducer = OfflineTransducerModelConfig(encoder = "$carpeta/oido/encoder.int8.onnx", decoder = "$carpeta/oido/decoder.int8.onnx", joiner = "$carpeta/oido/joiner.int8.onnx"),
-        tokens = "$carpeta/oido/tokens.txt", modelType = "nemo_transducer", numThreads = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(2, 4),
+        tokens = "$carpeta/oido/tokens.txt", modelType = "nemo_transducer", numThreads = nucleos,
     )))
-    private val cola = ArrayBlockingQueue<FloatArray>(200) // Si no alcanza, se pierde audio en vez de acumular atraso.
+    private val cola = ArrayBlockingQueue<FloatArray>(espera) // Si no alcanza, se pierde audio en vez de acumular atraso.
     @Volatile private var sigue = false
     private var hilos = emptyList<Thread>()
 
@@ -101,7 +112,7 @@ class OidoFino(private val carpeta: File, private val hablaNexus: () -> Boolean,
         var fuente: Fuente? = null
         val bloque = ShortArray(Oido.HERTZ / 25)
         while (sigue) {
-            val n = try { (fuente ?: Oido.abrirFuente().also { fuente = it }).leer(bloque) } catch (e: Exception) { Log.w(TAG, "Micrófono", e); -1 }
+            val n = try { (fuente ?: abrir().also { fuente = it }).leer(bloque) } catch (e: Exception) { Log.w(TAG, "Micrófono", e); -1 }
             if (n > 0) { cola.offer(FloatArray(n) { bloque[it] / 32768f }); continue }
             if (n == 0) continue
             // Otra app lo tomó, o Android reinició el audio: se vuelve a intentar sin rendirse.
@@ -166,8 +177,9 @@ class OidoFino(private val carpeta: File, private val hablaNexus: () -> Boolean,
                 var empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - ((if (vad === atento) PAUSA_CORTA else PAUSA) * 1000).toLong()
                 try {
                     val j = timbre.juzgar(muestras, parte.start.toLong())
+                    if (!sirve(j, muestras.size)) continue
                     // Si también suena un video, se transcribe solo lo que dijo la persona.
-                    if (j.partes.isNotEmpty()) { empezo += j.partes[0].first * 1000L / Oido.HERTZ; muestras = j.partes.map { muestras.copyOfRange(it.first, it.last + 1) }.reduce { a, b -> a + b } }
+                    if (j.partes.isNotEmpty() && !conOtros()) { empezo += j.partes[0].first * 1000L / Oido.HERTZ; muestras = j.partes.map { muestras.copyOfRange(it.first, it.last + 1) }.reduce { a, b -> a + b } }
                     transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras), j, if (aprende && muestras.size >= Oido.HERTZ * 3 / 2) huella(muestras) else null) }
                 } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
             }

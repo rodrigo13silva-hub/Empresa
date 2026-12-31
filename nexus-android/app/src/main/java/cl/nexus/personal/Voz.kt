@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
@@ -31,6 +32,9 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
     private val antesDeEstarLista = mutableListOf<JSONObject>()
     private var lista = false
     private var rota = false
+    @Volatile private var callo = -60_000L
+    /** Hasta hace muy poco sonaba la voz de Nexus. */
+    val hablo get() = pendientes.isNotEmpty() || SystemClock.elapsedRealtime() < callo + 1500
     private var voces = emptyMap<String, Voice>()
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { estado ->
         hilo.post { if (estado == TextToSpeech.SUCCESS) preparar() else fallar() }
@@ -134,6 +138,7 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
 
     fun callar() {
         antesDeEstarLista.clear()
+        if (pendientes.isNotEmpty()) callo = SystemClock.elapsedRealtime()
         pendientes.clear()
         propia.callar()
         if (lista) tts.stop()
@@ -144,6 +149,7 @@ class Voz(context: Context, private val avisar: (JSONObject) -> Unit) {
     private fun termino(id: String) {
         hilo.post {
             pendientes -= id.toInt()
+            callo = SystemClock.elapsedRealtime()
             avisar(JSONObject().put("t", "hablado").put("id", id.toInt()))
             // Entre una frase y la siguiente no se suelta, para que la música no suba y baje.
             if (pendientes.isEmpty()) { hilo.removeCallbacks(soltarFoco); hilo.postDelayed(soltarFoco, 500) }

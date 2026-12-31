@@ -17,12 +17,7 @@ import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsSupertonicModelConfig
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.File
-import java.io.FilterInputStream
 import java.io.IOException
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.util.concurrent.Callable
 import java.util.concurrent.CancellationException
@@ -285,36 +280,10 @@ class VozPropia(private val context: Context, private val atributos: AudioAttrib
     private fun descargar(avance: (Int) -> Unit) {
         val nueva = File(context.filesDir, "voz-nueva")
         nueva.deleteRecursively()
-        val conexion = URL(MODELO).openConnection() as HttpURLConnection
-        conexion.connectTimeout = 15_000
-        conexion.readTimeout = 30_000
         try {
-            if (conexion.responseCode != 200) throw IOException("Respuesta ${conexion.responseCode}")
-            val huella = MessageDigest.getInstance("SHA-256")
-            val contada = Contada(DigestInputStream(conexion.inputStream, huella), conexion.contentLengthLong, avance).buffered(1 shl 16)
-            BZip2CompressorInputStream(contada).use { voz ->
-                Tar.extraer(voz, nueva)
-                val resto = ByteArray(1 shl 16)
-                while (contada.read(resto) >= 0) { /* La huella es de todo el archivo. */ }
-            }
-            if (huella.digest().joinToString("") { "%02x".format(it) } != HUELLA) throw IOException("La voz llegó dañada")
+            Descarga.bajar(MODELO, HUELLA, avance) { Tar.extraer(BZip2CompressorInputStream(it), nueva) }
             if (!nueva.renameTo(carpeta())) throw IOException("No se pudo guardar la voz")
-        } finally {
-            conexion.disconnect()
-            nueva.deleteRecursively()
-        }
-    }
-
-    private class Contada(entrada: InputStream, private val total: Long, private val avance: (Int) -> Unit) : FilterInputStream(entrada) {
-        private var van = 0L
-        private var dicho = -1
-        override fun read(): Int = super.read().also { if (it >= 0) sumar(1) }
-        override fun read(b: ByteArray, desde: Int, largo: Int): Int = super.read(b, desde, largo).also { if (it > 0) sumar(it) }
-        private fun sumar(n: Int) {
-            van += n
-            val parte = if (total > 0) (van * 100 / total).toInt() else 0
-            if (parte != dicho) { dicho = parte; avance(parte) }
-        }
+        } finally { nueva.deleteRecursively() }
     }
 
     companion object {

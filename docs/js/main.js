@@ -39,6 +39,7 @@ import { deviceView, statusText } from './vincular.js';
 import { videosView } from './videos.js';
 import { tutorialView } from './tutorial.js';
 import { transcribeView } from './transcribe.js';
+import { sayingsView } from './midia.js';
 import { collectionView, linkView, listenView, playerView } from './listen.js';
 import { notesView, noteView } from './notes.js';
 import { onTheMove } from './pulso.js';
@@ -57,6 +58,7 @@ const ROUTES = {
   tutorial: { view: tutorialView, bare: true, noMini: true, quiet: true },
   tareas: { view: tasksView, tab: 'todo' },
   bitacora: { view: logView, tab: 'todo' },
+  midia: { view: sayingsView, tab: 'todo', quiet: true },
   jornada: { view: dayView, tab: 'hoy' },
   porhacer: { view: duesView, tab: 'hoy' },
   elegir: { view: pickView, tab: 'hoy', quiet: true },

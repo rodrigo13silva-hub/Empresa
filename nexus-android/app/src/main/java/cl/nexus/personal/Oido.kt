@@ -35,6 +35,8 @@ class Oido(private val context: Context, private val avisar: (JSONObject) -> Uni
 
     private val tareas = Executors.newSingleThreadExecutor()
     private var turno: Turno? = null
+    /** Quien también quiere oír lo que llega por el micrófono, sin tomarlo dos veces. */
+    @Volatile var copia: ((ShortArray, Int) -> Unit)? = null
 
     /** Descarga el modelo si falta y lo deja cargado. */
     fun preparar(id: Int) = tareas.execute {
@@ -108,6 +110,7 @@ class Oido(private val context: Context, private val avisar: (JSONObject) -> Uni
                     continue
                 }
                 if (n == 0) continue
+                copia?.invoke(bloque, n)
                 if (puerta == null || puerta.abierta(bloque, n)) {
                     if (!trabajando) { trabajando = true; antes.forEach { atender(it, it.size) }; antes.clear() }
                     atender(bloque, n)

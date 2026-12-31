@@ -26,6 +26,7 @@ export async function allView({ rerender }) {
     group('En ruta', [
       ['#porhacer', 'check', 'Por hacer', 'Facturas, cotizaciones y pedidos'],
       ['#bitacora', 'calendar', 'Bitácora', 'Visitas por día y hora'],
+      ['#midia', 'chat', 'Lo que dije', 'Tu día, escrito solo'],
       ['#lugares', 'pin', 'Mis lugares', allSites().length ? `${allSites().length.toLocaleString('es-CL')} guardados` : 'Trae tus clientes'],
       ['#copec', 'pin', 'Copec', 'O’Higgins y Santiago'],
       ['#viajes', 'drive', 'Mis viajes', 'Horas y destinos'],
