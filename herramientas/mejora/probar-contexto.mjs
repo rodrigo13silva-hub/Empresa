@@ -76,6 +76,7 @@ const chats = [
   ['escríbele que voy atrasado', 'mensaje para Frutícola Los Aromos', '('],
   ['anótale que quiere veinte poleras', 'Anotado en Frutícola Los Aromos', '('],
   ['cotízale treinta buzos', 'Para Frutícola Los Aromos, de Rengo. treinta', 'Para qué', ['no']],
+  ['cotízale diez poleras a Maestranza El Roble', 'Para Maestranza El Roble, de Rancagua', 'Aromos', ['no']],
   ['y Maestranza El Roble', 'Roble', ''],
   ['mándale un catálogo por whatsapp', 'Industria, maestranza y talleres a Maestranza El Roble', 'A qué', ['no']],
   ['envíale un catálogo a Hotel La Baja', 'pidió no recibir', ''],

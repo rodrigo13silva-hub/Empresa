@@ -41,9 +41,9 @@ export function refer(said, { site = '', last = null } = {}) {
   const t = plain(raw).replace(LEAD, '').replace(TAIL, '');
   if (!t) return null;
   const words = (part) => lastWords(raw.replace(/[\s,]+(?:por favor|porfa|ahora|altiro|al tiro|ya|po|pues|jefe|nexus|nexo)$/i, ''), size(part));
-  // Lo que ya entiende captar.js: «al segundo», «el de viñas a Viña Uno».
+  // Lo que ya entiende captar.js: «al segundo», «el de viñas a Viña Uno», «cotízale veinte poleras a Viña Uno».
   const own = askCatalog(plain(raw));
-  if (own && own.do !== 'askQuote') return own;
+  if (own) return own;
   let m = t.match(CATALOG);
   if (m) {
     const [, first, what, how1, after, how2] = m;
