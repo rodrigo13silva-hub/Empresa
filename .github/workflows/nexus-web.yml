@@ -31,3 +31,4 @@ jobs:
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-equipos.mjs
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-tutorial.mjs
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-contexto.mjs
+      - run: NAVEGADOR=chrome node herramientas/mejora/probar-musica.mjs
