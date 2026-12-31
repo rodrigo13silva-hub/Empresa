@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/primary"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        android:background="@color/primary"
+        app:title="@string/app_name"
+        app:titleTextColor="@color/white" />
+
+    <ScrollView
+        android:id="@+id/contenido"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:background="@color/background"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/menu_titulo"
+                android:textColor="@color/text_primary"
+                android:textSize="28sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
+                android:text="@string/menu_subtitulo"
+                android:textColor="@color/text_secondary"
+                android:textSize="16sp" />
+
+            <!-- Cada botón se habilita cuando exista su pantalla. -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonCatalogo"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:enabled="false"
+                android:text="@string/menu_catalogo" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonCotizaciones"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:enabled="false"
+                android:text="@string/menu_cotizaciones" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonFacturas"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:enabled="false"
+                android:text="@string/menu_facturas" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonClientes"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:enabled="false"
+                android:text="@string/menu_clientes" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="@string/menu_en_construccion"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/botonPermisos"
+                style="@style/Widget.Empresa.BotonMenu"
+                android:text="@string/permisos_titulo" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

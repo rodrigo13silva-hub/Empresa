@@ -1,0 +1,25 @@
+package com.empresa.ropa.ui
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
+import com.empresa.ropa.databinding.ActivityMenuPrincipalBinding
+
+class MenuPrincipalActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT))
+        super.onCreate(savedInstanceState)
+        val binding = ActivityMenuPrincipalBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        ajustarABarrasDelSistema(binding.raiz, binding.contenido)
+
+        binding.botonPermisos.setOnClickListener {
+            startActivity(Intent(this, PermisosActivity::class.java))
+        }
+    }
+}
