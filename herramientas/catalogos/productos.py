@@ -16,7 +16,7 @@ for pdf in sorted(here.glob('*.pdf')):
         refs = [w for w in words if REF.match(w[4])]
         for ref in refs:
             x, y = ref[:2]
-            right = min([r[0] for r in refs if abs(r[1] - y) < 4 and r[0] > x + 5], default=x + 195)
+            right = min([r[0] for r in refs if abs(r[1] - y) < 4 and r[0] > x + 5], default=1e9)
             end = min([w[1] for w in words if w[1] > y + 5 and (w[3] > 13 or REF.match(w[4]) or w[4] == 'Despacho')], default=1e9)
             mine = [w for w in words if x - 3 <= w[0] < right - 3 and y + 5 < w[1] < end - 3]
             name = ' '.join(w[4] for w in sorted((w for w in mine if 11 < w[3] <= 13), key=lambda w: (round(w[1]), w[0])))
