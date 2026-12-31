@@ -7,6 +7,7 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
 2. Después de cumplir algo escucha ocho segundos más sin que lo nombren (modo seguido). En ese rato solo acepta frases que entiende completas y que no hacen daño: `Flujo.Inofensiva` y `Flujo.DeSeguido`. Después de leer algo largo, la página también queda oyendo: si no entiende lo que oye, se calla en vez de contestar (`forMe`, en `docs/js/assistant.js`).
 3. Cerrar, borrar, escribir, hacer clic, apagar y mandar al celular siempre necesitan su nombre.
 4. Lo que suena mucho más bajo que la persona, o durante una llamada, se ignora.
+    Si la persona le enseñó su voz («aprende mi voz») y lo llamó ella, en esa conversación se descarta lo que digan otras voces (`Logica/Timbre.cs`, igual que `Timbre.kt` en el celular). Si no la reconoce, contesta igual a su nombre y no descarta a nadie. No es una clave: no reemplaza ninguna confirmación. La huella son números, queda cifrada en el computador y no va al registro, al vínculo con el celular principal ni al repositorio.
 
 ## Cuánto espera
 5. Una orden conocida se cumple al instante. Lo que la página sabe contestar espera 0,7 segundos (`Flujo.Corta`). Una pregunta con su signo de cierre, uno.

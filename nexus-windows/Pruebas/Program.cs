@@ -489,6 +489,7 @@ Si(Flujo.Pregunta("quién fue Gabriela Mistral") && !Flujo.Pregunta("cómo está
 Si(Flujo.NoEntendi() != Flujo.NoEntendi(), "no repite siempre la misma disculpa");
 Es("habla más bajo", "volumen:baja::"); Es("habla más fuerte", "volumen:sube::"); Es("habla más despacio", "ritmo:lento::");
 PruebaAgentes.Correr(Es, Si);
+PruebaTimbre.Correr(Es, Si);
 // Muchas formas de pedir lo mismo, y las que se parecen a una orden y no lo son (sin nada a la derecha)
 using (var habla = new StreamReader(System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("habla.tsv")!))
     while (habla.ReadLine() is { } linea) { var p = linea.Split('\t'); Es(p[0], p[1].Length > 0 ? [p[1]] : []); }

@@ -128,10 +128,11 @@ sealed partial class Nexus : ApplicationContext
             if (EnCelular) { o.Dispose(); b.Dispose(); return; } // Alcanzó a volver el celular.
             (oido, boca) = (o, propia = b);
             o.HablaNexus = () => b.Sonando;
-            o.Frase += (t, cuando, fuerza) => hilo.Post(_ => { if (oido == o) Oyo(t, cuando, fuerza); }, null);
-            o.Hablando += si => hilo.Post(_ => { if (oido == o) habla = si; }, null); // Oír una voz no muestra nada: solo se nota cuando lo llaman.
+            o.Frase += (t, cuando, fuerza, voz) => hilo.Post(_ => { if (oido == o) Oyo(t, cuando, fuerza, voz); }, null);
+            o.Hablando += (si, otra) => hilo.Post(_ => { if (oido == o) (sonando, ajena) = (si, otra); }, null); // Oír una voz no muestra nada: solo se nota cuando lo llaman.
             o.Problema += t => hilo.Post(_ => { if (oido != o) return; if (t.Length > 0) Muestra("Sin micrófono", t, Rojo); else Reposo(); }, null);
             o.AbrirMicrofono();
+            _ = Distinguir(o);
             var c = cabeza = new();
             _ = Pronto(c);
         }
@@ -157,7 +158,7 @@ sealed partial class Nexus : ApplicationContext
             oido?.Dispose();
             propia?.Dispose();
             cabeza?.Dispose();
-            (oido, propia, cabeza, habla) = (null, null, null, false);
+            (oido, propia, cabeza, sonando) = (null, null, null, false);
             panel.Hide();
         }
         finally { cambio.Release(); }
@@ -169,8 +170,8 @@ sealed partial class Nexus : ApplicationContext
     {
         cel?.Dispose();
         cel = nuevo;
-        nuevo.Frase += (t, cuando, fuerza) => hilo.Post(_ => { if (cel == nuevo) Oyo(t, cuando, fuerza); }, null);
-        nuevo.Hablando += si => hilo.Post(_ => { if (cel == nuevo) habla = si; }, null);
+        nuevo.Frase += (t, cuando, fuerza, voz) => hilo.Post(_ => { if (cel == nuevo) Oyo(t, cuando, fuerza, voz); }, null);
+        nuevo.Hablando += (si, otra) => hilo.Post(_ => { if (cel == nuevo) (sonando, ajena) = (si, otra); }, null);
         // Medio dormido, tocar la pantalla es más fácil que hablar. Calla esta vez, y las siguientes suenan igual.
         nuevo.Toque += () => hilo.Post(_ => { if (cel == nuevo && despertador.Suena) { despertador.Callar(); boca!.Callar(); Reposo(); } }, null);
         nuevo.Adios += () => hilo.Post(_ => { if (cel == nuevo) _ = VolverAlComputador("desde el celular"); }, null);
@@ -179,7 +180,7 @@ sealed partial class Nexus : ApplicationContext
     }
     async Task Cambiar(Celular c, bool si)
     {
-        habla = false;
+        sonando = false;
         if (si)
         {
             boca = c;
@@ -227,7 +228,7 @@ sealed partial class Nexus : ApplicationContext
         var c = cel;
         cel = null;
         c?.Dispose();
-        habla = false;
+        sonando = false;
         Encender();
         await Cargar();
         await Di("Volví al computador.");
@@ -330,7 +331,8 @@ sealed partial class Nexus : ApplicationContext
         Reposo();
         return await mia.Task;
     }
-    bool habla; // Alguien está hablando en este momento.
+    bool sonando, ajena; // Suena una voz en este momento, y se nota que no es la de la persona.
+    bool habla => sonando && !(ajena && conoce);
     async Task<string> Pregunta(string que, List<string>? opciones = null) => await boca!.Decir(que) || opciones != null ? await Oir(9, que, opciones) : "";
     async Task<bool> Confirma(string que)
     {
@@ -346,7 +348,7 @@ sealed partial class Nexus : ApplicationContext
     bool acorta; // Si la página ya sabe contestarla, no se espera de más.
     Func<string, int> cuanto = Turno.Espera;
     float fuerzaMia; // Con qué fuerza habla quien lo llamó: lo que suena mucho más bajo es el juego o la tele.
-    bool EsLaMisma(float fuerza) => fuerza >= fuerzaMia * 0.4f;
+    bool EsLaMisma(float fuerza, Voz voz) => conoce && voz.Quien == Quien.Suya || fuerza >= fuerzaMia * 0.4f;
 
     /// <summary>Espera a que la persona termine de verdad. Null si la frase se canceló o empezó otra.</summary>
     async Task<string?> Completar(string primero, Func<string, int> espera, bool agil = false)
@@ -391,11 +393,12 @@ sealed partial class Nexus : ApplicationContext
     }
 
     DateTime antesHablo = DateTime.MinValue; // Cuándo terminó lo último que se oyó, fuera para quien fuera.
-    public async void Oyo(string t, DateTime cuando, float fuerza)
+    public async void Oyo(string t, DateTime cuando, float fuerza, Voz voz = default)
     {
         var entro = DateTime.UtcNow; // Lo que pasa después de esto es espera, no oído.
         try
         {
+            Muestrear(voz, cuando);
             var orden0 = Ordenes.TrasNombre(t);
             // Con la alarma sonando no hace falta llamarlo: recién está despertando.
             if (despertador.Suena && Alarmas.Entender(orden0 ?? t, DateTime.Now) is { Que: Alarmas.Que.Desperte or Alarmas.Que.Posponer }) { boca!.Callar(); await Cumplir(orden0 ?? t); return; }
@@ -409,27 +412,30 @@ sealed partial class Nexus : ApplicationContext
             antesHablo = DateTime.UtcNow;
             var orden = (ocupado || saludo && !suelto ? null : Ordenes.Llamada(t)) ?? (atiende ? Ordenes.TrasNombre(t) : null);
             var alto = Ordenes.EsAlto(orden ?? t);
+            // Lo dice un video u otra persona: sin su nombre no es para él, y un saludo ajeno tampoco.
+            if (Ajena(voz) && (saludo || orden == null && conoce)) return;
             if (EsMiPropiaVoz(t, cuando) && !(alto && orden != null)) return;
             var encimaDeMi = boca!.Sonando || cuando < boca.Termino;
             if (junta != null && orden != null && alto) { junta = null; Datos.Oido(t, "cancelada", fuerza); espera?.TrySetResult(""); Tono(false); Reposo(); return; }
             // Lo que sigue de una frase que quedó abierta, aunque no repita «Nexus».
-            if (junta != null && !descansa && (orden == null ? EsLaMisma(fuerza) : orden != "" && Ordenes.Entender(orden).Count == 0)) { Sumar(orden ?? t); return; }
+            if (junta != null && !descansa && (orden == null ? EsLaMisma(fuerza, voz) : orden != "" && Ordenes.Entender(orden).Count == 0)) { Sumar(orden ?? t); return; }
             if (orden == null && encimaDeMi) return;
 
             if (descansa) { if (orden != null && Ordenes.Entender(orden) is [{ Hacer: "despertar" }]) Descansar(false); return; }
             // Frenarlo apenas responde suele significar que entendió mal: sirve para la revisión diaria.
             if (orden != null && alto && cuando < cumplio.AddSeconds(15)) Datos.Oido(t, "lo frenó", fuerza);
-            if (alto && (orden != null || EsLaMisma(fuerza))) maniobra++;
+            if (alto && (orden != null || EsLaMisma(fuerza, voz))) maniobra++;
             if (orden != null && alto) { boca.Callar(); espera?.TrySetResult(""); QuitarMarcas(); Soltar(); Tono(false); Reposo(); return; }
             if (espera is { } e)
             {
                 // «La dos» y «Nexus, la dos» responden igual. Una orden completa, en cambio, deja la pregunta de lado.
+                if (orden == null && conoce && !EsLaMisma(fuerza, voz)) return; // Un «sí» lejano puede ser de la tele.
                 if (orden == null) { if (await Completar(t, largo ? Turno.EsperaLarga : Turno.EsperaRespuesta) is { } dicha) { Datos.Oido(dicha, "respuesta", fuerza); e.TrySetResult(dicha); } return; }
                 if (orden != "" && (Texto.SoloNumero(orden) != null || Ordenes.EsSi(orden) || Ordenes.Entender(orden).Count == 0)) { e.TrySetResult(orden); return; }
             }
             if (orden == null && DateTime.UtcNow - llamado < TimeSpan.FromSeconds(8)) orden = t;
             // «No, equivocado»: entendió otra cosa. Queda en el informe, y lo que diga ahora se toma como la orden correcta.
-            if (!dicta && cuando < cumplio.AddSeconds(15) && (orden != null || EsLaMisma(fuerza)) && Turno.Corrige(orden ?? t) is { } corregida)
+            if (!dicta && cuando < cumplio.AddSeconds(15) && (orden != null || EsLaMisma(fuerza, voz)) && Turno.Corrige(orden ?? t) is { } corregida)
             {
                 Datos.NoPudo(pedido, "La persona dijo que no era eso");
                 if (recordada.Length > 0) { Datos.GuardarRuta(recordada, null); recordada = ""; }
@@ -438,12 +444,16 @@ sealed partial class Nexus : ApplicationContext
                 orden = corregida;
             }
             // Una conversación no exige repetir el nombre en cada frase.
-            if (orden == null && !dicta && numeros == null && cuadros == null && EsLaMisma(fuerza))
+            if (orden == null && !dicta && numeros == null && cuadros == null && EsLaMisma(fuerza, voz))
             {
                 if (cuando < cumplio.AddSeconds(5) && Turno.Continua(t) is { } mas) orden = mas;
                 else if (cuando < sigue && Texto.Plano(t).Split(' ').Length >= 2) orden = t;
                 else if (cuando < sigueOrden && await SinLlamar(t)) orden = t;
             }
+            // Quien lo llama manda: si no se reconoce su voz, por un resfrío o porque es una visita, en esta conversación no se descarta a nadie.
+            // «Oye Nexus» solo es muy corto para estar seguro: ahí basta con que se parezca.
+            if (voz.Quien == Quien.Suya) conoce = true;
+            else if (orden != null && Ordenes.Llamada(t) != null) conoce = voz.Quien == Quien.NoSe && voz.Nota >= 0.4f;
             if (orden == "") { boca.Callar(); llamado = DateTime.UtcNow; Tono(true); Muestra("Te escucho", "Dime", Amarillo); return; }
             if (orden == null)
             {
@@ -465,7 +475,7 @@ sealed partial class Nexus : ApplicationContext
             // Saludó y siguió hablando de otra cosa: estaba hablando con alguien más.
             if (saludo && trozos > 2 && Ordenes.Llamada(completa) == null) { Reposo(); return; }
             completa = Turno.SinCierre(completa);
-            Datos.Oido(completa, "orden", fuerza, trozos - 1, t, (DateTime.UtcNow - cuando).TotalSeconds, (entro - cuando).TotalSeconds); // «t» trae el nombre tal como se oyó, para afinar el llamado.
+            Datos.Oido(completa, "orden", fuerza, trozos - 1, t, (DateTime.UtcNow - cuando).TotalSeconds, (entro - cuando).TotalSeconds, voz); // «t» trae el nombre tal como se oyó, para afinar el llamado.
             await Cumplir(completa);
             cumplio = DateTime.UtcNow;
             Invitar();
@@ -741,6 +751,9 @@ sealed partial class Nexus : ApplicationContext
             case "descansar": Descansar(true); return true;
             case "trato": Datos.Ajustes.Trato = o.Que; Datos.GuardarAjustes(); await Di(o.Que.Length > 0 ? $"Listo, {o.Que}. Así te digo desde ahora." : "Listo. No te voy a nombrar."); return true;
             case "por-donde": await Di(EnCelular ? "Te escucho y te hablo por el celular. Si quieres cambiarlo, di: vuelve al computador." : $"Te escucho y te hablo por el computador.{(Datos.Ajustes.Celular ? " El celular no está unido en este momento." : "")} Si quieres cambiarlo, di: usa el celular."); sigue = DateTime.UtcNow.AddSeconds(8); return true;
+            case "mi-voz": return await AprenderVoz();
+            case "olvidar-voz": return await OlvidarVoz();
+            case "quien-habla": await QuienHabla(); return true;
             case "aqui": await Di("Sí, te escucho."); sigue = DateTime.UtcNow.AddSeconds(8); return true;
             case "claude": return await ConClaude(o.Que);
             case "despertar": await Di("Aquí estoy, dime."); return true;

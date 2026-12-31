@@ -27,7 +27,7 @@ jobs:
         working-directory: nexus-android
         run: ./gradlew assembleDebug assembleDebugAndroidTest
       - uses: actions/cache@v5
-        with: { path: ~/motores, key: motores-celular-2 }
+        with: { path: ~/motores, key: motores-celular-3 }
       - name: Los motores de voz, como los deja el computador
         run: |
           [ -f ~/motores/listo ] && exit 0
@@ -36,6 +36,7 @@ jobs:
           curl -fsSL $U/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2 | tar xj --strip-components=1 -C oido
           curl -fsSL $U/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2 | tar xj --strip-components=1 -C voz
           curl -fsSL -o silencio.onnx $U/asr-models/silero_vad.onnx
+          curl -fsSL -o timbre.onnx $U/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
           rm -rf oido/test_wavs; echo 1 > listo; ls -l . oido voz
       - name: Probar en un Android simulado
         run: |

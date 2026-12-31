@@ -5,6 +5,9 @@ using SherpaOnnx;
 
 namespace Nexus;
 
+/// <summary>De quién es la voz de una frase y cuánto se parece a la de la persona. Huella: solo mientras la está enseñando.</summary>
+readonly record struct Voz(Quien Quien, float Nota = 0, float[]? Huella = null);
+
 /// <summary>Escucha el micrófono sin parar y entrega cada frase como texto. Todo ocurre dentro del computador y el audio no se guarda.</summary>
 sealed class Oido : IDisposable
 {
@@ -17,18 +20,42 @@ sealed class Oido : IDisposable
     IWaveIn? mic;
     int fallas; // Seguidas. Un corte corto se arregla solo y no se muestra.
     volatile bool cerrado;
-    /// <summary>El texto, cuándo empezó a decirse y con qué fuerza llegó.</summary>
-    public event Action<string, DateTime, float>? Frase;
+    /// <summary>El texto, cuándo empezó a decirse, con qué fuerza llegó y de quién es la voz.</summary>
+    public event Action<string, DateTime, float, Voz>? Frase;
     /// <summary>
     /// Si Nexus está hablando. Lee de corrido, con pausas cortas, y por los parlantes el micrófono también lo oye a él:
     /// ahí se corta en cada punto, para que «Nexus, alto» no espere a que termine el párrafo.
     /// </summary>
     public Func<bool>? HablaNexus { private get; set; }
-    public event Action<bool>? Hablando;
+    /// <summary>Si suena una voz, y si se nota que no es la de la persona.</summary>
+    public event Action<bool, bool>? Hablando;
     public event Action<string>? Problema;
+
+    // Quién habla. Llega después de partir: se baja aparte, y sin él todo sigue como siempre.
+    SpeakerEmbeddingExtractor? voces;
+    readonly Timbre timbre;
+    /// <summary>La persona está enseñando su voz: cada frase sale con su huella.</summary>
+    public volatile bool Aprende;
+    public float[]? Mia { get => timbre.Mia; set => timbre.Mia = value; }
+    public bool Distingue => voces != null;
+    public void Distinguir()
+    {
+        if (voces != null || !File.Exists(Modelos.Ruta(Modelos.Timbre))) return;
+        var c = new SpeakerEmbeddingExtractorConfig { Model = Modelos.Ruta(Modelos.Timbre), NumThreads = 1 };
+        voces = new(c);
+    }
+    float[]? Huella(float[] x)
+    {
+        if (voces is not { } v) return null;
+        using var s = v.CreateStream();
+        s.AcceptWaveform(Hertz, x);
+        s.InputFinished();
+        return v.IsReady(s) ? v.Compute(s) : null;
+    }
 
     public Oido()
     {
+        timbre = new(Huella);
         var v = new VadModelConfig { SampleRate = Hertz, NumThreads = 1 };
         v.SileroVad.Model = Modelos.Ruta("silencio.onnx");
         v.SileroVad.Threshold = 0.5f;
@@ -101,6 +128,7 @@ sealed class Oido : IDisposable
     {
         var resto = new List<float>();
         var hablaba = false;
+        var ajena = false;
         var vad = paciente;
         var recien = new Queue<float[]>(); // Los últimos 0,3 segundos, por si alguien empezó a hablar justo al cambiar de detector.
         try
@@ -113,31 +141,41 @@ sealed class Oido : IDisposable
                     float[] x = [.. resto.GetRange(0, 512)];
                     resto.RemoveRange(0, 512);
                     vad.AcceptWaveform(x);
+                    timbre.Oir(x, vad.IsSpeechDetected());
                     recien.Enqueue(x);
                     if (recien.Count > 10) recien.Dequeue();
                 }
                 var habla = vad.IsSpeechDetected();
-                if (habla && !hablaba) { hablaba = true; Hablando?.Invoke(true); }
+                // Con una tele de fondo no hay silencio que marque el final: se corta cuando deja de hablar la persona.
+                var corta = habla && timbre.SeFue;
+                if (corta) vad.Flush();
+                if (habla && (!hablaba || ajena != timbre.Ajeno) && !corta) { hablaba = true; ajena = timbre.Ajeno; Hablando?.Invoke(true, ajena); }
                 while (!vad.IsEmpty())
                 {
-                    var muestras = vad.Front().Samples;
+                    var parte = vad.Front();
+                    var muestras = parte.Samples;
                     vad.Pop();
                     // Desde que llegó del micrófono, no desde ahora: si venía atrasado transcribiendo, su propia voz parecía dicha después de callarse.
                     var empezo = llego.AddSeconds(-(double)muestras.Length / Hertz - (vad == atento ? PausaCorta : Pausa));
                     try
                     {
+                        var j = timbre.Juzgar(muestras, parte.Start);
+                        // Si también suena un video, se transcribe solo lo que dijo la persona.
+                        if (j.Partes.Count > 0) { empezo = empezo.AddSeconds((double)j.Partes[0].desde / Hertz); muestras = [.. j.Partes.SelectMany(p => muestras[p.desde..p.hasta])]; }
                         var texto = Transcribir(muestras);
-                        if (texto.Length > 0) Frase?.Invoke(texto, empezo, Fuerza(muestras));
+                        if (texto.Length > 0) Frase?.Invoke(texto, empezo, Fuerza(muestras), new(j.Quien, j.Nota, Aprende && muestras.Length >= Hertz * 1.5 ? Huella(muestras) : null));
                     }
                     catch (Exception e) { Datos.Registro($"Oído: {e}"); }
                 }
                 // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
-                if (!habla && hablaba) { hablaba = false; Hablando?.Invoke(false); }
+                if ((!habla || corta) && hablaba) { hablaba = ajena = false; Hablando?.Invoke(false, false); }
+                if (corta) { vad.Reset(); timbre.Nuevo(); habla = false; }
                 var otro = HablaNexus?.Invoke() == true ? atento : paciente;
                 if (habla || otro == vad) continue; // Nunca a mitad de una frase.
                 vad = otro;
                 vad.Reset();
-                foreach (var x in recien) vad.AcceptWaveform(x);
+                timbre.Nuevo();
+                foreach (var x in recien) { vad.AcceptWaveform(x); timbre.Oir(x, false); }
             }
         }
         catch (ObjectDisposedException) { }
@@ -145,6 +183,7 @@ sealed class Oido : IDisposable
         paciente.Dispose();
         atento.Dispose();
         motor.Dispose();
+        voces?.Dispose();
     }
 
     // La fuerza de los tramos con voz, sin que cuenten las pausas.

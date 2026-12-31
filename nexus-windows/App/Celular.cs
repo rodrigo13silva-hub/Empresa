@@ -31,13 +31,13 @@ sealed class Celular : IVoz, IDisposable
 {
     const string App = "cl.nexus.personal", Mental = "/data/local/tmp/nexus", Carpeta = Mental + "/motores";
     const int Minima = 7; // La primera versión de la app que sabe acompañar al computador.
-    const int Actual = 14; // La que viene con este programa: si el celular tiene una anterior, se le instala.
+    const int Actual = 15; // La que viene con este programa: si el celular tiene una anterior, se le instala.
     static string ArchivoClave => Path.Combine(Datos.Carpeta, "celular.clave");
 
     /// <summary>El celular quedó listo para escuchar y hablar, o dejó de estarlo.</summary>
     public event Action<bool>? Cambio;
-    public event Action<string, DateTime, float>? Frase;
-    public event Action<bool>? Hablando;
+    public event Action<string, DateTime, float, Voz>? Frase;
+    public event Action<bool, bool>? Hablando;
     /// <summary>La persona tocó «Volver» en el celular.</summary>
     public event Action? Adios;
     public bool EnUso { get; private set; }
@@ -179,9 +179,31 @@ sealed class Celular : IVoz, IDisposable
                 await De(20, "shell", $"chmod -R a+rX {Mental} && echo {marca} > {Carpeta}/listo");
             }
             Mostrar("Preparándome", "Cargo el oído y la voz", 2);
+            await PasarTimbre();
             await Enviar(new() { ["t"] = "motores" });
         }
         catch (Exception e) when (e is IOException or InvalidOperationException or OperationCanceledException) { Datos.Registro($"Celular: {e.Message}"); }
+    }
+
+    /// <summary>Lo que distingue la voz de la persona. Va aparte de los otros motores, para no volver a copiarlos todos.</summary>
+    async Task PasarTimbre()
+    {
+        var de = Modelos.Ruta(Modelos.Timbre);
+        if (!File.Exists(de)) return;
+        var (_, hay) = await De(20, "shell", $"stat -c %s {Carpeta}/{Modelos.Timbre} 2>/dev/null");
+        if (hay.Trim() != $"{new FileInfo(de).Length}")
+        {
+            if ((await De(300, "push", de, $"{Carpeta}/{Modelos.Timbre}")).codigo != 0) { Datos.Registro("Celular: no pude pasar lo que distingue la voz"); return; }
+            await De(20, "shell", $"chmod a+r {Carpeta}/{Modelos.Timbre}");
+        }
+        await Enviar(new() { ["t"] = "voz", ["huella"] = Lista(Datos.LeerVoz(true)) });
+    }
+    static JsonArray Lista(float[]? h) => new([.. (h ?? []).Select(v => (JsonNode)Math.Round((double)v, 5))]);
+    /// <summary>Le cambia la huella de la voz de la persona. Vacía: deja de distinguirla. aprende: que mande la de cada frase.</summary>
+    public async Task Voz(float[]? huella, bool aprende)
+    {
+        if (EnUso) await PasarTimbre(); // Pudo bajarse después de unirse.
+        await Enviar(new() { ["t"] = "voz", ["huella"] = Lista(huella), ["aprende"] = aprende });
     }
 
     void Llega(JsonObject m)
@@ -190,8 +212,8 @@ sealed class Celular : IVoz, IDisposable
         {
             switch ((string?)m["t"])
             {
-                case "frase": Frase?.Invoke((string)m["texto"]!, DateTime.UtcNow.AddMilliseconds(-(double)m["hace"]!), (float)(double)m["fuerza"]!); break;
-                case "hablando": Hablando?.Invoke((bool)m["si"]!); break;
+                case "frase": Frase?.Invoke((string)m["texto"]!, DateTime.UtcNow.AddMilliseconds(-(double)m["hace"]!), (float)(double)m["fuerza"]!, new((string?)m["quien"] switch { "suya" => Quien.Suya, "otra" => Quien.Otra, _ => Quien.NoSe }, (float)((double?)m["nota"] ?? 0), m["huella"] is JsonArray h ? [.. h.Select(v => (float)(double)v!)] : null)); break;
+                case "hablando": Hablando?.Invoke((bool)m["si"]!, (bool?)m["ajena"] == true); break;
                 case "hablado": if (dichos.TryRemove((int)m["id"]!, out var d)) d.TrySetResult((bool)m["bien"]!); break;
                 case "puede":
                     var si = (bool)m["si"]!;

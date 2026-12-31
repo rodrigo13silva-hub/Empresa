@@ -17,6 +17,10 @@ static class Modelos
         new("voz", Base + "tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"),
         new("silencio.onnx", Base + "asr-models/silero_vad.onnx", "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
     ];
+    // Para saber quién habla: 3D-Speaker CAM++ (Apache 2.0). No hace falta para partir, y por eso va aparte.
+    public const string Timbre = "timbre.onnx";
+    static readonly Pieza Voces = new(Timbre, Base + "speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx", "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b");
+    public static Task PrepararTimbre(Action<string> avisa) => Traer([Voces], avisa);
     // Para entender frases libres. El motor es llama.cpp (MIT) y los modelos son abiertos (Apache 2.0).
     public const string Grande = "mente-grande.gguf", Chica = "mente-chica.gguf";
     static readonly Pieza Motor = new("mente", "https://github.com/ggml-org/llama.cpp/releases/download/b12939/llama-b12939-bin-win-vulkan-x64.zip", "c12b1deb323c3ec7158d6c16184fcd701b7da2ec5ad1c7d929c50931d3c14edf");
@@ -45,7 +49,7 @@ static class Modelos
         foreach (var p in piezas.Where(p => !Esta(p)))
         {
             var archivo = Ruta(p.Nombre + ".bajando");
-            var que = p.Nombre switch { "oido" => "el oído", "voz" => "la voz", "mente" or "mente-celular" => "el motor para pensar", Grande or Chica => "el cerebro", _ => "el detector de voz" };
+            var que = p.Nombre switch { "oido" => "el oído", "voz" => "la voz", Timbre => "lo que distingue tu voz", "mente" or "mente-celular" => "el motor para pensar", Grande or Chica => "el cerebro", _ => "el detector de voz" };
             for (var intento = 1; ; intento++)
             {
                 try { await Bajar(web, p, archivo, n => avisa($"Bajando {que}: {n}")); break; }
