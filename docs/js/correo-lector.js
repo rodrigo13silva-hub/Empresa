@@ -1,16 +1,16 @@
 // El programa que la persona copia una vez en script.google.com, dentro de su propia cuenta de Google.
-// Lee su Gmail y se lo entrega solo a quien tenga la clave. Con el permiso de solo lectura no puede enviar, mover ni borrar.
+// Lee su Gmail y se lo entrega solo a quien tenga la clave. Envía solo tres cosas, y cada una después de que la persona la confirma: un catálogo de RYS, una cotización que ya está en Borradores, y un pedido a su propia casilla. No mueve ni borra.
 // Usa el estilo antiguo de JavaScript a propósito: es más parejo en el editor de Google.
 export const MANIFEST = JSON.stringify({
   timeZone: 'America/Santiago',
   dependencies: { enabledAdvancedServices: [{ userSymbol: 'Gmail', version: 'v1', serviceId: 'gmail' }] },
-  oauthScopes: ['https://www.googleapis.com/auth/gmail.readonly'],
+  oauthScopes: ['https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/gmail.compose'],
   webapp: { executeAs: 'USER_DEPLOYING', access: 'ANYONE_ANONYMOUS' },
   exceptionLogging: 'STACKDRIVER',
   runtimeVersion: 'V8',
 }, null, 2);
 
-export const readerCode = (key) => `// Lector de correos de Nexus. Solo lee: no envía, no mueve y no borra nada.
+export const readerCode = (key) => `// Lector de correos de Nexus. Lee, y envía solo los catálogos y cotizaciones que tú confirmas. No mueve ni borra nada.
 // La clave es tuya. No compartas este código con nadie.
 var CLAVE = '${key}';
 ${String.raw`
@@ -18,9 +18,87 @@ function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (x) {}
   if (p.clave !== CLAVE) return responder({ error: 'clave' });
-  try { return responder(p.leer ? leer(String(p.leer)) : p.cliente ? conversado(p.cliente) : p.porContestar ? porContestar() : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
+  try { return responder(p.enviar ? enviar(p.enviar) : p.pedir ? pedir(p.pedir) : p.cotizaciones ? cotizaciones() : p.aceptar ? aceptar(p.aceptar) : p.leer ? leer(String(p.leer)) : p.cliente ? conversado(p.cliente) : p.porContestar ? porContestar() : revisar(p)); } catch (x) { return responder({ error: 'gmail' }); }
 }
 function responder(d) { return ContentService.createTextOutput(JSON.stringify(d)).setMimeType(ContentService.MimeType.JSON); }
+
+// Un catálogo para una empresa. Aunque se lo pidan mal, no manda otra cosa: exige el enlace del catálogo, no repite antes de dos meses y tiene un tope diario.
+var CATALOGO = /https:\/\/rodrigo13silva-hub\.github\.io\/Empresa\/catalogos\/[a-z-]+\.pdf/;
+var TOPE = 10;
+function enviar(c) {
+  var no = function (motivo) { return { enviado: false, motivo: motivo }; };
+  var para = String(c.para || '');
+  var asunto = String(c.asunto || '').replace(/[\r\n]+/g, ' ').slice(0, 150);
+  var texto = String(c.texto || '').slice(0, 4000);
+  if (!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(para) || !asunto || !CATALOGO.test(texto) || /https?:/i.test(texto.replace(CATALOGO, ''))) return no('datos');
+  var turno = LockService.getScriptLock();
+  if (!turno.tryLock(15000)) return no('ocupado');
+  try {
+    var hoy = new Date().toDateString();
+    var antes = propios();
+    if (antes.filter(function (x) { return new Date(x.f).toDateString() === hoy; }).length >= TOPE) return no('tope');
+    var ultimo = antes.filter(function (x) { return x.p === para.toLowerCase(); }).pop();
+    if (ultimo && Date.now() - ultimo.f < 600000) return no('repetido');
+    if (!c.insistir && (Gmail.Users.Messages.list('me', { q: 'in:sent to:' + para + ' newer_than:60d', maxResults: 1 }).messages || []).length) return no('reciente');
+    var m;
+    try { m = despachar(para, asunto, texto); } catch (x) { return no(causa(x)); }
+    antes.push({ i: m.id, h: m.threadId, f: Date.now(), p: para.toLowerCase() });
+    PropertiesService.getScriptProperties().setProperty('enviados', JSON.stringify(antes.slice(-80)));
+    return { enviado: true };
+  } finally { turno.releaseLock(); }
+}
+function despachar(para, asunto, texto) {
+  var base64 = function (t) { return Utilities.base64Encode(t, Utilities.Charset.UTF_8); };
+  var correo = ['To: ' + para, 'Subject: =?UTF-8?B?' + base64(asunto) + '?=', 'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', base64(texto)].join('\r\n');
+  return Gmail.Users.Messages.send({ raw: Utilities.base64EncodeWebSafe(correo) }, 'me');
+}
+function causa(x) { return /permission|scope|insufficient/i.test(String(x)) ? 'permiso' : 'gmail'; }
+
+// Un pedido de cotización para quien las prepara: va a tu propia casilla, nunca a otra.
+var PEDIDO = 'Pedido de Nexus: ';
+function pedir(c) {
+  var asunto = PEDIDO + String(c.asunto || '').replace(/[\r\n]+/g, ' ').slice(0, 120);
+  var texto = String(c.texto || '').slice(0, 20000);
+  if (!texto) return { enviado: false, motivo: 'datos' };
+  try { despachar(Gmail.Users.getProfile('me').emailAddress, asunto, texto); } catch (x) { return { enviado: false, motivo: causa(x) }; }
+  return { enviado: true };
+}
+// Las cotizaciones que esperan en Borradores.
+function borrador(id) {
+  var b = Gmail.Users.Drafts.get('me', id, { format: 'full' });
+  var m = b.message;
+  var nombres = [];
+  (function mira(p) { if (p) { if (p.filename) nombres.push(p.filename); (p.parts || []).forEach(mira); } })(m.payload);
+  return { borrador: b.id, mensaje: m.id, hilo: m.threadId, fecha: Number(m.internalDate), para: dato(m, 'to'), copia: dato(m, 'cc') + dato(m, 'bcc'), asunto: dato(m, 'subject'), adjuntos: nombres,
+    texto: (parte(m.payload, 'text/plain') || parte(m.payload, 'text/html').replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li)>/gi, '\n').replace(/<[^>]+>/g, ' ')).slice(0, 6000) };
+}
+function esCotizacion(f) { return /cotizaci[oó]n/i.test(f.asunto); }
+function cotizaciones() {
+  var lista = Gmail.Users.Drafts.list('me', { q: 'subject:(cotizacion OR cotización) newer_than:60d', maxResults: 15 }).drafts || [];
+  return { cotizaciones: lista.map(function (d) { return borrador(d.id); }).filter(esCotizacion) };
+}
+// Envía ese borrador tal como se oyó. Si alguien lo cambió después, no sale.
+function aceptar(c) {
+  var no = function (motivo) { return { enviado: false, motivo: motivo }; };
+  if (!/^[\w-]{4,80}$/.test(String(c.borrador || ''))) return no('datos');
+  var turno = LockService.getScriptLock();
+  if (!turno.tryLock(15000)) return no('ocupado');
+  try {
+    var f;
+    try { f = borrador(c.borrador); } catch (x) { return no('falta'); }
+    if (f.mensaje !== c.mensaje) return no('cambio');
+    if (!esCotizacion(f) || f.copia || (f.para.match(/@/g) || []).length !== 1 || f.para.toLowerCase().indexOf(String(c.para || '-').toLowerCase()) < 0) return no('datos');
+    try { Gmail.Users.Drafts.send({ id: f.borrador }, 'me'); } catch (x) { return no(causa(x)); }
+    return { enviado: true };
+  } finally { turno.releaseLock(); }
+}
+// Lo enviado desde aquí no lleva la etiqueta de los catálogos: se recuerda para contarlo y reconocer si contestan.
+function propios() { return JSON.parse(PropertiesService.getScriptProperties().getProperty('enviados') || '[]'); }
+function conCatalogo() {
+  var n = conversaciones('in:sent -to:me label:rys-prospeccion newer_than:120d');
+  propios().forEach(function (x) { n[x.h] = true; });
+  return n;
+}
 
 function revisar(p) {
   var desde = Math.floor((Number(p.desde) || 0) / 1000);
@@ -29,10 +107,11 @@ function revisar(p) {
   var busca = String(p.buscar || '').replace(/[^0-9A-Za-zÀ-ÿ ]/g, ' ').replace(/\b(OR|AND|AROUND)\b/g, ' ').trim().slice(0, 60);
   var lista = Gmail.Users.Messages.list('me', { q: '-from:me -in:chats -category:promotions -category:social' + plazo + (busca ? ' ' + busca : ''), maxResults: 60 });
   // Una respuesta o un rebote queda en la misma conversación del catálogo: así se reconoce sin depender de etiquetas.
-  var catalogos = conversaciones('in:sent -to:me label:rys-prospeccion newer_than:120d');
+  var catalogos = conCatalogo();
   var rebotes = conversaciones('from:(mailer-daemon OR postmaster) -subject:delay newer_than:120d');
   var llegados = (lista.messages || []).filter(function (m) { return !(catalogos[m.threadId] && rebotes[m.threadId]); });
   var salida = {
+    envia: true,
     cuenta: Gmail.Users.getProfile('me').emailAddress,
     correos: llegados.slice(0, 30).map(function (m) {
       var f = ficha(Gmail.Users.Messages.get('me', m.id, { format: 'metadata', metadataHeaders: ['From', 'Subject'] }), nombres);
@@ -50,6 +129,9 @@ function revisar(p) {
   }
   if (p.empresa || p.catalogos) {
     var salidos = Gmail.Users.Messages.list('me', { q: 'in:sent -to:me label:rys-prospeccion' + plazo, maxResults: 500 }).messages || [];
+    var ya = {};
+    salidos.forEach(function (m) { ya[m.id] = true; });
+    propios().forEach(function (x) { if (!ya[x.i] && x.f >= desde * 1000 && !(Number(p.hasta) && x.f >= Number(p.hasta))) salidos.unshift({ id: x.i, threadId: x.h }); });
     salida.total = salidos.length;
     salida.enviados = salidos.slice(0, 60).map(function (m) {
       var c = Gmail.Users.Messages.get('me', m.id, { format: 'metadata', metadataHeaders: ['To', 'Subject'] });
@@ -69,6 +151,8 @@ function conversado(c) {
   if (nombre) busca.push('in:sent label:rys-prospeccion "Estimados de ' + nombre + '"');
   var nombres = etiquetas();
   var vistos = {};
+  var mios = {};
+  propios().forEach(function (x) { mios[x.i] = true; });
   var salida = [];
   busca.forEach(function (q) {
     (Gmail.Users.Threads.list('me', { q: q + ' -in:chats -in:drafts newer_than:1y', maxResults: 8 }).threads || []).forEach(function (t) {
@@ -76,21 +160,21 @@ function conversado(c) {
       vistos[t.id] = true;
       var ms = (Gmail.Users.Threads.get('me', t.id, { format: 'metadata', metadataHeaders: ['From', 'To', 'Subject'] }).messages || []).filter(enviado);
       var fichas = ms.map(function (m) { var f = ficha(m, nombres); f.para = dato(m, 'to'); return f; });
-      var esCatalogo = function (f) { return f.mio && f.etiquetas.some(function (e) { return /prospecci/i.test(e); }); };
+      var esCatalogo = function (f) { return f.mio && (mios[f.id] || f.etiquetas.some(function (e) { return /prospecci/i.test(e); })); };
       var catalogo = fichas.some(esCatalogo);
       var rebote = fichas.some(function (f) { return /mailer-daemon|postmaster/i.test(f.de) && !/delay/i.test(f.asunto); });
       fichas.forEach(function (f) { f.catalogo = f.mio ? esCatalogo(f) : catalogo; f.rebote = rebote; salida.push(f); });
     });
   });
   salida.sort(function (a, b) { return b.fecha - a.fecha; });
-  return { cliente: salida.slice(0, 30) };
+  return { cliente: salida.slice(0, 30), envia: true };
 }
 // Un borrador aparece dentro de la conversación, pero nadie lo ha recibido.
 function enviado(m) { return (m.labelIds || []).indexOf('DRAFT') < 0; }
 // Lo que espera respuesta: lo marcado por responder y los clientes que contestaron un catálogo, con el borrador más nuevo si lo hay.
 // Un borrador anterior al último mensaje contestaba otra cosa, así que no cuenta.
 function porContestar() {
-  var catalogos = conversaciones('in:sent -to:me label:rys-prospeccion newer_than:120d');
+  var catalogos = conCatalogo();
   var rebotes = conversaciones('from:(mailer-daemon OR postmaster) -subject:delay newer_than:120d');
   var ids = (Gmail.Users.Threads.list('me', { q: 'label:rys-por-responder newer_than:30d', maxResults: 15 }).threads || []).map(function (t) { return t.id; });
   Object.keys(conversaciones('-from:me -in:chats -category:promotions -category:social newer_than:60d')).forEach(function (id) {

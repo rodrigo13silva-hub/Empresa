@@ -30,14 +30,6 @@ export function catalogFor({ nombre, rubro = '' }) {
   return hit ? hit[1] : BY_KIND[rubro] ?? 'oficina-y-servicios';
 }
 
-// El catálogo que se nombró: «el de poleras», «el de viñas». '' si no hay uno así.
-export function catalogNamed(said) {
-  const root = (w) => w.replace(/(?:es|s)$/, '');
-  const want = plain(said).split(' ').filter((w) => w.length > 3 && !['ropa', 'para', 'trabajo'].includes(w)).map(root);
-  const best = CATALOGS.map(([id, name]) => { const have = plain(name).split(' ').map(root); return { id, n: want.filter((w) => have.includes(w)).length }; }).sort((a, b) => b.n - a.n)[0];
-  return best.n ? best.id : '';
-}
-
 const isMobile = (t) => /^\+569\d{8}$/.test(t ?? '');
 export const canSend = (e) => !!e.correo || isMobile(e.telefono);
 const fill = (text, e, id) => text.replaceAll('{empresa}', e.nombre).replaceAll('{catalogo}', nameOf(id)).replaceAll('{enlace}', catalogUrl(id));
@@ -47,6 +39,7 @@ export function sendLinks(e, id, texts) {
   const body = fill(texts.correo, e, id);
   const enc = encodeURIComponent;
   return {
+    texto: body,
     correo: !e.correo ? '' : place === 'computador'
       ? `https://mail.google.com/mail/?${new URLSearchParams({ authuser: texts.cuenta, view: 'cm', fs: '1', tf: '1', to: e.correo, su: subject, body })}`
       : `mailto:${enc(e.correo).replaceAll('%40', '@')}?subject=${enc(subject)}&body=${enc(body.replaceAll('\n', '\r\n'))}`,

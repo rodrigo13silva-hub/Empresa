@@ -26,10 +26,19 @@ const FIRM = /\b(?:clientes|empresas|prospectos)\b/;
 const SEEK = /^(?:(?:quiero|necesito|ayudame a) )?(?:busca(?:r|me)?|encuentra(?:me)?|encontrar)\b/;
 const BARE = /^(?:(?:(?:quiero|necesito|ayudame a) )?(?:busca(?:r|me)?|encuentra(?:me)?|encontrar)(?: (?:mas|nuevos|unos))? (?:clientes|empresas)(?: nuev[oa]s)?|(?:abre|abrir|muestra(?:me)?|ve a|vamos a)(?: (?:la|el))? (?:busqueda de clientes|buscador de clientes|clientes nuevos)|(?:la )?busqueda de clientes)$/;
 export const WALKED = /\b(?:(?:mi|la) (?:ruta|zona|camino|recorrido)|el (?:camino|recorrido)|(?:donde|que|los lugares que) (?:fui|visite|estuve|pase|anduve|recorri|ande)|(?:visite|recorri|pase|anduve) (?:hoy|ayer))\b/;
-const HERE = /\b(?:aqui|aca|cerca(?: de mi)?|cercan[oa]s?|alrededor)\b/;
+const HERE = /\b(?:aqui|aca|cerca(?: de mi)?|cercan[oa]s?|alrededor|esta zona|donde (?:me encuentro|estoy|estamos|ando|andamos|voy|vamos))\b/;
+// «Busca un cliente nuevo en San Vicente»: de a uno, para ofrecerle algo. «Otro» pasa al que sigue.
+const ASKED = '^(?:(?:quiero|necesito|puedes|podrias|me puedes|ayudame a)(?: que)? )?(?:me )?(?:busca(?:r|me)?|busques|encuentra(?:me)?|encuentres|encontrar|consigue(?:me)?|consigas)(?: a)?';
+const ONE = new RegExp(`${ASKED} (un|una|otro|otra|algun|alguna|el siguiente|la siguiente)(?: (?:posible|potencial|buen|buena|nuev[oa]))? (?:cliente|empresa|prospecto)\\b`);
+const MANY = new RegExp(`${ASKED}(?: (?:mas|los|las|unos|unas|algunos|algunas))? (?:clientes|empresas|prospectos)\\b`);
+const NAMED = /\b(?:llamad[oa]|se llama|de nombre)\b/;
+// Uno que ya tiene, pero con el que no se ha hablado hace tiempo.
+const OLD = /\b(?:viej[oa]s?|antigu[oa]s?|no (?:le |les |se le )?(?:he|ha|hemos|haya|hayamos) (?:hablado|escrito|contactado))\b/;
+// Comunas del directorio que no están en la tabla de distancias.
+const MORE = ['Cauquenes', 'Chanco', 'Colbún', 'Curepto', 'Empedrado', 'Hualañé', 'La Estrella', 'Licantén', 'Litueche', 'Longaví', 'Navidad', 'Paine', 'Pelarco', 'Pelluhue', 'Pencahue', 'Rauco', 'Río Claro', 'Sagrada Familia', 'San Javier', 'San Rafael', 'Teno', 'Vichuquén', 'Villa Alegre', 'Yerbas Buenas'];
 
 export const kindOf = (t) => KINDS.find(([, words]) => words.test(t))?.[0] ?? '';
-export const comunaIn = (t) => comunas().filter((c) => ` ${t} `.includes(` ${plain(c)} `)).sort((a, b) => b.length - a.length)[0] ?? (/\bsan vicente\b/.test(t) ? 'San Vicente de Tagua Tagua' : '');
+export const comunaIn = (t) => [...comunas(), ...MORE].filter((c) => ` ${t} `.includes(` ${plain(c)} `)).sort((a, b) => b.length - a.length)[0] ?? (/\bsan vicente\b|\btag[ou]a? ?tag[ou]a\b/.test(t) ? 'San Vicente de Tagua Tagua' : '');
 
 // Qué empresas, dónde y con qué datos. zone: en toda la zona, porque no se dijo dónde.
 export function details(t) {
@@ -43,9 +52,12 @@ export function details(t) {
 export function askKinds(t) {
   if (BARE.test(t)) return { ...details(t), ask: true };
   if (/\b(?:deben?|deuda|cotizacion(?:es)?|correos|catalogos?)\b/.test(t)) return null;
+  const one = !NAMED.test(t) && t.match(ONE);
+  if (one) return { ...details(t), one: true, ...(/otr|siguiente/.test(one[1]) && { more: true }), ...(OLD.test(t) && !/\bnuev[oa]\b/.test(t) && { old: true }) };
   const seek = SEEK.test(t);
   const found = details(t);
-  // «Busca clientes en Rancagua», sin rubro, son los que ya tiene.
+  // «Busca clientes en Rancagua» es buscar nuevos. «Clientes en Rancagua», sin el verbo, son los que ya tiene.
+  if (!NAMED.test(t) && MANY.test(t) && (found.comuna || found.here)) return found;
   const firms = found.rubro && /^(?:(?:que|cuales|hay|dime|dame|muestra(?:me)?|mas|las|los|unas|unos) )*(?:clientes|empresas|prospectos)\b/.test(t.replace(SEEK, '').trim());
   if (firms || (ALONE.test(t) && !FIRM.test(t) && (seek || ((found.here || found.comuna) && ALONE.test(t.split(' ').slice(0, 3).join(' ')))))) return found;
   return null;

@@ -1,5 +1,6 @@
 // Entiende por el hilo de la conversación: «envíale un catálogo» es para el cliente recién nombrado, y «¿y mañana?» sigue la última pregunta.
 // Solo reconoce frases y dice qué orden son. Quien las cumple busca de quién se hablaba y, si no lo sabe, lo pregunta.
+import { askCatalog, catalogSaid } from './captar.js';
 import { plain } from './voice.js';
 
 const WHO = '(?:el|ella|ellos|ellas|es[eao]s?|ese mismo|esa misma|(?:el|la|los|las) mism[oa]s?|(?:es[eao]s?|est[eao]s?|(?:el|la) mism[oa]) (?:cliente|empresa|lugar|apr|gente|senor|senora|persona|contacto))';
@@ -40,17 +41,20 @@ export function refer(said, { site = '', last = null } = {}) {
   const t = plain(raw).replace(LEAD, '').replace(TAIL, '');
   if (!t) return null;
   const words = (part) => lastWords(raw.replace(/[\s,]+(?:por favor|porfa|ahora|altiro|al tiro|ya|po|pues|jefe|nexus|nexo)$/i, ''), size(part));
+  // Lo que ya entiende captar.js: «al segundo», «el de viñas a Viña Uno».
+  const own = askCatalog(plain(raw));
+  if (own && own.do !== 'askQuote') return own;
   let m = t.match(CATALOG);
   if (m) {
     const [, first, what, how1, after, how2] = m;
     const how = how1 ?? how2 ?? '';
     const name = [first, after].find((x) => x && !refers(x)) ?? '';
-    return { do: 'sendCatalog', name: spell(raw, name), what: what ?? '', how: !how ? '' : /^(?:correo|mail|email)/.test(how) ? 'correo' : 'whatsapp' };
+    return { do: 'sendCatalog', name: spell(raw, name), cat: catalogSaid(what ?? ''), how: !how ? '' : /^(?:correo|mail|email)/.test(how) ? 'correo' : 'whatsapp' };
   }
   if (CALL.test(t) && t !== 'llama' && t !== 'marca' && t !== 'llamar') return { do: 'call', name: 'ellos' };
   if (QUOTE.test(t) && !/^cotizar?(?: (?!(?:a|para) )|$)/.test(t)) {
     const what = t.match(QUOTE)[1];
-    if (!/^(?:a|al|para) /.test(what)) return { do: 'askQuote', name: 'ellos', what: words(what) };
+    if (!/^(?:a|al|para) /.test(what)) return { do: 'askQuote', name: '', what: words(what) };
   }
   m = t.match(TALK);
   if (m && !/^(?:a|al|para) /.test(m[1])) return { do: 'message', name: 'ellos', text: words(m[1]) };
@@ -76,9 +80,9 @@ function follow(t, raw, last) {
   if (last.do === 'sendCatalog') {
     const bare = t.replace(LEAD, '');
     const again = bare.match(new RegExp(`^(?:(?:envia|manda|pasa|comparte)(?:sel[oa]s?|l[oa]s?|le|les)|que sea)(?: (?:el|uno|otro) (?:de|para) (.+?))??${HOW}$`));
-    if (again && (again[1] || again[2])) return { do: 'sendCatalog', name: '', what: again[1] ?? last.what ?? '', how: !again[2] ? last.how ?? '' : /^(?:correo|mail|email)/.test(again[2]) ? 'correo' : 'whatsapp' };
+    if (again && (again[1] || again[2])) return { do: 'sendCatalog', name: '', cat: again[1] ? catalogSaid(again[1]) : last.cat ?? '', how: !again[2] ? last.how ?? '' : /^(?:correo|mail|email)/.test(again[2]) ? 'correo' : 'whatsapp' };
     const other = bare.match(/^(?:no )?(?:el|uno) (?:de|para) (.+)$/);
-    if (other) return { do: 'sendCatalog', name: '', what: other[1], how: last.how ?? '' };
+    if (other) return { do: 'sendCatalog', name: '', cat: catalogSaid(other[1]), how: last.how ?? '' };
   }
   const m = t.match(/^(?:(?:y|e)(?: que tal| como| que hay)?|que tal|tambien) (.+)$/);
   if (!m || size(m[1]) > 5) return null;
@@ -94,7 +98,7 @@ function follow(t, raw, last) {
     case 'football': return day ? null : { again: `cuándo juega ${/^(?:el|la|los|las)\s/i.test(own) ? own : `el ${what}`}` };
     case 'sales': return day ? { again: `cuánto vendí ${own.replace(/^(?:para|de)\s+/i, '')}` } : null;
     case 'site': case 'prepareVisit': case 'call': case 'contact': case 'noteAbout': case 'askQuote': case 'message': return day ? null : last.do === 'call' ? { again: `llama a ${what}` } : { again: `háblame de ${what}` };
-    case 'sendCatalog': return day ? null : !/^(?:a|al|para) /.test(rest) ? { again: `háblame de ${what}` } : { do: 'sendCatalog', name: what, what: '', how: last.how ?? '' };
+    case 'sendCatalog': return day ? null : !/^(?:a|al|para) /.test(rest) ? { again: `háblame de ${what}` } : { do: 'sendCatalog', name: what, cat: '', how: last.how ?? '' };
     default: return null;
   }
 }
