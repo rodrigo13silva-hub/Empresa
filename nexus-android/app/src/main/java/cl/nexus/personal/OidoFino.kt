@@ -8,6 +8,8 @@ import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.SileroVadModelConfig
+import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractor
+import com.k2fsa.sherpa.onnx.SpeakerEmbeddingExtractorConfig
 import com.k2fsa.sherpa.onnx.Vad
 import com.k2fsa.sherpa.onnx.VadModelConfig
 import java.io.File
@@ -18,7 +20,29 @@ import kotlin.math.sqrt
  * El mismo oído de Nexus en el computador: entiende cualquier frase, no solo una lista. Pesa bastante más que [Oido],
  * por eso solo se carga cuando este celular escucha por el computador. El audio no se guarda ni sale de aquí.
  */
-class OidoFino(carpeta: File, private val hablaNexus: () -> Boolean, private val frase: (String, Long, Float) -> Unit, private val avisar: (String) -> Unit, private val hablando: (Boolean) -> Unit) {
+class OidoFino(private val carpeta: File, private val hablaNexus: () -> Boolean, private val frase: (String, Long, Float, Juicio, FloatArray?) -> Unit, private val avisar: (String) -> Unit, private val hablando: (Boolean, Boolean) -> Unit) {
+    // Quién habla. Llega solo si la persona le enseñó su voz a Nexus: sin él todo sigue como siempre.
+    @Volatile private var voces: SpeakerEmbeddingExtractor? = null
+    private val timbre = Timbre(::huella)
+    /** La persona está enseñando su voz: cada frase sale con su huella. */
+    @Volatile private var aprende = false
+
+    @Synchronized fun distinguir(huella: FloatArray?, ensena: Boolean) {
+        val modelo = File(carpeta, "timbre.onnx")
+        if ((huella != null || ensena) && voces == null && modelo.exists()) voces = SpeakerEmbeddingExtractor(config = SpeakerEmbeddingExtractorConfig(model = modelo.path, numThreads = 1))
+        timbre.mia = huella.takeIf { voces != null }
+        aprende = ensena
+    }
+    private fun huella(x: FloatArray): FloatArray? {
+        val v = voces ?: return null
+        val s = v.createStream()
+        try {
+            s.acceptWaveform(x, Oido.HERTZ)
+            s.inputFinished()
+            return if (v.isReady(s)) v.compute(s) else null
+        } finally { s.release() }
+    }
+
     private val paciente = detector(carpeta, PAUSA, 25f)
     // Nexus lee de corrido, con pausas cortas, y el micrófono también lo oye a él: ahí se corta en cada punto,
     // para que «Nexus, alto» no espere a que termine el párrafo.
@@ -60,6 +84,7 @@ class OidoFino(carpeta: File, private val hablaNexus: () -> Boolean, private val
         cola.clear()
         paciente.clear()
         atento.clear()
+        timbre.nuevo()
         hilos = listOf(Thread(::grabar, "mando-microfono"), Thread(::entender, "mando-oido")).onEach { it.start() }
     }
 
@@ -69,7 +94,7 @@ class OidoFino(carpeta: File, private val hablaNexus: () -> Boolean, private val
         antes.forEach { if (it !== Thread.currentThread()) it.join() }
     }
 
-    fun cerrar() { parar(); paciente.release(); atento.release(); motor.release() }
+    fun cerrar() { parar(); paciente.release(); atento.release(); motor.release(); voces?.release() }
 
     private fun grabar() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO)
@@ -108,6 +133,7 @@ class OidoFino(carpeta: File, private val hablaNexus: () -> Boolean, private val
         val resto = FloatArray(TROZO)
         var hay = 0
         var hablaba = false
+        var ajena = false
         var seguido = 0
         var avisado = -600_000L
         while (sigue) {
@@ -118,39 +144,50 @@ class OidoFino(carpeta: File, private val hablaNexus: () -> Boolean, private val
                 hay = 0
                 for (y in resto) original[(dados++ % original.size).toInt()] = y
                 vad.acceptWaveform(acercar(resto))
+                timbre.oir(resto, vad.isSpeechDetected())
             }
             val habla = vad.isSpeechDetected()
             // Una tele o un juego sin pausas dejaba el detector juntando audio por minutos, y mientras tanto no se oía nada más.
             seguido = if (habla) seguido + x.size else 0
-            val corta = seguido >= corrido * Oido.HERTZ
-            if (corta) {
-                vad.flush()
+            val larga = seguido >= corrido * Oido.HERTZ
+            // Con una tele de fondo no hay silencio que marque el final: se corta cuando deja de hablar la persona.
+            val corta = larga || habla && timbre.seFue
+            if (corta) vad.flush()
+            if (larga) {
                 // Con la tele prendida toda la tarde, basta anotarlo de vez en cuando.
                 if (SystemClock.elapsedRealtime() > avisado + 600_000) { avisado = SystemClock.elapsedRealtime(); avisar("Oigo un sonido sin pausas, como una tele. Lo corto cada $corrido segundos") }
             }
-            if (habla && !hablaba) { hablaba = true; hablando(true) }
+            if (habla && (!hablaba || ajena != timbre.ajeno) && !corta) { hablaba = true; ajena = timbre.ajeno; hablando(true, ajena) }
             while (!vad.empty()) {
-                val muestras = vad.front().let { recortar(it.start.toLong(), it.samples.size) }
+                val parte = vad.front()
+                var muestras = recortar(parte.start.toLong(), parte.samples.size)
                 vad.pop()
                 tope = CALLADO // Cada frase con su propio volumen: después de una fuerte, a la de lejos se le perdía el comienzo.
-                val empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - ((if (vad === atento) PAUSA_CORTA else PAUSA) * 1000).toLong()
-                try { transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras)) } } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
+                var empezo = SystemClock.elapsedRealtime() - muestras.size * 1000L / Oido.HERTZ - ((if (vad === atento) PAUSA_CORTA else PAUSA) * 1000).toLong()
+                try {
+                    val j = timbre.juzgar(muestras, parte.start.toLong())
+                    // Si también suena un video, se transcribe solo lo que dijo la persona.
+                    if (j.partes.isNotEmpty()) { empezo += j.partes[0].first * 1000L / Oido.HERTZ; muestras = j.partes.map { muestras.copyOfRange(it.first, it.last + 1) }.reduce { a, b -> a + b } }
+                    transcribir(muestras).takeIf { it.isNotEmpty() }?.let { frase(it, empezo, fuerza(muestras), j, if (aprende && muestras.size >= Oido.HERTZ * 3 / 2) huella(muestras) else null) }
+                } catch (e: Exception) { Log.w(TAG, "No entendió", e) }
             }
             // Desde cero también la cuenta de muestras, que es la que ubica cada frase en el audio original.
-            if (corta) { vad.reset(); dados = 0; hay = 0; seguido = 0 }
+            if (corta) { vad.reset(); dados = 0; hay = 0; seguido = 0; timbre.nuevo() }
             // El fin se avisa después de entregar el texto: así nadie cree que hubo silencio mientras se transcribe.
-            if (!habla && hablaba) { hablaba = false; hablando(false) }
+            if ((!habla || corta) && hablaba) { hablaba = false; ajena = false; hablando(false, false) }
             val otro = if (hablaNexus()) atento else paciente
-            if (habla || otro === vad) continue // Nunca a mitad de una frase.
+            if (habla && !corta || otro === vad) continue // Nunca a mitad de una frase.
             // Se le repasan los últimos 0,3 segundos, por si alguien empezó a hablar justo ahora.
             val recien = minOf(dados, 10L * TROZO).toInt().let { recortar(dados - it, it) }
             vad = otro
             vad.reset()
+            timbre.nuevo()
             dados = 0
             for (d in 0 until recien.size / TROZO) {
                 val trozo = recien.copyOfRange(d * TROZO, (d + 1) * TROZO)
                 for (y in trozo) original[(dados++ % original.size).toInt()] = y
                 vad.acceptWaveform(acercar(trozo))
+                timbre.oir(trozo, false)
             }
         }
     }

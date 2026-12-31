@@ -239,6 +239,7 @@ class MandoService : Service() {
             "decir" -> hablar(m)
             "adelanta" -> voz?.adelantar(m.getString("texto"), m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat())
             "callar" -> callar()
+            "voz" -> distinguir(m)
             "guarda" -> m.getJSONArray("frases").let { f -> voz?.guardar(List(f.length()) { f.getString(it) }, m.optInt("voz", 9), m.optDouble("ritmo", 1.0).toFloat()) }
             "tono" -> tono(m.getBoolean("sube"))
             "sonido" -> sonido(m)
@@ -262,13 +263,14 @@ class MandoService : Service() {
             try {
                 if (oido == null) {
                     val antes = SystemClock.elapsedRealtime()
-                    val o = OidoFino(carpeta(), { voz?.sonando == true }, ::oyo, { t -> decirle(JSONObject().put("t", "registro").put("texto", t)) }) { si ->
-                        decirle(JSONObject().put("t", "hablando").put("si", si))
+                    val o = OidoFino(carpeta(), { voz?.sonando == true }, ::oyo, { t -> decirle(JSONObject().put("t", "registro").put("texto", t)) }) { si, ajena ->
+                        decirle(JSONObject().put("t", "hablando").put("si", si).put("ajena", ajena))
                         hilo.post { alOir?.invoke(si) }
                     }
                     val v = VozPropia(applicationContext, atributos, File(carpeta(), "voz"), ::parlante)
                     if (!v.lista()) throw IOException("Falta la voz")
                     val carga = SystemClock.elapsedRealtime() - antes
+                    o.distinguir(suya, aprende)
                     mide = "Cargó en %.1f s. Por cada segundo hablado, oír toma %.2f s y hablar %.2f s".format(carga / 1000f, o.medir(), v.preparar { })
                     oido = o
                     voz = v
@@ -288,8 +290,19 @@ class MandoService : Service() {
         }
     }
 
-    private fun oyo(texto: String, empezo: Long, fuerza: Float) =
-        decirle(JSONObject().put("t", "frase").put("texto", texto).put("hace", SystemClock.elapsedRealtime() - empezo).put("fuerza", fuerza.toDouble()))
+    private fun oyo(texto: String, empezo: Long, fuerza: Float, j: Juicio, huella: FloatArray?) =
+        decirle(JSONObject().put("t", "frase").put("texto", texto).put("hace", SystemClock.elapsedRealtime() - empezo).put("fuerza", fuerza.toDouble())
+            .put("quien", j.quien.name.lowercase()).put("nota", j.nota.toDouble()).apply { if (huella != null) put("huella", JSONArray(huella.map { it.toDouble() })) })
+
+    // La huella de la voz de la persona la guarda el computador, cifrada. Aquí solo está en la memoria mientras lo acompaña.
+    @Volatile private var suya: FloatArray? = null
+    @Volatile private var aprende = false
+    private fun distinguir(m: JSONObject) {
+        val h = m.getJSONArray("huella")
+        suya = FloatArray(h.length()) { h.getDouble(it).toFloat() }.takeIf { it.isNotEmpty() }
+        aprende = m.optBoolean("aprende")
+        cargas.execute { runCatching { oido?.distinguir(suya, aprende) }.onFailure { Log.w(TAG, "No distingue la voz", it) } }
+    }
 
     // --- La voz y los sonidos ---
 

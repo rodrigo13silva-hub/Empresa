@@ -154,14 +154,14 @@ static class Datos
         lock (Llave) File.AppendAllText(En("no-pudo.jsonl"), JsonSerializer.Serialize(new { cuando = (cuando ?? DateTime.Now).ToString("s"), llego = DateTime.Now.ToString("s"), frase, motivo, donde, veces, programa = donde == "computador" ? Win.Programa(Win.GetForegroundWindow()) : "" }, Linea) + "\n");
     }
     /// <summary>Lo último que se le dijo a Nexus, tal como lo oyó, para saber si falló el oído o la comprensión. Solo en este computador, y solo las últimas 300.</summary>
-    public static void Oido(string frase, string que, float fuerza, int trozos = 1, string? crudo = null, double? demora = null, double? llego = null)
+    public static void Oido(string frase, string que, float fuerza, int trozos = 1, string? crudo = null, double? demora = null, double? llego = null, Voz voz = default)
     {
         try
         {
             lock (Llave)
             {
                 var ruta = En("oido.jsonl");
-                File.AppendAllText(ruta, JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, que, fuerza = Math.Round(fuerza, 4), trozos, crudo, demora = demora is { } s ? Math.Round(s, 1) : (double?)null, llego = llego is { } y ? Math.Round(y, 1) : (double?)null }, Linea) + "\n");
+                File.AppendAllText(ruta, JsonSerializer.Serialize(new { cuando = DateTime.Now.ToString("s"), frase, que, fuerza = Math.Round(fuerza, 4), trozos, crudo, demora = demora is { } s ? Math.Round(s, 1) : (double?)null, llego = llego is { } y ? Math.Round(y, 1) : (double?)null, voz = voz.Nota > 0 ? $"{voz.Quien} {voz.Nota:0.00}" : null }, Linea) + "\n");
                 if (++oidas % 50 == 1 && File.ReadAllLines(ruta) is { Length: > 300 } l) File.WriteAllLines(ruta, l[^300..]);
             }
         }
@@ -187,6 +187,20 @@ static class Datos
             return salida;
         }
     }
+
+    // La huella de la voz: números, no una grabación. Cifrada por Windows para esta cuenta, y una por micrófono, porque cada uno suena distinto.
+    static string ArchivoVoz(bool celular) => En(celular ? "mi-voz-celular.huella" : "mi-voz-computador.huella");
+    /// <summary>La de ese micrófono. Si falta, la del otro: se parece menos, pero ayuda.</summary>
+    public static float[]? LeerVoz(bool celular)
+    {
+        foreach (var f in new[] { ArchivoVoz(celular), ArchivoVoz(!celular) })
+            try { return System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(System.Security.Cryptography.ProtectedData.Unprotect(File.ReadAllBytes(f), null, System.Security.Cryptography.DataProtectionScope.CurrentUser)).ToArray(); }
+            catch (Exception e) when (e is IOException or System.Security.Cryptography.CryptographicException) { }
+        return null;
+    }
+    public static void GuardarVoz(bool celular, float[] huella) =>
+        File.WriteAllBytes(ArchivoVoz(celular), System.Security.Cryptography.ProtectedData.Protect(System.Runtime.InteropServices.MemoryMarshal.AsBytes<float>(huella).ToArray(), null, System.Security.Cryptography.DataProtectionScope.CurrentUser));
+    public static void OlvidarVoz() { File.Delete(ArchivoVoz(true)); File.Delete(ArchivoVoz(false)); }
 
     public static void Registro(string que)
     {

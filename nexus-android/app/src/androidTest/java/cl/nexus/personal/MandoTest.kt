@@ -17,6 +17,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.File
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -165,6 +166,22 @@ class MandoTest {
             })
             val lejana = pc.espera("frase")
             assertTrue("$lejana", lejana.getString("texto").contains(Regex("(?i)nexus.*calculadora")) && lejana.getDouble("fuerza") < frase.getDouble("fuerza") / 4)
+            // Aprende una voz: manda su huella solo mientras se lo piden, y después la reconoce y descarta otra.
+            assertTrue("$frase", frase.getString("quien") == "nose" && !frase.has("huella"))
+            pc.manda("t" to "voz", "huella" to JSONArray(), "aprende" to true)
+            SystemClock.sleep(3000)
+            grabacion.hablar(voz)
+            val huella = pc.espera("frase").getJSONArray("huella")
+            assertEquals(192, huella.length())
+            pc.manda("t" to "voz", "huella" to huella, "aprende" to false)
+            SystemClock.sleep(500)
+            grabacion.hablar(voz)
+            pc.espera("frase").let { assertTrue("$it", it.getString("quien") == "suya" && it.getDouble("nota") > 0.7 && !it.has("huella") && it.getString("texto").contains(Regex("(?i)calculadora"))) }
+            pc.manda("t" to "voz", "huella" to JSONArray(List(192) { if (it % 2 == 0) 0.1 else -0.1 }), "aprende" to false)
+            SystemClock.sleep(500)
+            grabacion.hablar(voz)
+            pc.espera("frase").let { assertTrue("$it", it.getString("quien") == "otra") }
+            pc.manda("t" to "voz", "huella" to JSONArray(), "aprende" to false)
             // Con una tele de fondo, que no hace pausas, tiene que seguir entregando y volver a oír apenas se calla.
             OidoFino.corrido = 4
             grabacion.hablar(ByteArray(12 * Oido.HERTZ * 2) { voz[8000 + it % 48000] })

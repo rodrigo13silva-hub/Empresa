@@ -44,11 +44,12 @@ static partial class Prueba
         var voz = new Muda();
         var nexus = new Nexus(voz);
         // Lo dicho termina en «llegó»; espera hasta que conteste algo que calce, y devuelve todo lo que dijo.
+        Voz de = default;
         async Task<(string dijo, double demora)> Oye(string t, int segundos = 15)
         {
             voz.Dijo.Clear();
             var reloj = Stopwatch.StartNew();
-            nexus.Oyo(t, DateTime.UtcNow, 0.1f);
+            nexus.Oyo(t, DateTime.UtcNow, 0.1f, de);
             while (voz.Dijo.Count == 0 && reloj.Elapsed.TotalSeconds < segundos) await Task.Delay(20);
             var demora = reloj.Elapsed.TotalSeconds;
             await Task.Delay(700); // Por si dice algo más.
@@ -63,6 +64,18 @@ static partial class Prueba
         Es(nada == "", $"Sin su nombre no cierra nada: {nada}");
         var (tele, _) = await Oye("el presidente viajó ayer a la zona norte", 3);
         Es(tele == "", $"Lo que no entiende sin su nombre no era para él: {tele}");
+        // Con la voz conocida, lo que dice un video no cuenta aunque se entienda, y a un resfriado igual se le contesta.
+        Voz suya = new(Quien.Suya, 0.6f), otra = new(Quien.Otra, 0.1f);
+        de = suya; await Oye("Oye Nexus, qué hora es");
+        de = otra; var (video, _) = await Oye("qué hora es", 3);
+        de = suya; var (ella, _) = await Oye("qué hora es");
+        Es(video == "" && ella.Length > 0, $"Después de llamarlo solo le hace caso a ella: «{video}» «{ella}»");
+        de = otra; var (resfriada, _) = await Oye("Oye Nexus, qué hora es"); var (sigue, _) = await Oye("qué hora es");
+        Es(resfriada.Length > 0 && sigue.Length > 0, $"Si no la reconoce pero lo llama, igual contesta: {resfriada} {sigue}");
+        var (ajeno, _) = await Oye("Buenos días", 3);
+        Es(ajeno == "", $"El saludo de un video no es para él: {ajeno}");
+        de = default;
+        await AprendeLaVoz(nexus, voz);
         var (dos, _) = await Oye("Oye Nexus, dime qué hora es y dime cuántos días faltan para navidad");
         Es(dos.Contains("la") && (dos.Contains("Falta") || dos.Contains("hoy")), $"Hace las dos cosas: {dos}");
         var (repite, _) = await Oye("Oye Nexus, repite");
@@ -107,6 +120,78 @@ static partial class Prueba
         Es((await Oye("Oye Nexus, pon el modo oscuro", 3)).dijo == "" && Tema() is 0, "En modo breve solo suena un tono");
         await Oye("Oye Nexus, quita el modo breve");
         nexus.Apagado();
+    }
+
+    /// <summary>Enseñarle la voz de principio a fin: pregunta, cinco frases, y después borrarla. Un video metido entremedio no cuenta.</summary>
+    static async Task AprendeLaVoz(Nexus nexus, Muda voz)
+    {
+        var azar = new Random(5);
+        float[] Una(float[] de) => [.. de.Select(x => x + (float)(azar.NextDouble() - 0.5) * 0.5f)];
+        float[] Nueva() => [.. Enumerable.Range(0, 192).Select(_ => (float)(azar.NextDouble() - 0.5))];
+        var ella = Nueva();
+        async Task<string> Espera(string que) { for (var i = 0; i < 200 && !(voz.Dijo.LastOrDefault() ?? "").Contains(que); i++) await Task.Delay(50); await Task.Delay(300); return voz.Dijo.LastOrDefault() ?? ""; }
+        await Modelos.PrepararTimbre(_ => { });
+        voz.Dijo.Clear();
+        nexus.Oyo("Oye Nexus, aprende mi voz", DateTime.UtcNow, 0.1f);
+        Es((await Espera("¿Partimos?")).Contains("no la grabación"), "Antes de aprender la voz explica qué guarda y pregunta");
+        nexus.Oyo("sí", DateTime.UtcNow, 0.1f);
+        foreach (var (f, i) in Nexus.Lectura.Select((f, i) => (f, i)))
+        {
+            await Espera(f);
+            if (i == 1) { nexus.Oyo("el ministro anunció una nueva ley de pesca", DateTime.UtcNow, 0.1f, new(Quien.NoSe, 0, Nueva())); await Espera("De nuevo. " + f); }
+            nexus.Oyo(f, DateTime.UtcNow, 0.1f, new(Quien.NoSe, 0, Una(ella)));
+        }
+        var final = await Espera("ya conozco tu voz");
+        Es(final.Contains("ya conozco tu voz") && Timbre.Parecido(Datos.LeerVoz(false) ?? [], ella) > 0.85, $"Aprende la voz con cinco frases: {final} {Timbre.Parecido(Datos.LeerVoz(false) ?? [], ella):0.00}");
+        Es(!File.ReadAllBytes(Path.Combine(Datos.Carpeta, "mi-voz-computador.huella")).AsSpan().StartsWith(System.Runtime.InteropServices.MemoryMarshal.AsBytes<float>(Datos.LeerVoz(false)!)), "La huella queda cifrada");
+        nexus.Oyo("Oye Nexus, olvida mi voz", DateTime.UtcNow, 0.1f);
+        await Espera("¿Borro");
+        nexus.Oyo("sí", DateTime.UtcNow, 0.1f);
+        await Espera("la borré");
+        Es(Datos.LeerVoz(false) == null, "Olvida la voz si se lo piden");
+        await Task.Delay(9000); // Que se cierre la conversación.
+    }
+
+    /// <summary>Con los motores de verdad: aprende una voz calculada y la distingue de otra que habla sin parar.</summary>
+    static async Task DistingueLaVoz(Oido oido, Boca boca)
+    {
+        await Modelos.PrepararTimbre(_ => { });
+        oido.Distinguir();
+        var antes = Datos.Ajustes.Voz;
+        float[] Di(string t, int v)
+        {
+            Datos.Ajustes.Voz = v;
+            var (a, hz) = boca.Calcular(t);
+            Datos.Ajustes.Voz = antes;
+            return [.. Enumerable.Range(0, (int)((long)a.Length * 16000 / hz)).Select(i => a[(int)((long)i * hz / 16000)])];
+        }
+        var oidas = new List<(string t, Voz v, double hace)>();
+        void Oye(string t, DateTime c, float f, Voz v) { lock (oidas) oidas.Add((t, v, (DateTime.UtcNow - c).TotalSeconds)); }
+        oido.Frase += Oye;
+        async Task Suena(IEnumerable<float> x) { foreach (var c in x.Chunk(640)) { var b = new byte[c.Length * 2]; for (var i = 0; i < c.Length; i++) BitConverter.TryWriteBytes(b.AsSpan(i * 2), (short)(Math.Clamp(c[i], -1, 1) * 30000)); oido.Recibir(b, b.Length); await Task.Delay(15); } }
+        async Task<List<(string t, Voz v, double hace)>> Llegan(int n) { for (var i = 0; i < 150; i++) { lock (oidas) if (oidas.Count >= n) break; await Task.Delay(100); } await Task.Delay(300); lock (oidas) { var r = oidas.ToList(); oidas.Clear(); return r; } }
+        var nada = new float[24000];
+        (oido.Mia, oido.Aprende) = (null, true);
+        foreach (var f in Nexus.Lectura) await Suena([.. Di(f, 7), .. nada]);
+        var huella = Timbre.Unir([.. (await Llegan(5)).Where(x => x.v.Huella != null).Select(x => x.v.Huella!)]);
+        (oido.Mia, oido.Aprende) = (huella, false);
+        Es(huella != null, "Saca la huella de cinco frases");
+        await Suena([.. Di("Oye Nexus, abre la carpeta de cotizaciones.", 7), .. nada]);
+        var ella = await Llegan(1);
+        await Suena([.. Di("El ministro anunció ayer una nueva ley de pesca para el sur del país.", 2), .. nada]);
+        var video = await Llegan(1);
+        Es(ella.Any(x => x.v.Quien == Quien.Suya) && video.Count > 0 && video.All(x => x.v.Quien != Quien.Suya), $"Distingue la voz: {string.Join(" / ", ella.Concat(video).Select(x => $"{x.v.Quien} {x.v.Nota:0.00} {x.t}"))}");
+        // Un video sin pausas y bajito, y la persona pide algo encima: se corta al terminar ella, y solo se transcribe lo suyo.
+        var tele = new List<float>();
+        while (tele.Count < 16000 * 18) foreach (var f in Nexus.Lectura) tele.AddRange(Di(f, 2).Select(v => v * 0.06f));
+        var fondo = tele.Take(16000 * 18).ToArray();
+        var pide = Di("Oye Nexus, abre la carpeta de cotizaciones.", 7);
+        for (var i = 0; i < pide.Length; i++) fondo[16000 * 5 + i] += pide[i];
+        await Suena([.. fondo, .. nada]);
+        var mezcla = await Llegan(1);
+        Es(mezcla.Any(x => x.v.Quien == Quien.Suya && Texto.Plano(x.t).Contains("carpeta de cotiza")), $"La oye con un video de fondo: {string.Join(" / ", mezcla.Select(x => $"{x.v.Quien} {x.v.Nota:0.00} {x.t}"))}");
+        oido.Frase -= Oye;
+        oido.Mia = null;
     }
 
     static async Task Todo(Form v)
@@ -171,7 +256,7 @@ static partial class Prueba
         // La cadena completa: audio corrido, con silencios, como llega del micrófono.
         var frases = new List<string>();
         var tarde = DateTime.MinValue; // El comienzo más reciente que se le atribuyó a una frase.
-        oido.Frase += (t, cuando, _) => { lock (frases) { frases.Add(t); if (cuando > tarde) tarde = cuando; } };
+        oido.Frase += (t, cuando, _, _) => { lock (frases) { frases.Add(t); if (cuando > tarde) tarde = cuando; } };
         var (a, ha) = boca.Calcular("Oye Nexus, abre la calculadora.");
         var pcm = new List<byte>(new byte[32000]);
         for (var i = 0.0; i < a.Length; i += ha / 16000.0) pcm.AddRange(BitConverter.GetBytes((short)(Math.Clamp(a[(int)i], -1, 1) * 30000)));
@@ -179,6 +264,7 @@ static partial class Prueba
         for (var i = 0; i + 1280 <= pcm.Count; i += 1280) { oido.Recibir([.. pcm.GetRange(i, 1280)], 1280); await Task.Delay(5); }
         for (var i = 0; i < 100 && frases.Count == 0; i++) await Task.Delay(100);
         Es(frases.Any(f => Ordenes.TrasNombre(f) != null), $"Audio corrido: {string.Join(" / ", frases)}");
+        await DistingueLaVoz(oido, boca);
         // Un párrafo de corrido: ninguna pausa más larga que la de un punto, y cortado en cada uno para poder interrumpirlo.
         const string parrafo = "Buenos días, jefe. Hoy tienes dos visitas en la mañana y una reunión por la tarde. La primera es a las nueve, en San Fernando, y queda a cuarenta minutos de tu casa. Conviene salir temprano porque hay trabajos en la ruta.";
         var fila = new Fila();
@@ -217,7 +303,7 @@ static partial class Prueba
         // La ruta del día dictada con pausas: llega en pedazos, y tiene que esperar lo que falta.
         lock (frases) frases.Clear();
         var fin = false;
-        oido.Hablando += si => fin = !si;
+        oido.Hablando += (si, _) => fin = !si;
         pcm.Clear();
         foreach (var parte in new[] { "Oye Nexus, hoy me toca ir a Rancagua", "después a San Fernando y a", "Santa Cruz, y en la tarde a Curicó." })
         {
@@ -432,7 +518,7 @@ static partial class Prueba
         async Task<bool> Hasta(Func<bool> si) { for (var i = 0; i < 300 && !si(); i++) await Task.Delay(100); return si(); }
         var cel = new Celular(true);
         cel.Cambio += si => { lock (cambios) cambios.Add(si); };
-        cel.Frase += (t, cuando, _) => oyo = DateTime.UtcNow - cuando > TimeSpan.FromSeconds(1.4) ? t : "sin la hora";
+        cel.Frase += (t, cuando, _, _) => oyo = DateTime.UtcNow - cuando > TimeSpan.FromSeconds(1.4) ? t : "sin la hora";
         cel.Partir();
         Es(await cel.Union == "" && clave != null, $"Se vincula con el celular: {await cel.Union}");
         Es(await Hasta(() => cel.EnUso), "El celular queda escuchando y hablando");
