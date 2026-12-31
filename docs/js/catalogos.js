@@ -39,6 +39,7 @@ export function sendLinks(e, id, texts) {
   const body = fill(texts.correo, e, id);
   const enc = encodeURIComponent;
   return {
+    texto: body,
     correo: !e.correo ? '' : place === 'computador'
       ? `https://mail.google.com/mail/?${new URLSearchParams({ authuser: texts.cuenta, view: 'cm', fs: '1', tf: '1', to: e.correo, su: subject, body })}`
       : `mailto:${enc(e.correo).replaceAll('%40', '@')}?subject=${enc(subject)}&body=${enc(body.replaceAll('\n', '\r\n'))}`,
