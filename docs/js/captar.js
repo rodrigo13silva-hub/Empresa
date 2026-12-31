@@ -118,7 +118,7 @@ export function matchProducts(said, all, cat) {
     if (!found.length || found[0].s < 0.8) { const far = best(others); if (far.length && (!found.length || far[0].s > found[0].s + 0.15)) found = far; }
     if (!found.length) { rest.push(`${qty || ''} ${words.join(' ')}`.trim()); continue; }
     const seen = new Set([found[0].x.name]);
-    items.push({ item: found[0].x, qty, color, others: found.slice(1).map((r) => r.x).filter((x) => !seen.has(x.name) && seen.add(x.name)).slice(0, 3) });
+    items.push({ item: found[0].x, qty, color, words: words.join(' '), others: found.slice(1).map((r) => r.x).filter((x) => !seen.has(x.name) && seen.add(x.name)).slice(0, 3) });
   }
   return { items, rest };
 }
