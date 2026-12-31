@@ -1,40 +1,51 @@
 #!/usr/bin/env python3
 """Saca de los catálogos en PDF la lista de productos con su página, para pedir cotizaciones hablando.
-Correr después de reemplazar un PDF: python3 herramientas/catalogos/productos.py  (necesita pdftotext)"""
-import html, json, pathlib, re, subprocess
+Correr después de reemplazar un PDF: python3 herramientas/catalogos/productos.py  (necesita pdftotext)
+Cada ficha se reconoce por el alto de su letra: el código es la más chica, después el detalle, el nombre y el título de la sección."""
+import html, json, pathlib, re, subprocess, sys
 
 here = pathlib.Path(__file__).resolve().parents[2] / 'docs' / 'catalogos'
 REF = re.compile(r'^RYS-\d\d-\d\d$')
-LABELS = ('Tela', 'Tallas', 'Tallas:', 'Colores', 'Color', 'Talla')
 out = {}
+bad = []
 for pdf in sorted(here.glob('*.pdf')):
-    raw = subprocess.run(['pdftotext', '-bbox-layout', str(pdf), '-'], capture_output=True, text=True, check=True).stdout
+    raw = subprocess.run(['pdftotext', '-bbox', str(pdf), '-'], capture_output=True, text=True, check=True).stdout
     items = []
     for page, body in enumerate(raw.split('<page ')[1:], 1):
-        width = float(re.search(r'width="([\d.]+)"', body)[1])
-        lines = []
-        for m in re.finditer(r'<line xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</line>', body, re.S):
-            words = re.findall(r'<word xMin="([\d.]+)"[^>]*>(.*?)</word>', m[5])
-            lines.append((float(m[1]), float(m[2]), float(m[4]) - float(m[2]), ' '.join(html.unescape(w[1]) for w in words)))
-        refs = [l for l in lines if REF.match(l[3].split(' ')[0]) and 'En stock' not in l[3] and '·' not in l[3]]
-        if page == 1:
-            continue  # La portada repite productos que están más adelante.
-        for x, y, _, t in refs:
-            left = x < width / 2
-            below = [r[1] for r in refs if (r[0] < width / 2) == left and r[1] > y + 5]
-            end = min(below) if below else 1e9
-            mine = sorted(l for l in ((l[1], l[0], l[2], l[3]) for l in lines) if y + 5 < l[0] < end and (l[1] < width / 2) == left)
-            stop = next((i for i, l in enumerate(mine) if re.search(r'Cotizar por WhatsApp|^Con o sin logo|^Precio por volumen|^rysropa', l[3])), len(mine))
-            mine = mine[:stop]
-            if not mine:
+        words = [(float(a), float(b), float(c), float(d) - float(b), html.unescape(w)) for a, b, c, d, w in re.findall(r'<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">(.*?)</word>', body)]
+        refs = [w for w in words if REF.match(w[4])]
+        for ref in refs:
+            x, y = ref[:2]
+            right = min([r[0] for r in refs if abs(r[1] - y) < 4 and r[0] > x + 5], default=x + 195)
+            end = min([w[1] for w in words if w[1] > y + 5 and (w[3] > 13 or REF.match(w[4]))], default=1e9)
+            mine = [w for w in words if x - 3 <= w[0] < right - 3 and y + 5 < w[1] < end - 3]
+            name = ' '.join(w[4] for w in sorted((w for w in mine if 11 < w[3] <= 13), key=lambda w: (round(w[1]), w[0])))
+            lines = {}
+            for w in mine:
+                if 9 < w[3] < 11 and w[1] < 745:
+                    lines.setdefault(round(w[1]), []).append(w)
+            plain, colors = [], []
+            for _, line in sorted(lines.items()):
+                line.sort()
+                # Los colores llevan un punto delante: parten más adentro y quedan separados entre sí.
+                if line[0][0] - x > 6:
+                    one = [line[0][4]]
+                    for before, w in zip(line, line[1:]):
+                        if w[0] - before[2] > 6:
+                            colors.append(' '.join(one)); one = []
+                        one.append(w[4])
+                    colors.append(' '.join(one))
+                else:
+                    plain.append(' '.join(w[4] for w in line))
+            if not name:
+                bad.append((pdf.stem, ref[4]))
                 continue
-            size = mine[0][2]
-            name = [mine[0][3]]
-            rest = mine[1:]
-            while rest and abs(rest[0][2] - size) < 0.6:
-                name.append(rest.pop(0)[3])
-            items.append([t.split(' ')[0], ' '.join(name), re.sub(r'\s+', ' ', ' '.join(l[3] for l in rest)).strip(), page, 1 if 'STOCK' in t or any(abs(l[1] - y) < 4 and 'STOCK' in l[3] and (l[0] < width / 2) == left for l in lines) else 0])
+            items.append([ref[4], name, ' '.join(plain + (['Colores ' + ', '.join(colors)] if colors else [])).strip(), page, 0])
     out[pdf.stem] = sorted(items)
+    if len({i[0] for i in items}) != len(items):
+        bad.append((pdf.stem, 'código repetido'))
 (here / 'productos.json').write_text('{\n' + ',\n'.join(f'{json.dumps(k)}: {json.dumps(v, ensure_ascii=False, separators=(",", ":"))}' for k, v in out.items()) + '\n}\n')
 for k, v in out.items():
     print(k, len(v), v[-1][0] if v else '')
+if bad:
+    sys.exit(f'Sin leer bien: {bad}')
