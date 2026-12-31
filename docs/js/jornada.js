@@ -173,6 +173,9 @@ export async function passBy(here, now = Date.now()) {
 // El orden más corto, en línea recta, partiendo de donde se está.
 export function orderStops(list, here) {
   const located = list.filter((s) => s.at);
+  // «Mejor parto por el roble»: esa parada va primero, y las demás se ordenan desde ahí.
+  const lead = located.find((s) => s.first);
+  if (lead) { const after = orderStops(list.filter((s) => s !== lead), lead.at); return { path: [lead, ...after.path], km: Math.round((here ? kmBetween(here, lead.at) : 0) + after.km) }; }
   const rest = [...located];
   const path = [];
   let at = here ?? rest[0]?.at;
@@ -209,6 +212,11 @@ export async function addPlan(sites, key = todayKey()) {
   });
   askPersistence();
   return { path, km, here: !!here };
+}
+export async function startAt(row, key = todayKey()) {
+  const { path, km } = orderStops(pending((await dayRows(key)).rows).map((r) => ({ ...r, first: samePlace(r, row) })), await quietPlace());
+  await change(key, (day) => { path.forEach((r, i) => { const s = day.stops.find((x) => samePlace(x, r)); if (s) { s.plan = i + 1; s.first = i === 0; } }); });
+  return { path, km };
 }
 export async function dropPlan(row, key = todayKey()) { await change(key, (day) => { const s = day.stops.find((x) => samePlace(x, row)); if (s) { s.plan = 0; if (!s.near) day.stops = day.stops.filter((x) => x !== s); } }); }
 // Cuántas veces se ha puesto cada lugar en una ruta, y qué hay en cada día del calendario.

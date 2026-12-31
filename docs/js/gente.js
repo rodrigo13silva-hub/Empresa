@@ -59,7 +59,7 @@ const cap = (s) => s.replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCas
 
 // Una persona de lo dicho: «la secretaria señorita Elena», «don Hugo Soto, el operador». null si no parece un nombre.
 function person(said, loose) {
-  let rest = said.trim().replace(/[.:;!?]+$/, '').replace(/^(?:a|con|también|tambien)\s+/iu, '');
+  let rest = said.trim().replace(/[.:;!?]+$/, '').replace(/^(?:a|con|también|tambien)\s+/iu, '').replace(new RegExp(`^(?:(?:que|quien|él|ella)\\s+)?es\\s+(?=(?:el |la )?${CARGO}(?:\\s|$))`, 'iu'), ''); // «Pedro, es el jefe de bodega».
   let cargo = '';
   const take = (re) => { const m = rest.match(re); if (m) { cargo = m[1].toLowerCase(); rest = rest.replace(m[0], ' ').trim(); } };
   take(new RegExp(`^(?:el |la )?(${CARGO})(?=\\s|$)(?: (?:es|se llama))?\\s*`, 'iu'));
@@ -106,7 +106,7 @@ const and = (list, y = 'y') => (list.length > 1 ? `${list.slice(0, -1).join(', '
 const withTitle = (p) => (p.trato ? `${/^(?:don|doña)$/.test(p.trato) ? '' : /a$/.test(p.trato) ? 'la ' : 'el '}${p.trato} ${p.nombre}` : p.nombre);
 export const calling = withTitle;
 // «La secretaria señorita Elena», «el encargado don Hugo».
-const post = (p) => `${/^(?:don|señor|maestro|tío)$/.test(p.trato) || !/a(?: |$)/.test(p.cargo) ? 'el' : 'la'} ${p.cargo}`;
+const post = (p) => `${/^(?:don|señor|maestro|tío)$/.test(p.trato) || !/^\S+a(?: |$)/.test(p.cargo) ? 'el' : 'la'} ${p.cargo}`;
 export const whoText = (list, y) => and(list.slice(0, 4).map((p) => (p.cargo ? `${post(p)} ${p.trato ? `${p.trato} ` : ''}${p.nombre}` : withTitle(p))).concat(list.length > 4 ? [list.length === 5 ? 'otra persona' : `otras ${list.length - 4} personas`] : []), y);
 export const worksText = (list) => (list.length ? `Ahí trabaja${list.length > 1 ? 'n' : ''} ${whoText(list)}.` : '');
 
@@ -185,7 +185,7 @@ export function askPeople(raw, isSite) {
   if (m && (m[2] || re(`^${VERB}`).test(said)) && findPeople(m[1]).length) return { do: 'phone', name: m[1], text: m[2] ?? '' };
 
   // Preguntas.
-  m = t.match(/^(?:(?:dime|sabes|y|oye|cuentame) )*(?:quien(?:es)?|que (?:personas|gente))(?: (?:es|son) (?:el|la|los|las) que)? (trabajan?|viven?|atienden?|estan?|hay)(?: (.+))?$/);
+  m = t.match(/^(?:(?:dime|sabes|y|oye|cuentame) )*(?:quien(?:es)?(?: mas)?|que (?:mas )?(?:personas|gente))(?: (?:es|son) (?:el|la|los|las) que)? (trabajan?|viven?|atienden?|estan?|hay)(?: (.+))?$/);
   if (m) {
     const r = ref(m[2] ?? 'ahi');
     if (/^(?:estan?|hay)/.test(m[1]) ? !!m[2] && (r.here || r.there || real(r)) : real(r)) return { do: 'whoWorks', ...r };
@@ -218,6 +218,8 @@ export function askPeople(raw, isSite) {
   if (m) { const got = tell(m[2], m[3], false); if (got) return got; }
   m = said.match(re(`${LEAD}(.+?)\\s+(trabajan?|viven?|atienden?)\\s+(${HERE}|${THERE}|en .+)$`));
   if (m) { const got = tell(m[1], m[3], false); if (got) return got; }
+  m = said.match(re(`${LEAD}(.+?)\\s+es\\s+(?:el|la)\\s+(${CARGO})\\s+(?:de|en)\\s+(.+)$`));
+  if (m && real(ref(`en ${m[3]}`))) { const got = tell(m[1], `en ${m[3]}`, false); if (got?.people.length === 1) { got.people[0].cargo ||= m[2].toLowerCase(); return got; } }
   m = said.match(re(`${LEAD}(?:el|la) (${CARGO})(?: (${HERE}|${THERE}|(?:de|en) .+?))? (?:es|se llama) (.+)$`));
   if (m && (!m[2] || real(ref(m[2])))) { const got = tell(m[3], m[2] ?? 'ahí', false); if (got?.people.length === 1) { got.people[0].cargo ||= m[1].toLowerCase(); return got; } }
   return null;
