@@ -103,6 +103,8 @@ export const going = (item, value) => patch(item, ({ aviso }) => ({ going: value
 export const finish = (item) => patch(item, () => ({ done: Date.now(), aviso: undefined }));
 // Cancelar no borra: queda marcada, y se puede volver a poner con otra fecha. En las tareas, done en 1 la saca de las pendientes sin contarla como hecha.
 export const drop = (item) => patch(item, () => ({ off: Date.now(), aviso: undefined, ...(item.store === 'tareas' && { done: 1 }) }));
+// Deshacer un «cancélalo» recién dicho: vuelve tal como estaba.
+export const restore = (item) => patch(item, () => ({ off: undefined, ...(item.store === 'tareas' && { done: 0 }) }));
 export const FRESH = { going: undefined, off: undefined, aviso: undefined };
 export const move = (item, date, time) => patch(item, (row) => {
   const change = { ...FRESH, date, time, ...(row.off || row.done ? { done: item.store === 'tareas' ? 0 : undefined } : {}) };

@@ -19,6 +19,8 @@ export function askShopping(said) {
   if (m) return { do: 'buy', items: split(cut(said, words(m[1]), words(m[2]))) };
   m = t.match(new RegExp(`^((?:(?:a|en) ${LIST} )(?:agrega|anota|suma|anade|apunta|pon)(?:me|le)? )(.+)$`));
   if (m) return { do: 'buy', items: split(cut(said, words(m[1]), words(m[2]))) };
+  m = t.match(new RegExp(`^((?:agrega|anota|suma|anade|apunta|pon)(?:me|le|r)? (?:a|en) ${LIST} )(.+)$`));
+  if (m) return { do: 'buy', items: split(cut(said, words(m[1]), 99)) };
   m = t.match(new RegExp(`^((?:saca|quita|borra|elimina|tacha|marca) )(.+?) (?:de|en) ${LIST}$`));
   if (m) return { do: 'bought', items: split(cut(said, words(m[1]), words(m[2]))) };
   if (new RegExp(`^(?:borra|vacia|limpia|elimina) ${LIST}$`).test(t)) return { do: 'buyClear' };

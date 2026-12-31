@@ -31,8 +31,10 @@ export async function tellTasks() {
 }
 
 export async function addExpense(amount, what) {
-  await put('gastos', { id: uid(), amount, what: capital(what.trim()) || 'Sin detalle', day: isoDay(new Date()), created: Date.now() });
+  const row = { id: uid(), amount, what: capital(what.trim()) || 'Sin detalle', day: isoDay(new Date()), created: Date.now() };
+  await put('gastos', row);
   askPersistence();
+  return row;
 }
 const sum = (list) => list.reduce((n, g) => n + g.amount, 0);
 async function spent() {
