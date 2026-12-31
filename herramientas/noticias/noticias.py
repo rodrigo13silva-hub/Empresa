@@ -144,6 +144,10 @@ CENTENAS = ("_ ciento doscientos trescientos cuatrocientos quinientos seisciento
             "novecientos").split()
 
 
+MESES = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
+PUBLICADO = "https://raw.githubusercontent.com/rodrigo13silva-hub/Empresa/datos/noticias.json"
+
+
 def apocopar(t):
     return re.sub(r"veintiuno$", "veintiún", t) if t.endswith("veintiuno") else re.sub(r"uno$", "un", t)
 
@@ -223,6 +227,18 @@ def pedir(url, api=False):
     return abrir(url)
 
 
+def conservar(anterior, ahora, dias=4):
+    """Finanzas ya publicadas, para cuando mindicador.cl no responde. Cada dato lleva su fecha y dice de qué día es."""
+    items = next((x["items"] for x in anterior["secciones"] if x["id"] == "finanzas"), [])
+    salida = []
+    for i in items:
+        fecha = dt.datetime.fromisoformat(i["fecha"])
+        if ahora - fecha <= dt.timedelta(days=dias):
+            texto = re.sub(r"^Dato del [^:]+: ", "", i["texto"])
+            salida.append({**i, "texto": f"Dato del {en_palabras(fecha.day)} de {MESES[fecha.month - 1]}: {texto}"})
+    return salida
+
+
 def main(salida):
     ahora = dt.datetime.now(dt.timezone.utc)
     urls = {u: m for s in SECCIONES for m, u in s[3]}
@@ -239,8 +255,10 @@ def main(salida):
         listas = [[n for n in leidas[u] if not filtro or re.search(filtro, n["titulo"], re.I)] for _, u in fuentes]
         agregar(i, titulo, claves, intercalar(listas))
         if i == "chile":
-            agregar("finanzas", "Finanzas", ["finanzas", "dólar", "uf", "cobre"], intentar(
-                "finanzas", lambda: finanzas(json.loads(pedir("https://mindicador.cl/api", api=True)))))
+            valores = intentar("finanzas", lambda: finanzas(json.loads(pedir("https://mindicador.cl/api", api=True))))
+            valores = valores or intentar(
+                "finanzas ya publicadas", lambda: conservar(json.loads(pedir(PUBLICADO, api=True)), ahora))
+            agregar("finanzas", "Finanzas", ["finanzas", "dólar", "uf", "cobre"], valores)
     tiempo = []
     for ciudad, lat, lon in (("Rancagua", -34.17, -70.74), ("Santiago", -33.45, -70.66)):
         u = (f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&daily=temperature_2m_min,"

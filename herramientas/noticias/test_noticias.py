@@ -54,6 +54,15 @@ class Pruebas(unittest.TestCase):
         with mock.patch("time.sleep"), mock.patch("builtins.print"):
             self.assertEqual(n.intentar("a", fuente), ["nota"])
 
+    def test_conserva_finanzas_recientes_con_su_dia(self):
+        ahora = dt.datetime(2026, 12, 23, 18, tzinfo=dt.timezone.utc)
+        dato = {"id": "uf", "texto": "La UF está en mil pesos.", "fecha": "2026-12-22T03:00:00+00:00"}
+        viejo = {**dato, "id": "tpm", "fecha": "2026-12-10T03:00:00+00:00"}
+        r = n.conservar({"secciones": [{"id": "finanzas", "items": [dato, viejo]}]}, ahora)
+        self.assertEqual([i["texto"] for i in r], ["Dato del veintidós de diciembre: La UF está en mil pesos."])
+        self.assertEqual(n.conservar({"secciones": [{"id": "finanzas", "items": r}]}, ahora), r)
+        self.assertEqual(n.conservar({"secciones": []}, ahora), [])
+
 
 if __name__ == "__main__":
     unittest.main()

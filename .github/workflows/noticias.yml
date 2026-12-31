@@ -2,7 +2,9 @@ name: Noticias para RUTA
 # Publica noticias.json en la rama "datos", para no llenar main de cambios automáticos.
 on:
   schedule:
-    - cron: "23 1,9-23/2 * * *" # cada dos horas, de 6:23 a 22:23 en el horario de verano de Chile
+    # Cada hora, de 6:23 a 22:23 en el horario de verano de Chile. GitHub se salta o atrasa varias
+    # ejecuciones programadas; con el doble de intentos las noticias quedan menos tiempo sin renovar.
+    - cron: "23 0,1,9-23 * * *"
   workflow_dispatch:
   pull_request:
     paths: ["herramientas/noticias/**", ".github/workflows/noticias.yml"]
