@@ -25,7 +25,8 @@ import { otherLesson, startLesson } from './lessons.js';
 import { bulletin, isToday, partOf, reading as readingOf, refresh, unheard } from './boletin.js';
 import { EQUIPOS, esFutbol, resumenFutbol } from './futbol-datos.js';
 import { comunas, kmBetween, quietPlace } from './lugares.js';
-import { nextPulse } from './pulso.js';
+import { nextPulse, onTheMove } from './pulso.js';
+import { told as toldAll, understandAll } from './entender.js';
 import { recall } from './memoria.js';
 import { chat, chatPhrases, intro, LIKES, LOST, options, quip } from './personaje.js';
 import { answered, clash, clockText, drop, dueText, finish, going, hold, later, low, markSaid, momentOf, move, nameOf, openItems, TIPS, toItem, whenSaid } from './pendientes.js';
@@ -119,6 +120,7 @@ function freshest(list) {
   return chosen;
 }
 
+export const transcriptName = () => `Transcripción, ${new Date().toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`;
 async function saveNote(text, title = '') {
   let { date, time } = title ? { date: '', time: '' } : findWhen(text);
   // «Reunión con Juan a las 5», o «el 28»: una cita también se entiende sin decir «hoy».
@@ -168,19 +170,28 @@ export async function dictateSlowly(signal, onText = () => {}, said = '') {
   return parts.filter(Boolean).join(', ');
 }
 
-// Junta frases hasta oír «listo» o dos silencios seguidos.
-export async function transcribe(signal, onText) {
+// Escribe todo lo que se diga, con las pausas que haya, hasta «listo», el botón de terminar o quiet milisegundos sin hablar.
+const ENDS = /[\s,.]*(?<!\p{L})(?:(?<!(?:qued[eoóaá]|quedaron|queda|quedar|est[aáeé]|est[aá]n|estar|estaba|todo|dej[eéoó]|dejar|tengo|casi|de)\s+)listo|eso es todo|fin de la transcripci[oó]n|terminar? (?:la )?transcripci[oó]n)[\s.]*$/iu;
+export async function transcribe(signal, onText, { quiet = 3 * 60000 } = {}) {
   const parts = [];
-  let silent = 0;
-  while (!signal.aborted && silent < 2) {
-    const said = await dictate(signal, (p) => onText([...parts, p].join(' ')));
-    if (!said) { silent++; continue; }
-    silent = 0;
-    const end = /[\s,.]*\b(?:listo|fin de la transcripción|terminar transcripción)[\s.]*$/i;
-    const text = said.replace(end, '').trim();
+  let last = Date.now();
+  let hollow = 0; // Veces seguidas en que el dictado se cerró al tiro, sin alcanzar a oír.
+  while (!signal.aborted && Date.now() - last < quiet) {
+    const from = Date.now();
+    let part = '';
+    let said = '';
+    try { said = await dictate(signal, (p) => { part = p; onText([...parts, p].join('. ')); }); } catch (err) { if (!parts.length || ++hollow > 4) throw err; }
+    if (signal.aborted) said ||= part; // Se tocó Terminar a media frase: lo que ya estaba escrito no se pierde.
+    if (!said) {
+      if (Date.now() - from < 700) { if (++hollow > 8) throw new Error('El teléfono no me está entregando el dictado. Prueba de nuevo.'); await new Promise((r) => { setTimeout(r, 500); }); }
+      continue;
+    }
+    hollow = 0;
+    last = Date.now();
+    const text = said.replace(ENDS, '').trim();
     if (text) parts.push(text[0].toUpperCase() + text.slice(1));
     onText(parts.join('. '));
-    if (end.test(said)) break;
+    if (ENDS.test(said)) break;
   }
   return parts.join('. ');
 }
@@ -227,6 +238,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let typed = false; // La orden se escribió: no se abre el micrófono para seguir conversando.
   let spoken1 = []; // Lo dicho en esta orden, y en la anterior.
   let spoken0 = [];
+  let writing = null; // Se está transcribiendo.
   let queue = []; // Órdenes que esperan a que termine una lectura.
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips, songs, videos }; onState(state); };
@@ -1531,16 +1543,35 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       }
       case 'spent': await say(withQuip(await tellSpent(), 'spent')); return;
       case 'transcribe': {
-        await say('Te escucho. Di «listo» cuando termines.');
+        await say('Te escucho. Cuéntame con calma, y di «listo» cuando termines.');
         if (stop.signal.aborted) return;
         show('Transcribiendo', '…');
-        const text = await transcribe(stop.signal, (t) => show('Transcribiendo', t || '…'));
+        writing = new AbortController(); // «Terminar» cierra el dictado, no la conversación.
+        let text = '';
+        try { text = await transcribe(AbortSignal.any([stop.signal, writing.signal]), (t) => show('Transcribiendo', t || '…'), { quiet: 60000 }); } finally { writing = null; }
         if (!text) { if (!stop.signal.aborted) await say('No te escuché nada.'); return; }
         // Se guarda siempre como nota, aunque se cancele: lo dictado no se pierde.
-        await saveNote(text, `Transcripción, ${new Date().toLocaleString('es-CL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
+        await saveNote(text, transcriptName());
         if (stop.signal.aborted) return;
+        const got = understandAll(text, items);
+        const keep = got.filter((x) => x.save);
+        const to = got.findLast((x) => x.go);
+        if (keep.length) {
+          const sure = yes(await ask(`Quedó en tus notas. Además entendí ${keep.length === 1 ? 'una cosa' : `${keep.length} cosas`}. ${toldAll(keep)}. ¿${keep.length === 1 ? 'La' : 'Las'} guardo?`));
+          if (stop.signal.aborted) return;
+          if (sure) for (const x of keep) await x.save();
+          await say(sure ? 'Guardado.' : 'Ya, queda solo la nota.');
+        }
+        if (to && !stop.signal.aborted && yes(await ask(`¿Partimos a ${to.title}?`)) && !stop.signal.aborted) { await goTo(to.go, to.address, { comuna: to.comuna }); return; }
+        if (keep.length || to || stop.signal.aborted) return;
         await speak('Listo. Quedó en tus notas.', stop.signal);
         show('Toca para copiar', text, async () => { try { await navigator.clipboard.writeText(text); } catch { /* sigue en las notas */ } clear(); });
+        return;
+      }
+      case 'tutorial': {
+        if (order.on !== undefined) { setSetting('tutorial', order.on); await say(order.on ? 'Listo. Te muestro el tutorial la próxima vez que me abras.' : 'Listo, no te muestro más el tutorial.'); return; }
+        if (onTheMove()) { await say('Vas manejando. Cuando pares, te lo muestro.'); return; }
+        location.hash = 'tutorial';
         return;
       }
       case 'go': {
@@ -2204,7 +2235,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     tell: (text) => run(() => say(text)),
     go: (place, address, comuna = '') => run(() => goTo(place, address, { comuna })),
     leave: () => { calm(); stop?.abort(); }, // Corta la conversación sin retomar la música: va a sonar otra.
-    cancel: () => { if (notice?.live) dismissNotice(); if (stop) { const s = stop; s.abort(); } else disarm(); },
+    cancel: () => { if (writing) { writing.abort(); return; } if (notice?.live) dismissNotice(); if (stop) { const s = stop; s.abort(); } else disarm(); },
     choose: (tip) => { stop?.abort(); run(() => obey(tip.say)); },
     act: () => state?.action?.(),
     dismiss: clear,

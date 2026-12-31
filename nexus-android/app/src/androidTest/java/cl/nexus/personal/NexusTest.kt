@@ -70,6 +70,8 @@ class NexusTest {
         ins.uiAutomation.grantRuntimePermission(app.packageName, POST_NOTIFICATIONS)
         nexus = ins.startActivitySync(Intent(app, NexusActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as NexusActivity
         esperar("carga la página", 60, ::sondear) { js("!!document.querySelector('#view h1')") == "true" }
+        // Recién instalada parte por el tutorial, que ocupa el micrófono. Estas pruebas son de lo que viene después.
+        js("localStorage.setItem('ajustes', JSON.stringify({ ...JSON.parse(localStorage.getItem('ajustes') ?? '{}'), tutorial: false })); if (location.hash === '#tutorial') location.hash = 'hoy'")
         js("window.__dicho = []; const h = speechSynthesis.speak; speechSynthesis.speak = (u) => { __dicho.push(u.text); h.call(speechSynthesis, u); }")
         // Lo que entiende el motor, para saber qué pasó si una prueba de voz falla.
         js("window.__oido = []; { const m = NexusApp.motor, e = m.escuchar; m.escuchar = (o) => { __oido.push('[parte]'); return e({ ...o, onText: (t) => { __oido.push(t); o.onText(t); } }); }; }")

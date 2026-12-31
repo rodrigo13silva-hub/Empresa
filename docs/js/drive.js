@@ -225,12 +225,13 @@ export async function driveView({ id, signal }) {
     return null;
   }
 
-  const DOCK = [
-    ['road', 'Ruta', () => assistant.choose({ say: next ? 'siguiente parada' : 'hoy me toca' })],
+  const ROAD = ['road', 'Ruta', () => assistant.choose({ say: next ? 'siguiente parada' : 'hoy me toca' })];
+  const DOCK = settings().buttons === 'todos' ? [
+    ROAD,
     ['search', 'Clientes', seeFirms],
     ['listen', 'Música', offerOne],
     ['mail', 'Correos', () => assistant.choose({ say: 'revisemos los correos' })],
-  ];
+  ] : [ROAD, ['note', 'Transcribir', () => assistant.choose({ say: 'transcribe' })]];
   // Lo que se ve ahora: un título, un botón grande y, si hace falta, otro. Null si es una lista pedida hablando.
   function moment(state) {
     const talk = [`Hablar con ${settings().name}`, () => (state ? assistant.cancel() : assistant.talk())];

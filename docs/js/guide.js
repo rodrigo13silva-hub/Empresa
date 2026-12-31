@@ -7,6 +7,8 @@ import { plain } from './voice.js';
 export const TOPICS = [
   { name: 'El viaje', words: ['camino', 'destino', 'viaje', 'ruta', 'parar', 'programa'], spoken: 'Di «vamos a» y el lugar, y te cuento qué hay allá. En el camino pregúntame cuánto falta, o dime que necesitas bencina y te llevo a la Copec más cercana. Al terminar di «llegamos».', tips: ['cuánto falta', 'necesito bencina', 'sigue mi programa'],
     phrases: ['vamos a rancagua', 'prepárame el viaje', 'cuánto falta', 'dónde estamos', 'cuánto llevamos', 'necesito bencina', 'busca dónde comer', 'necesito un baño', 'dónde puedo almorzar', 'cuánto me demoro en llegar a Rengo', 'cómo está el taco', 'cuánto he manejado hoy', 'sigue mi programa', 'silencio un rato', 'va a llover', 'llegamos'] },
+  { name: 'Transcribir', words: ['transcribir', 'dictar', 'transcripcion', 'tutorial'], spoken: 'Di «transcribe» y cuéntame todo de corrido, con las pausas que quieras. Lo escribo, lo dejo en tus notas y te digo qué tareas, visitas y gastos entendí. Termina con «listo».', tips: [],
+    phrases: ['transcribe', 'escribe todo lo que te digo', 'muéstrame el tutorial', 'desactiva el tutorial', 'activa el tutorial'] },
   { name: 'Mi ruta', words: ['paradas', 'plan', 'apr', 'terminar', 'productos', 'ventas'], spoken: 'Di «hoy me toca» y los lugares, y los ordeno. Lo que quede cerca del camino lo anoto para que lo marques. Al final di «terminar el día», y me cuentas qué hiciste en cada uno.', tips: ['mi ruta', 'siguiente parada', 'terminar el día'],
     phrases: ['hoy me toca', 'agrega a la ruta', 'mañana me toca', 'mi ruta', 'siguiente parada', 'a cuál me conviene ir primero', 'háblame de la segunda', 'llévame a la primera', 'recuérdame cobrar cuando llegue a la panadería', 'qué clientes no he visitado hace tiempo', 'qué clientes cerca me deben', 'qué me falta por visitar', 'qué APR hay cerca', 'terminar el día', 'pasa mi ruta al mapa', 'qué vendí hoy', 'cuánto vendí este mes', 'quién me debe plata', 'qué es el Niclon'] },
   { name: 'Clientes nuevos', words: ['prospectos', 'nuevos', 'cotizar', 'catalogo', 'catalogos'], spoken: 'Di «busca», el rubro y la comuna, como «busca viñas en Santa Cruz». También «busca clientes en mi ruta», o «cerca de aquí». Elige las que quieras y toca Enviar catálogo: el correo o el WhatsApp quedan escritos. Para cotizar di «envíale una cotización a», y el nombre. La dejo escrita para agentes, y tú la apruebas.', tips: ['busca clientes en mi ruta', 'busca viñas cerca de aquí'],
@@ -108,7 +110,7 @@ export function help(topic) {
 }
 
 // Todo lo que se sugiere tiene que estar entre las frases que reconoce el motor propio.
-export const TIP_PHRASES = [...new Set([...Object.values(AFTER).flat(), ...TOPICS.flatMap((t) => [t.name.toLowerCase(), `ayuda de ${t.name.toLowerCase()}`, ...t.tips]), 'qué puedo decirte', 'no gracias'])];
+export const TIP_PHRASES = [...new Set([...Object.values(AFTER).flat(), ...TOPICS.filter((t) => t.tips.length).flatMap((t) => [t.name.toLowerCase(), `ayuda de ${t.name.toLowerCase()}`, ...t.tips]), 'qué puedo decirte', 'no gracias'])];
 
 export function guideView() {
   const { name } = settings();
