@@ -33,6 +33,9 @@ public static class Flujo
     {
         if (Ordenes.Entender(dicho).Any(o => Libres.Contains(o.Hacer))) return [];
         var t = Corte.Split(dicho.Trim()).Select(x => x.Trim(' ', ',', '.', ';')).Where(x => x.Length > 0).ToList();
+        // «Abre YouTube y pon salsa» es una sola cosa: poner el video ya abre la página.
+        for (var i = 0; i + 1 < t.Count; i++)
+            if (Ordenes.Entender(t[i]) is [{ Hacer: "abrir", Que: "youtube" or "pagina de youtube" }] && Ordenes.Entender($"{t[i]} y {t[i + 1]}") is [{ Hacer: "youtube" }]) { t[i] = $"{t[i]} y {t[i + 1]}"; t.RemoveAt(i + 1); }
         return t.Count is > 1 and <= 6 ? t : [];
     }
     /// <summary>Con esto se dicta: si viene otra orden detrás, no se sabe dónde termina.</summary>
