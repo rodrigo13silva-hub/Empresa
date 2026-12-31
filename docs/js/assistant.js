@@ -12,6 +12,7 @@ import { dateAnswer, daysAsked, daysFrom } from './cuando.js';
 import { findStations, kmText, placeText } from './copec.js';
 import { forgetHabits, offered, record, usual } from './costumbres.js';
 import { announced, CARE_PHRASES, CARE_TIPS, careDone, careLater, careName, careReply, careText, dueCare, restIn } from './cuidados.js';
+import { sayPlace, toDo, workSites } from './contar.js';
 import { all, askPersistence, get, put, uid } from './db.js';
 import { addPlan, closeDay, dayRows, followUps, mark, orderStops, passBy, pending, placesIn, placesSaid, routeUrl, tellDayPlan, tellPlan, tellSales, tellSite, todayKey, unsure, wantsAloud } from './jornada.js';
 import { aboutProduct, belowMin, findProducts, productText } from './productos.js';
@@ -613,6 +614,13 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     const like = own.hits.length ? [] : resembling(said);
     // Una calle, un aeropuerto o un mall no se parecen a ninguno de sus lugares: eso lo busca el mapa.
     if (!allSites().length || (!like.length && !own.hits.length && !/\b(?:apr|pr|vr|br|ssr|comite|cooperativa|cliente|empresa|agua potable)\b/.test(plain(said)))) return { place: said };
+    const { site: found, comuna } = await byComuna(said, like);
+    if (stop.signal.aborted) return {};
+    if (found) return { site: found };
+    return { place: `${said.replace(/^(?:la|el|los|las) (?=(?:apr|comit[eé]|cooperativa|empresa)\b)/i, '')}${comuna ? `, ${comuna}` : ''}`, unknown: true };
+  }
+  // El nombre no quedó claro: pregunta la comuna y ofrece los más parecidos. Devuelve { site, comuna }, sin site si no era ninguno.
+  async function byComuna(said, like = []) {
     const first = await ask('No me quedó claro el nombre. ¿En qué comuna queda?');
     if (stop.signal.aborted) return {};
     const right = corrected(first);
@@ -627,15 +635,19 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       const got = some.length === 1 && yes(reply) ? some[0] : NONE_OF.test(plain(reply)) ? corrected(reply) : chosen(reply, some) ?? corrected(reply);
       if (got) return { site: got };
     }
-    return { place: `${said.replace(/^(?:la|el|los|las) (?=(?:apr|comit[eé]|cooperativa|empresa)\b)/i, '')}${comuna ? `, ${comuna}` : ''}`, unknown: true };
+    return { comuna };
   }
   // Repite los productos que entendió, para que la persona alcance a corregirlos, y deja como tarea lo que le pidieron.
   async function understood(name, text) {
-    const items = findProducts(text);
-    if (!items.length) return '';
-    const todo = followUps({ name }, text);
+    const { todo: later, rest } = toDo(text);
+    for (const t of later) await addTask(`${t.text}, ${name}`, false, t.date ? { date: t.date, time: '' } : null);
+    const kept = later.map((t) => `${t.text}${t.date ? `, para ${whenSaid(t.date, '')}` : ''}`);
+    const pend = kept.length ? ` En tus tareas ${kept.length === 1 ? 'quedó' : 'quedaron'}: ${kept.join('. ')}.` : '';
+    const items = findProducts(rest);
+    if (!items.length) return pend;
+    const todo = followUps({ name }, rest);
     for (const t of todo) await addTask(t);
-    return [` Entendí ${items.map(productText).join(', ')}.`, ...items.map(belowMin).filter(Boolean), todo.length && (todo.length === 1 ? 'Dejé el pedido en tus tareas.' : 'Dejé los pedidos en tus tareas.')].filter(Boolean).join(' ');
+    return [` Entendí ${items.map(productText).join(', ')}.`, ...items.map(belowMin).filter(Boolean), todo.length && (todo.length === 1 ? 'Dejé el pedido en tus tareas.' : 'Dejé los pedidos en tus tareas.')].filter(Boolean).join(' ') + pend;
   }
   // De una empresa de RYS, todo lo que sirve para visitarla. De los demás lugares, lo anotado: el correo de RYS no tiene que ver con ellos.
   async function tellPlace(site) {
@@ -828,6 +840,88 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     if (!yes(await ask(`No tengo ${name} entre tus lugares. ¿Lo guardo con esta ubicación?`)) || stop.signal.aborted) return;
     await saveSite({ name, at });
     await say(`Guardé ${name}. La próxima vez lo reconozco.`);
+  }
+
+  // «Ayer fui a La Viña»: se confirma con el nombre de verdad y queda en la bitácora de ese día.
+  async function toldVisit({ name, text = '', day = '' }) {
+    const key = day || todayKey();
+    const { rows } = await dayRows(key);
+    let found = workSites(search(name), name);
+    // Si ese día pasó cerca de uno de los que se llaman igual, es ese.
+    const near = found.hits.filter((s) => rows.some((r) => r.site === s.id));
+    if (found.hits.length > 1 && near.length === 1) found = { hits: near, sure: found.sure };
+    let site = null;
+    let more = '';
+    let silent = false;
+    let unclear = false;
+    let town = '';
+    const guess = async (said, like) => { const got = await byComuna(said, like); town = got.comuna ?? ''; return got.site ?? null; };
+    if (!found.sure && isComuna(name)) site = await oneOf(comunaSaid(name));
+    else if (found.hits.length === 1) {
+      const [one] = found.hits;
+      const reply = await ask(`¿Fuiste a ${sayPlace(one)}?`);
+      if (stop.signal.aborted) return;
+      silent = !reply;
+      if (yes(reply) || (silent && found.sure)) {
+        site = one;
+        more = reply.replace(/^\s*(?:s[ií]|sip|ya|eso|claro|correcto|exacto)(?!\p{L})[\s,.]*(?:(?:a )?(?:esa|ah[ií]|as[ií] es|fui|correcto|exacto)(?!\p{L})[\s,.]*)?/iu, '');
+        if (more.split(/\s+/).length < 3) more = '';
+      } else if (reply) {
+        site = corrected(reply);
+        // «No» a secas: se pregunta de nuevo, y lo que diga reemplaza al nombre que no era.
+        // Contestó con lo que hizo, sin decir sí ni no: eso no se pierde.
+        const went = !site && !/^(?:no|nop|nada|ningun\w*|otr[oa]|tampoco)\b/.test(plain(reply)) && reply.split(/\s+/).length > 2;
+        if (went) { more = reply; if (found.sure) site = one; }
+        const again = site || went ? '' : await ask('¿A cuál fuiste, entonces?');
+        if (stop.signal.aborted) return;
+        if (again) {
+          name = again.replace(/^\s*(?:(?:no|fui|era|es|fue)[\s,]+)*(?:al?\s+)?/i, '').replace(/[\s.,]+$/, '') || name;
+          const next = workSites(search(name), name);
+          site = next.sure && next.hits.length === 1 ? next.hits[0] : await guess(name, next.hits);
+        }
+      }
+    } else if (found.hits.length > 1) {
+      const some = (await byNearness(found.hits)).slice(0, 4);
+      const reply = await ask(`¿A cuál fuiste: ${orList(some.map(sayPlace))}?`);
+      if (stop.signal.aborted) return;
+      unclear = !reply;
+      const zone = comunaSaid(reply);
+      const there = zone ? workSites(search(name, zone), name) : { hits: [] };
+      site = chosen(reply, some) ?? (there.sure && there.hits.length === 1 ? there.hits[0] : corrected(reply));
+    } else if (allSites().length) site = await guess(name, resembling(name));
+    if (stop.signal.aborted) return;
+    const plainName = name.replace(/^(?:la|el) (?=(?:apr|comit[eé]|cooperativa)\b)/i, '');
+    const title = site?.nombre ?? plainName[0].toUpperCase() + plainName.slice(1);
+    const where = site ? sayPlace(site) : title;
+    if (site) { lastSite = site; spokeAt = Date.now(); }
+    let told = mendAmounts([text, more.replace(/^(?:y|e|pero)\s+/i, '')].filter(Boolean).join('. '));
+    if (!told && !silent) told = mendAmounts(await askSlowly('¿Qué hiciste ahí?'));
+    if (/^(?:|nada|no|nada mas|despues|cancela\w*)$/.test(plain(told))) told = '';
+    if (told) told = told[0].toUpperCase() + told.slice(1);
+    // Si ese día ya estaba anotado, o Nexus notó la parada, se completa lo mismo en vez de repetirlo.
+    const row = site && rows.find((r) => r.site === site.id);
+    const had = row?.visit ?? row?.stay;
+    if (had) await patchEntry(had.id, { visit: true, text: [had.text, told].filter(Boolean).join('. ') });
+    else {
+      const today = key === todayKey();
+      const from = row?.when || (today ? Date.now() : new Date(`${key}T12:00`).getTime());
+      const at = site ? (Number.isFinite(site.lat) && !site.aprox ? [site.lat, site.lon] : null) : today ? await preciseSpot() : null;
+      await addEntry({ from, name: title, site: site?.id ?? '', comuna: site?.comuna ?? (town || comunaOf(at)), at, text: told, sinHora: !today && !row?.when });
+    }
+    if (stop.signal.aborted) return;
+    const date = key === todayKey() ? 'hoy' : whenSaid(key, '');
+    const lead = silent && site ? `No te escuché, así que lo anoté en ${where}, ${date}. Si era otro lugar, cámbialo en la bitácora.` : site ? `Anotado en la bitácora, ${date}: ${where}.` : `Lo anoté ${date} como ${title}, ${unclear ? 'sin saber cuál de los que se llaman así' : 'porque no lo encontré entre tus lugares'}.`;
+    await say(`${lead}${told ? await understood(title, told) : ''}`);
+  }
+  // «Ayer fui a Rengo»: trabajar ahí es ir a una de sus APR.
+  async function oneOf(comuna) {
+    const reply = await ask(`¿A qué APR de ${comuna} fuiste?`);
+    const { hits, sure } = workSites(search(reply ?? '', comuna));
+    if (!reply || !hits.length) return null;
+    if (sure && hits.length === 1) return hits[0];
+    const some = hits.slice(0, 4);
+    const which = await ask(`¿${some.length > 1 ? `Cuál es: ${orList(some.map((s) => s.nombre))}` : `Es ${some[0].nombre}`}?`);
+    return some.length === 1 && yes(which) ? some[0] : chosen(which, some);
   }
 
   // Pone lo que corresponde a esta hora. Lo que falte se reemplaza por una lección, para no dejar el rato vacío.
@@ -1866,10 +1960,15 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         return;
       }
       case 'visit': {
+        if (order.told && (order.day || search(order.name).hits.length)) { await toldVisit(order); return; }
         const here = order.name ? null : await preciseSpot();
         const near = here && siteAt(here);
-        if (near && yes(await ask(`¿Fue en ${near.nombre}?`))) { await logVisit(near.nombre, { site: near }); return; }
+        const reply = near ? await ask(`¿Fue en ${near.nombre}?`) : '';
+        if (near && yes(reply)) { await logVisit(near.nombre, { site: near }); return; }
         if (stop.signal.aborted) return;
+        // En vez de «no», puede nombrar el lugar de una vez.
+        const other = reply && corrected(reply);
+        if (other) { await logVisit(other.nombre, { site: other }); return; }
         const name = order.name || await ask('¿A quién visitaste?');
         if (!name || stop.signal.aborted) return;
         const site = await pickSite(name);

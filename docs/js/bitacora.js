@@ -13,8 +13,8 @@ const KEEP = 3000;
 
 export const entries = async () => (await get('datos', 'bitacora'))?.list ?? [];
 const save = async (list) => { await put('datos', { id: 'bitacora', list: list.sort((a, b) => a.from - b.from).slice(-KEEP) }); };
-export async function addEntry({ from = Date.now(), to = from, name = '', site = '', comuna = '', at = null, text = '', visit = true }) {
-  const row = { id: uid(), from, to, name, site, comuna, at, text, visit };
+export async function addEntry({ from = Date.now(), to = from, name = '', site = '', comuna = '', at = null, text = '', visit = true, sinHora = false }) {
+  const row = { id: uid(), from, to, name, site, comuna, at, text, visit, ...(sinHora && { sinHora }) };
   await save([...await entries(), row]);
   askPersistence();
   return row;
@@ -31,7 +31,7 @@ const text = (v, max = 2000) => (typeof v === 'string' ? v.slice(0, max) : '');
 export async function importEntries(list) {
   const have = await entries();
   const fresh = (Array.isArray(list) ? list : []).filter((e) => text(e?.id) && Number(e.from) > 0 && !have.some((x) => x.id === e.id))
-    .map((e) => ({ id: e.id, from: Number(e.from), to: Number(e.to) || Number(e.from), name: text(e.name, 200), site: text(e.site, 80), comuna: text(e.comuna, 60), at: Array.isArray(e.at) && e.at.every(Number.isFinite) ? e.at.slice(0, 2) : null, text: text(e.text), visit: !!e.visit }));
+    .map((e) => ({ id: e.id, from: Number(e.from), to: Number(e.to) || Number(e.from), name: text(e.name, 200), site: text(e.site, 80), comuna: text(e.comuna, 60), at: Array.isArray(e.at) && e.at.every(Number.isFinite) ? e.at.slice(0, 2) : null, text: text(e.text), visit: !!e.visit, ...(e.sinHora === true && { sinHora: true }) }));
   if (fresh.length) await save([...have, ...fresh]);
   return fresh.length;
 }
@@ -80,6 +80,8 @@ export async function keepStop(stay) {
 }
 export const comunaOf = (at) => (at ? comunaAt(at) : '');
 
+// Una visita contada otro día puede no tener hora: se guarda al mediodía, y no se muestra como si se supiera.
+export const hourOf = (e) => (e.sinHora ? '' : clock(e.from));
 export const clock = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const spokenClock = (ms) => { const d = new Date(ms); const m = d.getMinutes(); return `${d.getHours() % 12 === 1 ? 'a la' : 'a las'} ${d.getHours() % 12 || 12}${m ? ` con ${m}` : ''}`; };
 // «Hoy a las 10 con 5 estuviste en San Pedro…»
@@ -90,7 +92,7 @@ export async function tellDay(date = new Date()) {
   if (!list.length) return [`${today ? 'Hoy todavía no tienes' : 'Ese día no tiene'} nada en la bitácora.`];
   const visits = list.filter((e) => e.visit).length;
   return [`${today ? 'Hoy llevas' : 'Ese día hiciste'} ${visits === 1 ? 'una visita' : `${visits || 'cero'} visitas`}${list.length > visits ? ` y ${list.length - visits === 1 ? 'una parada' : `${list.length - visits} paradas`}` : ''}.`,
-    ...list.map((e) => `${spokenClock(e.from)}, ${e.name || `parada en ${e.comuna || 'un lugar sin nombre'}`}${e.to - e.from >= MIN ? `, ${lasting(Math.round((e.to - e.from) / MIN))}` : ''}.${e.text ? ` ${e.text.replace(/[.\s]+$/, '')}.` : ''}`.replace(/^a/, 'A'))];
+    ...list.map((e) => `${e.sinHora ? '' : `${spokenClock(e.from)}, `}${e.name || `parada en ${e.comuna || 'un lugar sin nombre'}`}${e.to - e.from >= MIN ? `, ${lasting(Math.round((e.to - e.from) / MIN))}` : ''}.${e.text ? ` ${e.text.replace(/[.\s]+$/, '')}.` : ''}`.replace(/^a/, 'A'))];
 }
 
 // Todo lo del día en orden: visitas, paradas, notas, tareas terminadas y gastos.
@@ -111,7 +113,7 @@ export async function logView({ id, rerender, signal }) {
     const what = h('textarea', { rows: 6, maxLength: 2000, value: editing.text, placeholder: 'Qué hiciste' });
     const submit = async (e) => { e.preventDefault(); await patchEntry(id, { name: name.value.trim(), text: what.value.trim(), visit: editing.visit || !!name.value.trim(), ...(name.value.trim() !== editing.name && { site: '' }) }); toast('Guardado.'); goBack('bitacora'); };
     return h('div', { class: 'page' }, h('header', { class: 'top' }, back('bitacora'), h('h1', {}, editing.visit ? 'Visita' : 'Parada')),
-      h('p', { class: 'meta' }, `${new Date(editing.from).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}, de ${clock(editing.from)} a ${clock(editing.to)}${editing.comuna ? `, en ${editing.comuna}` : ''}`),
+      h('p', { class: 'meta' }, `${new Date(editing.from).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}${editing.sinHora ? '' : `, de ${clock(editing.from)} a ${clock(editing.to)}`}${editing.comuna ? `, en ${editing.comuna}` : ''}`),
       editing.audio && await (await import('./grabar.js')).audioBox(editing, signal),
       h('form', { onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Lugar'), name), h('label', { class: 'field' }, h('span', {}, 'Qué hiciste'), what),
         h('div', { class: 'actions' }, h('button', { class: 'btn' }, 'Guardar'), h('button', { class: 'btn quiet', type: 'button', onclick: async () => { if (await confirmBox('¿Borrar de la bitácora?', editing.name || 'Parada', 'Borrar')) { await removeEntry(id); goBack('bitacora'); } } }, 'Borrar'))));
@@ -123,6 +125,6 @@ export async function logView({ id, rerender, signal }) {
     h('p', { class: 'meta' }, 'Lo que hiciste, por día y hora. Con Conducir abierto, noto dónde te detienes y te pregunto si fue una visita. También puedes decir «visité» y el nombre, o «qué hice hoy».'),
     !allSites().length && h('a', { class: 'sign', href: '#lugares' }, icon('pin'), h('span', {}, h('strong', {}, 'Trae tus lugares'), h('span', {}, 'Para reconocer a qué cliente visitas'))),
     shown.length ? shown.map(([day, list]) => h('section', {}, h('div', { class: 'day-head' }, h('h2', {}, new Date(`${day}T12:00`).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }))),
-      h('ul', { class: 'rows' }, list.map((x) => { const href = x.entry ? `#bitacora/${x.entry.id}` : x.href; return h('li', { class: 'row' }, h('span', { class: 'hour' }, clock(x.at)), h(href ? 'a' : 'div', { class: 'row-main with-icon', ...(href && { href }) }, icon(x.icon), h('span', {}, h('strong', {}, x.title), x.detail && h('span', { class: 'detail' }, x.detail)))); }))))
+      h('ul', { class: 'rows' }, list.map((x) => { const href = x.entry ? `#bitacora/${x.entry.id}` : x.href; return h('li', { class: 'row' }, h('span', { class: 'hour' }, x.entry ? hourOf(x.entry) : clock(x.at)), h(href ? 'a' : 'div', { class: 'row-main with-icon', ...(href && { href }) }, icon(x.icon), h('span', {}, h('strong', {}, x.title), x.detail && h('span', { class: 'detail' }, x.detail)))); }))))
       : h('p', { class: 'hint' }, 'Todavía no hay nada. Se llena solo mientras viajas.'));
 }

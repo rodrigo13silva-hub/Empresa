@@ -78,7 +78,7 @@ export async function officeView({ signal, rerender }) {
     h('div', { class: 'cards' },
       card(today ? 'Tu ruta de hoy' : `Tu ruta del ${longDay(route.key)}`, more(`#jornada/${route.key}`, 'Ver el día'),
         track.length > 1 && [trackMap(track, stops.map((r, i) => ({ at: r.at, n: i + 1, state: r.state })).filter((m) => m.at)), h('p', { class: 'hint' }, `Unos ${kmText(trackKm(track))} de camino.`)],
-        route.rows.length ? h('ul', { class: 'rows' }, stops.map((r) => h('li', { class: 'row' }, h('span', { class: 'hour' }, r.when ? clock(r.when) : ''),
+        route.rows.length ? h('ul', { class: 'rows' }, stops.map((r) => h('li', { class: 'row' }, h('span', { class: 'hour' }, r.when && !r.visit?.sinHora ? clock(r.when) : ''),
           h('a', { class: 'row-main', href: r.visit ? `#bitacora/${r.visit.id}` : '#jornada' }, h('strong', {}, r.name), h('span', { class: 'detail' }, [r.plan && !r.when && !r.state ? 'Pendiente' : STATE[r.state], r.comuna, r.visit?.text].filter(Boolean).join('. '))))))
           : none('Cuando salgas con Nexus en el celular, aquí verás dónde estuviste.')),
       card('A quién contactar', more('#empresa', 'Ver todas'),

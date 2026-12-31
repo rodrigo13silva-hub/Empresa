@@ -1,4 +1,7 @@
 [
+ {"di": "ayer fui a la APR Los Olivos", "haz": "visit"},
+ {"di": "el lunes visitamos la APR Los Olivos y cambiamos la bomba", "haz": "visit"},
+ {"di": "a dónde fui ayer", "haz": "log"},
  {"di": "visité la APR Los Olivos en donde no necesitan nada por el momento, de la comuna de Chimbarongo", "haz": "visit"},
  {"di": "agrega a la ruta", "haz": "plan"},
  {"di": "agrega un punto a la ruta", "haz": "plan"},

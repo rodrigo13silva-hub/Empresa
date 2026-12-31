@@ -156,6 +156,7 @@ export function decir(text) {
   // «en UF» habla de varias; «la UF», de una.
   t = t.replace(/\b(en|las|cu[aá]ntas|varias|tantas|muchas) (UF|UTM|UTA)\b/gi, (_, before, unit) => `${before} ${MONEY[unit.toUpperCase()][1]}`);
   t = t.replace(/\b([Ll]os|[Uu]n|[Ee]l) EPP\b/g, (_, a) => `${/^[A-Z]/.test(a) ? 'Los' : 'los'} elementos de protección personal`)
+    .replace(/(?<!\p{L})(las?|una|qué|otra|esa|esta) APR\b/giu, '$1 a pe erre') // Así la nombra quien trabaja en una.
     .replace(/\b(el|los|un) APR\b/gi, '$1 sistema de agua potable rural').replace(/\blos sistema\b/gi, 'los sistemas');
 
   // Marcadores, rangos y ordinales.

@@ -1,5 +1,6 @@
 // Lo que se cuenta de corrido, sin dar órdenes: se separa por ideas y de cada una se saca lo que conviene guardar.
 // No guarda nada por su cuenta: entrega la lista, y la persona dice qué queda.
+import { toDo, workSites } from './contar.js';
 import { addPeople, whoText } from './gente.js';
 import { addEntry, comunaOf, preciseSpot } from './bitacora.js';
 import { addShopping } from './compras.js';
@@ -10,15 +11,17 @@ import { comunas } from './lugares.js';
 import { whenSaid } from './pendientes.js';
 import { parseWhen, withoutWhen } from './reprogramar.js';
 import { addressOf, search } from './sitios.js';
+import { isoDay } from './ui.js';
 import { hanging, mendAmounts, withoutFillers } from './titubeos.js';
 import { findAmount, plain, understand } from './voice.js';
 
 const DAYS = 'lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo';
 const HOUR = 'a las? [\\p{L}\\d:]+(?: y (?:media|cuarto))?(?: de la (?:mañana|tarde|noche))?';
 const WHEN = `(?:(?:pasado mañana|mañana|hoy(?: d[ií]a)?|(?:el |este |el pr[oó]ximo )?(?:${DAYS}))(?: (?:en|por) la (?:mañana|tarde|noche))?|${HOUR})`;
+const GONE = '(?:antes de ayer|ante ?ayer|antier|ayer|hace \\p{L}+ (?:d[ií]as?|semanas?))'; // «Ayer fui a…»: el día va con la visita.
 const MUST = '(?:tengo que|hay que|debo|necesito)(?= \\p{L}+[aeií]r(?:me|nos|les?|l[oa]s?|sel[oa]s?)?(?!\\p{L}))';
 const STARTS = `${MUST}|me falta(?= \\p{L}+[aeií]r)|gast[eé]|pagu[eé]|ag[eé]nda(?:me)?|(?:tengo|tenemos|qued[eé] con)(?= (?:una |un |la |el )?(?:reuni[oó]n|cita|hora|entrevista|junta|control)(?!\\p{L}))|recu[eé]rdame|acu[eé]rdame|an[oó]ta(?:me)?|agr[eé]ga(?:me)?|visit[eé]|(?:fui|pas[eé]) (?:a|al|por|donde)|estuve (?:en|donde|con)|vengo (?:saliendo )?(?:de|del)|(?:voy|vamos|ll[eé]vame) (?:a|al|hacia|para)`;
-const IDEA = new RegExp(`(?<![\\p{L}\\d])(?:${WHEN}[\\s,]+){0,2}(?:${STARTS})(?![\\p{L}\\d])`, 'giu');
+const IDEA = new RegExp(`(?<![\\p{L}\\d])(?:(?:${WHEN}|${GONE})[\\s,]+){0,2}(?:${STARTS})(?![\\p{L}\\d])`, 'giu');
 const JOINS = /(?:[\s,.;]+(?:y|e|pero|ah|tambi[eé]n|adem[aá]s|despu[eé]s|luego|entonces|bueno|ya|oye|hoy))*[\s,.;]*$/iu;
 const INSIDE = /(?:^|\s)(?:que|no|si|cuando|donde|de|para|porque|quien|se me olvid[oó]|creo que)$/iu; // «Me dijo que tengo que…» sigue siendo la misma idea.
 
@@ -47,15 +50,18 @@ function task(text) {
   const dated = when && !when.past;
   return { kind: 'Tarea', title: tidy(dated ? withoutWhen(text) || text : text), detail: dated ? whenSaid(when.date, when.time) : '', save: () => addTask(text, true) };
 }
-function visit(name, text) {
-  const { hits, sure } = search(name);
+function visit(name, text, day = '') {
+  const { hits, sure } = workSites(search(name), name);
   const site = sure && hits.length === 1 ? hits[0] : null;
   const row = { kind: 'Visita', title: site?.nombre ?? tidy(name), text: mendAmounts(text ?? ''), site };
-  Object.defineProperty(row, 'detail', { enumerable: true, get: () => [site?.comuna, row.text && tidy(row.text)].filter(Boolean).join('. ') || (site ? '' : 'No está entre tus lugares') });
+  Object.defineProperty(row, 'detail', { enumerable: true, get: () => [day && whenSaid(day, ''), site?.comuna, row.text && tidy(row.text)].filter(Boolean).join('. ') || (site ? '' : 'No está entre tus lugares') });
   row.save = async () => {
-    const at = await Promise.race([preciseSpot().catch(() => null), new Promise((r) => { setTimeout(r, 3000, null); })]);
-    await addEntry({ name: row.title, site: site?.id ?? '', comuna: site?.comuna || comunaOf(at), at, text: row.text && tidy(row.text) });
-    for (const t of followUps({ name: row.title }, row.text)) await addTask(t);
+    const other = day && day !== isoDay(new Date());
+    const at = other ? null : await Promise.race([preciseSpot().catch(() => null), new Promise((r) => { setTimeout(r, 3000, null); })]);
+    await addEntry({ name: row.title, site: site?.id ?? '', comuna: site?.comuna || comunaOf(at), at, text: row.text && tidy(row.text), ...(other && { from: new Date(`${day}T12:00`).getTime(), sinHora: true }) });
+    const { todo, rest } = toDo(row.text);
+    for (const t of todo) await addTask(`${t.text}, ${row.title}`, false, t.date ? { date: t.date, time: '' } : null);
+    for (const t of followUps({ name: row.title }, rest)) await addTask(t);
   };
   return row;
 }
@@ -78,7 +84,7 @@ export function meaning(said, items = []) {
       return { kind: 'Cita', title: text, detail: whenSaid(order.date, order.time), save: async () => { await put('notes', { id: uid(), title: '', text, date: order.date, time: order.time, images: [], updated: Date.now() }); askPersistence(); } };
     }
     case 'note': return order.text ? task(order.text) : null; // «Recuérdame…» y «anota…» son cosas por hacer: el texto completo ya queda como nota.
-    case 'visit': return order.name ? visit(order.name, order.text) : null;
+    case 'visit': return order.name ? visit(order.name, order.text, order.day) : null;
     case 'people': {
       const { hits, sure } = order.place ? search(order.place) : { hits: [], sure: false };
       if (!order.people.length || !sure) return task(said); // Sin saber en qué lugar, queda escrito tal cual.
@@ -108,7 +114,9 @@ export function meaning(said, items = []) {
 export function understandAll(said, items = []) {
   const out = [];
   for (const piece of pieces(said)) {
-    const got = meaning(piece, items);
+    // Lo que necesitan en el lugar recién contado es parte de esa visita.
+    const visited = out.at(-1)?.kind === 'Visita' && /(?<!\p{L})(?:necesitan?|quieren?|piden?|pidieron|solicit\p{L}+)(?!\p{L})/iu.test(piece) && !/^(?:mis?|yo) /i.test(piece);
+    const got = visited ? { more: piece } : meaning(piece, items);
     if (!got) continue;
     if (got.more) { const last = out.findLast((x) => x.kind === 'Visita'); if (last) last.text = [last.text, got.more].filter(Boolean).join('. '); continue; }
     got.key = `${got.kind} ${plain(got.title)}`;

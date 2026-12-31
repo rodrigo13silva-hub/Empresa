@@ -1,5 +1,5 @@
 // Lo que falta hacer después de las visitas: facturas, cotizaciones y pedidos, con lo vendido de cada día. Sale de lo que se anotó en cada una.
-import { clock, entries, patchEntry } from './bitacora.js';
+import { clock, hourOf, entries, patchEntry } from './bitacora.js';
 import { audioRow, sendAudios } from './grabar.js';
 import { findProducts, productText } from './productos.js';
 import { goBack, h, icon, isoDay, longDay } from './ui.js';
@@ -62,7 +62,7 @@ export async function duesView({ id, rerender }) {
   };
   const row = (d) => h('li', { class: `row${d.open || d.kind === 'venta' ? '' : ' done'}` },
     h('a', { class: 'row-main', href: `#bitacora/${d.e.id}` }, h('strong', {}, d.e.name || 'Visita sin nombre'),
-      h('span', { class: 'detail' }, [key ? clock(d.e.from) : longDay(isoDay(new Date(d.e.from))), d.e.comuna, d.what || d.e.text, d.kind === 'factura' && d.ask && 'Hubo venta: marca ✓ si no lleva factura o ya la hiciste'].filter(Boolean).join('. '))),
+      h('span', { class: 'detail' }, [key ? hourOf(d.e) : longDay(isoDay(new Date(d.e.from))), d.e.comuna, d.what || d.e.text, d.kind === 'factura' && d.ask && 'Hubo venta: marca ✓ si no lleva factura o ya la hiciste'].filter(Boolean).join('. '))),
     d.kind !== 'venta' && h('button', { class: 'round mark yes', 'aria-pressed': String(!d.open), 'aria-label': `${KINDS[d.kind]}, ${d.e.name}: ${d.open ? 'marcar como hecho' : 'volver a pendiente'}`, onclick: toggle(d) }, icon('tick')));
   // Lo hecho se queda a la vista en su día; en la lista completa solo está lo que falta.
   const group = (kind) => { const some = all.filter((d) => d.kind === kind && (key ? true : d.open)); return some.length > 0 && h('section', {}, h('h2', {}, `${KINDS[kind]}${some.some((d) => d.open) ? ` (${some.filter((d) => d.open).length})` : ''}`), h('ul', { class: 'rows' }, some.map(row))); };
