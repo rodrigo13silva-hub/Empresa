@@ -48,6 +48,14 @@ test('dice producto, color, costo, precio y ganancia, y recalcula con un solo po
   assert.equal(O.changeMargin([{ ...rows[0], cost: 0 }], O.marginSaid('ponle 60')), null);
   assert.match(O.tellRows([{ ...rows[0], cost: 0, price: 0 }]), /no tengo su costo/);
 });
+test('elige la variante dicha, y si no se dice nombra la que usó', () => {
+  const name = matchProducts('poleras piqué', all, 'vinas').items[0].item.name;
+  const money = { [`${name} · hombre, manga corta`]: [5000, 7500], [`${name} · mujer, manga larga`]: [6000, 9000] };
+  const row = (said) => O.quoteRows(said, all, 'vinas', money).rows[0];
+  assert.deepEqual([row('10 poleras piqué de mujer manga larga').cost, row('10 poleras piqué de mujer manga larga').variant], [6000, 'mujer, manga larga']);
+  assert.match(O.tellRows([row('10 poleras piqué')]), /hombre, manga corta: te cuesta/);
+  assert.match(O.describeRows([row('10 poleras piqué')]), /Lo que dije: .*piqu[eé][\s\S]*variante: hombre, manga corta/i);
+});
 test('la solicitud lleva la ficha y la página, y marca la ganancia como interna', () => {
   const { rows } = O.quoteRows('20 pantalones cargo', all, 'vinas', {});
   const text = O.describeRows(rows, ['3 paraguas']);

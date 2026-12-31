@@ -14,7 +14,7 @@ const directory = { app: 'nexus-empresas', fecha: '2026-12-30', fuente: 'Prueba'
   ['e2', 'Transportes Inventados Dos', 1, 'San Vicente de Taguatagua', -34.4395, -71.0785, '+56922222222', '', '', ''],
   ['e3', 'Viña Reciente Tres', 0, 'San Vicente de Tagua Tagua', -34.4375, -71.0765, '', 'tres@prueba.cl', '', ''],
   ['e4', 'Viña Lejana Cuatro', 0, 'Curicó', -34.98, -71.23, '', 'cuatro@prueba.cl', '', ''],
-], contactos: [['', 'tres@prueba.cl', day(6), 'Viña', false]], costos: { fecha: '2026-12-30', productos: { 'Pantalón Cargo Alta Resistencia Hombre': [10000, 15000] } },
+], contactos: [['', 'tres@prueba.cl', day(6), 'Viña', false]], costos: { fecha: '2026-12-30', productos: { 'Pantalón Cargo Alta Resistencia': [10000, 15000] } },
 envio: { cuenta: 'prueba@prueba.cl', asunto: 'Catálogo de {catalogo} para {empresa}', correo: 'Hola {empresa}. {enlace}', whatsapp: 'Hola {empresa}. {enlace}' } };
 
 const setup = () => {
