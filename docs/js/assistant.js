@@ -46,7 +46,7 @@ import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VID
 import { allRoutines } from './rutinas.js';
 import { askOne, decide, readAnswer, remind, REVIEW_PHRASES, tellEnd, tellOne, waitingMails } from './repaso.js';
 import { parseWhen, readReply, withoutWhen } from './reprogramar.js';
-import { CONTEXT_PHRASES, corrected, learnable, refer, refers, sameTopic } from './contexto.js';
+import { CONTEXT_PHRASES, corrected as rightOne, learnable, refer, refers, sameTopic } from './contexto.js';
 import { addFact, askPersona, dropAll, dropFact, findFact, tellMe } from './persona.js';
 import { allowLocation, callMe, mapUrl, musicSearch, NAMES, navUrl, nearUrl, setSetting, settings, wakeByName } from './settings.js';
 import { addressOf, allSites, chosen, closest as resembling, comunaSaid, isComuna, saveSite, search, siteById, siteText } from './sitios.js';
@@ -1020,7 +1020,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     const chosen = list && !/^siguiente/.test(plain(said)) && pickSong(said, list)?.song;
     if (chosen) { calm(); await offer(`Toca para abrir ${placeName()}`, `Va ${chosen.say}`, () => openSong(chosen)); return; }
     // «No, quería decir las noticias»: se hace eso. Si lo anterior no se había entendido, queda aprendido.
-    const fix = !inner && corrected(said);
+    const fix = !inner && rightOne(said);
     if (fix && grasp(fix).do !== 'unknown') { await learnFrom(fix); said = fix; } else if (!inner && missedAt && sameTopic(lost, said)) await learnFrom(said);
     let order = grasp(said);
     if (!inner) {
@@ -1041,7 +1041,6 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       return;
     }
     switch (order.do) {
-      case 'sendCatalog': await sendCatalog(order); return;
       case 'contact': await tellContact(order); return;
       case 'fact':
         if (order.secret) { await say('Las claves y los números de cuenta no los guardo.'); return; }
@@ -2159,7 +2158,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   }, { signal });
   // Qué haría con una frase, sin hacerlo: el computador decide si la responde esta página o su propio modelo.
   function known(text) {
-    const what = reply(text) !== text ? 'reply' : (aboutDue(text) ?? read0(corrected(text) || text)).do;
+    const what = reply(text) !== text ? 'reply' : (aboutDue(text) ?? read0(rightOne(text) || text)).do;
     return what === 'unknown' && esFutbol(text) ? 'football' : what;
   }
   // Lo que calza con una conversación conocida o es una pregunta larga sí parece para Nexus.
