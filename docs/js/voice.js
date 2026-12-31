@@ -18,6 +18,7 @@ import { findRoutine } from './rutinas.js';
 import { settings } from './settings.js';
 import { chat } from './personaje.js';
 import { askStory } from './historias.js';
+import { askGuide } from './guias.js';
 import { askMail } from './correo.js';
 import { askReview } from './repaso.js';
 import { askCatalog } from './captar.js';
@@ -477,6 +478,8 @@ function grasp(text, items) {
   if (intro) return intro;
   const setting = askSetting(text);
   if (setting) return setting;
+  const shown = askGuide(plain(direct(text) || text));
+  if (shown) return shown;
   const talk = chat(asked) ?? chat(direct(text) || text);
   if (talk) return { do: 'talk', talk };
   const story = askStory(asked);

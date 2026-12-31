@@ -10,7 +10,7 @@ import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, brief: true, folks: true, around: 'clientes', tutorial: true, buttons: 'pocos', care: {} };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, brief: true, folks: true, around: 'clientes', tutorial: true, monito: true, buttons: 'pocos', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -46,7 +46,7 @@ export async function enableHandsFree(told = true) { // told: avisar al terminar
     stream.getTracks().forEach((t) => t.stop());
     await downloadEngine();
     setSetting('handsFree', true);
-    if (told) toast(`Listo. ${isDesk() ? 'Con Nexus abierto' : 'En Conducir'} di «oye ${settings().name}».`);
+    if (told) toast(`Listo. ${isDesk() ? 'Con Nexus abierto' : 'Con Nexus en pantalla,'} di «oye ${settings().name}».`);
     return true;
   } catch (err) {
     toast(err.name === 'NotAllowedError' ? 'Permite el micrófono para Nexus en los ajustes de este equipo.' : 'No se pudo descargar el motor de voz. Revisa tu conexión y vuelve a intentarlo.');
@@ -103,7 +103,7 @@ export async function settingsView({ signal, rerender }) {
       select('name', 'Nombre', NAMES.map((n) => [n, n]), rerender),
       h('label', { class: 'field' }, h('span', {}, 'Cómo te digo'), h('input', { value: s.trato, maxLength: 30, placeholder: s.person || 'jefe, o tu nombre', onchange: (e) => setSetting('trato', e.target.value.trim()) })),
       canHandsFree && h('div', { class: 'field' }, h('span', {}, 'Manos libres'),
-        h('p', { class: 'hint' }, `${inApp ? `Con Conducir abierto, responde a «oye ${s.name}» también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : isDesk() ? `Con Nexus abierto, responde a «oye ${s.name}» desde cualquier pantalla, también si estás en otra ventana.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Su nombre y las órdenes se reconocen dentro del ${gear}, sin costo. Los dictados y las frases libres usan el servicio de voz ${gear === 'computador' ? 'del navegador' : 'del teléfono'}.`),
+        h('p', { class: 'hint' }, `${inApp ? `Con Nexus en pantalla, responde a «oye ${s.name}». En Conducir, también con el mapa encima o la pantalla apagada. Verás un aviso mientras escucha, y ahí mismo puedes terminar.` : isDesk() ? `Con Nexus abierto, responde a «oye ${s.name}» desde cualquier pantalla, también si estás en otra ventana.` : `Con Conducir abierto y la pantalla encendida, responde a «oye ${s.name}».`} Su nombre y las órdenes se reconocen dentro del ${gear}, sin costo. Los dictados y las frases libres usan el servicio de voz ${gear === 'computador' ? 'del navegador' : 'del teléfono'}.`),
         s.handsFree && ready
           ? h('button', { class: 'btn quiet', onclick: () => { setSetting('handsFree', false); rerender(); } }, 'Desactivar')
           : h('button', { class: 'btn', onclick: async (e) => { e.target.disabled = true; await enableHandsFree(); rerender(); } }, ready ? 'Activar' : 'Activar (descarga 34 MB)'))),
@@ -119,6 +119,7 @@ export async function settingsView({ signal, rerender }) {
       ] : h('p', { class: 'hint' }, 'Para que responda con la app cerrada, instala la versión nueva de Nexus.')),
     h('section', {}, h('h2', {}, 'Pantalla y tutorial'),
       select('buttons', 'Botones en Inicio y al conducir', [['pocos', 'Pocos: Ruta y Transcribir'], ['todos', 'Más: Ruta, Clientes, Música y Correos']]),
+      select('monito', 'El Guardián en la pantalla', [[true, 'Que camine y converse conmigo'], [false, 'Escondido']]),
       select('tutorial', 'Tutorial al abrir Nexus', [[true, 'Activado'], [false, 'Desactivado']]),
       h('a', { class: 'btn quiet', href: '#tutorial' }, icon('play'), 'Ver el tutorial ahora')),
     h('section', {}, h('h2', {}, 'Voz'),
