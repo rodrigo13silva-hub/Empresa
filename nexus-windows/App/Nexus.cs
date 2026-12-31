@@ -413,7 +413,7 @@ sealed partial class Nexus : ApplicationContext
             var orden = (ocupado || saludo && !suelto ? null : Ordenes.Llamada(t)) ?? (atiende ? Ordenes.TrasNombre(t) : null);
             var alto = Ordenes.EsAlto(orden ?? t);
             // Lo dice un video u otra persona: sin su nombre no es para él, y un saludo ajeno tampoco.
-            if (Ajena(voz) && (orden == null ? conoce : saludo)) return;
+            if (Ajena(voz) && (saludo || orden == null && conoce)) return;
             if (EsMiPropiaVoz(t, cuando) && !(alto && orden != null)) return;
             var encimaDeMi = boca!.Sonando || cuando < boca.Termino;
             if (junta != null && orden != null && alto) { junta = null; Datos.Oido(t, "cancelada", fuerza); espera?.TrySetResult(""); Tono(false); Reposo(); return; }

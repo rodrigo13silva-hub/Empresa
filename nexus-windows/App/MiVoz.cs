@@ -13,7 +13,7 @@ sealed partial class Nexus
     {
         if (v.Nota > 0) ultimaVoz = v;
         // Ni su propia voz, que lee la misma frase, ni nada dicho antes de terminar de leerla.
-        if (v.Huella != null && espera != null && !boca!.Sonando && cuando > boca.Termino.AddMilliseconds(-200)) muestras?.Add(v.Huella);
+        if (v.Huella != null && espera != null && !boca!.Sonando && cuando.AddMilliseconds(200) > boca.Termino) muestras?.Add(v.Huella);
     }
 
     /// <summary>Baja lo que falta sin apurar la partida. Sin esto, Nexus escucha como siempre.</summary>
