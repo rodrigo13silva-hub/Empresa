@@ -73,5 +73,7 @@ export async function tell() {
   // Lo que no le gusta, para no recomendárselo.
   const not = (await facts()).map((f) => plain(f.text)).filter((t) => /\b(?:no me gust\w+|no soporto|odio|detesto|me carga\w*)\b/.test(t));
   localStorage.setItem('no-me-gusta', JSON.stringify(not));
+  // Y lo que sí, para partir por eso.
+  localStorage.setItem('me-gusta', JSON.stringify((await facts()).map((f) => plain(f.text)).filter((t) => /^me (?:gust|encant)\w+ /.test(t))));
   window.dispatchEvent(new CustomEvent('nexuspersona', { detail: await forContext() }));
 }
