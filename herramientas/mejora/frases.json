@@ -292,8 +292,17 @@
  {"di": "anota que aquí trabaja la señorita Elena y don Sergio", "haz": "people"},
  {"di": "quién trabaja aquí", "haz": "whoWorks"},
  {"di": "con quién puedo hablar aquí", "haz": "whoWorks"},
- {"di": "ya, dame su número que lo voy a llamar", "haz": "contact"},
- {"di": "dame su contacto", "haz": "contact"},
- {"di": "por WhatsApp", "haz": "contact"},
- {"di": "borra la gente de aquí", "haz": "dropPeople"}
+ {"di": "ya, dame su número que lo voy a llamar", "haz": "reach"},
+ {"di": "dame su contacto", "haz": "reach"},
+ {"di": "por WhatsApp", "haz": "reach"},
+ {"di": "borra la gente de aquí", "haz": "dropPeople"},
+ {"di": "habla más lento", "haz": "setting"},
+ {"di": "cambia la voz", "haz": "setting"},
+ {"di": "no me avises de los correos", "haz": "setting"},
+ {"di": "usa waze", "haz": "setting"},
+ {"di": "activa siempre atento", "haz": "setting"},
+ {"di": "avísame media hora antes de las citas", "haz": "setting"},
+ {"di": "qué puedo cambiar", "haz": "setting"},
+ {"di": "abre waze", "haz": "app"},
+ {"di": "cambia la canción", "haz": "step"}
 ]

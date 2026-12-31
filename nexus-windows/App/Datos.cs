@@ -3,8 +3,9 @@ using System.Text.Json;
 
 namespace Nexus;
 
-record Atajo(List<string> Di, string Haz);
-class Aprendido { public List<Atajo> Atajos { get; set; } = []; public List<Pagina> Respuestas { get; set; } = []; }
+/// <summary>Solo: lo aprendió Nexus al entender la frase, no es una rutina que la persona haya creado.</summary>
+record Atajo(List<string> Di, string Haz, bool Solo = false);
+class Aprendido { public List<Atajo> Atajos { get; set; } = []; public List<Vista> Vistas { get; set; } = []; public List<Pagina> Respuestas { get; set; } = []; }
 class Preferencias
 {
     public string Nombre { get; set; } = "";
@@ -88,17 +89,40 @@ static class Datos
             return aprendido;
         }
     }
-    public static void Ensenar(string di, string haz)
+    public static void Ensenar(string di, string haz, bool solo = false)
     {
         var s = Sabe();
         lock (Llave)
         {
             s.Atajos.RemoveAll(a => a.Di.Any(d => Texto.Plano(d) == Texto.Plano(di)));
-            s.Atajos.Add(new([di], haz));
+            s.Atajos.Add(new([di], haz, solo));
             Guardar("aprendido.json", s);
         }
     }
 
+    /// <summary>Claude tradujo esta frase. La segunda vez que da lo mismo, queda aprendida.</summary>
+    public static bool Vio(string di, string haz)
+    {
+        var s = Sabe();
+        var veces = 1;
+        lock (Llave)
+        {
+            var antes = s.Vistas.FirstOrDefault(v => Texto.Plano(v.Di) == Texto.Plano(di));
+            if (antes != null) s.Vistas.Remove(antes);
+            if (antes?.Haz == haz) veces = antes.Veces + 1;
+            if (veces < 2) { s.Vistas.Add(new(di, haz, veces)); if (s.Vistas.Count > 200) s.Vistas.RemoveAt(0); }
+            Guardar("aprendido.json", s);
+        }
+        if (veces < 2) return false;
+        Ensenar(di, haz, true);
+        return true;
+    }
+    /// <summary>La persona corrigió: lo que se había aprendido solo de esa frase ya no vale.</summary>
+    public static void Desaprender(string di)
+    {
+        var s = Sabe();
+        lock (Llave) if (s.Atajos.RemoveAll(a => a.Solo && a.Di.Any(d => Texto.Plano(d) == Texto.Plano(di))) + s.Vistas.RemoveAll(v => Texto.Plano(v.Di) == Texto.Plano(di)) > 0) Guardar("aprendido.json", s);
+    }
     public static void Olvidar(Atajo a) { var s = Sabe(); lock (Llave) { s.Atajos.Remove(a); Guardar("aprendido.json", s); } }
 
     // Dónde estaba lo que hubo que buscar con ayuda: la próxima vez se abre al instante.

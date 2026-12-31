@@ -175,12 +175,12 @@ export function askPeople(raw, isSite) {
   m = t.match(/^(?:(?:si|ya|bueno|dale|oye|por favor) )*(?:dame|pasame|muestrame|abre(?:me)?(?= su )|quiero|necesito|dime|ponme|cual es)(?: el| su| sus| la| los)? (?:contactos?|telefonos?|celular|numeros?|fono|whats ?app|wasap)(?: (?:de|del) (.+?))?(?: (?:que |para )?(?:(?:l[oae]s?|me|yo) )*(?:voy a|quiero|vamos a|para)? ?(llamar\w*|hablar\w*|escribir\w*|mandar\w*|enviar\w*)(?: .*)?)?(?: por favor)?$/);
   if (m && (!m[1] || findPeople(m[1]).length)) {
     const by = /whats ?app|wasap/.test(t) || /^(?:escribir|mandar|enviar)/.test(m[2] ?? '') ? 'text' : /^llamar/.test(m[2] ?? '') ? 'call' : '';
-    return { do: 'contact', name: m[1] ?? '', by };
+    return { do: 'reach', name: m[1] ?? '', by };
   }
   m = t.match(/^(?:(?:si|ya|bueno|dale|mejor) )*(?:por|al|a su|abre(?:me)? su|llevame a(?:l| su)|mandale un|enviale un|escribele(?: un)?(?: por)?) (?:whats ?app|wasap|mensaje)$/) ?? t.match(/^(?:(?:si|ya|bueno|dale) )*(?:escribele|mandale (?:un )?mensaje)$/);
-  if (m && /su |por|al |le\b|le un|llevame/.test(m[0])) return { do: 'contact', name: '', by: 'text' };
+  if (m && /su |por|al |le\b|le un|llevame/.test(m[0])) return { do: 'reach', name: '', by: 'text' };
   m = t.match(/^(?:(?:si|ya|bueno) )*(?:llama(?:me)?|llamar|marca(?:le)?|quiero llamar|escribele(?: por (?:whats ?app|wasap))?|mandale (?:un )?(?:whats ?app|wasap|mensaje)|abre(?:me)? el (?:whats ?app|wasap|chat)) (?:a |al |a la |con |de |del )(.+)$/);
-  if (m && !search(m[1]).sure && findPeople(m[1]).length) return { do: 'contact', name: m[1], by: /llama|marca/.test(m[0].slice(0, m[0].length - m[1].length)) ? 'call' : 'text' };
+  if (m && !search(m[1]).sure && findPeople(m[1]).length) return { do: 'reach', name: m[1], by: /llama|marca/.test(m[0].slice(0, m[0].length - m[1].length)) ? 'call' : 'text' };
   m = said.match(re(`^(?:${VERB}\\s+)?(?:que\\s+)?(?:el\\s+)?(?:tel[eé]fono|celular|n[uú]mero|fono|contacto|whats ?app) (?:de|del) ([^\\d:]+?)(?:\\s+es)?(?:\\s*[:,]?\\s*(?:el\\s+)?((?:\\+|\\d|nueve(?!\\p{L})).*))?$`));
   if (m && (m[2] || re(`^${VERB}`).test(said)) && findPeople(m[1]).length) return { do: 'phone', name: m[1], text: m[2] ?? '' };
 

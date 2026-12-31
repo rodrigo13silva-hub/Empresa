@@ -82,5 +82,7 @@
   window.addEventListener('nexusduda', (e) => enviar('duda', { texto: String(e.detail) }));
   // Lo que no supo el celular, cuando está vinculado.
   window.addEventListener('nexusdudas', (e) => enviar('dudas', { lista: e.detail }));
+  // Lo que la persona ha contado de sí misma, para conversar con Claude sabiéndolo.
+  window.addEventListener('nexuspersona', (e) => enviar('persona', { texto: String(e.detail) }));
   window.NexusPC = { version: 7, libre, boletin, adelantar: (texto, ritmo) => enviar('adelantar', { texto, ritmo }), claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), entender: (instrucciones, pedido, forma) => claude('entender', { instrucciones, pedido, forma }), contar: (instrucciones, pedido, forma) => claude('contar', { instrucciones, pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
 })();

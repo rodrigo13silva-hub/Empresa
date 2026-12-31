@@ -1,5 +1,6 @@
 // El asistente: recibe lo que se dijo, decide con reglas propias y responde hablando.
 import { agendaText, improvements, lesson, markHeard, news, newsSegments, progress, saveProgress } from './data.js';
+import { pickOption, saidOf, SETTING_NAMES, SETTING_PHRASES, settingOf } from './ajustar.js';
 import { addShortcut, remember, teach } from './aprendizaje.js';
 import { findApp, loadApps, openApp, openUrl, searchApp, whyNot } from './apps.js';
 import { addTimer, askClear, atTime, askTimer, chime, onTimer, removeTimer, spokenTime, tellTimers, timersFor, timerText } from './avisos.js';
@@ -9,10 +10,10 @@ import { calculate } from './calculo.js';
 import { weatherFor, weatherHere, weatherText } from './clima.js';
 import { dateAnswer, daysAsked, daysFrom } from './cuando.js';
 import { findStations, kmText, placeText } from './copec.js';
-import { offered, record, usual } from './costumbres.js';
+import { forgetHabits, offered, record, usual } from './costumbres.js';
 import { announced, CARE_PHRASES, CARE_TIPS, careDone, careLater, careName, careReply, careText, dueCare, restIn } from './cuidados.js';
 import { all, askPersistence, get, put, uid } from './db.js';
-import { addPlan, closeDay, dayRows, followUps, mark, orderStops, passBy, pending, placesSaid, routeUrl, tellDayPlan, tellPlan, tellSales, tellSite, todayKey, unsure, wantsAloud } from './jornada.js';
+import { addPlan, closeDay, dayRows, followUps, mark, orderStops, passBy, pending, placesIn, placesSaid, routeUrl, tellDayPlan, tellPlan, tellSales, tellSite, todayKey, unsure, wantsAloud } from './jornada.js';
 import { aboutProduct, belowMin, findProducts, productText } from './productos.js';
 import { otherSound } from './otra.js';
 import { addShopping, clearShopping, countShopping, takeShopping, tellShopping } from './compras.js';
@@ -24,7 +25,7 @@ import { findTopic, help, TIP_PHRASES, tipsAfter } from './guide.js';
 import { otherLesson, startLesson } from './lessons.js';
 import { bulletin, isToday, partOf, reading as readingOf, refresh, unheard } from './boletin.js';
 import { EQUIPOS, esFutbol, resumenFutbol } from './futbol-datos.js';
-import { comunas, kmBetween, quietPlace } from './lugares.js';
+import { comunas, kmBetween, locationReady, quietPlace } from './lugares.js';
 import { addPeople, allPeople, approaching, calling, chatUrl, findPeople, knownSites, namesIn, nearText, patchPerson, peopleAt, PEOPLE_PHRASES, phoneAloud, placeOf, readPhone, removePeople, sitesHere, whoText, worksText } from './gente.js';
 import { nextPulse, onTheMove } from './pulso.js';
 import { told as toldAll, understandAll } from './entender.js';
@@ -35,7 +36,7 @@ import * as player from './player.js';
 import { isReading, onReader, pauseReading, read, reading, resumeReading, stepReading, stopReading } from './reader.js';
 import { blockAfter, blockAt, itemFor, spoken } from './programa.js';
 import { openSong, placeName } from './canciones.js';
-import { numberIn, pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
+import { isMusic, numberIn, pickSong, recommend, SONG_PHRASES, suggest as suggestSongs, suggestText } from './recomienda.js';
 import { answerKinds } from './rubros.js';
 import { askForQuote, hunting, newQuotes, present, quotesTold, remember as rememberFirms, reachable, reviewQuotes, sendCatalog } from './ofrecer.js';
 import { catalogSaid, OFFER_PHRASES } from './captar.js';
@@ -46,7 +47,9 @@ import { likeTopic, newsAbout, pickVideo, playVideo, suggestVideos, topicOf, VID
 import { allRoutines } from './rutinas.js';
 import { askOne, decide, readAnswer, remind, REVIEW_PHRASES, tellEnd, tellOne, waitingMails } from './repaso.js';
 import { parseWhen, readReply, withoutWhen } from './reprogramar.js';
-import { callMe, mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
+import { CONTEXT_PHRASES, corrected as rightOne, learnable, refer, refers, sameTopic } from './contexto.js';
+import { addFact, askPersona, dropAll, dropFact, findFact, tellMe } from './persona.js';
+import { allowLocation, callMe, mapUrl, musicSearch, NAMES, navUrl, nearUrl, setSetting, settings, wakeByName } from './settings.js';
 import { addressOf, allSites, chosen, closest as resembling, comunaSaid, isComuna, saveSite, search, siteById, siteText } from './sitios.js';
 import { isDesk, linked } from './equipo.js';
 import { canConsult, consult, isDirect } from './consultar.js';
@@ -58,8 +61,8 @@ import { tellDues } from './cuentas.js';
 import { openRecorder } from './grabar.js';
 import { closes, hanging, mendAmounts, withoutEnd, withoutFillers } from './titubeos.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, waiting, whereText } from './viaje.js';
-import { brief, briefParts, fetchAhead, markTold, nextVisit, toldToday, upcoming, VISIT_PHRASES } from './visita.js';
-import { afterName, canListen, findAmount, findByName, findWhen, hear, INTRO_PHRASES, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
+import { brief, briefParts, contactOf, fetchAhead, markTold, nextVisit, toldToday, upcoming, VISIT_PHRASES } from './visita.js';
+import { afterName, canListen, findAmount, findByName, findWhen, hear, INTRO_PHRASES, isOwn, listVoices, onlyName, phrasesFor, plain, sentences, speak, understand, warmVoice } from './voice.js';
 
 const FOOTBALL = [...FOOTBALL_ASKS, 'fútbol', 'cuándo juega el', 'cómo le fue a', 'cómo le fue al', 'cómo va', 'goleadores', 'la liga', 'la premier', 'liga chilena', 'el madrid', 'osorio', 'jude', ...EQUIPOS.flatMap((e) => [e.nombre.toLowerCase(), ...e.alias])];
 const DAILY = ['mis tareas', 'qué tareas tengo', 'agrega la tarea', 'mis gastos', 'gasté', 'cuánto he gastado'];
@@ -68,6 +71,7 @@ const LOG = ['visité', 'anota una visita', 'qué hice hoy', 'qué hice ayer', '
 const OPEN = /^(?:(?:hablame|cuentame|platicame) (?:de|del|sobre|acerca)|explica\w*|ensename (?:de|sobre)|que sabes (?:de|del|sobre)) \w/;
 const OWN = /\b(?:mis?|me|nos|nuestr[oa]s?|tengo|debo|cliente|clientes|debe|deben|cotizacion\w*|factura\w*|tus?|te|eres)\b/;
 const WORK = ['clientes', 'empresas', 'clientes cerca', 'empresas cerca', 'clientes en', 'empresas en', 'cotizaciones', 'cotizaciones pendientes', 'anota una visita', 'a quién visito'];
+let before = null; // El último ajuste cambiado hablando, para volver atrás.
 let lately = { sites: [], at: 0 }; // La última lista dicha en voz alta. Se conserva al cambiar de pantalla.
 // Elige una forma de decirlo, distinta de la última que usó.
 const lastSaid = new Map();
@@ -86,7 +90,7 @@ const DAY = ['agrega a la ruta', 'graba la visita', 'qué me falta facturar', 's
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
-const PRIVATE = ['whoWorks', 'whereWorks', 'contact', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'sendCatalog', 'readyQuotes', 'nearDebts', 'notSeen', 'message', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
+const PRIVATE = ['whoWorks', 'whereWorks', 'reach', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'readyQuotes', 'nearDebts', 'notSeen', 'message', 'sendCatalog', 'contact', 'noteAbout', 'aboutMe', 'forgetMe', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
 const OWN_NEWS = /\b(?:boletin|resumen)\b(?! de(?:l)? (?:partido|futbol|la fecha|noticias))/; // El suyo, con lo de su empresa.
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
@@ -229,6 +233,10 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let rang = { timer: null, at: 0 }; // La última alarma que sonó, para «cinco minutos más».
   let lost = ''; // Lo último que no entendió.
   let lastSite = null; // El último lugar del que se habló, para «¿y cuánto me debe?».
+  let spokeAt = 0; // Cuándo se habló de él.
+  let shownAt = 0;
+  let did = null; // La última pregunta cumplida, para «¿y mañana?»: { do, at }.
+  let missedAt = 0; // Cuándo no entendió algo. Si enseguida se dice de otra forma, aprende la primera.
   let shown = ''; // Lo último que mostró en el mapa, para «llévame ahí».
   let asking = null; // La cita o tarea por la que preguntó y que espera respuesta: { item, at }.
   let talked = null; // La última de la que se habló, para «mejor muévela a las 7».
@@ -246,8 +254,10 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
 
   const show = (status, text = '', action = null) => { state = { status, text, action, tips, songs, videos }; onState(state); };
   const clear = () => { state = null; songs = null; videos = null; onState(null); };
-  let lately = { people: [], site: null, at: 0 }; // De quién se acaba de hablar, para «dame su contacto».
-  const about = (people, site = null) => { lately = { people, site: site ?? (people[0] ? placeOf(people[0]) : null), at: Date.now() }; };
+  let lastFolk = { people: [], site: null, at: 0 }; // De quién se acaba de hablar, para «dame su contacto».
+  const aboutPeople = (people, site = null) => { lastSite = site ?? (people[0] ? placeOf(people[0]) : lastSite); spokeAt = Date.now(); lastFolk = { people, site: lastSite, at: Date.now() }; };
+  // Si de quien se habla es una persona, y no se pasó a otro lugar.
+  const folk = () => lastFolk.people.length > 0 && spokeAt <= lastFolk.at && Date.now() - lastFolk.at < 15 * 60000 && lastFolk.site?.id === lastSite?.id;
   const say = async (text) => { spoken1.push(text); show('', text); await speak(text, stop.signal); };
   // Una lista recién dicha en voz alta: así «la segunda» se entiende un rato después.
   const listed = (sites) => { lately = { sites, at: Date.now() }; };
@@ -259,7 +269,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   }
   // El dato siempre va completo; el comentario se agrega a veces, para que no canse.
   function withQuip(text, kind) {
-    const list = settings().humor && joking() && Math.random() < 0.6 ? quip(kind, context()) : [];
+    const list = settings().humor && joking() && Math.random() < 0.25 ? quip(kind, context()) : [];
     return list.length ? `${text} ${freshest(list)}` : text;
   }
   async function converse(entry, said = '') {
@@ -513,7 +523,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     stopped: () => stop.signal.aborted,
     visible: firmShown,
     last: () => lastSite,
-    keep: (e) => { lastSite = { ...e, de: e.de ?? (e.estado ? 'RYS' : 'nueva') }; listed([lastSite]); },
+    keep: (e) => { lastSite = { ...e, de: e.de ?? (e.estado ? 'RYS' : 'nueva') }; spokeAt = Date.now(); listed([lastSite]); },
     // Una orden distinta en medio de la pregunta, como «cotízale 20 poleras» o «llévame ahí», se cumple.
     other: async (said) => {
       const order = understand(said, items);
@@ -693,7 +703,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   }
   // Lleva al teléfono o al chat de una persona. Siempre dice a quién antes: el último toque lo da la persona.
   async function contact(order) {
-    const recent = Date.now() - lately.at < 15 * 60000 ? { site: lately.site, people: allPeople().filter((p) => lately.people.some((x) => x.id === p.id)) } : { people: [], site: null };
+    const recent = folk() ? { site: lastFolk.site, people: allPeople().filter((p) => lastFolk.people.some((x) => x.id === p.id)) } : { people: [], site: null };
     const site = recent.site ?? lastSite;
     const list = order.name ? findPeople(order.name, recent.people).length ? findPeople(order.name, recent.people) : findPeople(order.name) : recent.people.length ? recent.people : site ? peopleAt(site) : [];
     const p = await onePerson(list);
@@ -702,7 +712,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     if (!p && !site) { await say('¿De quién? Dime el nombre, o el lugar.'); return; }
     const place = p ? placeOf(p) : site;
     if (place.estado === 'Pidió no recibir más contactos') { await say(`${place.nombre} pidió no recibir más contactos.`); return; }
-    if (p) about([p], place);
+    if (p) aboutPeople([p], place);
     let phone = p?.telefono ?? '';
     let who = p ? `${calling(p)}, de ${place.nombre}` : place.nombre;
     if (!phone) {
@@ -803,7 +813,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   }
   // Anota una visita. stay: la parada que notó el GPS, si fue por eso.
   async function logVisit(name, { site = null, stay = null, told = '' } = {}) {
-    lastSite = site ?? lastSite;
+    if (site) { lastSite = site; spokeAt = Date.now(); }
     const at = stay?.at ?? await preciseSpot();
     if (stop.signal.aborted) return;
     const text = mendAmounts(told || await askSlowly(`¿Qué hiciste en ${name}?`));
@@ -927,12 +937,27 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   }
 
   // Lo que se pidió. Recién recordado un cuidado, «ya» o «en diez minutos» son la respuesta a eso.
+  const TOPIC_MS = 30 * 60000; // Hasta cuándo «él» es el último cliente del que se habló. Después se pregunta.
+  // Lo que depende de lo recién conversado. again: la misma frase, ya con el nombre o la pregunta que faltaba.
+  function inContext(said) {
+    const fresh = lastSite && Date.now() - spokeAt < TOPIC_MS;
+    const got = askPersona(said) ?? refer(said, { site: fresh ? lastSite.nombre : '', last: did && Date.now() - did.at < NOTICE_MS ? did : null });
+    if (got?.site && shown && shownAt > spokeAt) return null; // Lo último que se vio fue un lugar del mapa.
+    return got?.again ? understand(got.again, items) : got;
+  }
+  // La orden de una frase, contando lo ya conversado.
+  const read0 = (said) => {
+    const order = inContext(said) ?? understand(said, items);
+    // «Pon salsa»: no es una lista suya, pero sí un estilo o un artista conocido.
+    const music = order.do === 'unknown' && order.name && !order.launch && /^(?:pon|quiero|escuch|toca|reproduc|coloca|dame|tira)/.test(plain(said)) && isMusic(order.name);
+    return music ? { do: 'recommend', about: music, many: true, open: false, where: '' } : order;
+  };
   const grasp = (said) => {
     if (notice && Date.now() - notice.at < NOTICE_MS && thisNotice(said)) return { do: 'dismiss' };
     const alarm = rang.timer && Date.now() - rang.at < NOTICE_MS && rang.at > caring.at && careReply(said, [ALARM]);
     if (alarm?.ids?.includes(ALARM)) return alarm;
     if (lastStory && Date.now() - lastStory.at < NOTICE_MS && moreStory(said)) return lastStory.order;
-    return aboutDue(said) ?? ((Date.now() - caring.at < NOTICE_MS && careReply(said, caring.ids)) || onScreen(said) || understand(said, items));
+    return aboutDue(said) ?? ((Date.now() - caring.at < NOTICE_MS && careReply(said, caring.ids)) || onScreen(said) || read0(said));
   };
   // Callar lo que avisó cuenta como respuesta: no lo repite al rato. Devuelve qué clase de aviso era.
   const announce = (drop) => { notice = { at: Date.now(), live: true, drop }; };
@@ -969,14 +994,146 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     const item = numbered()?.[numberIn(said)];
     return item ? { do: 'pick', item } : null;
   }
+  // Aprende que lo que no entendió hace un momento quería decir esto. Solo preguntas: lo que guarda, manda o borra no se aprende solo.
+  async function learnFrom(meant) {
+    if (!lost || Date.now() - missedAt > NOTICE_MS || plain(lost) === plain(meant) || !learnable(understand(meant, items).do)) return;
+    await addShortcut(plain(lost), meant);
+    lost = '';
+    missedAt = 0;
+  }
+  // El cliente que se nombra al anotar o agendar algo pasa a ser de quien se habla.
+  function mention({ do: what, text = '' }) {
+    if (!['note', 'addTask', 'appointment'].includes(what) || !text) return;
+    const { found } = placesIn(text);
+    if (found.length === 1) { [lastSite] = found; spokeAt = Date.now(); }
+  }
+  // De quién se habla. name: lo que se dijo, un nombre o «ellos». Devuelve el cliente, o null.
+  async function whom(name, question = '¿Para qué cliente?') {
+    if (name && !refers(name)) {
+      const site = await pickSite(name);
+      if (site || stop.signal.aborted) return site;
+      const firm = await findFirm({ name });
+      if (stop.signal.aborted) return null;
+      if (firm && yes(await ask(`¿Es ${firm.nombre}${firm.comuna ? `, de ${firm.comuna}` : ''}?`))) return { ...firm, de: 'nueva' };
+      if (!stop.signal.aborted && !firm) await say(`No tengo ${name} entre tus empresas.`);
+      return null;
+    }
+    if (lastSite && Date.now() - spokeAt < TOPIC_MS) return lastSite;
+    if (lastSite && yes(await ask(`¿Para ${lastSite.nombre}?`))) return lastSite;
+    if (stop.signal.aborted) return null;
+    const said = (await ask(question)).replace(/^(?:a|al|para|con)\s+/i, '').replace(/[.\s]+$/, '');
+    return !said || refers(said) || /^(?:no|nada|ninguno|cancela|olvidalo)$/.test(plain(said)) || stop.signal.aborted ? null : whom(said);
+  }
+  const about = (site) => { lastSite = site; spokeAt = Date.now(); };
+  async function tellContact(order) {
+    const site = await whom('', '¿De qué cliente?');
+    if (!site || stop.signal.aborted) return;
+    about(site);
+    if (order.what === 'lugar') { await say(site.direccion || site.comuna ? `${site.nombre} está en ${[site.direccion, site.comuna].filter(Boolean).join(', ')}.` : `No tengo la dirección de ${site.nombre}.`); return; }
+    if (order.what === 'correo') { const { correo } = await contactOf(site); await say(correo ? `El correo de ${site.nombre} es ${correo}.` : `No tengo el correo de ${site.nombre}.`); return; }
+    const phone = phoneOf(site);
+    if (!phone) { await say(`No tengo el teléfono de ${site.nombre}.`); return; }
+    next = tipsAfter('prepareVisit');
+    await say(`El teléfono de ${site.nombre} es ${phone.replace('+56', '').replace(/(\d)(\d{4})(\d{4})/, '$1 $2 $3')}. Si quieres, di «llámalos».`);
+  }
+  async function forgetMe(order) {
+    if (order.all) {
+      if (!yes(await ask('¿Olvido todo lo que me has contado de ti?')) || stop.signal.aborted) return;
+      await dropAll();
+      await say('Listo, lo olvidé.');
+      return;
+    }
+    const f = await findFact(order.text);
+    if (!f) { await say('Eso no lo tenía guardado.'); return; }
+    if (!yes(await ask(`¿Olvido esto?: ${f.text}.`)) || stop.signal.aborted) return;
+    await dropFact(f.id);
+    await say('Listo, lo olvidé.');
+  }
+  // Un ajuste pedido hablando. Se hace al tiro, se dice cómo quedó y siempre se puede volver atrás.
+  async function adjust({ key, value }) {
+    const now = settings();
+    const keep = (k, v) => { before = { key: k, value: now[k] }; setSetting(k, v); };
+    const undo = (...more) => { next = { kind: 'setting', asked: true, tips: [...more, 'déjalo como estaba'].map((x) => ({ label: x, say: x })) }; };
+    if (key === 'open') { if (onTheMove()) await say(`Vas manejando, así que mejor dímelo. Puedo cambiar ${orList(SETTING_NAMES)}.`); else location.hash = 'ajustes'; return; }
+    if (key === 'list') { await say(`Casi todo. Por ejemplo ${orList(SETTING_NAMES)}. Dímelo con tus palabras: habla más lento, o no me avises de los correos.`); return; }
+    if (key === 'back') {
+      if (!before) { await say('No he cambiado ningún ajuste, así que está todo como estaba.'); return; }
+      const last = before;
+      before = null;
+      if (last.key === 'wake') { setSetting('handsFree', last.value.handsFree); setSetting('always', last.value.always); } else setSetting(last.key, last.value);
+      await say('Listo, quedó como estaba.');
+      return;
+    }
+    if (key === 'location') {
+      if (await locationReady()) await say('Ya la tengo permitida.'); else await say(await allowLocation() ? 'Listo, ya sé dónde andamos.' : 'No pude. Hay que permitir la ubicación para Nexus en los ajustes del teléfono.');
+      return;
+    }
+    if (key === 'voice') {
+      const voices = await listVoices();
+      const at = Math.max(0, voices.findIndex((v) => v.voiceURI === now.voice));
+      const named = value !== 'otra' && voices.find((v) => plain(v.name).split(' ').includes(value));
+      const kin = voices.filter((v) => isOwn(v) === isOwn(voices[at])); // Las naturales no se mezclan con las del teléfono.
+      const chosen = named || kin[(kin.indexOf(voices[at]) + 1) % kin.length];
+      if (value !== 'otra' && !named) { await say(`No tengo una voz que se llame ${value}. Di «otra voz» y te muestro la siguiente.`); return; }
+      if (!chosen || (!named && kin.length < 2)) { await say('Es la única voz en español que tengo en este equipo.'); return; }
+      keep('voice', chosen.voiceURI);
+      undo('otra voz');
+      await say('Ahora hablo así. ¿Te gusta? Si no, di otra voz.');
+      return;
+    }
+    if (key === 'name' && !value) {
+      const reply = plain(await ask(`¿Cómo quieres llamarme? Reconozco ${orList(NAMES)}.`));
+      if (stop.signal.aborted) return;
+      value = NAMES.find((n) => reply.split(' ').includes(plain(n)));
+      if (!value) { await say(`Ese nombre todavía no lo reconozco al oírlo. Sigo siendo ${now.name}.`); return; }
+    }
+    if (key === 'name') { keep('name', value); undo(); await say(`Listo, ahora soy ${value}. Llámame diciendo: oye ${value}.`); return; }
+    if (key === 'comuna') { keep('comuna', value); undo(); await say(`Listo. Cuando no sepa dónde andas, te doy el clima de ${value}.`); return; }
+    const spec = settingOf(key);
+    if (value === '+' || value === '-') {
+      const speeds = spec.options.map(([v]) => v);
+      const at = speeds.indexOf(now.rate) + (value === '+' ? 1 : -1);
+      if (at < 0 || at >= speeds.length) { await say(value === '+' ? 'Esta es mi velocidad más rápida.' : 'Más pausado que esto no sé hablar.'); return; }
+      value = speeds[at];
+    }
+    if (value === undefined) {
+      const reply = await ask(`¿Cómo dejo ${spec.say}? Puede ser ${orList(spec.options.map((o) => o[1]))}.`);
+      if (stop.signal.aborted) return;
+      value = pickOption(key, reply);
+      if (value === undefined) { await say('No te entendí, así que lo dejé igual.'); return; }
+    }
+    if (key === 'wake') {
+      const was = { handsFree: now.handsFree, always: now.always };
+      if (value) {
+        // La primera vez baja el motor de voz y pide el micrófono: eso se hace detenido.
+        if (!now.handsFree && !await engineReady() && onTheMove()) { await say('Para eso tengo que descargar mi motor de voz. Pídemelo cuando estés detenido.'); return; }
+        if (!now.handsFree && !await engineReady()) show('Preparando mi oído. Es una sola vez', '');
+        if (!await wakeByName()) { await say('No pude activarlo. Revisa la conexión y el permiso del micrófono, y pídemelo de nuevo.'); return; }
+      } else { if (window.NexusApp?.siempre && now.always) setSetting('always', false); else setSetting('handsFree', false); }
+      before = { key, value: was };
+      undo();
+      await say(value ? `Listo. Di «oye ${settings().name}» y te respondo${settings().always ? ', también con la app cerrada' : ' con Conducir abierto'}.` : was.always ? `Listo. Con la app cerrada ya no escucho. Con Conducir abierto sigo respondiendo a mi nombre.` : 'Listo, ya no respondo a mi nombre. Para hablarme, toca mi cara.');
+      return;
+    }
+    if (now[key] === value) { await say(`Así está: ${spec.say}, ${saidOf(key, value)}.`); return; }
+    keep(key, value);
+    if (key === 'habits' && !value) forgetHabits();
+    undo();
+    await say(key === 'rate' ? pick(['Listo. ¿Así está bien?', 'Ya, ahora hablo así.']) : `Listo. Quedó ${spec.say}: ${saidOf(key, value)}.`);
+  }
   // inner: la orden viene de una rutina, no de la persona.
   async function obey(said, inner = false) {
     // Con las canciones a la vista, «la dos» elige una.
     const list = !inner && offered();
     const chosen = list && !/^siguiente/.test(plain(said)) && pickSong(said, list)?.song;
     if (chosen) { calm(); await offer(`Toca para abrir ${placeName()}`, `Va ${chosen.say}`, () => openSong(chosen)); return; }
+    // «No, quería decir las noticias»: se hace eso. Si lo anterior no se había entendido, queda aprendido.
+    const fix = !inner && rightOne(said);
+    if (fix && grasp(fix).do !== 'unknown') { await learnFrom(fix); said = fix; } else if (!inner && missedAt && sameTopic(lost, said)) await learnFrom(said);
     let order = grasp(said);
     if (!inner) {
+      if (order.do !== 'unknown') { missedAt = 0; did = { do: order.do, how: order.how, cat: order.cat, what: order.what, at: Date.now() }; }
+      mention(order);
       if (spoken1.length) spoken0 = spoken1;
       spoken1 = [];
       if (!KEEPS.includes(order.do)) queue = [];
@@ -992,6 +1149,24 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       return;
     }
     switch (order.do) {
+      case 'contact':
+        // «Dame su teléfono»: si ahí conoce a alguien, el de esa persona.
+        if (order.what === 'telefono' && (folk() || (lastSite && Date.now() - spokeAt < TOPIC_MS && peopleAt(lastSite).length))) { await contact({ name: '', by: '' }); return; }
+        await tellContact(order);
+        return;
+      case 'fact':
+        if (order.secret) { await say('Las claves y los números de cuenta no los guardo.'); return; }
+        await addFact(order.text);
+        await say('Entendido, lo voy a recordar.');
+        return;
+      case 'aboutMe': await say(await tellMe()); return;
+      case 'forgetMe': await forgetMe(order); return;
+      case 'noteAbout': {
+        const site = lastSite;
+        await saveNote(`${site.nombre}: ${order.text}`);
+        await say(`Anotado en ${site.nombre}.`);
+        return;
+      }
       case 'answerDue': await settle(order.item, order.got, said); return;
       case 'reschedule': await reschedule(order); return;
       case 'appointment': await appoint(order); return;
@@ -1189,14 +1364,14 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (stop.signal.aborted) return;
         if (!site && !comuna) { await say('Ese lugar no lo tengo guardado, así que no sé calcularlo.'); return; }
         const { km, min } = roughTrip(here, site, comuna);
-        await say(`A ${site?.nombre ?? comuna} hay unos ${km} kilómetros, cerca de ${min} minutos. Es un cálculo mío: el tiempo con taco lo dice el mapa.`);
+        await say(`A ${site?.nombre ?? comuna} hay unos ${km} kilómetros, cerca de ${min} minutos. Es un cálculo mío: el tiempo con tráfico lo dice el mapa.`);
         return;
       }
       case 'listed': {
         const list = Date.now() - lately.at < 15 * 60000 ? lately.sites : pending((await dayRows()).rows).map(siteOf).filter(Boolean);
         const site = list.at(order.n);
         if (!site) { await say(list.length ? `En esa lista hay ${list.length === 1 ? 'uno solo' : `solo ${list.length}`}.` : '¿De qué lista? Pídeme primero tu ruta, o los clientes cerca.'); return; }
-        lastSite = site;
+        lastSite = site; spokeAt = Date.now();
         if (site.de === 'nueva') { // Una empresa del directorio: todavía no es de sus lugares.
           const at = Number.isFinite(site.lat) ? `${site.lat},${site.lon}` : [site.nombre, site.comuna].filter(Boolean).join(', ');
           if (order.go) await goTo(site.nombre, at, { comuna: site.comuna });
@@ -1295,7 +1470,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (!list.length) { await say('No entendí los nombres, así que no anoté a nadie.'); return; }
         await addPeople(site, list);
         const saved = peopleAt(site).filter((p) => list.some((x) => plain(x.nombre) === plain(p.nombre)));
-        about(saved, site);
+        aboutPeople(saved, site);
         next = tipsAfter('people');
         await say(`Anotado. En ${site.nombre}${site.comuna ? `, de ${site.comuna},` : ''} trabaja${list.length > 1 ? 'n' : ''} ${whoText(list)}.`);
         return;
@@ -1305,14 +1480,14 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (!site || stop.signal.aborted) return;
         lastSite = site;
         const list = peopleAt(site);
-        about(list, site);
+        aboutPeople(list, site);
         if (list.length) next = tipsAfter('whoWorks');
         await say(list.length ? `En ${site.nombre}: ${whoText(list)}. Es lo que me has contado; no sé quién está ahora.` : `Todavía no me has contado quién trabaja en ${site.nombre}. Di «ahí trabaja» y los nombres.`);
         return;
       }
       case 'whereWorks': {
         const list = findPeople(order.name);
-        about(list);
+        aboutPeople(list);
         await say(`${list.slice(0, 4).map((p) => `${calling(p)} trabaja en ${p.lugar}${p.comuna ? `, de ${p.comuna}` : ''}`).join('. ')}.`);
         return;
       }
@@ -1320,11 +1495,11 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         const p = await onePerson(findPeople(order.name));
         if (stop.signal.aborted) return;
         if (!p) { await say('No supe de quién.'); return; }
-        about([p]);
+        aboutPeople([p]);
         if (await takePhone(p, order.text) && !stop.signal.aborted) await say(`Guardé el teléfono de ${calling(p)}, de ${p.lugar}.`);
         return;
       }
-      case 'contact': await contact(order); return;
+      case 'reach': await contact(order); return;
       case 'dropPerson': {
         let list = findPeople(order.name);
         if (order.place || order.here || (order.there && lastSite)) {
@@ -1354,15 +1529,17 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         const [p] = findPeople(order.name);
         const [right] = namesIn(order.to, true);
         await patchPerson(p.id, { nombre: right.nombre, trato: right.trato || p.trato, cargo: right.cargo || p.cargo });
-        about([{ ...p, ...right }]);
+        aboutPeople([{ ...p, ...right }]);
         await say(`Corregido: en ${p.lugar} trabaja ${calling({ ...p, nombre: right.nombre, trato: right.trato || p.trato })}.`);
         return;
       }
       case 'message': {
-        const folk = search(order.name).sure ? [] : findPeople(order.name);
-        if (folk.length) { await contact({ name: order.name, by: 'text', text: order.text }); return; }
-        const site = /^(?:ell[oa]s?|el|ese|esa|ahi)$/.test(plain(order.name)) ? lastSite : await pickSite(order.name);
-        if (stop.signal.aborted) return;
+        if (refers(order.name) && folk()) { await contact({ name: '', by: 'text', text: order.text }); return; }
+        const known = refers(order.name) || search(order.name).sure ? [] : findPeople(order.name);
+        if (known.length) { await contact({ name: order.name, by: 'text', text: order.text }); return; }
+        const site = refers(order.name) ? await whom(order.name, '¿A qué cliente le escribo?') : await pickSite(order.name);
+        if (stop.signal.aborted || !site && refers(order.name)) return;
+        if (site) about(site);
         const text = order.text || await ask('¿Qué le digo?');
         if (!text || stop.signal.aborted) return;
         const body = `Hola, ${text.replace(/[.\s]+$/, '')}.`;
@@ -1411,7 +1588,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         const site = order.name ? await pickSite(order.name) : lastSite;
         if (stop.signal.aborted) return;
         if (!site && !order.name) { await say('¿De qué lugar? Dime el nombre y te cuento.'); return; }
-        if (site) { lastSite = site; listed([site]); if (site.de === 'nueva') await say(`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}. Todavía no la has visitado.`); else await tellPlace(site); } else await say(search(order.name).hits.length ? 'No supe cuál. Dímelo de nuevo, con la comuna.' : `No tengo ${order.name} entre tus lugares.`);
+        if (site) { lastSite = site; spokeAt = Date.now(); listed([site]); if (site.de === 'nueva') await say(`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}. Todavía no la has visitado.`); else await tellPlace(site); } else await say(search(order.name).hits.length ? 'No supe cuál. Dímelo de nuevo, con la comuna.' : `No tengo ${order.name} entre tus lugares.`);
         return;
       }
       case 'prepareVisit': {
@@ -1430,7 +1607,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (firm && yes(await ask(`¿Es ${firm.nombre}${firm.comuna ? `, de ${firm.comuna}` : ''}?`))) site = { ...firm, de: 'nueva' };
         if (stop.signal.aborted) return;
         if (!site) { await say(`No tengo ${order.name} entre tus empresas.`); return; }
-        lastSite = site;
+        lastSite = site; spokeAt = Date.now();
         listed([site]);
         await tellPlace(site);
         return;
@@ -1478,7 +1655,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         listed(topProspects(found).map((e) => ({ ...e, de: 'nueva' })));
         // «Envíale un catálogo» después de la lista es para la primera que se nombró; «al segundo», para la segunda.
         const top = topProspects(found);
-        if (top.length) lastSite = { ...top[0], de: 'nueva' };
+        if (top.length) { lastSite = { ...top[0], de: 'nueva' }; spokeAt = Date.now(); }
         if (top.length) rememberFirms([...top, ...reachable(found).filter((e) => !top.includes(e))]);
         next = top.length ? { kind: 'firms', asked: true, tips: ['envíale un catálogo', 'busca otro cliente'].map((x) => ({ label: x, say: x })) } : next;
         await say(text);
@@ -1524,6 +1701,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (known) { next = tipsAfter('recall'); await say(known); return; }
         const saved = items.find((i) => i.kind === 'lugar' && plain(i.name) === plain(wanted));
         shown = saved?.place || wanted;
+        shownAt = Date.now();
         await offer('Toca para ver el mapa', `Busco ${wanted} en ${order.app === 'waze' ? 'Waze' : order.app ? 'Google Maps' : 'el mapa'}`, () => openUrl(mapUrl(shown, order.app || undefined)));
         return;
       }
@@ -1567,7 +1745,12 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (!lecture && !resume?.music && otherSound()) { if (!otherSound().playing) otherSound().toggle(); return; }
         if (lecture) resume = { lecture: true };
         else if (player.current()) resume = { music: true };
-        else await say(pick(['¿Qué quieres escuchar?', '¿Qué te pongo?', '¿Qué lista pongo?']));
+        else {
+          const reply = (await ask(pick(['¿Qué quieres escuchar?', '¿Qué te pongo?']))).replace(/[.\s]+$/, '');
+          if (!reply || stop.signal.aborted || /^(?:nada|no|dejalo|cancela|olvidalo)$/.test(plain(reply))) return;
+          const direct = understand(reply, items);
+          await obey(/^(?:lo que sea|cualquier(?:a| cosa)|no se|sorprendeme|tu elige|lo que quieras)$/.test(plain(reply)) ? 'recomiéndame una canción' : direct.do !== 'unknown' && direct.do !== 'nothing' ? reply : isMusic(reply) ? `recomiéndame canciones de ${isMusic(reply)}` : `pon ${reply}`, true);
+        }
         return;
       case 'step':
         if (lecture) { calm(); stepReading(order.by); } else if (!resume?.music && otherSound()) otherSound().step(order.by); else if (player.current()) { player.step(order.by); resume = { music: true }; }
@@ -1654,12 +1837,11 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       case 'reviewMails': await reviewMails(); return;
       case 'quotes': await withCompany((data) => tellAll('Cotizaciones', tellQuotes(data), 'quotes')); return;
       case 'call': {
-        // «Llámalo», después de hablar de alguien.
-        if (/^(?:ell[oa]s?|el|ese|esa)$/.test(plain(order.name)) && lately.people.length && Date.now() - lately.at < 15 * 60000 && (!lastSite || lately.site?.id === lastSite.id)) { await contact({ name: '', by: 'call' }); return; }
-        const site = /^(?:ell[oa]s?|el|ese|esa|ahi)$/.test(plain(order.name)) ? lastSite : search(order.name).sure ? await pickSite(order.name) : null;
-        if (stop.signal.aborted) return;
+        if (refers(order.name) && folk()) { await contact({ name: '', by: 'call' }); return; }
+        const site = refers(order.name) ? await whom(order.name, '¿A quién llamo?') : search(order.name).sure ? await pickSite(order.name) : null;
+        if (stop.signal.aborted || !site && refers(order.name)) return;
         if (site) {
-          lastSite = site;
+          lastSite = site; spokeAt = Date.now();
           if (site.estado === 'Pidió no recibir más contactos') { await say(`${site.nombre} pidió no recibir más contactos.`); return; }
           const phone = phoneOf(site);
           if (phone) { await offer('Toca para llamar', `Te dejo marcado ${site.nombre}`, () => openUrl(`tel:${phone}`)); return; }
@@ -1764,6 +1946,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         show('Toca para copiar', text, async () => { try { await navigator.clipboard.writeText(text); } catch { /* sigue en las notas */ } clear(); });
         return;
       }
+      case 'setting': await adjust(order); return;
       case 'tutorial': {
         if (order.on !== undefined) { setSetting('tutorial', order.on); await say(order.on ? 'Listo. Te muestro el tutorial la próxima vez que me abras.' : 'Listo, no te muestro más el tutorial.'); return; }
         if (onTheMove()) { await say('Vas manejando. Cuando pares, te lo muestro.'); return; }
@@ -1771,6 +1954,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         return;
       }
       case 'go': {
+        if (order.site) { await goTo(lastSite.nombre, addressOf(lastSite), { comuna: lastSite.comuna, about: lastSite.de === 'nueva' ? '' : siteText(lastSite), site: lastSite }); return; }
         const there = /^(?:alla|ahi|alli|ese lugar|esa direccion)$/.test(plain(order.place));
         const place = (there ? shown : asWritten(order.place, said)) || await ask('¿A dónde vamos? Dime el nombre y la comuna.');
         if (!place || stop.signal.aborted) return;
@@ -1789,7 +1973,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         const { site = null, place: spot = '', unknown = false } = there ? { place } : await pickDestination(place);
         if (stop.signal.aborted) return;
         if (!site && !spot) { await say('No supe a dónde. Dímelo de nuevo, con la comuna.'); return; }
-        lastSite = site ?? lastSite;
+        if (site) { lastSite = site; spokeAt = Date.now(); }
         if (site) await goTo(site.nombre, addressOf(site), { comuna: site.comuna, about: siteText(site), site });
         else await goTo(spot, spot, { about: unknown || (allSites().length && !there && !isComuna(spot)) ? 'No está entre tus lugares, así que lo busco en el mapa. Si al llegar me dices «visité» y el nombre, lo guardo con su ubicación.' : '' });
         return;
@@ -1820,8 +2004,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         if (!order.name && await tellFootball(said)) { next = tipsAfter('football', said); return; }
         if (order.launch) await say(whyNot(order.name));
         else if (/^musica$/.test(plain(order.name ?? ''))) await obey('recomiéndame una canción', true);
-        else if (order.name) await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => { const found = musicSearch(order.name); openUrl(found.url); }, { sure: false });
-        else {
+        else if (order.name) { lost = said; missedAt = Date.now(); await offer('Toca para buscar', `No tengo ${order.name} en tu música`, () => { const found = musicSearch(order.name); openUrl(found.url); }, { sure: false }); } else {
           const talk = chat(said, true);
           if (talk) { await converse(talk); return; }
           // Una pregunta que calza completa con algo guardado se responde con eso.
@@ -1843,6 +2026,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
             return;
           }
           lost = said;
+          missedAt = Date.now();
           await remember(said);
           next = tipsAfter('lost');
           await say(joking() ? freshest(LOST) : 'No entendí eso. Lo dejé anotado para aprenderlo.');
@@ -2163,7 +2347,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   }, { signal });
   // Qué haría con una frase, sin hacerlo: el computador decide si la responde esta página o su propio modelo.
   function known(text) {
-    const what = reply(text) !== text ? 'reply' : (aboutDue(text) ?? understand(text, items)).do;
+    const what = reply(text) !== text ? 'reply' : (aboutDue(text) ?? read0(rightOne(text) || text)).do;
     return what === 'unknown' && esFutbol(text) ? 'football' : what;
   }
   // Lo que calza con una conversación conocida o es una pregunta larga sí parece para Nexus.
@@ -2219,7 +2403,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }
     // El dictado necesita el micrófono, así que el motor propio lo suelta mientras se cumple la orden.
-    if (['people', 'phone', 'contact', 'dropPerson', 'dropPeople', 'fixPerson', 'note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'toMap', 'notVisited', 'site', 'prepareVisit', 'askQuote', 'sendCatalog', 'readyQuotes', 'videos', 'whatSaid', 'screen', 'pick', 'first', 'listed', 'undo', 'message', 'atPlace', 'morning', 'traffic', 'fuelPrice', 'shareDay', 'nearDebts', 'askedFor', 'chances', 'answerDue', 'reschedule', 'appointment', 'prospects', 'reviewMails'].includes(what)) deafen();
+    if (['people', 'phone', 'reach', 'dropPerson', 'dropPeople', 'fixPerson', 'note', 'transcribe', 'quiz', 'go', 'search', 'visit', 'addTask', 'finishTask', 'spend', 'call', 'timer', 'calc', 'recall', 'several', 'unknown', 'teach', 'weather', 'prepare', 'near', 'map', 'app', 'arrive', 'recommend', 'copec', 'claude', 'plan', 'nextStop', 'closeDay', 'toMap', 'notVisited', 'site', 'prepareVisit', 'askQuote', 'readyQuotes', 'videos', 'whatSaid', 'screen', 'pick', 'first', 'listed', 'undo', 'message', 'atPlace', 'morning', 'traffic', 'fuelPrice', 'shareDay', 'nearDebts', 'askedFor', 'chances', 'answerDue', 'reschedule', 'appointment', 'prospects', 'reviewMails', 'sendCatalog', 'contact', 'fact', 'forgetMe', 'noteAbout'].includes(what)) deafen();
     run(() => obey(command));
   }
 
@@ -2231,7 +2415,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     ears = mine;
     try {
       const work = await company();
-      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...REVIEW_PHRASES, ...OFFER_PHRASES, ...VISIT_PHRASES, ...PEOPLE_PHRASES, ...TIP_PHRASES, ...chatPhrases(), ...STORY_PHRASES, ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
+      const extra = [...INTRO_PHRASES, ...FOOTBALL, ...DAILY, ...CARE_PHRASES, ...SONG_PHRASES, ...VIDEO_PHRASES, ...SCREEN_PHRASES, ...LOG, ...DAY, ...MAIL_PHRASES, ...REVIEW_PHRASES, ...OFFER_PHRASES, ...VISIT_PHRASES, ...PEOPLE_PHRASES, ...TIP_PHRASES, ...SETTING_PHRASES, ...chatPhrases(), ...STORY_PHRASES, ...CONTEXT_PHRASES, ...allRoutines().map((r) => r.name.toLowerCase()), ...(work ? [...WORK, ...comunaNames(work).slice(0, 12).map((n) => n.toLowerCase())] : [])];
       await startEngine({ phrases: phrasesFor(items, settings().name, extra), onText: heardText, onPartial: heardPart, saver: idle, signal: AbortSignal.any([signal, mine.signal]),
         // Otra parte de Nexus tomó el micrófono, por ejemplo para dictar una nota: se retoma cuando lo suelte.
         onEnd: () => { if (ears === mine) { ears = null; again(); } } });
@@ -2286,7 +2470,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     if (!settings().brief || busy()) return;
     const site = await upcoming(was, here);
     if (!site || busy()) return;
-    lastSite = site;
+    lastSite = site; spokeAt = Date.now();
     run(async () => {
       const parts = briefParts(await brief(site));
       if (stop.signal.aborted) return;
@@ -2314,7 +2498,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     run(async () => {
       for (const { site } of near) markTold(site);
       lastSite = near[0].site;
-      about(peopleAt(lastSite), lastSite);
+      aboutPeople(peopleAt(lastSite), lastSite);
       await chime();
       if (stop.signal.aborted) return;
       const reply = await ask(nearText(near, callMe(), expected));
@@ -2324,10 +2508,10 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         const second = /\b(?:segund[oa]|el otro|la otra)\b/.test(plain(reply)) || search(reply.replace(/^(?:s[ií]|ya|a|al)[\s,]+/i, '')).hits.includes(near[1].site) || (findPeople(reply, peopleAt(near[1].site)).length > 0 && !findPeople(reply, peopleAt(site)).length);
         if (second) site = near[1].site;
         lastSite = site;
-        about(peopleAt(site), site);
+        aboutPeople(peopleAt(site), site);
       }
       const order = understand(reply, items);
-      if (['contact', 'call', 'message', 'site', 'prepareVisit', 'whoWorks', 'go'].includes(order.do)) { if (order.do === 'contact') await contact(order); else await obey(reply); return; }
+      if (['reach', 'contact', 'call', 'message', 'site', 'prepareVisit', 'whoWorks', 'go'].includes(order.do)) { if (order.do === 'reach') await contact(order); else await obey(reply); return; }
       if (expected.includes(site.id) && yes(reply)) { await contact({ name: '', by: '' }); return; }
       if (/^no\b/.test(plain(reply))) { await say('Ya, seguimos.'); return; }
       if (!yes(reply) && site === near[0].site && !/\b(?:primer[oa]?|pasemos|vamos|para)\b/.test(plain(reply))) return;

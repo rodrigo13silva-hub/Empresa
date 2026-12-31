@@ -72,6 +72,8 @@ async function card(site) {
       .filter((v, i, list) => !list.slice(0, i).some((o) => plain(o.text) === plain(v.text) && isoDay(new Date(o.at)) === isoDay(new Date(v.at)))),
   };
 }
+// Por dónde escribirle: su correo, su rubro, si pidió que no, y si ya se le mandó un catálogo.
+export async function contactOf(site) { const { correo, rubro, baja, mark } = await card(site); return { correo, rubro, baja, mark }; }
 async function mailsOf(site, correo) {
   const saved = talks.get(site.id);
   if (saved && Date.now() - saved.at < TALK_MS) return saved.talk;

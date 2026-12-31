@@ -40,7 +40,7 @@ test('separa a las personas que se nombran', () => {
 test('lo que no nombra a nadie sigue como estaba', () => {
   for (const said of ['aquí está lloviendo', 'aquí hay mucha gente', 'anota comprar pan', 'qué tengo hoy', 'ahí está bien', 'llama a la panadería', 'voy a la panadería los aromos', 'mándale un mensaje a la panadería', 'en la tarde trabajo en la oficina', 'borra eso', 'no es hoy, es mañana', 'dónde está el hospital', 'quién es el presidente de Chile', 'quién ganó ayer', 'dame el teléfono de la panadería']) {
     const { do: d } = say(said);
-    assert.ok(!['people', 'whoWorks', 'whereWorks', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'contact'].includes(d), `${said}: ${d}`);
+    assert.ok(!['people', 'whoWorks', 'whereWorks', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'reach', 'contact'].includes(d), `${said}: ${d}`);
   }
 });
 test('guarda, no repite, corrige y borra', async () => {
@@ -57,7 +57,7 @@ test('guarda, no repite, corrige y borra', async () => {
 });
 test('pide el contacto, la llamada y el WhatsApp', () => {
   const cases = { 'ya, dame su número que lo voy a llamar': 'call', 'dame su contacto': '', 'por WhatsApp': 'text', 'sí, por whatsapp': 'text', 'dame el contacto de don Hugo': '', 'dame su whatsapp': 'text', 'llama a don Hugo': 'call', 'escríbele por WhatsApp a Hugo': 'text', 'escríbele por WhatsApp': 'text' };
-  for (const [said, by] of Object.entries(cases)) { const o = say(said); assert.deepEqual([o.do, o.by], ['contact', by], said); }
+  for (const [said, by] of Object.entries(cases)) { const o = say(said); assert.deepEqual([o.do, o.by], ['reach', by], said); }
   assert.deepEqual(say('el teléfono de Hugo es 9 8765 4321'), { do: 'phone', name: 'Hugo', text: '9 8765 4321' });
   assert.equal(say('quién trabaja aquí').do, 'whoWorks');
   assert.equal(say('con quién puedo hablar en la APR El Molino').do, 'whoWorks');
