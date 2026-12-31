@@ -16,6 +16,9 @@ static class Win
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, Entrada[] e, int tam);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint c, uint tipo);
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] static extern nint WindowFromPoint(Punto p);
+    /// <summary>La ventana que recibiría un clic en ese punto.</summary>
+    public static nint En(System.Drawing.Point p) => WindowFromPoint(new() { X = p.X, Y = p.Y });
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint h);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(nint h);
     [DllImport("user32.dll")] public static extern bool ShowWindow(nint h, int cmd);
@@ -39,6 +42,8 @@ static class Win
 
     // --- Ventanas ---
     public static string Titulo(nint h) { var s = new StringBuilder(300); GetWindowText(h, s, 300); return s.ToString(); }
+    /// <summary>Un aviso, un menú o algo del propio Windows: no es un programa que la persona tenga abierto.</summary>
+    public static bool Pasajera(nint h) => (GetWindowLongPtr(h, -20) & (0x80 | 0x08000000)) != 0 || Clase(h) is "Progman" or "WorkerW" or "Shell_TrayWnd" or "ForegroundStaging" or "XamlExplorerHostIslandWindow" or "Windows.UI.Core.CoreWindow";
     public static string Clase(nint h) { var s = new StringBuilder(200); GetClassName(h, s, 200); return s.ToString(); }
     public static uint Proceso(nint h) { GetWindowThreadProcessId(h, out var p); return p; }
     public static string Programa(nint h) { try { using var p = System.Diagnostics.Process.GetProcessById((int)Proceso(h)); return p.ProcessName; } catch { return ""; } }
@@ -121,7 +126,9 @@ static class Win
             Thread.Sleep(2);
         }
     }
-    static void Boton(uint flags, int dato = 0) => Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = flags, Dato = (uint)dato } } }]);
+    /// <summary>Avisa antes de mover o apretar el mouse, para que nada de Nexus quede en medio.</summary>
+    public static Action? AntesDeTocar;
+    static void Boton(uint flags, int dato = 0) { AntesDeTocar?.Invoke(); Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = flags, Dato = (uint)dato } } }]); }
     /// <summary>Un roce del mouse: es lo que Windows reconoce para volver a encender las pantallas.</summary>
     public static void Roce() { foreach (var d in new[] { 1, -1 }) Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = 1, Dx = d } } }]); }
     [DllImport("powrprof.dll")] static extern uint CallNtPowerInformation(int que, nint entra, uint a, byte[] sale, uint b);

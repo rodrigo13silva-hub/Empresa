@@ -240,6 +240,22 @@ public static partial class Ordenes
         // Conversación y control de Nexus
         F("(?:oye )?(?:escuchame|pon atencion|necesito explicarte|quiero explicarte)(?: bien| con atencion)?(?: (?:algo|una cosa))?|te (?:voy a|quiero|tengo que) (?:explicar|contar|decir)(?: (?:algo|una cosa|varias cosas))?(?: (?:largo|larga))?", "escuchar-largo");
         F("(?:repite(?:me|lo|melo)?|dimelo de nuevo|dilo de nuevo)(?: (?:eso|lo que dijiste|lo ultimo|por favor))?|(?:que|como) (?:dijiste|fue lo que dijiste)|no te (?:escuche|oi)(?: bien)?", "repetir");
+        // El Guardián, que se ve en el escritorio
+        const string Mono = "(?:al |el |a tu |tu )?(?:guardian|monito|monitos?|mono|muneco|munequito|personaje)";
+        F($"esconde(?:te|r)|ocultate|desaparece|(?:esconde|oculta|quita|saca) {Mono}(?: de (?:la |mi )?pantalla)?", "monito", "esconder");
+        F($"aparece(?:te)?|muestrate|(?:muestra|pon|trae)(?:me)? {Mono}(?: (?:en|a) (?:la |mi )?pantalla)?|que (?:aparezca|vuelva) {Mono}", "monito", "mostrar");
+        F("(?:camina|pasea|paseate|muevete)(?: (?:un poco|un rato|por (?:la |mi )?pantalla|para otro lado|a otro lado))?|(?:da|date) una vuelta", "monito", "pasea");
+        F("ven(?: (?:aca|aqui|conmigo|para aca))?|acercate", "monito", "ven");
+        F("saluda(?:me)?|haz(?:me)? un saludo", "monito", "saluda");
+        F("baila|celebra|haz(?:me)? un baile", "monito", "celebra");
+        F("tocalo|aprietalo|pinchalo|(?:haz(?:le)?|dale) clic ahi|toca ahi|hazlo tu(?: por mi)?", "tocar-eso");
+        F("y ahora(?: que(?: (?:hago|toco|sigue))?)?|(?:cual es )?(?:el )?(?:siguiente|proximo) paso|que toco ahora", "como-se-hace");
+        const string Ahi = "(?: (?:aqui|en (?:la |esta |mi )(?:pantalla|ventana|pagina)|en este (?:programa|juego)))";
+        const string Parte = "(?:el |la |los |las )?(?:boton|opcion|menu|icono|enlace|pestana|casilla|cuadro)";
+        R($"(?:senala(?:me|r)?|indica(?:me)?|muestra(?:me)?|dime|ensena(?:me)?)? ?(?:en )?donde (?:esta|queda|sale|aparece) ({Parte}(?: (?:de|del|para|que dice))? .+?|.+?(?={Ahi}$)){Ahi}?", (m, _) => new("donde-esta", Regex.Replace(m.Groups[1].Value, $"^{Parte}(?: (?:de|del|para|que dice))? |^(?:el|la|los|las) ", "")));
+        R($"senala(?:me)? (?:el |la |los |las )?(?:boton |opcion |menu |icono )?(?:de |del |que dice )?(.+?){Ahi}?", (m, _) => new("donde-esta", m.Groups[1].Value));
+        R($"(?:(?:ensename|muestrame|explicame|dime) )?como (?:se (?:puede )?|puedo |hago (?:para )?)(.+){Ahi}|(?:ensename|muestrame) a (.+){Ahi}", (m, _) => new("como-se-hace", m.Groups[1].Value + m.Groups[2].Value));
+        R("guiame (?:paso a paso )?para (.+)|(?:ensename|muestrame|guiame) paso a paso (?:como |a )?(.+)", (m, _) => new("como-se-hace", m.Groups[1].Value + m.Groups[2].Value));
         F("(?:hazlo|otra vez|de nuevo)(?: (?:otra vez|de nuevo))?(?<!^hazlo)|repite (?:la orden|lo que hiciste)", "de-nuevo");
         F("(?:habla(?:me)?|lee(?:me)?|di(?:lo)?) (?:un poco )?mas (?:lento|despacio|pausado)|mas lento|no hables tan rapido", "ritmo", "lento");
         F("(?:habla(?:me)?|lee(?:me)?) (?:un poco )?mas (?:rapido|ligero)|no hables tan lento", "ritmo", "rapido");

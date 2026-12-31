@@ -1,0 +1,24 @@
+/* El Guardián: camina encima de la pantalla abierta. Solo él y su globo reciben toques; lo demás pasa de largo. */
+.monito { position: fixed; inset: 0; z-index: 4; pointer-events: none; }
+.monito[hidden] { display: none; }
+.monito > canvas, .monito-yo { position: absolute; left: 0; top: 0; }
+.monito-yo { pointer-events: auto; touch-action: none; cursor: grab; border-radius: 26px; }
+.monito-yo:active { cursor: grabbing; }
+.monito-globo { position: absolute; left: 0; top: 0; width: min(330px, calc(100vw - 16px)); max-height: min(52dvh, 420px); overflow: auto; padding: 14px 16px; border-radius: 18px; background: #fff1ee; color: #1d0705; pointer-events: auto; box-shadow: 0 8px 30px rgb(0 0 0 / .55); }
+.monito-globo[hidden] { display: none; }
+.monito-globo p { margin: 0; overflow-wrap: anywhere; }
+.monito-dijo { margin-bottom: 6px !important; color: #7a4a43; font-size: 15px; }
+.monito-que { color: #a3110b; font-size: 15px; font-weight: 700; }
+.monito-texto { font-size: 18px; font-weight: 600; line-height: 1.35; }
+.monito-tips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.monito-tips button { min-height: 44px; padding: 6px 14px; border-radius: 22px; background: #ffd6cd; color: #5e0a06; font-size: 16px; font-weight: 700; text-align: left; }
+.monito-tips .fuerte { width: 100%; min-height: 54px; background: #bf140d; color: #fff; font-size: 18px; text-align: center; }
+.monito-globo form { display: flex; gap: 8px; margin-top: 12px; }
+.monito-globo input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid #b98a82; border-radius: 14px; background: #fff; color: #1d0705; font-size: 16px; }
+.monito-globo input::placeholder { color: #7a4a43; }
+.monito-boton { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; background: #bf140d; color: #fff; }
+.monito-marca { position: absolute; border: 3px solid #ff4a35; border-radius: 14px; box-shadow: 0 0 0 3px #0008, 0 0 18px #ff2b1f; }
+.monito-marca[hidden] { display: none; }
+/* Espacio para que lo último de la página se pueda subir y no quede debajo de él. */
+body.con-monito:not(.bare, .full) { padding-bottom: calc(var(--tabs) + var(--safe-b) + 130px); }
+body.desk.con-monito:not(.full) { padding-bottom: 170px; }

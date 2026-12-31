@@ -9,7 +9,7 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>Nexus</RootNamespace>
     <AssemblyName>Nexus</AssemblyName>
-    <Version>0.1.29</Version>
+    <Version>0.1.30</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -32,6 +32,7 @@
     <PackageReference Include="SharpCompress" Version="0.50.12" />
     <Content Include="ayuda.html" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="puente.js" LogicalName="puente.js" />
+    <EmbeddedResource Include="guardian.png" LogicalName="guardian.png" />
     <EmbeddedResource Include="nexus.ico" LogicalName="nexus.ico" />
   </ItemGroup>
 </Project>

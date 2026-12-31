@@ -43,7 +43,10 @@ sealed partial class Nexus
     {
         QuitarMarcas();
         if (panel.Visible && panel.Bounds.IntersectsWith(zona)) { panel.Hide(); await Task.Delay(120); }
-        return await Task.Run(() => FotoDe(zona));
+        if (!guardian.Visible || !guardian.Cuerpo.IntersectsWith(zona) && !guardian.Texto.IntersectsWith(zona)) return await Task.Run(() => FotoDe(zona));
+        guardian.Fuera(true);
+        try { await Task.Delay(120); return await Task.Run(() => FotoDe(zona)); }
+        finally { guardian.Fuera(false); }
     }
 
     async Task<bool> QueSeVe()
@@ -131,7 +134,7 @@ sealed partial class Nexus
         switch (g.Que)
         {
             case "tocar" or "doble" or "derecho":
-                if (!await Clic(punto, g.Que == "tocar" ? "" : g.Que, marca == null ? null : nombre)) return null;
+                if (!await Clic(punto, g.Que == "tocar" ? "" : g.Que, marca == null ? null : nombre, marca?.Donde)) return null;
                 return $"{g.Que} {(nombre.Length > 0 ? $"«{nombre}»" : $"el punto {g.X},{g.Y}")}";
             case "arrastrar":
                 var fin = En(g.X2, g.Y2);

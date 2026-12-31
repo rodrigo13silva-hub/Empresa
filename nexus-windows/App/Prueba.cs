@@ -127,6 +127,21 @@ static partial class Prueba
         await Oye("Oye Nexus, modo breve");
         Es((await Oye("Oye Nexus, pon el modo oscuro", 3)).dijo == "" && Tema() is 0, "En modo breve solo suena un tono");
         await Oye("Oye Nexus, quita el modo breve");
+        // El Guardián es la cara de la misma conversación
+        await Oye("Oye Nexus, para", 1);
+        nexus.Figura.Fuera(false);
+        Es(nexus.Figura.Presente, "El Guardián está a la vista");
+        voz.Dijo.Clear();
+        _ = nexus.Tocado();
+        await Task.Delay(300);
+        Es(!nexus.Figura.Texto.IsEmpty, "Al tocarlo escucha, con su globo");
+        Es((await Oye("qué hora es")).dijo.Contains("la"), "Tocarlo es como llamarlo: contesta sin decir su nombre");
+        var (seVa, _) = await Oye("Oye Nexus, escóndete");
+        await Task.Delay(1500);
+        var ido = !nexus.Figura.Visible;
+        var (vuelve, _) = await Oye("Oye Nexus, aparece");
+        await Task.Delay(1500);
+        Es(seVa.Length > 0 && ido && vuelve.Length > 0 && nexus.Figura.Visible, $"Se esconde y aparece: {seVa} {vuelve}");
         await PonerVideo(Oye);
         nexus.Apagado();
     }
@@ -411,9 +426,43 @@ static partial class Prueba
         panel.Show();
         var n = new Numeros(SystemInformation.VirtualScreen, await Numeros.Leer(v.Handle));
         n.Show();
+        // El Guardián va al botón de la ventana, lo señala y no lo tapa
+        var meta = new Button { Text = "Guardar", Bounds = new(300, 180, 110, 36) };
+        v.Controls.Add(meta);
+        var sitio = v.RectangleToScreen(meta.Bounds);
+        var guardian = new Guardian(null) { Habla = () => true };
+        guardian.Partir();
+        guardian.Dice("Nexus", "Aquí está. Si quieres que lo toque, di: tócalo.", Color.DodgerBlue, null, true);
+        guardian.Senala(sitio, 30);
+        var otros = new[] { "escucha", "celebra", "brazos" }.Select((g, i) => { var o = new Guardian(new Point(c.Width / 2 + 60 + i * 130, c.Height - 60)); o.Partir(); o.Gesto(g, 60); return o; }).ToArray();
+        var vuelta = Stopwatch.StartNew();
+        while (guardian.Cuerpo is var b0 && vuelta.Elapsed.TotalSeconds < 5) { await Task.Delay(400); if (guardian.Cuerpo == b0) break; }
+        Es(guardian.Presente && !guardian.Cuerpo.IntersectsWith(sitio) && !guardian.Texto.IntersectsWith(sitio) && !guardian.Texto.IsEmpty && Math.Abs(guardian.Cuerpo.X - sitio.X) < 330, $"El Guardián llega al botón en {vuelta.Elapsed.TotalSeconds:0.0} s sin taparlo");
+        var suyo = Win.En(new(guardian.Cuerpo.X + guardian.Cuerpo.Width / 2, guardian.Cuerpo.Y + guardian.Cuerpo.Height / 2));
+        Es(suyo != guardian.Handle, "Los clics lo atraviesan");
+        Cursor.Position = new(guardian.Cuerpo.X + guardian.Cuerpo.Width / 2, guardian.Cuerpo.Y + guardian.Cuerpo.Height / 2);
+        await Task.Delay(400);
+        Es(Win.En(Cursor.Position) == guardian.Handle, "Con el mouse encima se deja tocar");
+        guardian.Traspasa();
+        Es(Win.En(Cursor.Position) != guardian.Handle, "Cuando Nexus usa el mouse, no queda en medio");
+        Es(Win.GetForegroundWindow() != guardian.Handle, "No quita el foco");
+        Es(guardian.Costo < 12, $"Dibujarlo cuesta {guardian.Costo:0.0} ms");
+        var juego = new Form { FormBorderStyle = FormBorderStyle.None, StartPosition = FormStartPosition.Manual, Bounds = c, BackColor = Color.Navy };
+        juego.Show();
+        Win.AlFrente(juego.Handle);
+        await Task.Delay(1500);
+        Es(!guardian.Visible, "En un juego a pantalla completa se esconde");
+        juego.Dispose();
+        await Task.Delay(1800);
+        Es(guardian.Visible, "Al salir del juego vuelve");
+        guardian.Senala(sitio, 30);
+        await Task.Delay(1200);
+        guardian.Fuera(true);
+        Es(!guardian.Visible, "Sale para las fotos de la pantalla");
+        guardian.Fuera(false);
         await Task.Delay(700);
         using (var foto = new Bitmap(c.Width, c.Height)) { using (var gr = Graphics.FromImage(foto)) gr.CopyFromScreen(c.Location, Point.Empty, c.Size); using var chica = new Bitmap(foto, c.Width * 2 / 3, c.Height * 2 / 3); chica.Save(Path.Combine(Datos.Carpeta, "prueba.jpg"), System.Drawing.Imaging.ImageFormat.Jpeg); }
-        foreach (var f in new Form[] { g, panel, n }) f.Dispose();
+        foreach (var f in new Form[] { g, panel, n, guardian }.Concat(otros)) f.Dispose();
         var decia = Nexus.Hora(new(2026, 1, 1, 17, 30, 0));
         Es(decia == "Son las cinco y media de la tarde.", decia);
 

@@ -65,7 +65,7 @@ sealed partial class Nexus
 
     /// <summary>Para la prueba.</summary>
     public async Task<bool> Conoce(string t) => (await cerebro.Conoce(t)).Length > 0;
-    public void Apagado() { icono.Visible = false; panel.Hide(); cerebro.Terminar(); }
+    public void Apagado() { icono.Visible = false; panel.Hide(); guardian.Dispose(); cerebro.Terminar(); }
 
     // --- Confirmaciones ---
     /// <summary>Un «listo» que en modo breve es solo un tono.</summary>

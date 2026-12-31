@@ -60,6 +60,7 @@ import { closest, FOOTBALL_ASKS } from './variants.js';
 import { sync } from './enlace.js';
 import { tellDues } from './cuentas.js';
 import { openRecorder } from './grabar.js';
+import { steps as guideSteps } from './guias.js';
 import { closes, hanging, mendAmounts, withoutEnd, withoutFillers } from './titubeos.js';
 import { currentTrip, dayText, destinationText, endTrip, howFar, minutesOf, passing, patchTrip, startTrip, travel, travelText, waiting, whereText } from './viaje.js';
 import { brief, briefParts, contactOf, fetchAhead, markTold, nextVisit, toldToday, upcoming, VISIT_PHRASES } from './visita.js';
@@ -89,6 +90,7 @@ const OUTSIDE = ['go', 'plan', 'nextStop', 'search', 'near', 'map', 'app', 'call
 const DAY = ['agrega a la ruta', 'graba la visita', 'qué me falta facturar', 'siguiente reproducción', 'siguiente video', 'video anterior', 'hoy me toca', 'mi ruta', 'siguiente parada', 'terminar el día', 'qué vendí hoy', 'qué vendí esta semana', 'clientes nuevos', 'busca clientes', 'busca clientes en mi ruta'];
 // Los números van pegados al nombre: sueltos, el motor propio dejaba de oír «en diez minutos».
 const SCREEN_PHRASES = ['oye nexos', 'nexos'].flatMap((name) => ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'número uno', 'número dos', 'número tres', 'número cuatro'].map((n) => `${name} ${n}`)).concat('pantalla uno', 'pantalla dos', 'pantalla tres', 'pantalla cuatro', 'vuelve al inicio');
+const BYE = /^(?:(?:ya|bueno|ok|listo|no) )?(?:eso (?:es|era|seria)(?: todo)?|nada mas|no gracias|muchas gracias|gracias|deja(?: de escuchar)?|terminamos|listo)(?: (?:nexus|gracias|por ahora|nada mas))*$/;
 const KEEPS = ['step', 'repeat', 'skip', 'play', 'time', 'timers', 'timer', 'careDone', 'careLater']; // No cancelan lo que venía después.
 // Lo que no se le cuenta a cualquiera que diga su nombre cerca de un teléfono bloqueado.
 const PRIVATE = ['whoWorks', 'whereWorks', 'reach', 'phone', 'dropPerson', 'dropPeople', 'fixPerson', 'dues', 'prepareVisit', 'mail', 'firm', 'readMail', 'reviewMails', 'debts', 'sales', 'site', 'quotes', 'spent', 'recall', 'log', 'firms', 'call', 'route', 'nearSites', 'prospects', 'askQuote', 'readyQuotes', 'nearDebts', 'notSeen', 'message', 'sendCatalog', 'contact', 'noteAbout', 'aboutMe', 'forgetMe', 'dayAhead', 'undo', 'shareDay', 'listed', 'sayAgain', 'first', 'howLong', 'morning', 'askedFor', 'answerDue', 'reschedule'];
@@ -218,7 +220,7 @@ function timeText() {
 // idle: solo está atento a que lo llamen, fuera de Conducir. No toma la palabra por su cuenta.
 // answers: lo que responde la pantalla a esa frase, como «otro» o «vamos», o null. offered: las canciones que ya están en pantalla, o null. numbered: lo demás que está numerado, cada cosa con say o run.
 // goScreen: entra a una pantalla por su lugar en SCREENS; -1 es el inicio.
-export function createAssistant({ items, signal, onState, idle = false, offered = () => null, numbered = () => null, answers = () => null, firmShown = () => null, goScreen = () => {} }) {
+export function createAssistant({ items, signal, onState, idle = false, offered = () => null, numbered = () => null, answers = () => null, firmShown = () => null, goScreen = () => {}, guide = null, behind = () => idle }) { // guide: el Guardián, que muestra con el dedo. behind: si sigue atento con la app cerrada.
   // state: { status, text, action, tips } mientras conversa; null cuando está libre.
   let state = null;
   let stop = null;
@@ -248,6 +250,8 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
   let lastSong = ''; // De qué fue la última recomendación, para «otra».
   let songs = null; // Las canciones que está ofreciendo: { batch, where }.
   let videos = null; // Los videos que está ofreciendo.
+  let chatting = false; // Se conversa con el Guardián: después de cada respuesta vuelve a escuchar, sin que haya que tocarlo ni nombrarlo.
+  let lost2 = 0; // Cuántas frases seguidas no parecían para él.
   let typed = false; // La orden se escribió: no se abre el micrófono para seguir conversando.
   let spoken1 = []; // Lo dicho en esta orden, y en la anterior.
   let spoken0 = [];
@@ -1957,6 +1961,26 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
         return;
       }
       case 'setting': await adjust(order); return;
+      case 'guide': {
+        if (onTheMove()) { await say('Vas manejando. Cuando pares, te lo muestro.'); return; }
+        const steps = guide?.steps(order.id) ?? guideSteps(order.id);
+        if (!steps.length) { await say('Ábreme en la pantalla que quieras y te explico qué hace cada cosa.'); return; }
+        const mine = stop.signal;
+        try {
+          for (const step of steps) {
+            await guide?.point(step, mine);
+            if (mine.aborted) return;
+            await say(step.di);
+            if (mine.aborted) return;
+          }
+        } finally { guide?.done(); }
+        return;
+      }
+      case 'move':
+        if (!settings().monito) { await say('Estoy escondido. Di: muestra el Guardián, y aparezco.'); return; }
+        guide?.move(order.how);
+        await say(onTheMove() ? 'Cuando dejes de manejar.' : pick({ pasea: ['Voy a estirar las piernas.', 'Una vuelta y vuelvo.'], saluda: ['Hola, mucho gusto.', 'Hola. Un gusto saludar.'], celebra: ['Hago lo que puedo con esta armadura.', 'No nací para bailar, pero ahí va.'] }[order.how]));
+        return;
       case 'tutorial': {
         if (order.on !== undefined) { setSetting('tutorial', order.on); await say(order.on ? 'Listo. Te muestro el tutorial la próxima vez que me abras.' : 'Listo, no te muestro más el tutorial.'); return; }
         if (onTheMove()) { await say('Vas manejando. Cuando pares, te lo muestro.'); return; }
@@ -2351,20 +2375,26 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       }
       if (stop !== mine) return; // Otra orden ya tomó el control.
       work = null;
+      if (chatting && !next && !typed) next = { kind: 'charla', asked: true, tips: [] };
       if (!next || mine.signal.aborted || signal.aborted || state?.action || isReading()) break;
       open = await suggest(next);
       if (stop !== mine) return;
-      if (!open || typed || byEar || !canListen || !navigator.onLine) break;
+      if (!open || typed || (byEar && !chatting) || !canListen || !navigator.onLine) break;
       const said = await dictate(mine.signal).catch(() => '');
       if (stop !== mine) return;
       const order = said && reply(afterName(said, settings().name) || said);
       open = false;
       // El computador oye también la tele y a sí mismo. Nadie preguntó nada: lo que no se entiende no era para Nexus, y contestarlo alargaba la conversación sola.
-      if (order && window.NexusPC && !forMe(order)) break;
+      if (order && window.NexusPC && !chatting && !forMe(order)) break;
+      if (chatting && order) {
+        lost2 = forMe(order) ? 0 : lost2 + 1; // Dos seguidas que no entiende suelen ser la tele u otra persona.
+        if (lost2 > 1 || BYE.test(plain(order))) break;
+      }
       if (order && !mine.signal.aborted) work = () => obey(order);
     }
     stop = null;
     mine.abort();
+    chatting = false;
     if (signal.aborted) return;
     if (open) { armed = setTimeout(disarm, WAIT_MS); listen(); return; }
     if (!state?.action) clear();
@@ -2434,6 +2464,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       if (stop.signal.aborted) return;
       if (said && longer(afterName(said, settings().name) || said)) said = withoutFillers(await slowly(said));
       if (stop.signal.aborted) return;
+      if (said && chatting) lost2 = forMe(said) ? 0 : 1;
       if (said) await obey(afterName(said, settings().name) || said);
       else beep(false);
     });
@@ -2478,7 +2509,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   function deafen() { ears?.abort(); ears = null; }
   function again() { setTimeout(() => { if (signal.aborted || ears || stop) return; if (window.NexusApp?.dictando?.()) again(); else listen(); }, 2000); }
   async function listen() {
-    if (ears || held || signal.aborted || (document.hidden && !idle) || !settings().handsFree || !await engineReady()) return;
+    if (ears || held || signal.aborted || (!behind() && (document.hidden || (idle && window.NexusApp?.fondo))) || !settings().handsFree || !await engineReady()) return;
     const mine = new AbortController();
     ears = mine;
     try {
@@ -2493,7 +2524,8 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     }
   }
   // Atento con la app cerrada, el micrófono lo cuida la app de Android y no depende de que la página se vea.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); else if (!idle) deafen(); }, { signal });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) listen(); else if (!behind()) deafen(); }, { signal });
+  window.addEventListener('nexusfondo', () => { if (!idle || behind()) return; if (window.NexusApp.fondo) deafen(); else listen(); }, { signal });
 
   // La parada terminó: si fue donde un cliente, pregunta. Si no, queda igual en la bitácora, sin interrumpir.
   async function leftPlace(stay) {
@@ -2682,6 +2714,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   const mailTold = async () => { await Promise.race([sync(true), new Promise((done) => { setTimeout(done, 8000); })]); return (await get('datos', 'avisado'))?.correo ?? 0; };
   const checkMail = async () => {
     if (!settings().mails || !navigator.onLine || !free()) return;
+    if (idle && !behind() && (document.hidden || window.NexusApp?.fondo)) return;
     const box = await mailbox();
     // Una cotización que la persona pidió y ya está lista: se le lee y espera su respuesta. En el computador no toma el micrófono sola.
     const ready = box && !idle ? await newQuotes(box).catch(() => []) : [];
@@ -2718,7 +2751,8 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
 
   const self = {
     // Botón Hablar: para quien no usa manos libres.
-    talk: () => { typed = false; listenFreely(''); },
+    // chat: una conversación de corrido, hasta que la persona se calle o se despida.
+    talk: (chat = false) => { typed = false; listenFreely(chat ? 'Dime' : ''); chatting = chat === true; lost2 = 0; },
     write,
     tellItem: (item) => { stop?.abort(); run(async () => tellItem(item)); },
     // Se llama al partir desde la pantalla de inicio.
@@ -2732,7 +2766,7 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     tell: (text) => run(() => say(text)),
     go: (place, address, comuna = '') => run(() => goTo(place, address, { comuna })),
     leave: () => { calm(); stop?.abort(); }, // Corta la conversación sin retomar la música: va a sonar otra.
-    cancel: () => { if (writing) { writing.abort(); return; } if (notice?.live) dismissNotice(); if (stop) { const s = stop; s.abort(); } else disarm(); },
+    cancel: () => { chatting = false; if (writing) { writing.abort(); return; } if (notice?.live) dismissNotice(); if (stop) { const s = stop; s.abort(); } else disarm(); },
     choose: (tip) => { stop?.abort(); run(() => obey(tip.say)); },
     act: () => state?.action?.(),
     dismiss: clear,

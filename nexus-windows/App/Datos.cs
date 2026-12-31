@@ -15,6 +15,10 @@ class Preferencias
     public float Ritmo { get; set; } = 1.05f;
     public bool InicioPreguntado { get; set; }
     public bool Panel { get; set; } = true;
+    /// <summary>El Guardián a la vista, y dónde lo dejó la persona.</summary>
+    public bool Monito { get; set; } = true;
+    public int? MonitoX { get; set; }
+    public int? MonitoY { get; set; }
     /// <summary>«auto» elige según la memoria. También «grande», «chica» o «no».</summary>
     public string Mente { get; set; } = "auto";
     /// <summary>Cuánto espera antes de dar por terminada una frase. 1 es lo normal, 2 es el doble.</summary>

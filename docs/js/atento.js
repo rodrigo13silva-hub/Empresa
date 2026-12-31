@@ -1,6 +1,7 @@
 // Nexus atento fuera de Conducir: oye su nombre, responde encima de cualquier pantalla y vuelve a quedar callado.
 import { createAssistant, loadItems } from './assistant.js';
-import { createAvatar } from './avatar.js';
+import { createAvatar, unseen } from './avatar.js';
+import { createMonito, wantsMonito } from './monito.js';
 import { openSong, songPane } from './canciones.js';
 import { isReading, reading, stopReading } from './reader.js';
 import { isDesk, place } from './equipo.js';
@@ -67,18 +68,23 @@ export const videoTalk = (assistant, avatar, state, clips, load) => {
 
 // Fuera de Conducir, cada número lleva a su pantalla de siempre.
 const PLACES = ['jornada', 'canciones', 'videos', 'noticias'];
-function start(items, signal) {
+// body: con el Guardián, que conversa parado en la pantalla. Sin él, o cuando hay que elegir canciones o videos, la respuesta ocupa la pantalla.
+function start(items, signal, body = true) {
   const now = h('div', { class: 'drive-now single' });
   const root = h('div', { class: 'drive solo standby', hidden: true }, now);
   const avatar = createAvatar(signal);
   document.body.append(root);
+  const monito = body && createMonito({ signal, assistant: () => assistant });
   signal.addEventListener('abort', () => root.remove());
   // Primero termina lo que estaba preguntando: si no, tomaría el silencio como un sí a la primera canción.
   const otherSongs = (about) => { assistant.cancel(); setTimeout(() => assistant.choose({ say: about ? `recomiéndame canciones de ${about}` : 'recomiéndame una canción' })); };
-  const assistant = createAssistant({ items, signal, idle: true, numbered: () => PLACES.map((_, i) => ({ screen: i })),
+  const assistant = createAssistant({ items, signal, idle: true, guide: monito && monito.guide, behind: () => isDesk() || staysAwake(), numbered: () => PLACES.map((_, i) => ({ screen: i })),
     goScreen: (n, batch) => { location.hash = batch?.topic ? `videos/${batch.topic}` : PLACES[n] ?? 'conducir'; },
     onState: (state) => {
-    root.hidden = !state && !isReading();
+    const lists = !!(state?.videos || state?.songs) && !state.action;
+    const mine = monito && wantsMonito() && !lists;
+    if (monito) monito.show(state, lists);
+    root.hidden = mine || (!state && !isReading());
     if (root.hidden) { now.replaceChildren(); return; }
     const clipping = !!state?.videos && !state.action;
     const picking = clipping || (!!state?.songs && !state.action);
@@ -89,9 +95,11 @@ function start(items, signal) {
     root.querySelector('.drive-voice')?.remove();
     root.append(voiceBar(assistant, () => {}, { calls: false }));
   } });
-  return assistant;
+  return { assistant, monito };
 }
 
+// Atento también con la app cerrada: solo si lo activó, porque deja el micrófono abierto.
+const staysAwake = () => { const s = settings(); return !!window.NexusApp?.siempre && s.always && s.handsFree && !resting; };
 let current = null; // El que está atento ahora: { page, items }.
 let resting = false; // La persona tocó «Dejar de oír»: descansa hasta que vuelva a abrir la app.
 // busy: la pantalla abierta usa el micrófono por su cuenta (Conducir, Transcribir).
@@ -100,17 +108,17 @@ export async function syncStandby(busy) {
   micBusy = busy;
   const app = window.NexusApp;
   const desk = isDesk();
-  if (!app?.siempre && !desk) return;
-  const { always, handsFree, name } = settings();
-  const on = desk || (always && handsFree && !resting); // En el computador siempre está, para escribirle; solo oye con manos libres.
-  app?.siempre?.(on);
+  const { name } = settings();
+  const awake = desk || staysAwake();
+  const on = awake || settings().monito; // En el computador siempre está, para escribirle; solo oye con manos libres.
+  app?.siempre?.(awake);
   if (!on || busy || (current && current.name !== name)) { current?.page.abort(); current = null; }
   if (!on || busy) return;
   if (current) { const { items } = current; const fresh = await loadItems(); items.splice(0, items.length, ...fresh); return; }
   const mine = { page: new AbortController(), items: [], name };
   current = mine;
   mine.items = await loadItems().catch(() => []);
-  if (current === mine) mine.assistant = start(mine.items, mine.page.signal);
+  if (current === mine) Object.assign(mine, start(mine.items, mine.page.signal));
 }
 // Una orden que manda otro equipo. Si no hay nadie atento en esta pantalla, se atiende igual.
 let helper = null;
@@ -119,7 +127,7 @@ async function borrow() {
   helper?.abort();
   helper = new AbortController();
   const { signal } = helper;
-  start(await loadItems().catch(() => []), signal);
+  start(await loadItems().catch(() => []), signal, false);
   return () => setTimeout(() => { if (helper?.signal === signal) { helper.abort(); helper = null; } }, 60000);
 }
 export async function obeyOther(text) {
@@ -137,7 +145,7 @@ const LOOK = 20000;
 export function startPending(driving) {
   let looking = false;
   const look = async () => {
-    if (looking) return;
+    if (looking || (current && !isDesk() && !staysAwake() && unseen())) return;
     looking = true;
     try {
       const due = await myTurn(driving() ? 'auto' : place === 'computador' ? 'computador' : 'celular');
@@ -158,7 +166,9 @@ export function startPending(driving) {
 }
 // Lo que se le escribe o el botón de hablar, desde la barra del computador.
 export const askNexus = (text) => current?.assistant?.write(text);
-export const talkNexus = () => current?.assistant?.talk();
+export const talkNexus = () => current?.assistant?.talk(wantsMonito());
+// El Guardián de esta pantalla, para que otra parte de la app le pida algo: guide.point({ en: ['.selector'] }, signal), guide.done(), guide.move('saluda') o greet('texto', [['botón', fn]]).
+export const guardian = () => current?.monito;
 export function watchStandby(sync) {
   window.addEventListener('nexusterminar', () => { resting = true; sync(); });
   window.addEventListener('nexusfondo', () => { if (!window.NexusApp.fondo && resting) { resting = false; sync(); } });
