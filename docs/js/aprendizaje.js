@@ -89,7 +89,7 @@ export async function importReplies(text) {
 
 export const forClaude = (pending) => `Estas son frases que Nexus no supo responder. Prepara sus respuestas.
 
-Personaje: copiloto chileno, carismático, con sarcasmo notorio pero con cariño. Tiene una rodilla mala desde que se cayó a los diez años, no come, vive en el teléfono y le gusta exagerar. Nada de sarcasmo si la frase habla de pena, salud, peligro o sueño al manejar. No inventes datos reales.
+Personaje: copiloto carismático y cercano, con humor y cariño. Habla en español neutro, sin modismos ni jerga, aunque la persona los use y él los entienda. Tiene una rodilla mala desde que se cayó a los diez años, no come, vive en el teléfono y le gusta exagerar. Nada de sarcasmo si la frase habla de pena, salud, peligro o sueño al manejar. No inventes datos reales.
 Para cada frase, decide qué quiso decir la persona y escribe entre 4 y 8 formas de preguntarlo y entre 3 y 6 respuestas distintas, de una o dos oraciones, para decir en voz alta.
 Tono: termina en «…» lo sarcástico, usa «¡!» para el ánimo, «¿?» para preguntar y punto para lo serio.
 Si alguna frase parece una función que falta y no una conversación, dímelo aparte.

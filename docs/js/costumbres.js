@@ -26,6 +26,17 @@ export function usual(now = new Date()) {
   return [...days].filter(([say, set]) => set.size >= ENOUGH && !log.some((x) => x.say === say && x.day === today) && offers[say]?.day !== today && (offers[say]?.times ?? 0) < IGNORED)
     .sort((a, b) => b[1].size - a[1].size)[0]?.[0] ?? '';
 }
+// Las costumbres ya formadas, de la más repetida a la menos: qué pide y cerca de qué hora.
+export function usualList(now = new Date()) {
+  const from = isoDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - DAYS));
+  const by = new Map();
+  for (const x of load().log) if (x.day >= from) by.set(x.say, [...(by.get(x.say) ?? []), x]);
+  return [...by].map(([say, list]) => {
+    const hours = list.map((x) => x.h).sort((a, b) => a - b);
+    const h = hours[Math.floor(hours.length / 2)];
+    return { say, h, days: new Set(list.filter((x) => Math.abs(x.h - h) <= 1).map((x) => x.day)).size };
+  }).filter((x) => x.days >= ENOUGH).sort((a, b) => b.days - a.days);
+}
 export function offered(say, now = new Date()) {
   const data = load();
   data.offers[say] = { day: isoDay(now), times: (data.offers[say]?.times ?? 0) + 1 };

@@ -1,5 +1,6 @@
 import { APP_PHRASES, findApp, searchApp } from './apps.js';
 import { askClear, askTimer } from './avisos.js';
+import { askSetting } from './ajustar.js';
 import { askQuiet } from './callar.js';
 import { askShopping } from './compras.js';
 import { bareCalc, calculate } from './calculo.js';
@@ -473,6 +474,8 @@ function grasp(text, items) {
   if (own) return { do: 'open', item: own };
   const intro = clearIntro(text);
   if (intro) return intro;
+  const setting = askSetting(text);
+  if (setting) return setting;
   const talk = chat(asked) ?? chat(direct(text) || text);
   if (talk) return { do: 'talk', talk };
   const story = askStory(asked);
@@ -596,7 +599,7 @@ function grasp(text, items) {
     return { do: 'skip', by: /^(a[dv])/.test(jump[1]) ? seconds : -seconds };
   }
   if (/^(?:quita|saca|salta(?:te)?|no me gusta) (?:esa|esta|la) (?:cancion|musica|tema)$|^no me gusta (?:esta|esa)$/.test(t)) return { do: 'step', by: 1 };
-  if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! partido)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
+  if (/^(siguiente|proxima|proximo|otra|cambia|salta|pasa)\b(?! (?:partido|voz|cosa|tus?|mis?|sus?|de voz|el nombre)\b)(?: \S+){0,2}$/.test(t)) return { do: 'step', by: 1 };
   if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
   if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
   const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para|pal?))?\b\s*(.*)$/);

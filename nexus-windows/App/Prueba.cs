@@ -72,6 +72,14 @@ static partial class Prueba
         var (agrega, _) = await Oye("Oye Nexus, agrega pan y leche a la lista de compras");
         var (lista, _) = await Oye("Oye Nexus, qué hay en la lista de compras");
         Es(agrega.Contains("pan y leche") && lista.Contains("pan y leche"), $"Lista de compras: {agrega} {lista}");
+        var (corrige, _) = await Oye("Oye Nexus, no, quería decir mis tareas");
+        Es(corrige.Contains("tareas"), $"Si lo corrigen, hace lo que era: {corrige}");
+        Datos.Vio("cómo viene la cosa", "mis tareas");
+        Es(!Datos.Sabe().Atajos.Any(a => a.Solo) && Datos.Vio("cómo viene la cosa", "mis tareas"), "A la segunda vez igual, la aprende");
+        var (aprendida, _) = await Oye("Oye Nexus, cómo viene la cosa");
+        await Oye("Oye Nexus, no, quería decir qué hay en la lista de compras");
+        Es(aprendida.Contains("tareas") && Datos.Sabe().Atajos.Single(a => a.Solo).Haz.Contains("lista"), $"Si la aprendió mal, la corrige: {aprendida}");
+        Datos.Desaprender("cómo viene la cosa");
         var (rutina, _) = await Oye("Oye Nexus, crea una rutina");
         await Oye("a trabajar");
         var (aprendio, _) = await Oye("dime qué hora es y mis tareas");
@@ -334,6 +342,9 @@ static partial class Prueba
         for (var i = 0; i < 12 && !tomada; i++) { await Task.Delay(2500); tomada = await cerebro.Preguntar("hola"); }
         Es(tomada && hablo.Length > 0, $"La página responde: {hablo}");
         if (tomada) Es(await cerebro.AlCelular("pon Bruno Mars") == "sin-vinculo", "Sin vincular lo dice");
+        await cerebro.Preguntar("quiero que sepas que me gusta el café sin azúcar");
+        for (var i = 0; i < 20 && cerebro.Persona.Length == 0; i++) await Task.Delay(200);
+        Es(cerebro.Persona.Contains("café"), $"Recuerda lo que la persona cuenta de sí: {cerebro.Persona}");
         Es(await cerebro.Conoce("cómo está el clima") == "weather" && await cerebro.Conoce("explícame qué es la inflación") == "" && await cerebro.Conoce("cuándo juega el Real Madrid") == "football" && await cerebro.Conoce("me harías el favor de decirme cómo está el clima") == "weather", "Sabe qué conoce la página");
 
         var captura = Path.Combine(carpeta, "pantalla.png");

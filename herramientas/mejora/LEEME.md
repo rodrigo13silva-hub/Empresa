@@ -11,6 +11,7 @@ anotar → agrupar → buscar la causa → mirar afuera → corregir → probar 
 - `revisar.mjs carpeta-datos [desde]`: arma el informe con lo que Nexus anotó en el computador. Agrupa fallas iguales, une un intento fallido con la frase que sí resultó dentro de 45 segundos, y marca lo repetido y lo que la persona frenó.
 - `probar-web.mjs [frases-extra.json]`: abre cada pantalla y revisa que siga entendiendo `frases.json`. Corre solo en cada pull request («Nexus Web»). Una frase con solo `di` muestra qué entiende hoy, sin exigir nada.
 - `probar-tutorial.mjs [carpeta-para-fotos]`: recorre el tutorial, Transcribir y lo que entiende de un relato, con frases escritas en vez de voz.
+- `probar-contexto.mjs`: conversa de corrido y revisa que siga el hilo («envíale un catálogo» después de nombrar un cliente), que recuerde lo que la persona cuenta y que no confunda de quién se habla. Con `VER=1` muestra cada respuesta.
 - Las órdenes del computador se prueban con `dotnet run --project nexus-windows/Pruebas`.
 
 ## Reglas

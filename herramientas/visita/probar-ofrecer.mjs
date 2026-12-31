@@ -27,7 +27,7 @@ const setup = () => {
   };
   window.open = (u) => { abierto.push(u); return {}; };
 };
-const browser = await chromium.launch();
+const browser = await chromium.launch(process.env.NAVEGADOR ? { channel: process.env.NAVEGADOR } : {});
 async function device(name, options) {
   const context = await browser.newContext({ locale: 'es-CL', timezoneId: 'America/Santiago', serviceWorkers: 'block', permissions: ['geolocation'], geolocation: { latitude: -34.4380, longitude: -71.0770 }, ...options });
   await context.addInitScript(setup);

@@ -10,6 +10,7 @@ import { takeNumber } from './numeros.js';
 import { aroundText, choose, costs, envio, findFirm, reached, requestText, sendRequest, setMarks, untouched } from './prospectos.js';
 import { search } from './sitios.js';
 import { h, isoDay, toast } from './ui.js';
+import { contactOf } from './visita.js';
 import { plain } from './voice.js';
 
 const REST = 60 * 86400000; // A una empresa no se le vuelve a escribir en frío antes de dos meses.
@@ -108,6 +109,7 @@ async function firmOf(order, talk, question) {
   const e = near || await findFirm({ name });
   if (e) return e;
   const site = search(name);
+  if (site.sure && site.hits.length === 1 && (await contactOf(site.hits[0])).baja) { await talk.say(`${site.hits[0].nombre} pidió no recibir más contactos.`); return null; }
   await talk.say(site.sure && ['Inex', 'APR'].includes(site.hits[0]?.de) ? `${site.hits[0].nombre} es de tu otro trabajo, así que no le ofrezco lo de RYS.` : `No encontré ${name} entre las empresas de RYS. Puedes pedirme que busque por comuna.`);
   return null;
 }
