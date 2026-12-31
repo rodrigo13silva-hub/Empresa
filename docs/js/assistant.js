@@ -95,7 +95,7 @@ const PRIVATE = ['whoWorks', 'whereWorks', 'reach', 'phone', 'dropPerson', 'drop
 const OWN_NEWS = /\b(?:boletin|resumen)\b(?! de(?:l)? (?:partido|futbol|la fecha|noticias))/; // El suyo, con lo de su empresa.
 const yes = (text) => /^(?:si|sip|sipo|ya|yapo|eso|claro|bueno|dale|ok|oka|correcto|exacto|obvio|bacan|filete|de una(?! vez)|de todas maneras|hagale|demosle|por supuesto)\b/.test(plain(text));
 const WAIT_MS = 8000;
-const NAME_MS = 1500;
+const NAME_MS = 900;
 const QUIET_MS = 30 * 60000; // Después de algo delicado, un rato sin sarcasmo.
 const MAIL_MS = (isDesk() ? 5 : 10) * 60000; // Cada cuánto revisa si llegó un correo que valga la pena avisar.
 const ANSWER_MS = 10 * 60000; // Hasta cuándo una respuesta suelta vale para lo último que preguntó.
@@ -140,9 +140,9 @@ async function saveNote(text, title = '') {
 }
 
 // Dicta texto libre: primero con el dictado del teléfono, y si no está, con el motor propio.
-export async function dictate(signal, onPartial) {
+export async function dictate(signal, onPartial, loose = false) {
   if (canListen) {
-    try { return await hear(signal, onPartial); } catch (err) { if (!await engineReady()) throw err; }
+    try { return await hear(signal, onPartial, loose); } catch (err) { if (!await engineReady()) throw err; }
   }
   const mine = new AbortController();
   const both = AbortSignal.any([signal, mine.signal]);
@@ -2355,12 +2355,13 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
       open = await suggest(next);
       if (stop !== mine) return;
       if (!open || typed || byEar || !canListen || !navigator.onLine) break;
-      const said = await dictate(mine.signal).catch(() => '');
+      const said = await dictate(mine.signal, undefined, true).catch(() => '');
       if (stop !== mine) return;
       const order = said && reply(afterName(said, settings().name) || said);
       open = false;
       // El computador oye también la tele y a sí mismo. Nadie preguntó nada: lo que no se entiende no era para Nexus, y contestarlo alargaba la conversación sola.
-      if (order && window.NexusPC && !forMe(order)) break;
+      // Con su nombre sí era para él: si no lo entiende, lo pregunta.
+      if (order && window.NexusPC && afterName(said, settings().name) === null && !forMe(order)) break;
       if (order && !mine.signal.aborted) work = () => obey(order);
     }
     stop = null;
@@ -2430,7 +2431,10 @@ const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
     deafen();
     run(async () => {
       show('Te escucho', prompt || 'Di «pon…», «noticias», «anota…» o «ayuda»');
-      let said = await dictate(stop.signal, (p) => show('Te escucho', p));
+      let said = await dictate(stop.signal, (p) => show('Te escucho', p), true);
+      if (stop.signal.aborted) return;
+      // Lo llamaron y no se alcanzó a oír nada: lo pregunta una vez, en vez de quedar en blanco. En el computador eso lo hace el programa.
+      if (!said && !window.NexusPC) { await say('Dime, ¿qué necesitas?'); if (stop.signal.aborted) return; show('Te escucho', 'Dime'); said = await dictate(stop.signal, (p) => show('Te escucho', p), true); }
       if (stop.signal.aborted) return;
       if (said && longer(afterName(said, settings().name) || said)) said = withoutFillers(await slowly(said));
       if (stop.signal.aborted) return;

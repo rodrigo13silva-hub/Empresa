@@ -42,13 +42,15 @@ const ERRORS = {
 };
 
 // Escucha una frase. Devuelve '' si no se dijo nada; signal la interrumpe.
-export function hear(signal, onPartial) {
+// loose: no hay una pregunta pendiente. En el computador, el programa cumple él mismo lo que le toca, como «actualízate».
+export function hear(signal, onPartial, loose = false) {
   if (signal.aborted) return Promise.resolve('');
   return new Promise((resolve, reject) => {
     const rec = new Recognition();
     let text = '';
     let failure = null;
     rec.lang = 'es-CL';
+    if (window.NexusPC) rec.suelta = loose;
     rec.interimResults = !!onPartial;
     rec.onresult = (e) => { text = [...e.results].map((r) => r[0].transcript).join(' '); onPartial?.(text); };
     rec.onerror = (e) => { if (ERRORS[e.error]) failure = new Error(ERRORS[e.error]); };

@@ -33,23 +33,23 @@ public static class Turno
         var t = Texto.Plano(dicho);
         if (t.Length == 0 || Regex.IsMatch(t, $@" {Cierre}$")) return 0;
         if (Regex.IsMatch(t, $"^{Explica}\\b.*") && t.Split(' ').Length > 5) return 7000;
-        if (AMedias(dicho)) return 5000;
+        if (AMedias(dicho)) return 3500;
         var limpio = dicho.TrimEnd();
         // Una pregunta con su signo de cierre está completa: el motor lo pone cuando la voz sube y termina.
-        if (limpio.EndsWith('?') && t.Split(' ').Length >= 3) return 1000;
+        if (limpio.EndsWith('?') && t.Split(' ').Length >= 3) return 400;
         // «Necesito que me busques…», «manda al celular…», «dime cuántos clientes…»: falta lo principal.
-        if (Regex.IsMatch(t, @"^(?:(?:necesito|quiero|quisiera|me gustaria) que(?: me| te| le| lo| la)? \w+|(?:manda|mandale|envia|enviale|pon|reproduce|abre|busca)(?: al| en el| en mi) (?:celular|telefono|computador)|(?:dime|cuentame|averigua) (?:cuantos|cuantas|cual|cuales|que|si) \w+)$")) return 4000;
+        if (Regex.IsMatch(t, @"^(?:(?:necesito|quiero|quisiera|me gustaria) que(?: me| te| le| lo| la)? \w+|(?:manda|mandale|envia|enviale|pon|reproduce|abre|busca)(?: al| en el| en mi) (?:celular|telefono|computador)|(?:dime|cuentame|averigua) (?:cuantos|cuantas|cual|cuales|que|si) \w+)$")) return 3000;
         var o = Ordenes.Entender(dicho);
-        if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 3000 : t.Split(' ').Length >= 7 ? 1200 : 0;
-        if (Regex.IsMatch(t, @"^(?:si|cuando|mientras|apenas|cada vez que) \w+ \w+") && !limpio.TrimStart().StartsWith("sí", StringComparison.OrdinalIgnoreCase)) return 4000; // Una condición: falta qué hacer.
+        if (o.Count > 0) return o.Any(x => Abiertas.Contains(x.Hacer)) && !(o is [{ Hacer: "escribir", Que: "" }]) ? 1800 : t.Split(' ').Length >= 7 ? 700 : o.Any(x => x.Hacer is "abrir" or "ubicar") ? 200 : 0; // «Abre Visual…»: el nombre puede venir en dos partes.
+        if (Regex.IsMatch(t, @"^(?:si|cuando|mientras|apenas|cada vez que) \w+ \w+") && !limpio.TrimStart().StartsWith("sí", StringComparison.OrdinalIgnoreCase)) return 3000; // Una condición: falta qué hacer.
         // Listas, notas y rutas: se dictan de a pedazos.
-        if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 4500;
-        return t.Split(' ').Length switch { <= 4 => 1500, <= 8 => 2500, _ => 4000 };
+        if (Regex.IsMatch(t, @"\b(?:ruta|recorrido|visitar|visitas?|visite|me toca|tengo que|hay que|anota|apunta|nota|agrega|suma|recuerda(?:me)?|recordar|acuerdate|agenda|pregunta(?:le)?|cotizacion|dictado|hoy (?:voy|vamos|dia))\b")) return 3000;
+        return t.Split(' ').Length switch { <= 4 => 800, <= 8 => 1300, _ => 2200 };
     }
 
     /// <summary>Al responder una pregunta: un sí, un número o una opción corta se toman de inmediato.</summary>
     public static int EsperaRespuesta(string dicho) =>
-        Ordenes.EsSi(dicho) && Texto.Plano(dicho).Split(' ').Length <= 3 || Texto.SoloNumero(dicho) != null || Regex.IsMatch(Texto.Plano(dicho), "^(?:no|nopo|nada|ninguno|ninguna|cancela)$") ? 0 : Math.Max(1200, Espera(dicho));
+        Ordenes.EsSi(dicho) && Texto.Plano(dicho).Split(' ').Length <= 3 || Texto.SoloNumero(dicho) != null || Regex.IsMatch(Texto.Plano(dicho), "^(?:no|nopo|nada|ninguno|ninguna|cancela)$") ? 0 : Math.Max(700, Espera(dicho));
 
     /// <summary>Une los trozos como una sola frase: sin el punto que el motor pone en cada pausa ni la mayúscula que le sigue.</summary>
     public static string Unir(IEnumerable<string> trozos)

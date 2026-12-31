@@ -108,7 +108,7 @@ public static partial class Texto
         return x.Length == 0 || y.Length == 0 ? 0 : 1 - (double)Distancia(x, y) / Math.Max(x.Length, y.Length);
     }
 
-    static int Distancia(string a, string b)
+    internal static int Distancia(string a, string b)
     {
         var antes = Enumerable.Range(0, b.Length + 1).ToArray();
         for (var i = 1; i <= a.Length; i++)

@@ -23,8 +23,9 @@ public static partial class Ordenes
     }
 
     // Cómo se oye «oye Nexus» cuando sale pegado o cambiado: «Oi nexus», «Heinexus», «O inexor», «Hoy en Exo», «One exus», «O ennekus». Exige el llamado delante y nada más parecido.
-    [GeneratedRegex(@"^\s*(?:o yeah|oye|oy|oi|hoi|hoj|voj|oj|hoy|one|or|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|[ei]n{1,2}eks?us|nekus|enxus|next|nix)\b")] private static partial Regex Parecido();
-    static string? MalOido(string dicho)
+    [GeneratedRegex(@"^\s*(?:o yeah|you|yu|oye|oy|oi|hoi|hoj|voj|oj|hoy|one|or|o|oh|hei|hey|ei|ey|he|jey|ok|okay)\s*(?:en\s+|e|h)?(?:n?[aei]?n[aei](?:x|ks|cs)(?:[uoie]?(?:s|x|r|sh)?)|in[ei]ks?[ou]?s?|[ei]?n?(?:ex|eks)(?:us|os|o|u)|enaxus|inaxus|[ei]n{1,2}eks?us|nekus|enxus|next|nix)\b")] private static partial Regex Parecido();
+    /// <summary>Lo que sigue a un «oye Nexus» que se oyó como otra cosa: «You next, abre Steam». Null si no se parece.</summary>
+    public static string? MalOido(string dicho)
     {
         // Letra por letra, para que lo que sigue al nombre quede tal como se dijo.
         var llano = string.Concat(dicho.Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c.ToString().Normalize(System.Text.NormalizationForm.FormD)[0]) : ' '));
@@ -60,6 +61,26 @@ public static partial class Ordenes
         // Con «oye», que a veces se oye «hoy en», «o» o pegado al nombre.
         return Regex.IsMatch(dicho, $@"^{borde}(?:(?:oye|oe|oy|hoy|o|oí|hola|hey|jey|hei|ey|ei|eh|ok|okey)[\s,.!¡]+|(?:y\s+)?en\s+|oy?e(?=n|\s?n?[eé]n?x))", RegexOptions.IgnoreCase)
             || Regex.IsMatch(dicho, $@"\b(?:oye|hola|hey|ok)[\s,.!¡]+(?:en\s+)?(?:{Yo})\b", RegexOptions.IgnoreCase) ? orden : null;
+    }
+
+    /// <summary>«Nexus, abre Steam», sin el «oye». Exige que lo que sigue sea una orden o que haya una pausa tras el nombre: «Nexus se quedó pegado» habla de él, no con él. Null si no lo llamaron; vacío si solo dijeron su nombre.</summary>
+    public static string? PorNombre(string dicho)
+    {
+        var m = Regex.Match(dicho, $@"^[\s¿¡""]*(?:{Yo})\b(\s*[,.:;!?]+)?\s*(.*)$", RegexOptions.IgnoreCase | RegexOptions.Singleline);
+        if (!m.Success) return null;
+        var resto = m.Groups[2].Value.Trim();
+        return resto.Length == 0 || m.Groups[1].Success || Entender(resto).Count > 0 ? resto : null;
+    }
+
+    // Órdenes de una o dos palabras que el motor de voz suele cambiar por otra cosa: «Tualizati» era «actualízate». Ninguna borra ni cierra nada.
+    static readonly string[] Cortas = ["actualízate", "sube el volumen", "baja el volumen", "despierta", "descansa", "repite", "mis tareas", "mis correos", "qué hora es", "mi agenda", "el boletín", "las noticias"];
+    /// <summary>La orden corta a la que más se parece algo que no se entendió. Es para preguntar «¿Dijiste…?», nunca para hacerla de una vez. Null si no se parece a ninguna.</summary>
+    public static string? Cercana(string dicho)
+    {
+        var t = Texto.Plano(dicho).Replace(" ", "");
+        if (t.Length < 6 || Texto.Plano(dicho).Split(' ').Length > 3) return null;
+        var (cual, cuanto) = Cortas.Select(c => (c, p: Texto.Plano(c).Replace(" ", ""))).Select(x => (x.c, s: 1 - (double)Texto.Distancia(t, x.p) / Math.Max(t.Length, x.p.Length))).MaxBy(x => x.s);
+        return cuanto >= (cual.Length >= 10 ? 0.54 : 0.7) ? cual : null;
     }
 
     public static bool EsAlto(string dicho) => Regex.IsMatch(Texto.Plano(dicho), "^(?:para|parale|callate|calla|cancela|cancelar|basta|detente|alto|silencio|stop|olvidalo|nada)(?: ya)?$");

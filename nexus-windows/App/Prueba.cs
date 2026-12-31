@@ -64,6 +64,24 @@ static partial class Prueba
         Es(nada == "", $"Sin su nombre no cierra nada: {nada}");
         var (tele, _) = await Oye("el presidente viajó ayer a la zona norte", 3);
         Es(tele == "", $"Lo que no entiende sin su nombre no era para él: {tele}");
+        // Su nombre basta, y nada de lo que se le dice queda en blanco.
+        var (corto, _) = await Oye("Nexus, qué hora es");
+        Es(corto.Contains("la"), $"Contesta por su nombre, sin «oye»: {corto}");
+        var (ultima, _) = await Oye("You next, qué hora es");
+        Es(ultima.StartsWith("Son las") || ultima.StartsWith("Es la"), $"Entiende su nombre mal oído: {ultima}");
+        var pagina = nexus.ComoPagina(true);
+        var (encima, _) = await Oye("Actualízate.");
+        Es(encima.Contains("última versión") && await pagina == "", $"Con el micrófono abierto por la página también es una orden: {encima}");
+        pagina = nexus.ComoPagina(false);
+        var (resp, _) = await Oye("mañana a las cinco", 3);
+        Es(resp == "" && await pagina == "mañana a las cinco", $"Lo que contesta una pregunta sigue siendo la respuesta: {resp}");
+        var (parecida, _) = await Oye("Oye Nexus, tualizati");
+        var (era, _) = await Oye("sí");
+        Es(parecida.Contains("¿Dijiste «actualízate»?") && era.Contains("última versión"), $"Si oyó mal, pregunta: {parecida} {era}");
+        Datos.Desaprender("tualizati");
+        var (solo, espero) = await Oye("Oye Nexus");
+        var (luego, _) = await Oye("qué hora es");
+        Es(solo.Contains("¿qué necesitas?") && luego.Contains("la"), $"Si solo lo nombran, pregunta a los {espero:0.0} s y sigue: {solo} {luego}");
         // Con la voz conocida, lo que dice un video no cuenta aunque se entienda, y a un resfriado igual se le contesta.
         Voz suya = new(Quien.Suya, 0.6f), otra = new(Quien.Otra, 0.1f);
         de = suya; await Oye("Oye Nexus, qué hora es");

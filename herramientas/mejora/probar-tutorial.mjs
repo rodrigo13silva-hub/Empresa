@@ -148,6 +148,15 @@ await press('Terminar');
 await page.waitForFunction(() => dicho.some((x) => /queda solo la nota/.test(x)), null, { timeout: 8000 }).catch(() => {});
 check(!(await all('tareas')).some((t) => t.text === 'Pagar la luz') && (await all('notes')).length === 3, '«Terminar» cierra el dictado, y con un no queda solo la nota');
 
+// --- Llamarlo por su nombre ---
+await page.goto(`${home}#conducir`);
+await page.reload();
+await page.waitForTimeout(1500);
+const spoke = (re) => page.waitForFunction((x) => dicho.some((d) => new RegExp(x, 'i').test(d)), re, { timeout: 9000 }).then(() => true, () => false);
+await page.evaluate(() => { dicho = []; porOir = ['', 'mis tareas']; llamado = 'oye nexus'; });
+check(await spoke('qué necesitas'), 'si lo nombran y no oye nada más, pregunta en vez de quedar en blanco');
+check(await spoke('tarea'), `y sigue desde ahí: ${await page.evaluate(() => dicho.join(' / '))}`);
+
 // --- Menos menús ---
 await page.goto(`${home}#todo`);
 await page.waitForTimeout(800);

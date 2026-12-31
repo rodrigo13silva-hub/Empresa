@@ -18,7 +18,8 @@ sealed class Cerebro : Form
     public Func<string, float, Task>? Hablar;
     public Action? Callar;
     public Action<string, float>? Adelantar;
-    public Func<Task<string>>? Dictar;
+    /// <summary>Suelta: la página no hizo una pregunta, espera cualquier pedido.</summary>
+    public Func<bool, Task<string>>? Dictar;
     public Action? DejarDeDictar;
     public Func<bool>? Libre;
     /// <summary>La página avisó que no supo qué responder a la última pregunta.</summary>
@@ -77,7 +78,7 @@ sealed class Cerebro : Form
                 case "hablar": if (Hablar != null) await Hablar(m.GetProperty("texto").GetString()!, m.GetProperty("ritmo").GetSingle()); Enviar(new { t = "hablado", id }); break;
                 case "adelantar": Adelantar?.Invoke(m.GetProperty("texto").GetString()!, m.GetProperty("ritmo").GetSingle()); break;
                 case "callar": Callar?.Invoke(); break;
-                case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar() }); break;
+                case "dictar": Enviar(new { t = "dictado", id, texto = Dictar == null ? "" : await Dictar(m.TryGetProperty("suelta", out var s) && s.GetBoolean()) }); break;
                 case "dictar-fin": DejarDeDictar?.Invoke(); break;
                 case "libre": Enviar(new { t = "libre", id, r = Libre?.Invoke() ?? true }); break;
                 case "boletin": Enviar(new { t = "boletin", id, r = Datos.Boletin() }); break;
@@ -129,12 +130,14 @@ sealed class Cerebro : Form
     }
     /// <summary>Lo que la persona ha contado de sí misma. Queda en sus equipos y acompaña lo que se le pregunta a su Claude.</summary>
     public string Persona { get; private set; } = "";
+    /// <summary>La última respuesta abrió una pantalla.</summary>
+    public bool Mostro { get; private set; }
     /// <summary>Responde con lo que sabe Nexus. False si la página no está o no se hizo cargo.</summary>
     public async Task<bool> Preguntar(string texto)
     {
-        Duda = "";
+        (Duda, Mostro) = ("", false);
         if (await Pedir("preguntar", texto, 300) is not { } r || !r.GetProperty("tomada").GetBoolean()) return false;
-        if (r.GetProperty("ver").GetBoolean()) Ver();
+        if (Mostro = r.GetProperty("ver").GetBoolean()) Ver();
         return true;
     }
     /// <summary>Qué haría la página con esta frase, sin hacerlo. Vacío si no la conoce o si no está.</summary>
