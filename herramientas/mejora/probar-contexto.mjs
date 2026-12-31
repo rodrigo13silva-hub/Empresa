@@ -45,7 +45,9 @@ await page.evaluate(async () => {
   await put('datos', { id: 'lugares', sitios: [
     { id: 'a', nombre: 'Frutícola Los Aromos', comuna: 'Rengo', direccion: 'Camino Real 120', telefono: '+56 9 1111 2222', de: 'RYS', lat: -34.4, lon: -70.8 },
     { id: 'b', nombre: 'Maestranza El Roble', comuna: 'Rancagua', direccion: 'Los Talleres 45', telefono: '72 222 3333', de: 'RYS', lat: -34.1, lon: -70.7 },
-    { id: 'c', nombre: 'Hotel La Baja', comuna: 'Rancagua', telefono: '+56 9 3333 4444', de: 'RYS', estado: 'Pidió no recibir más contactos', lat: -34.1, lon: -70.7 }] });
+    { id: 'c', nombre: 'Hotel La Baja', comuna: 'Rancagua', telefono: '+56 9 3333 4444', de: 'RYS', estado: 'Pidió no recibir más contactos', lat: -34.1, lon: -70.7 },
+    { id: 'd', nombre: 'Lomas de Quillanco', comuna: 'Peumo', de: 'APR', lat: -34.3, lon: -71.1 },
+    { id: 'e', nombre: 'El Molino', comuna: 'Rengo', de: 'APR', lat: -34.4, lon: -70.9 }] });
   await put('datos', { id: 'directorio', rubros: [], fecha: '2026-12-01', empresas: [], contactos: [['a', 'compras@losaromos.example', '', 'Agro y packing'], ['b', 'taller@elroble.example', '', 'Industria']],
     envio: { cuenta: 'ventas@rys.example', asunto: 'Catálogo de {catalogo}', correo: 'Hola, {empresa}: {enlace}', whatsapp: 'Hola, {empresa}: {enlace}' } });
   await loadSites();
@@ -104,6 +106,9 @@ const chats = [
   ['no me hagas bromas', 'seria', ''],
   ['cambia tu voz', 'única voz', ''],
   ['usa Waze', 'Waze', ''],
+  ['ayer fui a Lomas de Kiyanco', '¿Fuiste a la a pe erre de Lomas de Quillanco, en Peumo?', 'no lo encontré', ['sí', 'cambié la bomba']],
+  ['ayer visité El Molino y no necesitan nada por el momento. Lo único que necesitan es que el otro mes vayamos a hacer una visita para retirar su equipo que necesita reparación', 'Retirar su equipo que necesita reparación, para el', '¿Qué hiciste', ['sí']],
+  ['qué hice ayer', 'dos visitas', 'doce'],
 ];
 for (const [say, has, not, heard] of chats) {
   const said = await talk(say, heard);
@@ -112,6 +117,13 @@ for (const [say, has, not, heard] of chats) {
 }
 const songs = await page.evaluate(async () => { const { suggest } = await import('./js/recomienda.js'); return Array.from({ length: 60 }, () => suggest().songs.map((s) => s.say)).flat(); });
 if (songs.some((s) => /Yankee|Bad Bunny/.test(s))) failures.push('recomendó reguetón, y dijo que no le gusta');
+const kept = await page.evaluate(async () => {
+  const { entries } = await import('./js/bitacora.js');
+  const { all } = await import('./js/db.js');
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  return { visits: (await entries()).filter((e) => e.sinHora && new Date(e.from).toDateString() === yesterday).map((e) => `${e.site}:${e.text}`), tasks: (await all('tareas')).filter((t) => t.date && t.text.startsWith('Retirar su equipo')).map((t) => t.text) };
+});
+if (kept.visits.join('|') !== 'd:Cambié la bomba|e:No necesitan nada por el momento. Lo único que necesitan es que el otro mes vayamos a hacer una visita para retirar su equipo que necesita reparación' || kept.tasks.length !== 1) failures.push(`la bitácora de ayer quedó: ${JSON.stringify(kept)}`);
 const told = await page.evaluate(() => window.persona);
 if (!told.includes('respuestas cortas') || told.includes('café')) failures.push(`al programa le llegó: ${told}`);
 for (const f of failures) console.log(`MAL  ${f}`);

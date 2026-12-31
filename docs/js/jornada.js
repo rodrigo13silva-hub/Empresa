@@ -1,5 +1,5 @@
 // La ruta del día: lo que toca visitar, por dónde se pasó cerca y qué se hizo en cada lugar.
-import { addEntry, clock, entries, patchEntry, removeEntry } from './bitacora.js';
+import { addEntry, clock, entries, hourOf, patchEntry, removeEntry } from './bitacora.js';
 import { kmText, trackKm, trackMap } from './camino.js';
 import { askPersistence, get, put, uid } from './db.js';
 import { addTask } from './diario.js';
@@ -356,7 +356,7 @@ export async function dayView({ id, arg, rerender }) {
   // Una empresa de RYS por visitar abre su resumen; una visita hecha, lo que se anotó.
   const link = (r) => (r.visit ? `#bitacora/${r.visit.id}` : siteById(r.site)?.de === 'RYS' ? `#visita/${encodeURIComponent(r.site)}` : '');
   const line = (r) => {
-    const facts = [r.when ? clock(r.when) : wait.includes(r) ? `Parada ${wait.indexOf(r) + 1}` : '', r.comuna, r.visit ? r.visit.text : r.when ? near(r) : ''].filter(Boolean).join(', ');
+    const facts = [r.when ? (r.visit?.sinHora ? 'Sin hora' : clock(r.when)) : wait.includes(r) ? `Parada ${wait.indexOf(r) + 1}` : '', r.comuna, r.visit ? r.visit.text : r.when ? near(r) : ''].filter(Boolean).join(', ');
     const button = (yes) => h('button', { class: `round mark ${yes ? 'yes' : 'no'}`, 'aria-pressed': String(r.state === (yes ? 'si' : 'no')), 'aria-label': `${yes ? 'Sí visité' : 'No visité'} ${r.name}`, onclick: act(() => (r.state === (yes ? 'si' : 'no') ? clearMark(key, r) : mark(key, r, yes))) }, icon(yes ? 'tick' : 'close'));
     return h('li', { class: `row stop ${r.state}` }, drawn.includes(r) && h('span', { class: `dot ${r.state}`, 'aria-hidden': 'true' }, String(drawn.indexOf(r) + 1)), h(link(r) ? 'a' : 'div', { class: 'row-main', ...(link(r) && { href: link(r) }) }, h('strong', {}, r.name), h('span', { class: 'detail' }, facts)),
       ahead ? h('button', { class: 'round mark no', 'aria-label': `Quitar ${r.name}`, onclick: act(() => dropPlan(r, key)) }, icon('close')) : [button(true), button(false)]);
@@ -403,7 +403,7 @@ export function mapReport(key, rows, textOf = (r) => r.visit?.text ?? '') {
   const visited = rows.filter((r) => r.visit);
   const left = pending(rows);
   return [`Anota mi ruta del ${longDay(key)} (${key}) en el Mapa de Clientes.`,
-    visited.length && 'Visité:', ...visited.map((r) => `- ${clock(r.visit.from)} ${place(r)}: ${textOf(r).trim() || (r.visit.audio ? 'está en el audio' : 'sin detalle')}${owed({ ...r.visit, text: textOf(r) })}`),
+    visited.length && 'Visité:', ...visited.map((r) => `- ${hourOf(r.visit) || 'sin hora,'} ${place(r)}: ${textOf(r).trim() || (r.visit.audio ? 'está en el audio' : 'sin detalle')}${owed({ ...r.visit, text: textOf(r) })}`),
     left.length && 'Tenía planificado y no visité:', ...left.map((r) => `- ${place(r)}`)].filter(Boolean).join('\n');
 }
 
@@ -417,7 +417,7 @@ function closeView(key, rows) {
     const draw = () => seen.replaceChildren(...findProducts(area.value).map((x) => h('li', {}, h('strong', {}, `${ACTION[x.act]}: `), productText(x), belowMin(x) && h('em', {}, ` ${belowMin(x)}`))));
     area.addEventListener('input', draw);
     draw();
-    return { r, area, el: h('section', { class: 'close-card' }, h('h2', {}, r.name), h('p', { class: 'meta' }, [clock(r.visit.from), r.comuna].filter(Boolean).join(', ')), area, seen) };
+    return { r, area, el: h('section', { class: 'close-card' }, h('h2', {}, r.name), h('p', { class: 'meta' }, [hourOf(r.visit), r.comuna].filter(Boolean).join(', ')), area, seen) };
   });
   const tasks = h('input', { type: 'checkbox', checked: true });
   const save = async (e) => {
@@ -434,7 +434,7 @@ function closeView(key, rows) {
     go(`jornada/${key}`, true);
   };
   const share = () => {
-    const report = [`Mi día en ruta, ${longDay(key)}:`, ...cards.map(({ r, area }) => `- ${clock(r.visit.from)} ${r.name}${r.comuna ? ` (${r.comuna})` : ''}: ${area.value.trim() || 'sin detalle'}`), '', 'Ordéname los pedidos y cotizaciones que debo hacer, y dime a quién conviene volver y cuándo.'].join('\n');
+    const report = [`Mi día en ruta, ${longDay(key)}:`, ...cards.map(({ r, area }) => `- ${hourOf(r.visit) || 'sin hora,'} ${r.name}${r.comuna ? ` (${r.comuna})` : ''}: ${area.value.trim() || 'sin detalle'}`), '', 'Ordéname los pedidos y cotizaciones que debo hacer, y dime a quién conviene volver y cuándo.'].join('\n');
     openUrl(`https://claude.ai/new?${new URLSearchParams({ q: report.slice(0, 4000) })}`);
   };
   const toMap = async () => {

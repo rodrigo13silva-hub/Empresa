@@ -11,6 +11,7 @@ import { search as findSite } from './sitios.js';
 import { decir } from './decir.js';
 import { comunas } from './lugares.js';
 import { askDestination } from './destino.js';
+import { askTold } from './contar.js';
 import { askRoad } from './manejando.js';
 import { askSong } from './recomienda.js';
 import { askVideos } from './videos.js';
@@ -381,7 +382,7 @@ const isSite = (name) => {
   return words.length > 0 && hits.some((s) => { const own = plain(`${s.nombre} ${s.comuna}`).split(' '); return words.every((w) => own.includes(w)); });
 };
 // La nota al salir de un cliente: el nombre y después qué pasó. «Hoy atendí APR Los Olivos, venta, 2x40 de Niclon».
-const ATTENDED = /^(?:(?:hoy|reci[eé]n|ya|y|ahora|despu[eé]s)[\s,]+)*(?:(?:atend[ií]|cliente(?!s)|visita)(?:[\s,:]+(?:a|al|en)(?=\s))?(?:[\s,:]+(?:al? )?cliente)?[\s,:]*)?/i;
+const ATTENDED = /^(?:(?:hoy|reci[eé]n|ya|y|ahora|despu[eé]s)[\s,]+)*(?:(?:atend[ií]|cliente(?!s)|visita(?!mos))(?:[\s,:]+(?:a|al|en)(?=\s))?(?:[\s,:]+(?:al? )?cliente)?[\s,:]*)?/i;
 const HAPPENED = /^(?:(?:me|nos|les?) )?(?:solicit(?:a|an|[oó]|aron)|venta|vend(?:[ií]|imos)|compr(?:a|an|[oó]|aron)|pid(?:e|en|i[oó]|ieron)|pedido|necesitan?|quieren?|cotizaci[oó]n|cotizar|dej[eé]|entreg(?:a|u[eé])|no (?:se )?(?:necesitan?|hab[ií]a|estaban?|quieren?|compr\S+|atendieron)|sin novedad|cerrado|nadie|qued(?:a|[oó]|amos)|pag(?:a|[oó]|aron)|reclam(?:a|an|[oó]))(?=$|[\s,.;:])/i;
 function clientNote(raw) {
   const lead = raw.match(ATTENDED)[0];
@@ -477,6 +478,8 @@ function grasp(text, items) {
   if (intro) return intro;
   const setting = askSetting(text);
   if (setting) return setting;
+  const past = askTold(text);
+  if (past?.day) return past;
   const talk = chat(asked) ?? chat(direct(text) || text);
   if (talk) return { do: 'talk', talk };
   const story = askStory(asked);
@@ -523,7 +526,7 @@ function grasp(text, items) {
   if (shopping) return shopping;
   const claude = said.trim().match(/^(?:preg[uú]nta(?:le)?|consulta(?:le)?|dile) (?:a |al |con )?(?:claude|cloud|clod|clot)(?=$|[\s,:])[\s,:]*(?:que |si |sobre )?(.*)$/is);
   if (claude) return { do: 'claude', text: claude[1] };
-  const told = visitTold(clean.trim());
+  const told = visitTold(clean.trim()) ?? askTold(clean);
   if (told) return told;
   const more = clean.trim().match(/^(?:(?:an[oó]ta|agr[eé]ga|ponle|s[uú]ma)le?|agrega) (?:tambi[eé]n )?que\s+(.+)$/is);
   if (more) return { do: 'addToVisit', text: more[1] };

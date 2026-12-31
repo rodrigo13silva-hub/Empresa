@@ -50,7 +50,7 @@ const ACTIONS = [
   ['cotiza', /^(?:cotiza|cotizar|cotice|cotizacion|cotizarle|cotizaron|precio|precios|presupuesto|oferte|ofreci|ofrecer|ofrecerle|mostre)$/],
   ['deja', /^(?:venta|vendio|vendieron|deje|dejamos|entregue|entregamos|vendi|vendimos|lleve|llevamos|compro|compraron|instale|instalamos|reparti|despache)$/],
   // Una medición o una revisión no es una venta: «el cloro estaba en 0,3».
-  ['', /^(?:estaba|quedo|medi|marco|marcaba|tenia|habia|salio|revise|probe|cambie|limpie|esta|tiene|hay|analice)$/],
+  ['', /^(?:estaba|quedo|medi|marco|marcaba|tenia|habia|salio|revise|probe|cambie|limpie|esta|tiene|hay|analice|retirar|retirarle|retirarles|reparar|reparacion|revisar|arreglar)$/],
 ];
 export const ACTION = { deja: 'Entregado', pide: 'Pidió', cotiza: 'Por cotizar', '': 'Anotado' };
 
