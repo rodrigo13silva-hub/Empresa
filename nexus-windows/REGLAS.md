@@ -3,20 +3,22 @@
 Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una regla cambia, primero cambia su prueba.
 
 ## Cuándo escucha
-1. Para empezar hay que llamarlo: «oye Nexus» o un saludo.
+1. Para empezar hay que llamarlo: «Nexus, …», «oye Nexus» o un saludo. Su nombre a secas vale si sigue una orden o una pausa, o si se reconoce la voz de la persona: «Nexus se quedó pegado» habla de él, no con él.
+    Si solo lo nombran, espera cuatro segundos y pregunta qué necesita, una vez. Después vuelve al reposo.
 2. Después de cumplir algo escucha ocho segundos más sin que lo nombren (modo seguido). En ese rato solo acepta frases que entiende completas y que no hacen daño: `Flujo.Inofensiva` y `Flujo.DeSeguido`. Después de leer algo largo, la página también queda oyendo: si no entiende lo que oye, se calla en vez de contestar (`forMe`, en `docs/js/assistant.js`).
 3. Cerrar, borrar, escribir, hacer clic, apagar y mandar al celular siempre necesitan su nombre.
 4. Lo que suena mucho más bajo que la persona, o durante una llamada, se ignora.
     Si la persona le enseñó su voz («aprende mi voz») y lo llamó ella, en esa conversación se descarta lo que digan otras voces (`Logica/Timbre.cs`, igual que `Timbre.kt` en el celular). Si no la reconoce, contesta igual a su nombre y no descarta a nadie. No es una clave: no reemplaza ninguna confirmación. La huella son números, queda cifrada en el computador y no va al registro, al vínculo con el celular principal ni al repositorio.
 
 ## Cuánto espera
-5. Una orden conocida se cumple al instante. Lo que la página sabe contestar espera 0,7 segundos (`Flujo.Corta`). Una pregunta con su signo de cierre, uno.
+5. Una orden conocida se cumple al instante. Lo que la página sabe contestar espera 0,7 segundos (`Flujo.Corta`). Una pregunta con su signo de cierre, 0,4. Lo que no conoce espera entre 0,8 y 2,2 según su largo, y una lista o una ruta, tres (`Turno.cs`). A eso se suman los 0,6 segundos de silencio con que el oído da por terminada la voz.
 6. Lo que se dicta (notas, tareas, rutas, visitas) no se acorta nunca.
-7. Una frase que termina a medias, como «dime el clima y», espera cinco segundos.
+7. Una frase que termina a medias, como «dime el clima y», espera tres segundos y medio.
 
 ## Cómo entiende
 8. Orden de búsqueda: lo que la persona enseñó, sus respuestas, varias cosas en una frase, las órdenes, el libro, la página y, al final, Claude.
-9. Las órdenes se cumplen como se dijeron. Con dudas, pregunta.
+9. Las órdenes se cumplen como se dijeron. Con dudas, pregunta. Después de su nombre nunca se queda callado: lo hace, pregunta «¿Dijiste…?» si se parece a una orden corta (`Ordenes.Cercana`), o pide que se lo repitan.
+    Si la página tiene el micrófono, una orden del computador se cumple igual, y no se toma como respuesta. Solo con una pregunta pendiente manda la respuesta.
 10. Una frase se parte solo si cada parte se sabe hacer y ninguna, salvo la última, es texto dictado.
     Si la frase no se entiende tal cual, se lleva a una forma conocida con `docs/js/habla.js` (rodeos, verbos, dichos y arrepentimientos). Es un solo archivo para la página y el computador. Ampliarlo es sumar una línea ahí y su prueba en `Pruebas/habla.tsv` o `herramientas/mejora/frases.json`.
     Una frase con «no» delante, un relato («mi hermano apagó…») o algo de la casa («apaga la luz») no es una orden: hay pruebas para eso.

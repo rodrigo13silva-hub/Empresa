@@ -12,7 +12,7 @@ readonly record struct Voz(Quien Quien, float Nota = 0, float[]? Huella = null);
 sealed class Oido : IDisposable
 {
     const int Hertz = 16000;
-    const float Pausa = 0.8f; // Con menos, parte las palabras de quien habla lento.
+    const float Pausa = 0.6f; // De 70 órdenes suyas, una sola traía una pausa adentro. Si parte una frase, Turno la vuelve a unir.
     const float PausaCorta = 0.25f; // Mientras habla Nexus.
     readonly BlockingCollection<(float[] x, DateTime llego)> cola = new(400);
     readonly VoiceActivityDetector paciente, atento;

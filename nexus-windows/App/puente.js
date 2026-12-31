@@ -16,7 +16,7 @@
 
   let dictando = null;
   const Dictado = class {
-    start() { dictando?.abort(); this.id = ++serie; dictando = this; enviar('dictar', { id: this.id }); }
+    start() { dictando?.abort(); this.id = ++serie; dictando = this; enviar('dictar', { id: this.id, suelta: !!this.suelta }); }
     abort() { if (dictando !== this) return; dictando = null; enviar('dictar-fin', { id: this.id }); this.onend?.(); }
     stop() { this.abort(); }
   };

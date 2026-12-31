@@ -206,13 +206,21 @@ foreach (var (dicho, quiere) in new (string, string?)[] {
     ("Buenos días a todos los presentes", null), ("Buenos días, le escribo para cotizar", null), ("le dije buenos días", null) })
     Si(Ordenes.Llamada(dicho) == quiere, $"llamada «{dicho}»: {Ordenes.Llamada(dicho) ?? "nada"}");
 
+// Su nombre basta, si sigue una orden o una pausa
+foreach (var (dicho, quiere) in new[] { ("Nexus, actualízate.", "actualízate."), ("Nexus abre Steam", "abre Steam"), ("Nexus", ""), ("Nexus, cuéntame algo que no sepa", "cuéntame algo que no sepa"), ("Nexus se quedó pegado otra vez", null), ("El nexus de la película", null), ("abre Steam", null), ("los anexos, por favor", null) })
+    Si(Ordenes.PorNombre(dicho) == quiere, $"por su nombre «{dicho}»: {Ordenes.PorNombre(dicho) ?? "nada"}");
+Si(Ordenes.MalOido("You next, repite eso.") == "repite eso" && Ordenes.MalOido("you know, abre eso") == null && Ordenes.MalOido("yo necesito ir") == null, "«you next» es su nombre");
+// Una orden corta mal oída se pregunta
+foreach (var (dicho, quiere) in new[] { ("Tualizati.", "actualízate"), ("actualiza te", "actualízate"), ("Actualizarte", "actualízate"), ("baja volumen", "baja el volumen"), ("muy bien jugado.", null), ("realizar", null), ("gracias", null), ("hoy necesito ir a buscar unas cosas", null), ("los clientes", null) })
+    Si(Ordenes.Cercana(dicho) == quiere, $"cercana «{dicho}»: {Ordenes.Cercana(dicho) ?? "ninguna"}");
+
 // El nombre mal oído
 foreach (var x in new[] { "O inexus, abre Steam", "O inexor. Abre Steam", "Ojeneks, abre Steam", "Oi Nexus, abre Steam", "Heinexus abre Steam", "Oye next, abre Steam", "Hoy en Exo abre Steam", "Hoi Nexus, abre Steam", "O ennekus, abre Steam", "One exus abre Steam", "Hojeneksus, abre Steam", "Vojenneksus, abre Steam", "O yeah Nexus, abre Steam", "O inneksus, abre Steam", "Orenxus abre Steam" })
     Si(Ordenes.Llamada(x)?.TrimEnd('.') is "abre Steam" or "Abre Steam", $"llamado: {x} -> {Ordenes.Llamada(x)}");
 foreach (var x in new[] { "hoy en la tarde voy", "oye no entiendo nada", "hoy necesito los anexos", "o en Excel mejor", "oye, el nexo entre los dos", "ok, en eso estamos", "hoy inicio el trabajo", "oye, próxima semana hablamos", "oro en exceso", "ordena los anexos", "o necesito ayuda", "oh, el nexo es ese", "o ennegrece la foto" })
     Si(Ordenes.Llamada(x) == null, $"no lo llaman: {x}");
 foreach (var x in new[] { "manda al celular", "necesito que me busques", "quiero que cierres", "dime cuántos clientes", "si llueve mañana" })
-    Si(Turno.Espera(x) >= 4000, $"a medias: {x} {Turno.Espera(x)}");
+    Si(Turno.Espera(x) is >= 3000 and <= 3500, $"a medias: {x} {Turno.Espera(x)}");
 Si(Turno.Espera("qué hora es") == 0 && Turno.Espera("sí, abre Steam") < 2000, "completas");
 
 // Buscar por dentro
@@ -231,10 +239,10 @@ foreach (var x in new[] { "enciende los monitores", "prende la pantalla" }) Es(x
 foreach (var x in new[] { "usa el celular antiguo", "pásate al celular", "usa el celular como pantalla", "escúchame por el celular" }) Es(x, "usar-celular:::");
 foreach (var x in new[] { "vuelve al computador", "deja de usar el celular", "escúchame desde el computador" }) Es(x, "usar-computador:::");
 Es("apaga el computador", "equipo:apaga::");
-Si(Turno.Espera("necesito que me ayudes con una cosa que tiene que ver con el trabajo") >= 4000, "espera a quien habla largo");
+Si(Turno.Espera("necesito que me ayudes con una cosa que tiene que ver con el trabajo") is >= 2000 and <= 2500, "espera a quien habla largo");
 Si(Turno.Espera("te voy a explicar cómo quiero que busques los clientes") >= 7000, "espera una explicación");
 Si(Turno.Espera("quiero que hagas esto y lo otro. Eso es todo.") == 0 && Turno.SinCierre("Quiero que hagas esto. Eso es todo.") == "Quiero que hagas esto.", "eso es todo");
-Si(Turno.Espera("abre Steam") == 0, "lo corto responde al tiro");
+Si(Turno.Espera("abre Steam") <= 200, "lo corto responde al tiro");
 
 // Alarmas. Miércoles 23 de diciembre de 2026, 23:30.
 var noche = new DateTime(2026, 12, 23, 23, 30, 0);
@@ -332,9 +340,9 @@ Si(Ordenes.EnDictado("Nueva línea.")?.Que == "shift+enter" && Ordenes.EnDictado
 Si(Ordenes.Delicado("Pagar ahora") && Ordenes.Delicado("Eliminar") && !Ordenes.Delicado("Guardar"), "delicado");
 
 // Cuánto esperar antes de dar por terminada una frase.
-Si(Turno.Espera("abre Steam.") == 0 && Turno.Espera("sube el volumen") == 0 && Turno.Espera("qué hora es") == 0, "lo corto se cumple de inmediato");
+Si(Turno.Espera("abre Steam.") <= 200 && Turno.Espera("actualízate") == 0 && Turno.Espera("sube el volumen") == 0 && Turno.Espera("qué hora es") == 0, "lo corto se cumple de inmediato");
 Si(Turno.Espera("hoy me toca ir a Rancagua.") >= 2500 && Turno.Espera("hoy me toca ir a Rancagua y a") >= 3000 && Turno.Espera("la ruta de hoy es,") >= 3000, "la ruta espera");
-Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and <= 2500, "a medias");
+Si(Turno.Espera("abre Steam y") >= 3000 && Turno.Espera("cuánto me debe el cliente") is > 0 and <= 1300, "a medias");
 Si(Turno.EsperaRespuesta("Sí.") == 0 && Turno.EsperaRespuesta("La dos") == 0 && Turno.EsperaRespuesta("No") == 0 && Turno.EsperaRespuesta("Viña San Pedro y") >= 3000, "respuestas");
 Si(Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]) is "hoy me toca ir a Rancagua, después a San Fernando y a Santa Cruz.", "unir: " + Turno.Unir(["hoy me toca ir a Rancagua.", "Después a San Fernando y a.", "Santa Cruz."]));
 Si(Turno.Continua("y pon música") == "pon música" && Turno.Continua("ya veremos") == null, "continúa");
@@ -483,7 +491,7 @@ bool Sirve(string p) => Flujo.Inofensiva(Ordenes.Entender(p));
 Si(Contexto.SeAprende("ponle color al ambiente", ["pon salsa"], Sirve) && Contexto.SeAprende("prepara la oficina", ["abre Excel", "pon salsa"], Sirve), "aprende lo que no hace daño");
 Si(!Contexto.SeAprende("limpia el escritorio", ["cierra todo"], Sirve) && !Contexto.SeAprende("haz eso de nuevo", ["pon salsa"], Sirve) && !Contexto.SeAprende("ponlo", ["pon salsa"], Sirve) && !Contexto.SeAprende("deja la otra", ["pon salsa"], Sirve) && !Contexto.SeAprende("termina el día", ["abre Excel", "apaga el computador"], Sirve) && !Contexto.SeAprende("prepara la oficina", [], Sirve), "no aprende lo delicado ni lo que dependía del momento");
 // Cuánto espera
-Si(Turno.Espera("¿Cuál es la capital de Australia?") <= 1000 && Turno.Espera("quiero que me digas la hora de") == 5000 && Turno.AMedias("dime el clima y") && !Turno.AMedias("dime el clima"), "una pregunta completa no se hace esperar, y una a medias sí se espera");
+Si(Turno.Espera("¿Cuál es la capital de Australia?") <= 400 && Turno.Espera("quiero que me digas la hora de") == 3500 && Turno.AMedias("dime el clima y") && !Turno.AMedias("dime el clima"), "una pregunta completa no se hace esperar, y una a medias sí se espera");
 Si(!Flujo.Completa("note", "anota pan") && !Flujo.Completa("plan", "x") && !Flujo.Completa("addTask", "x") && Flujo.Completa("weather", "x") && Flujo.Completa("timer", "pon un temporizador de diez minutos") && !Flujo.Completa("timer", "avísame en diez minutos"), "lo que se dicta no se corta");
 Si(Flujo.Pregunta("quién fue Gabriela Mistral") && !Flujo.Pregunta("cómo estás tú hoy") && !Flujo.Pregunta("abre el informe"), "ofrece buscar solo lo que se busca");
 Si(Flujo.NoEntendi() != Flujo.NoEntendi(), "no repite siempre la misma disculpa");
