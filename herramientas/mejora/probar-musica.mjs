@@ -40,7 +40,7 @@ const chats = {
     ['muy triste, algo más alegre', 'Te recomiendo', 'lo mejor de'],
     ['cambia el estilo', 'Cambiemos', ''],
     ['ponme música tranquila', 'Te recomiendo', 'lo mejor de'],
-    ['mejor pon salsa', 'Lavoe|Blades|Anthony|Cruz|Arroyo|Niche|León', ''],
+    ['mejor pon salsa', 'Lavoe|Blades|Anthony|Cruz|Arroyo|Niche|León|Guayacán', ''],
     ['habla más lento', '', 'recomiendo'],
   ],
   'un artista y sus parecidos': [
@@ -55,7 +55,7 @@ const chats = {
     ['me gusta mucho la salsa', 'te gusta la música de salsa', ''],
     ['no me gusta el frío', '', 'música'],
     ['qué música me gusta', 'me gusta la música de salsa', 'frío'],
-    ['quiero escuchar música', 'Lavoe|Blades|Anthony|Cruz|Arroyo|Niche|León', '', ['lo que a mí me gusta']],
+    ['quiero escuchar música', 'Lavoe|Blades|Anthony|Cruz|Arroyo|Niche|León|Guayacán', '', ['lo que a mí me gusta']],
   ],
   'se arrepiente': [
     ['quiero escuchar música', 'escuchar?|pongo?', 'recomiendo', ['nada, déjalo']],
