@@ -42,6 +42,8 @@ static class Win
 
     // --- Ventanas ---
     public static string Titulo(nint h) { var s = new StringBuilder(300); GetWindowText(h, s, 300); return s.ToString(); }
+    /// <summary>Un aviso, un menú o algo del propio Windows: no es un programa que la persona tenga abierto.</summary>
+    public static bool Pasajera(nint h) => (GetWindowLongPtr(h, -20) & (0x80 | 0x08000000)) != 0 || Clase(h) is "Progman" or "WorkerW" or "Shell_TrayWnd" or "ForegroundStaging" or "XamlExplorerHostIslandWindow" or "Windows.UI.Core.CoreWindow";
     public static string Clase(nint h) { var s = new StringBuilder(200); GetClassName(h, s, 200); return s.ToString(); }
     public static uint Proceso(nint h) { GetWindowThreadProcessId(h, out var p); return p; }
     public static string Programa(nint h) { try { using var p = System.Diagnostics.Process.GetProcessById((int)Proceso(h)); return p.ProcessName; } catch { return ""; } }

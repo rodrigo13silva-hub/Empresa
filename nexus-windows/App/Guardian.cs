@@ -214,8 +214,10 @@ sealed class Guardian : Capa
         var h = Win.GetForegroundWindow();
         var s = Screen.FromPoint(new(Pies.X, Pies.Y - 20));
         // Un juego o un video a pantalla completa en su mismo monitor.
-        tapado = h != 0 && Win.Clase(h) is not ("Progman" or "WorkerW") && Win.GetWindowRect(h, out var r) && Rectangle.FromLTRB(r.Izq, r.Arriba, r.Der, r.Abajo).Contains(s.Bounds)
+        var estaba = tapado;
+        tapado = h != 0 && !Win.Pasajera(h) && Win.GetWindowRect(h, out var r) && Rectangle.FromLTRB(r.Izq, r.Arriba, r.Der, r.Abajo).Contains(s.Bounds)
             && (!Win.IsZoomed(h) || SHQueryUserNotificationState(out var q) == 0 && q is 2 or 3 or 4);
+        if (tapado && !estaba) Datos.Registro($"El Guardián se esconde: {Win.Clase(h)} ocupa toda la pantalla");
         if (Pagina() is { IsEmpty: false } p && cosa.IsEmpty && va == null && !abajo && p.IntersectsWith(Cuerpo))
         {
             var a = Area;
