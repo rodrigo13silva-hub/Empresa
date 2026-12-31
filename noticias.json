@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-30T22:49:53+00:00",
+ "actualizado": "2026-12-31T03:45:27+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,28 @@
    ],
    "items": [
     {
-     "id": "ee8d5a89d576b73e",
-     "titulo": "Gobierno de Trump vuele a aprobar la minera de Luksic en Minnesota",
-     "texto": "En 2019, en la primera administración de Donald Trump, Twin Metals Minnesota LLC -propiedad de Antofagasta Minerals- fue autorizada para iniciar un proyecto de cobre, níquel y cobalto junto a Boundary Waters Canoe Area…",
+     "id": "dfc26e2e2a6fa334",
+     "titulo": "Chile no firmó declaración del Escudo de las Américas sobre Cuba por \"limitaciones de tiempo\"",
+     "texto": "El Gobierno de Estados Unidos aseguró este miércoles que Chile no firmó la declaración conjunta del Escudo de las Américas sobre Cuba -tras la reunión de presidentes y representantes realizada el martes en Palm Beach-…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/economia/sectores-productivos/mineria/gobierno-de-trump-vuele-a-aprobar-la-minera-de-luksic-en-minnesota/2026-12-30/191647.html",
-     "fecha": "2026-12-30T22:16:47+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/relaciones-exteriores/ee-uu/chile-no-firmo-declaracion-del-escudo-de-las-americas-sobre-cuba-por/2026-12-30/222141.html",
+     "fecha": "2026-12-31T01:21:41+00:00"
+    },
+    {
+     "id": "6ebb7730d697cb90",
+     "titulo": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
+     "texto": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/30/anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial/?utm_source=rss&utm_medium=rss&utm_campaign=anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial",
+     "fecha": "2026-12-30T23:09:19+00:00"
+    },
+    {
+     "id": "0b2a9754eb6c3a37",
+     "titulo": "Lirquén: Instalan primera piedra de la reconstrucción del conjunto habitacional Ríos de Chile",
+     "texto": "Con la instalación de la primera piedra comenzó este miércoles el proceso de reconstrucción del conjunto habitacional Ríos de Chile, en la localidad de Lirquén, comuna de Penco (Región del Biobío), que resultó…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/vivienda/lirquen-instalan-primera-piedra-de-la-reconstruccion-del-conjunto/2026-12-30/214455.html",
+     "fecha": "2026-12-31T00:44:55+00:00"
     },
     {
      "id": "3151f36b3baa1ac5",
@@ -28,12 +44,12 @@
      "fecha": "2026-12-30T20:46:10+00:00"
     },
     {
-     "id": "ebaba0bdeb012f0f",
-     "titulo": "Alerta roja en Lampa por incendio forestal que ha consumido 180 hectáreas",
-     "texto": "La comuna de Lampa, perteneciente a la Provincia de Chacabuco, en la zona norte de la Región Metropolitana, se encuentra esta tarde bajo alerta roja debido a un incendio forestal que ha consumido alrededor de 180…",
+     "id": "1cd5ffcd2ed62785",
+     "titulo": "Mario Carrera, exfiscal regional de Arica, asumió en Valparaíso",
+     "texto": "Mario Carrera asumió como nuevo fiscal regional de Valparaíso, luego de recibir el mando de la ahora expersecutora regional Claudia Perivancich, quien dejó el cargo después de ocho años.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/alerta-roja-en-lampa-por-incendio-forestal-que-ha-consumido-180-hectareas/2026-12-30/184300.html",
-     "fecha": "2026-12-30T21:43:00+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/judicial/ministerio-publico/mario-carrera-exfiscal-regional-de-arica-asumio-en-valparaiso/2026-12-30/210126.html",
+     "fecha": "2026-12-31T00:01:26+00:00"
     },
     {
      "id": "b2206579ded080e4",
@@ -42,22 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/30/fiscal-carrera-y-formalizacion-de-chadwick-por-ahora-no-pero-no-es-que-esa-puerta-este-cerrada/?utm_source=rss&utm_medium=rss&utm_campaign=fiscal-carrera-y-formalizacion-de-chadwick-por-ahora-no-pero-no-es-que-esa-puerta-este-cerrada",
      "fecha": "2026-12-30T19:35:29+00:00"
-    },
-    {
-     "id": "aa5210bcdcb7c0e2",
-     "titulo": "Trabajadores sufrieron paro cardiorrespiratorio al intoxicarse en sala de bombas de un edificio",
-     "texto": "Dos trabajadores fueron hospitalizados tras inhalar monóxido de carbono y entrar en paro cardiorrespiratorio, la tarde de este miércoles, en la comuna de Ñuñoa.",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/trabajadores-sufrieron-paro-cardiorrespiratorio-al-intoxicarse-en-sala/2026-12-30/180421.html",
-     "fecha": "2026-12-30T21:04:21+00:00"
-    },
-    {
-     "id": "e0f9d24f63d6b697",
-     "titulo": "Así gastan las municipalidades los fondos del Royalty Minero",
-     "texto": "Así gastan las municipalidades los fondos del Royalty Minero",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/30/asi-gastan-las-municipalidades-los-fondos-del-royalty-minero/?utm_source=rss&utm_medium=rss&utm_campaign=asi-gastan-las-municipalidades-los-fondos-del-royalty-minero",
-     "fecha": "2026-12-30T16:33:05+00:00"
     }
    ]
   },
@@ -122,52 +122,52 @@
    ],
    "items": [
     {
-     "id": "e192e0094d6ff00e",
-     "titulo": "\"No estamos dispuestos a rendirnos y arrodillarnos ante el imperio\": el desafío del presidente Díaz-Canel a EE.UU. tras el ataque contra Cuba",
-     "texto": "En un programa de la radio estatal, el presidente cubano adoptó una postura desafiante dos días después de que el ejército estadounidense lanzara un ataque contra un astillero en La Habana.",
+     "id": "331c21e24c7c7da9",
+     "titulo": "Muere a los 25 años Diógenes, arquero del Santos de Brasil, en un accidente de lancha junto a su madre y su hijo de 11 meses",
+     "texto": "Además del futbolista, en el accidente también murieron su hijo, Miguel, de 11 meses; su madre, Vilma Maria Silva, y la niñera del bebé, Kátia Regina Nunes.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c6d99lxgevw9o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-30T22:17:28+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cv0ll0w960wno?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-31T00:12:17+00:00"
     },
     {
-     "id": "f70e370c83aa45f1",
-     "titulo": "Israel atacó un bus en Líbano alegando que llevaba armas de Hezbolá",
-     "texto": "El grupo chií Hezbolá niega que transportara armas en el vehículo, que quedó completamente destrozado, pero en el que no hubo víctimas.",
+     "id": "d24ca5f15e96b04e",
+     "titulo": "Xi dice a Putin que se mantendrán los \"intercambios cercanos\" en 2027",
+     "texto": "Según el mandatario chino, las relaciones entre su país y Rusia han tenido \"progresos nuevos e importantes\", y su comercio bilateral alcanzó una \"nueva alta histórica\".",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/israel-atacó-un-bus-en-líbano-alegando-que-llevaba-armas-de-hezbolá/a-80323383?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-30T20:25:00+00:00"
+     "url": "https://www.dw.com/es/xi-dice-a-putin-que-se-mantendrán-los-intercambios-cercanos-en-2027/a-80323554?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-31T03:22:00+00:00"
     },
     {
-     "id": "15477e1683329b5a",
-     "titulo": "Ecuador: Más de 57.000 niños necesitan ayuda humanitaria por las inundaciones asociadas a El Niño",
-     "texto": "Las lluvias y el agua estancada favorecen la proliferación de los mosquitos que transmiten el dengue, una enfermedad que este año ha cobrado la vida de 44 menores de 20 años en el país.",
+     "id": "993fe35553a03e28",
+     "titulo": "Líbano: La ONU inicia la retirada de sus cascos azules tras casi medio siglo de presencia en el país",
+     "texto": "El Secretario General pide el cese total de las hostilidades, la retirada de las fuerzas israelíes del territorio libanés y el desarme de todos los grupos armados.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542341",
-     "fecha": "2026-12-29T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542343",
+     "fecha": "2026-12-30T12:00:00+00:00"
     },
     {
-     "id": "5128ebfbd311385a",
-     "titulo": "\"El agua llenaba las casas hasta el techo\": la destrucción que deja El Niño en la costa de Ecuador con decenas de muertos y miles de damnificados",
-     "texto": "La provincia ecuatoriana de Manabí ha sido una de las más afectadas por el fenómeno climatológico.",
+     "id": "2dcedfaed20dd593",
+     "titulo": "Cómo América Latina vuelve a dividirse por EE.UU. y Cuba",
+     "texto": "El ataque de Estados Unidos a Cuba en la madrugada del pasado lunes volvió a poner de relieve una vieja división política en América Latina sobre la enemistad entre esos dos países.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cx1llp0peeepo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-30T20:53:34+00:00"
+     "url": "https://www.bbc.com/mundo/articles/crz99nlxkzp5o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-30T23:53:47+00:00"
     },
     {
-     "id": "740ccef9184b3b63",
-     "titulo": "Cinco riesgos para la economía mundial en 2027",
-     "texto": "2026 dejó al descubierto graves problemas en la energía, el comercio, la inflación, la IA y la deuda pública.",
+     "id": "7fbddd6ea7b59bf9",
+     "titulo": "Poderosa tormenta invernal azota California con alertas de evacuación",
+     "texto": "El Servicio Meteorológico advirtió que se prevén \"inundaciones repentinas y urbanas que representan una amenaza para la vida\" en varias zonas del estado.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/cinco-riesgos-para-la-economía-mundial-en-2027/a-80322883?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-30T18:33:00+00:00"
+     "url": "https://www.dw.com/es/poderosa-tormenta-invernal-azota-california-con-alertas-de-evacuación/a-80323525?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-31T01:28:00+00:00"
     },
     {
-     "id": "b3ce6e937236768e",
-     "titulo": "El Consejo de Seguridad de la ONU se reúne de emergencia tras los ataques de Estados Unidos contra Cuba",
-     "texto": "Washington defiende su intervención militar, mientras La Habana pide a la ONU que impida una nueva agresión y asegura que sus fuerzas armadas están listas para combatir.",
+     "id": "a6d2b2c6aa6f3a0d",
+     "titulo": "Cuba: Expertos independientes advierten que ningún Estado está a salvo si las potencias pueden “derrocar gobiernos a su antojo”",
+     "texto": "Diez expertos en derechos humanos califican los ataques militares de Estados Unidos contra la isla de “acto de agresión” y exigen el cese inmediato del uso de la fuerza.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542340",
-     "fecha": "2026-12-29T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542344",
+     "fecha": "2026-12-30T12:00:00+00:00"
     }
    ]
   },
@@ -180,6 +180,14 @@
     "diario oficial"
    ],
    "items": [
+    {
+     "id": "34e115eba18512eb",
+     "titulo": "Tierras indígenas y Registro Conservatorio: El nuevo deber del CBR en la Ley N° 21.772",
+     "texto": "Control de legalidad y afectación de tierras sometidas a un régimen especial.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/cartas-al-director/tierras-indigenas-y-registro-conservatorio-el-nuevo-deber-del-cbr-en-la-ley-n-21772",
+     "fecha": "2026-12-31T01:33:51+00:00"
+    },
     {
      "id": "e9d58221c3310f63",
      "titulo": "Tribunal Constitucional de Perú rechaza demanda contra ley de amnistía para militares y policías",
@@ -216,20 +224,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20261230",
+     "id": "clima-rancagua-20261231",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre catorce y treinta y un grados.",
+     "texto": "Hoy en Rancagua, entre dieciséis y treinta y cinco grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-30T22:49:53+00:00"
+     "fecha": "2026-12-31T03:45:27+00:00"
     },
     {
-     "id": "clima-santiago-20261230",
+     "id": "clima-santiago-20261231",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre diecisiete y treinta y cuatro grados.",
+     "texto": "Hoy en Santiago, entre diecinueve y treinta y siete grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-30T22:49:53+00:00"
+     "fecha": "2026-12-31T03:45:27+00:00"
     }
    ]
   }
