@@ -7,6 +7,7 @@ import { askPersistence, get, put } from './db.js';
 import { linked, place } from './equipo.js';
 import * as player from './player.js';
 import { read } from './reader.js';
+import { quotesSection } from './ofrecer.js';
 import { waitingMails } from './repaso.js';
 import { setSetting, settings } from './settings.js';
 import { confirmBox, goBack, h, icon, pickFiles, toast } from './ui.js';
@@ -93,6 +94,31 @@ const line = (m, max = 170) => {
   return [`${m.catalogo ? 'Contestó el catálogo ' : WHO[m.kind] ? `De ${WHO[m.kind]}, ` : 'De '}${sender(m.de)}, ${whenText(m.fecha)}${subject ? `: ${subject}` : ''}`, body && `Dice: ${body}`].filter(Boolean).map(closed).join(' ');
 };
 
+// Manda un catálogo ya confirmado. Devuelve '' si salió, o por qué no: tope, reciente, permiso…, 'duda' si no se alcanzó a saber.
+export async function mailCatalog(box, { para, asunto, texto, insistir }) {
+  let data;
+  try { data = await request(box, { enviar: { para, asunto, texto, insistir } }, 40000); } catch { return 'duda'; }
+  return data.enviado === true ? '' : data.motivo ?? 'permiso';
+}
+
+// Pide una cotización por correo a la propia casilla, de donde la toma «agentes». Mismas respuestas que mailCatalog.
+export async function mailRequest(box, asunto, texto) {
+  let data;
+  try { data = await request(box, { pedir: { asunto, texto } }, 40000); } catch { return 'duda'; }
+  return data.enviado === true ? '' : data.motivo ?? 'permiso';
+}
+// Las cotizaciones escritas en Borradores, de la más nueva a la más vieja. null: el lector es anterior y no sabe verlas.
+export async function quoteDrafts(box) {
+  const { cotizaciones } = await request(box, { cotizaciones: true }, 20000);
+  if (!Array.isArray(cotizaciones)) return null;
+  return cotizaciones.filter((m) => m && Number.isFinite(m.fecha)).map((m) => ({ ...m, correo: String(m.para).match(/[\w.+-]+@[\w.-]+/)?.[0].toLowerCase() ?? '' })).sort((a, b) => b.fecha - a.fecha);
+}
+export async function acceptQuote(box, { borrador, mensaje, correo }) {
+  let data;
+  try { data = await request(box, { aceptar: { borrador, mensaje, para: correo } }, 40000); } catch { return 'duda'; }
+  return data.enviado === true ? '' : data.motivo ?? 'permiso';
+}
+
 // Los catálogos que salieron, con el nombre de la empresa: el correo parte con «Estimados de Tal Empresa:».
 export function sentList(data) {
   return (Array.isArray(data.enviados) ? data.enviados : []).filter((m) => m && Number.isFinite(m.fecha)).map((m) => ({
@@ -125,7 +151,7 @@ export async function conversation(box, { correo = '', dominio = '', nombre = ''
   const own = (m) => cut(clean(m.texto).replace(/\s*(?:El .{5,90}escribi[oó]:|-{2,}\s*Mensaje original|De: ).*$/i, ''), 200);
   const mensajes = (whole ? data.cliente : (data.correos ?? []).filter(theirs)).filter((m) => m && Number.isFinite(m.fecha))
     .map((m) => ({ id: m.id, fecha: m.fecha, mio: !!m.mio, catalogo: !!m.catalogo, rebote: !!m.rebote, kind: m.mio ? '' : kindOf(m), asunto: subjectOf(m), texto: m.mio ? '' : own(m), rubro: m.catalogo ? clean(m.asunto).match(/·\s*([^·]+)$/)?.[1].trim() ?? '' : '' })).sort((a, b) => b.fecha - a.fecha);
-  return { mensajes, completo: whole, busco: whole ? !!from || mensajes.length > 0 : !!from };
+  return { mensajes, completo: whole, envia: !!data.envia, busco: whole ? !!from || mensajes.length > 0 : !!from };
 }
 
 let recent = { list: [], at: 0, said: null }; // Los últimos correos dichos, para «léeme el segundo». Solo en memoria.
@@ -260,7 +286,7 @@ export function askMail(raw) {
 }
 
 // --- La pantalla ---
-const gmailUrl = (box, id) => `https://mail.google.com/mail/?${new URLSearchParams({ authuser: box.cuenta ?? '' })}#all/${id}`;
+export const gmailUrl = (box, id) => `https://mail.google.com/mail/?${new URLSearchParams({ authuser: box.cuenta ?? '' })}#all/${id}`;
 const step = (title, ...rest) => h('li', {}, h('strong', {}, title), ...rest);
 const copy = (label, text) => h('div', { class: 'actions day-line' }, h('button', { class: 'btn quiet', onclick: async () => { try { await navigator.clipboard.writeText(text); toast('Copiado.'); } catch { toast('No se pudo copiar.'); } } }, label));
 function newKey() {
@@ -303,11 +329,11 @@ export async function mailView({ signal, rerender }) {
       h('ol', { class: 'steps' },
         step('Abre un proyecto en Google', 'Entra con la cuenta donde llegan los correos de tu empresa.', h('div', { class: 'actions day-line' }, h('button', { class: 'btn quiet', onclick: () => openUrl('https://script.google.com/home/projects/create') }, icon('link'), 'Abrir Google Apps Script'))),
         step('Pega el lector', 'Borra lo que trae el editor, pega esto y guarda. Lleva tu clave: no lo compartas.', copy('Copiar el lector', readerCode(key))),
-        step('Déjalo en solo lectura', 'En Configuración del proyecto marca «Mostrar el archivo de manifiesto appsscript.json». Vuelve al editor, abre ese archivo, reemplaza todo por esto y guarda.', copy('Copiar el permiso', MANIFEST)),
+        step('Dale el permiso justo', 'En Configuración del proyecto marca «Mostrar el archivo de manifiesto appsscript.json». Vuelve al editor, abre ese archivo, reemplaza todo por esto y guarda.', copy('Copiar el permiso', MANIFEST)),
         step('Publícalo para ti', 'Toca Implementar, Nueva implementación, tipo Aplicación web. Ejecutar como: tú. Quién tiene acceso: Cualquier usuario. Sin tu clave no entrega nada. Google te pedirá permiso y avisará que no verificó la app, porque la acabas de crear: entra a Configuración avanzada y continúa.'),
         step('Pega aquí la dirección', h('form', { class: 'add day-line', onsubmit: (e) => { e.preventDefault(); busy(e.submitter ?? e.target.querySelector('button'), () => connect(url.value.trim(), key)); } }, url, h('button', { class: 'btn' }, 'Conectar')))));
     return h('div', { class: 'page' }, top(),
-      h('p', { class: 'meta' }, 'Para que te cuente los correos de tu empresa mientras manejas. Sin costo y solo lectura: no puede enviar, mover ni borrar. Van directo de tu Gmail a este equipo.'),
+      h('p', { class: 'meta' }, 'Para que te cuente los correos de tu empresa mientras manejas. Sin costo. Lee, y envía solo los catálogos y cotizaciones que tú confirmas: no mueve ni borra. Van directo de tu Gmail a este equipo.'),
       place === 'teléfono' ? [join, first] : [first, join]);
   }
 
@@ -316,6 +342,7 @@ export async function mailView({ signal, rerender }) {
   // Lo que falta contestar, con lo que se decidió hablando. Tocarlo abre la conversación en Gmail, donde está el borrador.
   const replies = h('div', {});
   const upgrade = h('div', {});
+  const quotes = h('div', {});
   const loadReplies = async () => {
     const { list, completo } = await waitingMails(box);
     if (signal.aborted) return;
@@ -333,11 +360,12 @@ export async function mailView({ signal, rerender }) {
     const key = newKey();
     const test = h('button', { class: 'btn', onclick: () => busy(test, () => connect(box.url, key)) }, 'Ya lo pegué, probar');
     upgrade.replaceChildren(h('section', {}, h('h2', {}, 'Actualizar el lector'),
-      h('p', {}, 'Para escuchar las respuestas redactadas hay que pegar el lector nuevo. Trae una clave nueva, y la anterior deja de servir. Sigue siendo solo lectura.'),
+      h('p', {}, 'El lector nuevo lee las respuestas redactadas y envía un catálogo, una cotización o un pedido a «agentes» solo cuando tú lo confirmas. No mueve ni borra. Trae una clave nueva, y la anterior deja de servir.'),
       h('ol', { class: 'steps' },
         step('Copia el lector', 'Lleva tu clave: no lo compartas.', copy('Copiar el lector', readerCode(key))),
         step('Pégalo en tu proyecto', 'Abre el mismo proyecto que creaste, borra lo que hay en Código.gs, pega y guarda.', h('div', { class: 'actions day-line' }, h('button', { class: 'btn quiet', onclick: () => openUrl('https://script.google.com/home') }, icon('link'), 'Abrir mis proyectos'))),
-        step('Publica la versión nueva', 'Toca Implementar, Administrar implementaciones, el lápiz, y en Versión elige «Nueva versión». Luego toca Implementar.'),
+        step('Cambia el permiso', 'En Configuración del proyecto marca «Mostrar el archivo de manifiesto appsscript.json». Abre ese archivo en el editor, reemplaza todo por esto y guarda.', copy('Copiar el permiso', MANIFEST)),
+        step('Publica la versión nueva', 'Toca Implementar, Administrar implementaciones, el lápiz, y en Versión elige «Nueva versión». Luego toca Implementar y acepta el permiso que pide Google.'),
         step('Pruébalo', h('div', { class: 'actions day-line' }, test)))));
   };
   const listen = h('button', { class: 'btn', disabled: true }, icon('play'), 'Escuchar');
@@ -345,6 +373,7 @@ export async function mailView({ signal, rerender }) {
     try {
       const data = await request(box, { desde: Date.now() - 7 * DAY, catalogos: true });
       if (signal.aborted) return;
+      if (!data.envia) askUpgrade();
       const mails = sorted(data.correos);
       const row = (m) => h('li', { class: 'row' }, h('a', { class: 'row-main', target: '_blank', rel: 'noopener', href: gmailUrl(box, m.id) },
         h('strong', {}, sender(m.de)), h('span', {}, m.delicado ? 'Trae una clave o un código. Ábrelo en Gmail.' : subjectOf(m) || 'Sin asunto'), h('span', { class: 'source' }, whenText(m.fecha))));
@@ -371,8 +400,9 @@ export async function mailView({ signal, rerender }) {
   } }, 'Mostrar el código');
   reveal.append(show);
   load();
+  quotesSection(box, signal).then((s) => quotes.replaceChildren(s)).catch(() => {});
   loadReplies().catch(() => {}); // Si falla, load() ya dice por qué.
-  return h('div', { class: 'page' }, top(listen), now, replies, slot, upgrade,
+  return h('div', { class: 'page' }, top(listen), now, quotes, replies, slot, upgrade,
     h('section', {}, h('h2', {}, 'Por voz'),
       h('p', {}, 'Di «revisemos los correos», «mis correos», «léeme el segundo», «a quién se le enviaron catálogos hoy», «¿me respondió algún cliente?» o «novedades de mi empresa».'),
       h('label', { class: 'field' }, h('span', {}, 'Correos de clientes, proveedores y personas, y los catálogos del día'), h('select', { onchange: (e) => setSetting('mails', e.target.selectedIndex === 0) }, [[true, 'Avisarme cuando lleguen'], [false, 'Solo cuando pregunte']].map(([v, text]) => h('option', { selected: settings().mails === v }, text))))),
