@@ -64,8 +64,8 @@ static partial class Prueba
             };
             fue = "";
             var reloj = Stopwatch.StartNew();
-            var (dijo, _) = await oye("Oye Nexus, reproduce un video de volcanes en YouTube", 25);
-            for (var i = 0; i < 40 && fue == ""; i++) await Task.Delay(250);
+            var (dijo, _) = await oye("Oye Nexus, reproduce un video de volcanes en YouTube", 1);
+            for (var i = 0; i < 100 && fue == ""; i++) await Task.Delay(250);
             Es(fue == "?v=bueno000000&r=suena", $"Pone el video en {nombre} y suena ({reloj.Elapsed.TotalSeconds:0.0} s): {fue} {dijo}");
             try { abierto?.Kill(true); } catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception) { }
             await Task.Delay(1000);

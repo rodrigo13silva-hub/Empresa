@@ -3,6 +3,7 @@ import { addEntry, clock, entries, patchEntry, removeEntry } from './bitacora.js
 import { kmText, trackKm, trackMap } from './camino.js';
 import { askPersistence, get, put, uid } from './db.js';
 import { addTask } from './diario.js';
+import { peopleAt, worksText } from './gente.js';
 import { kmBetween, quietPlace } from './lugares.js';
 import { ACTION, allProducts, belowMin, findProducts, productText, totals } from './productos.js';
 import { settings } from './settings.js';
@@ -331,7 +332,7 @@ export async function tellSite(site) {
   const end = visits.at(-1);
   const before = end ? `Fuiste ${dayOf(end.from)}${end.text ? ` y anotaste: ${end.text.replace(/[.\s]+$/, '')}` : ''}.${visits.length > 1 ? ` Llevas ${visits.length} visitas anotadas.` : ''}`
     : site.ultima ? `Tu última visita guardada es del ${longDay(site.ultima.fecha)}${site.ultima.texto ? `: ${site.ultima.texto.replace(/[.\s]+$/, '')}` : ''}.` : 'No tengo visitas tuyas anotadas ahí.';
-  return [`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}.`, before, siteText(site)].filter(Boolean).join(' ');
+  return [`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}.`, worksText(peopleAt(site)), before, siteText(site)].filter(Boolean).join(' ');
 }
 // Lo que quedó por hacer de una visita, para las tareas.
 export const followUps = (row, said) => findProducts(said).filter((x) => x.act === 'pide' || x.act === 'cotiza').map((x) => `${x.act === 'pide' ? 'Pedido' : 'Cotizar'}: ${productText(x)}, ${row.name}`);

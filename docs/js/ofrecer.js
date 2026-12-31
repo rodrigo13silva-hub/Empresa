@@ -173,15 +173,24 @@ export async function products() {
   return list ?? {};
 }
 const round = (n) => Math.round(n);
+// El valor de un producto. «Polera, hombre y mujer · mujer, manga corta» es una variante: se toma la que más calza con lo dicho, y se nombra al decir el precio.
+function valueOf(name, said, money) {
+  if (money[name]) return { value: money[name], variant: '' };
+  const t = ` ${plain(said.replace(/\bm\/c\b/gi, 'manga corta').replace(/\bm\/l\b/gi, 'manga larga'))} `;
+  const hits = (label) => label.split(', ').filter((x) => t.includes(` ${plain(x)} `) || (x === 'mujer' && / (?:mujeres|damas?) /.test(t)) || (x === 'hombre' && / (?:hombres|varon(?:es)?) /.test(t))).length;
+  const some = Object.keys(money).filter((k) => k.startsWith(`${name} · `)).map((k) => k.slice(name.length + 3)).map((label) => ({ label, n: hits(label) })).sort((a, b) => b.n - a.n);
+  return some.length ? { value: money[`${name} · ${some[0].label}`], variant: some[0].label } : { value: null, variant: '' };
+}
 const priced = (row, pct) => ({ ...row, pct, price: round(row.cost * (1 + pct / 100)) });
 // Cada producto con su cantidad, color, costo, precio y ganancia. La ganancia es sobre el costo, igual que en el Mapa de Clientes.
 export function quoteRows(said, all, cat, money) {
   const { items, rest } = matchProducts(said, all, cat);
-  return { rest, rows: items.map(({ item, qty, others, color = '' }) => {
+  return { rest, rows: items.map(({ item, qty, others, color = '', words = '' }) => {
     // Sin costo del primero, uno igual de parecido que sí lo tenga evita dejarlo a ciegas.
-    const best = money[item.name] ? item : others.find((o) => money[o.name]) ?? item;
-    const [cost, price] = money[best.name] ?? [0, 0];
-    return { item: best, qty, color, cost, price, pct: cost ? round((price / cost - 1) * 100) : 0, others: [item, ...others].filter((o) => o !== best) };
+    const best = valueOf(item.name, words, money).value ? item : others.find((o) => valueOf(o.name, words, money).value) ?? item;
+    const { value, variant } = valueOf(best.name, words, money);
+    const [cost, price] = value ?? [0, 0];
+    return { item: best, variant, said: words, qty, color, cost, price, pct: cost ? round((price / cost - 1) * 100) : 0, others: [item, ...others].filter((o) => o !== best) };
   }) };
 }
 // «Ponle 60»: cambia la ganancia de todo, o solo la de lo nombrado, y vuelve a sacar el precio.
@@ -193,24 +202,32 @@ export function changeMargin(rows, { n, how, nth, what }) {
 }
 export const net = (rows) => (rows.length && rows.every((r) => r.qty && r.price) ? rows.reduce((t, r) => t + r.qty * r.price, 0) : 0);
 // El nombre como se dice: sin gramajes ni mezclas, y sin siglas.
-const spoken = (name) => name.replace(/\bM\/C\b/g, 'manga corta').replace(/\bM\/L\b/g, 'manga larga').replace(/,? \d+ ?g\b| \d+\/\d+/g, '').trim();
+const spoken = (name) => name.replace(/\bM\/C\b/g, 'manga corta').replace(/\bM\/L\b/g, 'manga larga').replace(/,? \d+ ?g\b| \d+\/\d+(?: [ou] \d+\/\d+)?/g, '').replace(/, (?:hombre y mujer|manga corta o larga)$/, '').trim();
+const told = (r) => [spoken(r.item?.name ?? r.name), r.variant, r.color].filter(Boolean).join(', ');
 // Lo fundamental, para oírlo manejando: producto, color, costo, precio y ganancia.
 export function tellRows(rows, max = 4) {
-  const line = (r) => `${r.qty ? `${r.qty} ` : ''}${spoken(r.item.name)}${r.color ? `, ${r.color}` : ''}: ${r.cost ? `te cuesta ${pesos(r.cost)}, se vende a ${pesos(r.price)}, ganancia ${r.pct} %` : 'no tengo su costo, lo pone agentes'}.`;
+  const line = (r) => `${r.qty ? `${r.qty} ` : ''}${told(r)}: ${r.cost ? `te cuesta ${pesos(r.cost)}, se vende a ${pesos(r.price)}, ganancia ${r.pct} %` : 'no tengo su costo, agentes te va a preguntar el precio'}.`;
   const total = net(rows);
   return [...rows.slice(0, max).map(line), rows.length > max && `Y ${rows.length - max} más.`, total ? `Total ${pesos(total)} más IVA.` : rows.some((r) => r.cost) && 'Valores por unidad, sin IVA.'].filter(Boolean).join(' ');
 }
+// El total, solo si no falta ninguna cantidad ni ningún precio.
+const totals = (rows) => { const n = net(rows); return n ? `\n\nTotal neto: ${pesos(n)}. IVA: ${pesos(round(n * (1 + IVA)) - n)}. Total con IVA: ${pesos(round(n * (1 + IVA)))}.` : ''; };
 const PAGE_URL = 'https://rodrigo13silva-hub.github.io/Empresa/catalogos/';
 // Lo mismo, completo, para quien la prepara: cada producto enlazado a su ficha y a su página del catálogo.
 export function describeRows(rows, rest = []) {
-  return [...rows.map((r) => [`${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})`, r.color && `Color: ${r.color}`, `Ficha: ${r.item.detail}`, `Catálogo ${catalogName(r.item.cat)}, página ${r.item.page}: ${PAGE_URL}${r.item.cat}.pdf#page=${r.item.page}`,
-    r.price && `Precio neto por unidad: ${pesos(r.price)}. Interno, no va en la cotización: ganancia de ${r.pct} % sobre el costo.`, r.others.length && `Parecidos, por si no hay stock: ${r.others.slice(0, 3).map((o) => `${o.name} (${o.ref})`).join('; ')}`].filter(Boolean).join('\n  ')),
-    ...rest.map((x) => `${x} (no está en el catálogo con ese nombre: pregúntame cuál es)`)].map((x) => `- ${x}`).join('\n');
+  return [...rows.map((r) => [`${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})`, r.said && `Lo que dije: ${r.said}`, r.variant && `Variante: ${r.variant}`, !r.qty && 'Cantidad: falta, pregúntame.', r.color && `Color: ${r.color}`, `Ficha: ${r.item.detail}`, `Catálogo ${catalogName(r.item.cat)}, página ${r.item.page}: ${PAGE_URL}${r.item.cat}.pdf#page=${r.item.page}`,
+    r.price ? `Precio de venta neto, sin IVA, por unidad: ${pesos(r.price)}. Interno, no va en la cotización: ganancia de ${r.pct} % sobre el costo.` : 'Precio de venta: falta, pregúntame.', r.others.length && `Parecidos, por si no hay stock: ${r.others.slice(0, 3).map((o) => `${o.name} (${o.ref})`).join('; ')}`].filter(Boolean).join('\n  ')),
+    ...rest.map((x) => `${x} (no está en el catálogo con ese nombre: pregúntame cuál es)`)].map((x) => `- ${x}`).join('\n') + (rest.length ? '' : totals(rows));
 }
 const asked = async () => (await get('datos', 'cotizaciones'))?.pedidos ?? [];
-const note = async (p) => put('datos', { id: 'cotizaciones', ...(await get('datos', 'cotizaciones')), pedidos: [...(await asked()).filter((x) => x.id !== p.id), p].slice(-40) });
+const note = async (p) => {
+  const before = await asked();
+  const viejas = p.viejas ?? before.find((x) => x.id === p.id)?.viejas ?? [];
+  await put('datos', { id: 'cotizaciones', ...(await get('datos', 'cotizaciones')), pedidos: [...before.filter((x) => x.id !== p.id), { ...p, viejas }].slice(-40) });
+};
 const RULES = '\n- Respeta los precios netos de arriba y suma el IVA de la venta como siempre. Si un costo cambió, mantén el porcentaje de ganancia y avísame. El costo y la ganancia no van en nada que vea el cliente.\n- Cuando esté lista, déjala como borrador en Gmail, dirigida solo al correo del cliente, con «Cotización» en el asunto, el PDF adjunto y el total con IVA escrito como «Total: $…» en el texto. Nexus me la lee, y sale solo si yo la acepto.';
 
+const numberIn = (said) => { const w = plain(said).split(' '); for (let i = 0; i < w.length; i++) { const got = takeNumber(w, i); if (got?.n) return got.n; } return 0; };
 export async function askForQuote(order, talk) {
   const e = await firmOf(order, talk, '¿Para qué empresa?');
   if (!e || talk.stopped()) return;
@@ -222,7 +239,13 @@ export async function askForQuote(order, talk) {
   const cat = talk.catalogSaid(what) || catalogFor(e);
   let { rows, rest } = quoteRows(what, all, cat, money);
   if (!rows.length && !rest.length) { await talk.say('No supe qué producto es. Dímelo de nuevo, por ejemplo: cotízale 20 pantalones cargo.'); return; }
-  let lead = `Para ${where(e)}.`;
+  // Sin la cantidad, quien la prepara no puede hacerla: se pregunta aquí. Con muchos productos sería un interrogatorio.
+  if (rows.length <= 3) for (const r of rows.filter((x) => !x.qty)) {
+    r.qty = numberIn(await talk.ask(`¿Cuántas unidades de ${told(r)}?`));
+    if (talk.stopped()) return;
+  }
+  const missing = [rows.some((r) => !r.qty) && 'la cantidad', !e.correo && 'el correo del cliente'].filter(Boolean).join(' y ');
+  let lead = `Para ${where(e)}.${missing ? ` Falta ${missing}: agentes te lo va a preguntar.` : ''}`;
   for (let turns = 0; ; turns++) {
     const said = await talk.ask([lead, tellRows(rows), rest.length && `No está en el catálogo: ${rest.join('; ')}. Va anotado igual.`, turns ? '¿La pido?' : `¿La pido así, o cambias la ganancia?`].filter(Boolean).join(' '));
     if (talk.stopped()) return;
@@ -241,7 +264,7 @@ export async function askForQuote(order, talk) {
   const what2 = describeRows(rows, rest);
   const box = await mailbox();
   const text = requestText([e], `\n${what2}`).replace('- Muéstrame cada cotización con su correo y espera mi aprobación. No envíes nada antes.', `- No envíes nada al cliente.${RULES}`);
-  const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
+  const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', comuna: e.comuna ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
   const fail = box ? await mailRequest(box, `cotización para ${e.nombre}`, text) : 'permiso';
   if (talk.stopped() && fail) return;
   if (!fail) { await setMarks([e.id], { s: 'pedida', at: Date.now() }); await keep(); await talk.say(`Listo, salió el pedido de cotización para ${e.nombre}. No sé cuándo lo tomará agentes. Si llega, te la leo, y sale solo si la aceptas.`); return; }
@@ -256,17 +279,20 @@ export async function waitingQuotes(box) {
   const drafts = await quoteDrafts(box);
   if (!drafts) return null;
   const mine = await asked();
-  return drafts.map((d) => {
-    const p = mine.findLast((x) => (d.correo ? x.correo === d.correo : !!x.nombre && plain(d.asunto).includes(plain(x.nombre))) && d.fecha >= x.at);
+  // Una que se mandó a corregir ya no vale: no se vuelve a leer ni a ofrecer, aunque siga en Borradores.
+  const old = mine.flatMap((p) => p.viejas ?? []);
+  return drafts.filter((d) => !old.includes(d.borrador)).map((d) => {
+    const p = mine.findLast((x) => (d.correo && x.correo ? x.correo === d.correo : !!x.nombre && plain(`${d.asunto} ${d.para} ${d.texto}`).includes(plain(x.nombre))) && d.fecha >= x.at);
     const named = d.asunto.split(/\s[-–·|]\s|\bpara\b/i).at(-1).replace(/^cotizaci[oó]n\s*(?:rys)?\s*/i, '').trim();
-    return { ...d, pedido: p, nombre: p?.nombre || named || d.correo || 'un cliente', total: totalOf(d.texto) };
+    const to = String(d.para).replace(/<.*|["']/g, '').trim(); // «Viña Uno <ana@uno.cl>»
+    return { ...d, pedido: p, nombre: p?.nombre || (/@/.test(to) ? '' : to) || (/\bCOT-\d|ropa corporativa/i.test(named) ? '' : named) || d.correo || 'un cliente', total: totalOf(d.texto) };
   });
 }
 export function tellQuote(q) {
   const { pedido: p } = q;
   const pcts = [...new Set((p?.rows ?? []).filter((r) => r.pct).map((r) => r.pct))];
   const due = p?.neto ? round(p.neto * (1 + IVA)) : 0;
-  return [`Cotización para ${q.nombre}.`, p && `Pediste ${p.rows.slice(0, 4).map((r) => [r.qty || '', spoken(r.name), r.color && `, ${r.color}`].filter(Boolean).join(' ').replace(' ,', ',')).join('; ')}${p.rows.length > 4 ? `; y ${p.rows.length - 4} más` : ''}.`,
+  return [`Cotización para ${q.nombre}.`, p && `Pediste ${p.rows.slice(0, 4).map((r) => [r.qty || '', told(r)].filter(Boolean).join(' ')).join('; ')}${p.rows.length > 4 ? `; y ${p.rows.length - 4} más` : ''}.`,
     q.total ? `Total ${pesos(q.total)}.` : 'El correo no dice el total.', pcts.length && `Ganancia pedida: ${pcts.length === 1 ? `${pcts[0]} %` : `entre ${Math.min(...pcts)} y ${Math.max(...pcts)} %`}.`,
     due && q.total && Math.abs(due - q.total) > due * 0.01 && `Ojo: con los precios que me diste daban ${pesos(due)} con IVA.`, !q.adjuntos?.length && 'No trae archivo adjunto.'].filter(Boolean).join(' ');
 }
@@ -319,13 +345,13 @@ export async function reviewQuotes(order, talk, some = null) {
 // Otra ganancia en una cotización ya hecha: hay que rehacerla, así que se le pide a quien la preparó.
 async function reprice(q, margin, box, talk) {
   const money = await costs();
-  const rows = q.pedido.rows.map((r) => ({ item: { name: r.name, ref: r.ref }, qty: r.qty, color: r.color, pct: r.pct, price: r.price, cost: money[r.name]?.[0] ?? 0 }));
+  const rows = q.pedido.rows.map((r) => ({ item: { name: r.name, ref: r.ref }, variant: r.variant, qty: r.qty, color: r.color, pct: r.pct, price: r.price, cost: valueOf(r.name, r.variant ?? '', money).value?.[0] ?? 0 }));
   const next = changeMargin(rows, margin);
   if (!next) { await talk.say('No tengo aquí el costo de eso, así que no puedo recalcularla.'); return; }
   if (!agrees(await talk.ask(`Quedaría así. ${tellRows(next)} ¿Pido que la corrijan?`))) { if (!talk.stopped()) await talk.say('La dejo como estaba.'); return; }
-  const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', 'Precios netos nuevos, por unidad:', ...next.map((r) => `- ${r.item.name} (${r.item.ref})${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
+  const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', `Cliente: ${[q.nombre, q.pedido.comuna].filter(Boolean).join(', ')}`, `Correo: ${q.correo}`, '', 'Precios de venta nuevos, netos, sin IVA, por unidad:', ...next.map((r) => `- ${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})${r.variant ? `, ${r.variant}` : ''}${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), q.pedido.neto ? totals(next).trim() : '', '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
   const fail = await mailRequest(box, `corregir la cotización para ${q.nombre}`, text);
-  if (!fail) await note({ ...q.pedido, at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
+  if (!fail) await note({ ...q.pedido, viejas: [...(q.pedido.viejas ?? []), q.borrador], at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
   await talk.say(fail ? doneWith(q, fail) : 'Listo, salió el pedido de corrección. Todavía no está corregida.');
 }
 // Las que llegaron desde el último aviso. Se marcan al decirlas.

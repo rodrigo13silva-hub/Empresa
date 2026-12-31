@@ -14,7 +14,7 @@ const directory = { app: 'nexus-empresas', fecha: '2026-12-30', fuente: 'Prueba'
   ['e2', 'Transportes Inventados Dos', 1, 'San Vicente de Taguatagua', -34.4395, -71.0785, '+56922222222', '', '', ''],
   ['e3', 'Viña Reciente Tres', 0, 'San Vicente de Tagua Tagua', -34.4375, -71.0765, '', 'tres@prueba.cl', '', ''],
   ['e4', 'Viña Lejana Cuatro', 0, 'Curicó', -34.98, -71.23, '', 'cuatro@prueba.cl', '', ''],
-], contactos: [['', 'tres@prueba.cl', day(6), 'Viña', false]], costos: { fecha: '2026-12-30', productos: { 'Pantalón Cargo Alta Resistencia Hombre': [10000, 15000] } },
+], contactos: [['', 'tres@prueba.cl', day(6), 'Viña', false]], costos: { fecha: '2026-12-30', productos: { 'Pantalón Cargo Alta Resistencia': [10000, 15000] } },
 envio: { cuenta: 'prueba@prueba.cl', asunto: 'Catálogo de {catalogo} para {empresa}', correo: 'Hola {empresa}. {enlace}', whatsapp: 'Hola {empresa}. {enlace}' } };
 
 const setup = () => {
@@ -90,7 +90,8 @@ for (const [name, options] of [['celular', devices['Pixel 7']], ['computador', {
   if (name === 'celular') console.log(asked.asunto, '\n', asked.texto);
   said = await tell('está lista la cotización');
   check(/Todavía no hay cotizaciones listas/.test(said), `aún no está: ${said}`);
-  google.drafts = [{ borrador: 'r12345', mensaje: 'abc123', hilo: 'abc123', fecha: Date.now() + 1000, para: 'Viña <cuatro@prueba.cl>', copia: '', asunto: 'Cotización RYS para Viña Lejana Cuatro', adjuntos: ['cotizacion.pdf'], texto: 'Estimados:\nTotal: $426.020\nSaludos' }];
+  check(/Total con IVA: \$426\.020/.test(asked.texto) && /Curicó/.test(asked.texto), 'y el total con IVA y la comuna');
+  google.drafts = [{ borrador: 'r12345', mensaje: 'abc123', hilo: 'abc123', fecha: Date.now() + 1000, para: 'Viña <cuatro@prueba.cl>', copia: '', asunto: 'Cotización COT-20261231-01 · RYS Ropa Corporativa SPA', adjuntos: ['cotizacion.pdf'], texto: 'Estimados:\nTotal: $426.020\nSaludos' }];
   said = await tell('está lista la cotización', 'déjala para después');
   check(/Cotización para Viña Lejana Cuatro.*cuatrocientos veintiséis mil veinte pesos.*setenta y nueve por.*La dejo para después/.test(said) && !/Ojo/.test(said) && !last('aceptar'), `la lee y la deja: ${said}`);
   await page.goto('http://localhost:8123/#correos'); await page.waitForTimeout(900);
@@ -99,11 +100,19 @@ for (const [name, options] of [['celular', devices['Pixel 7']], ['computador', {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(wide <= 0, 'no se sale de la pantalla');
   await page.goto('http://localhost:8123/#conducir'); await page.waitForTimeout(500);
+  said = await tell('está lista la cotización', 'ponle 60', 'sí');
+  const fix = last('pedir');
+  check(/salió el pedido de corrección/.test(said) && /^corregir/.test(fix.asunto) && /cuatro@prueba\.cl/.test(fix.texto) && /20 × .*\$16\.000/.test(fix.texto) && /Total con IVA: \$380\.800/.test(fix.texto), `pide corregirla completa: ${said}`);
   said = await tell('está lista la cotización', 'envíala');
-  check(/le envié la cotización a Viña Lejana Cuatro/.test(said) && last('aceptar')?.borrador === 'r12345' && last('aceptar').mensaje === 'abc123', `la envía al aceptarla: ${said}`);
+  check(/Todavía no hay cotizaciones listas/.test(said) && !last('aceptar'), `la vieja ya no se ofrece: ${said}`);
+  google.drafts = [{ ...google.drafts[0], borrador: 'r67890', mensaje: 'def456', fecha: Date.now() + 1000, asunto: 'Cotización COT-20261231-02 · RYS Ropa Corporativa SPA', texto: 'Total: $380.800' }, google.drafts[0]];
+  said = await tell('está lista la cotización', 'envíala');
+  check(/le envié la cotización a Viña Lejana Cuatro/.test(said) && !/Hay dos/.test(said) && last('aceptar')?.borrador === 'r67890' && last('aceptar').mensaje === 'def456', `la envía al aceptarla: ${said}`);
   google.old = true;
   said = await tell('cotízale 10 gorros safari a Viña Lejana Cuatro', 'sí');
   check(/no tengo su costo/.test(said) && /copiarla|agentes/.test(said), `con el lector anterior, queda para copiar: ${said}`);
+  said = await tell('cotízale pantalones cargo a Viña Lejana Cuatro', 'unos treinta', 'no');
+  check(/Cuántas unidades de Pantalón Cargo.*treinta Pantalón Cargo/.test(said), `sin cantidad, la pregunta: ${said}`);
   said = await tell('envíale el catálogo a Viña Lejana Cuatro', 'sí');
   check(/actualiza el lector/.test(said), `y el catálogo, para tocar: ${said}`);
 }
