@@ -3,6 +3,7 @@
 # Uso: bash herramientas/probar-todo.sh        (desde cualquier carpeta)
 # Lo que falte instalar (python3, dotnet) se salta y se avisa al final; no cuenta como falla.
 set -u
+export PYTHONDONTWRITEBYTECODE=1
 cd "$(dirname "$0")/.."
 fallas=() saltadas=()
 
