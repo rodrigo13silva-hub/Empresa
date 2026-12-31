@@ -828,7 +828,13 @@ sealed partial class Nexus : ApplicationContext
 
             case "volumen": Volumen(o); return true;
             case "medio": Win.Teclas([Win.Codigos["medio-" + o.Que]]); return true;
-            case "youtube": Web("https://www.youtube.com/results?search_query=" + Uri.EscapeDataString(o.Que)); return true;
+            case "youtube":
+                if (o.En == "buscar") { Video.Buscar(o.Que); return true; }
+                Muestra("Buscando el video", o.Que, Azul);
+                if (await Video.Poner(o.Que) is { } titulo) { Datos.Registro("Video: puesto"); Muestra("Reproduciendo", Corto(titulo), Azul); return true; }
+                Datos.Registro("Video: no pude tocar el resultado");
+                await Di("Te dejé los resultados en la pantalla. Di «muestra los números» y elige uno.");
+                return true;
             case "google": Web("https://www.google.com/search?q=" + Uri.EscapeDataString(o.Que)); return true;
             case "pagina": Web("https://" + o.Que); return true;
             case "acceso-por-voz": Process.Start(new ProcessStartInfo("voiceaccess.exe") { UseShellExecute = true })?.Dispose(); return true;

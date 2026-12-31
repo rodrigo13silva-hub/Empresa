@@ -119,6 +119,7 @@ static partial class Prueba
         await Oye("Oye Nexus, modo breve");
         Es((await Oye("Oye Nexus, pon el modo oscuro", 3)).dijo == "" && Tema() is 0, "En modo breve solo suena un tono");
         await Oye("Oye Nexus, quita el modo breve");
+        await PonerVideo(Oye);
         nexus.Apagado();
     }
 
