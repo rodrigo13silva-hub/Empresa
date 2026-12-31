@@ -104,7 +104,8 @@ export async function todayView({ signal, rerender }) {
         h('p', {}, h('strong', {}, `Tu resumen ${partOf(edition)}`), h('span', {}, `${minutes(edition)} min. ${edition.titulo}`))),
       corner: going ? ['Llegamos', async () => { toast(await endTrip()); rerender(); }] : [more.length ? `Todo (${more.length})` : 'Todo', open('todo')],
       talk: [`Hablar con ${name}`, () => { voice?.abort(); go('conducir/hablar'); }],
-      dock: [['road', 'Ruta', open('jornada')], ['search', 'Clientes', open('prospectos')], ['listen', 'Música', open('escuchar')], ['mail', 'Correos', open('correos')]],
+      dock: settings().buttons === 'todos' ? [['road', 'Ruta', open('jornada')], ['search', 'Clientes', open('prospectos')], ['listen', 'Música', open('escuchar')], ['mail', 'Correos', open('correos')]]
+        : [['road', 'Ruta', open('jornada')], ['note', 'Transcribir', () => { voice?.abort(); go('transcribir/ya'); }]],
       main: ['go', going && !chosen ? 'Seguir' : 'Partir', leave],
     });
   }

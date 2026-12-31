@@ -279,5 +279,13 @@
  {"di": "cuánto falta para el viernes", "haz": "date"},
  {"di": "cuánto falta para navidad", "haz": "date"},
  {"di": "cuánto falta para llegar", "haz": "howFar"},
- {"di": "tengo una reunión el jueves a las 5", "haz": "appointment"}
+ {"di": "tengo una reunión el jueves a las 5", "haz": "appointment"},
+ {"di": "muéstrame el tutorial", "haz": "tutorial"},
+ {"di": "desactiva el tutorial", "haz": "tutorial"},
+ {"di": "activa el tutorial", "haz": "tutorial"},
+ {"di": "enséñame a usarte", "haz": "tutorial"},
+ {"di": "transcribe", "haz": "transcribe"},
+ {"di": "escribe todo lo que te digo", "haz": "transcribe"},
+ {"di": "pon el modo transcribir", "haz": "transcribe"},
+ {"di": "quiero transcribir", "haz": "transcribe"}
 ]
