@@ -47,7 +47,7 @@ import { allRoutines } from './rutinas.js';
 import { askOne, decide, readAnswer, remind, REVIEW_PHRASES, tellEnd, tellOne, waitingMails } from './repaso.js';
 import { parseWhen, readReply, withoutWhen } from './reprogramar.js';
 import { callMe, mapUrl, musicSearch, navUrl, nearUrl, setSetting, settings } from './settings.js';
-import { addressOf, allSites, saveSite, search, siteById, siteText } from './sitios.js';
+import { addressOf, allSites, chosen, closest as resembling, comunaSaid, isComuna, saveSite, search, siteById, siteText } from './sitios.js';
 import { isDesk, linked } from './equipo.js';
 import { canConsult, consult, isDirect } from './consultar.js';
 import { markStory, moreStory, savedStory, STORY_PHRASES, toldTitles } from './historias.js';
@@ -547,16 +547,75 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     await offer('Toca para abrir el mapa', `Vamos a ${place}`, () => { openUrl(navUrl(address)); if (idle) location.hash = 'conducir'; }, { more });
   }
 
+  const siteLabel = (s) => [s.nombre, s.comuna].filter(Boolean).join(', de ');
+  // Los más cercanos primero, si se sabe dónde está.
+  async function byNearness(list) {
+    const here = list.length > 1 ? await Promise.race([quietPlace().catch(() => null), new Promise((r) => { setTimeout(r, 1500, null); })]) : null;
+    const far = (s) => (Number.isFinite(s.lat) ? kmBetween(here, [s.lat, s.lon]) : Infinity);
+    return here ? [...list].sort((a, b) => far(a) - far(b)) : list;
+  }
+  // El destino llega sin tildes ni mayúsculas: para decirlo y buscarlo en el mapa se toman las palabras tal como se dijeron.
+const asWritten = (place, said) => {
+  const words = String(said).replace(/[¿?¡!.,;]+(?=\s|$)/g, '').trim().split(/\s+/);
+  const n = place ? place.split(' ').length : 0;
+  for (let i = words.length - n; n && i >= 0; i--) { const some = words.slice(i, i + n).join(' '); if (plain(some) === plain(place)) return some; }
+  return place;
+};
+const NONE_OF = /^(?:no|ningun[oa]?|nada|otr[oa])\b/;
   // El lugar guardado que se nombró. Pregunta si hay duda. Devuelve null si no es ninguno: nunca supone una ubicación.
   async function pickSite(said) {
     const { hits, sure } = search(said);
     if (!hits.length) return null;
-    const label = (s) => [s.nombre, s.comuna].filter(Boolean).join(', de ');
-    if (hits.length === 1) return sure || yes(await ask(`¿Te refieres a ${label(hits[0])}?`)) ? hits[0] : null;
-    const some = hits.slice(0, 4);
-    const reply = plain(await ask(`Tengo ${hits.length > 4 ? 'varios' : hits.length} con ese nombre: ${orList(some.map((s) => (s.comuna ? `el de ${s.comuna}` : s.nombre)))}. ¿Cuál?`));
-    const order = ['primer', 'segund', 'tercer', 'cuart'].findIndex((w) => reply.includes(w));
-    return some[order] ?? some.find((s) => s.comuna && reply.includes(plain(s.comuna))) ?? (reply && search(`${said} ${reply}`).hits.length === 1 ? search(`${said} ${reply}`).hits[0] : null);
+    if (hits.length === 1) {
+      if (sure) return hits[0];
+      const reply = await ask(`¿Te refieres a ${siteLabel(hits[0])}?`);
+      return yes(reply) ? hits[0] : corrected(reply);
+    }
+    const some = (await byNearness(hits)).slice(0, 4);
+    const names = new Set(some.map((s) => plain(s.nombre)));
+    const reply = await ask(names.size > 1 ? `¿Cuál es: ${orList(some.map(siteLabel))}?`
+      : `Tengo ${hits.length > 4 ? 'varios' : hits.length} con ese nombre: ${orList(some.map((s) => (s.comuna ? `el de ${s.comuna}` : s.nombre)))}. ¿Cuál?`);
+    const zone = comunaSaid(reply);
+    const among = zone ? search(said, zone) : { hits: [] };
+    return chosen(reply, some) ?? (among.sure && among.hits.length === 1 ? among.hits[0] : corrected(reply));
+  }
+  // «No, a La Viña»: la respuesta trae el nombre correcto. Solo vale si calza de verdad.
+  function corrected(reply) {
+    const { hits, sure } = search(plain(reply ?? '').replace(/^(?:(?:no|es|era|digo|a|al|la otra|el otro) )+/, ''));
+    return sure && hits.length === 1 ? hits[0] : null;
+  }
+  // A dónde va. Si el nombre no calza, pregunta la comuna y ofrece los que más se parecen, en vez de mandar el mapa a cualquier parte.
+  // Devuelve { site }, { place } para buscarlo en el mapa, o {} si no quedó claro.
+  async function pickDestination(said) {
+    const own = search(said);
+    if (isComuna(said)) {
+      const town = comunaSaid(said);
+      // Hay APR que se llaman igual que su comuna.
+      if (!own.sure) return { place: town };
+      const reply = plain(await ask(`¿Al pueblo de ${town}, o a ${siteLabel(own.hits[0])}?`));
+      if (stop.signal.aborted) return {};
+      return /\b(?:pueblo|comuna|ciudad|centro|primer[oa]?)\b/.test(reply) || !reply ? { place: town } : { site: own.hits[0] };
+    }
+    const site = await pickSite(said);
+    if (site || stop.signal.aborted || (own.sure && own.hits.length > 1)) return { site };
+    const like = own.hits.length ? [] : resembling(said);
+    // Una calle, un aeropuerto o un mall no se parecen a ninguno de sus lugares: eso lo busca el mapa.
+    if (!allSites().length || (!like.length && !own.hits.length && !/\b(?:apr|pr|vr|br|ssr|comite|cooperativa|cliente|empresa|agua potable)\b/.test(plain(said)))) return { place: said };
+    const first = await ask('No me quedó claro el nombre. ¿En qué comuna queda?');
+    if (stop.signal.aborted) return {};
+    const right = corrected(first);
+    if (right && !isComuna(first)) return { site: right };
+    const comuna = comunaSaid(first);
+    const near = comuna ? search(said, comuna) : { hits: [], sure: false };
+    if (near.sure && near.hits.length === 1) return { site: near.hits[0] };
+    const some = [...new Set([...near.hits, ...resembling(said, comuna), ...(comuna ? [] : like)])].slice(0, 3);
+    if (some.length) {
+      const reply = await ask(`${some.length > 1 ? `¿Es ${orList(some.map((s) => (comuna ? s.nombre : siteLabel(s))))}` : `¿Es ${siteLabel(some[0])}`}? Si no, di «ninguno».`);
+      if (stop.signal.aborted) return {};
+      const got = some.length === 1 && yes(reply) ? some[0] : NONE_OF.test(plain(reply)) ? corrected(reply) : chosen(reply, some) ?? corrected(reply);
+      if (got) return { site: got };
+    }
+    return { place: `${said.replace(/^(?:la|el|los|las) (?=(?:apr|comit[eé]|cooperativa|empresa)\b)/i, '')}${comuna ? `, ${comuna}` : ''}`, unknown: true };
   }
   // Repite los productos que entendió, para que la persona alcance a corregirlos, y deja como tarea lo que le pidieron.
   async function understood(name, text) {
@@ -1713,15 +1772,26 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
       }
       case 'go': {
         const there = /^(?:alla|ahi|alli|ese lugar|esa direccion)$/.test(plain(order.place));
-        const place = (there ? shown : order.place) || await ask('¿A dónde vamos?');
+        const place = (there ? shown : asWritten(order.place, said)) || await ask('¿A dónde vamos? Dime el nombre y la comuna.');
         if (!place || stop.signal.aborted) return;
-        const site = there ? null : await pickSite(place);
-        if (stop.signal.aborted) return;
         // «Voy a Rancagua y a Rengo»: varias paradas.
-        if (!site && !there && /,| y /.test(place) && placesIn(place).found.length > 1 && await planRoute(place)) return;
+        if (!there && / y |,/.test(place) && !search(place).sure) {
+          const stops = place.split(/\s*,\s*(?:y\s+)?|\s+y\s+/i).map((s) => s.replace(/^(?:(?:despu[eé]s|luego|tambi[eé]n|a|al)\s+)+/i, '')).filter(Boolean);
+          if (stops.length > 1 && stops.every(isComuna)) {
+            const towns = stops.map(comunaSaid);
+            await offer('Toca para partir la ruta', `Vamos a ${orList(towns).replace(', o ', ' y ')}.`, () => openUrl(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${towns.at(-1)}, Chile`)}&waypoints=${encodeURIComponent(towns.slice(0, -1).map((t) => `${t}, Chile`).join('|'))}&travelmode=driving`));
+            return;
+          }
+          const { found, doubt } = placesSaid(place);
+          if (found.length + doubt.length > 1 && await planRoute(place)) return;
+          if (stop.signal.aborted) return;
+        }
+        const { site = null, place: spot = '', unknown = false } = there ? { place } : await pickDestination(place);
+        if (stop.signal.aborted) return;
+        if (!site && !spot) { await say('No supe a dónde. Dímelo de nuevo, con la comuna.'); return; }
         lastSite = site ?? lastSite;
         if (site) await goTo(site.nombre, addressOf(site), { comuna: site.comuna, about: siteText(site), site });
-        else await goTo(place, place, { about: allSites().length && !there && !comunas().some((c) => plain(c) === plain(place)) ? 'No está entre tus lugares, así que lo busco en el mapa. Si al llegar me dices «visité» y el nombre, lo guardo con su ubicación.' : '' });
+        else await goTo(spot, spot, { about: unknown || (allSites().length && !there && !isComuna(spot)) ? 'No está entre tus lugares, así que lo busco en el mapa. Si al llegar me dices «visité» y el nombre, lo guardo con su ubicación.' : '' });
         return;
       }
       case 'search': {
@@ -2144,6 +2214,7 @@ export function createAssistant({ items, signal, onState, idle = false, offered 
     if (!command) { disarm(); return; }
     const { do: what, name } = grasp(command);
     if (what === 'visit' && name && !search(name).sure) command = 'anota una visita'; // El motor propio no conoce los nombres: se vuelve a preguntar con el dictado.
+    if (what === 'go' && canListen && navigator.onLine && allSites().length && !search(grasp(command).place).sure && !isComuna(grasp(command).place)) command = 'llévame'; // Y con el destino.
     if (what === 'plan' && grasp(command).text && !placesSaid(grasp(command).text).found.length && canListen && navigator.onLine) command = grasp(command).add ? 'agrega a la ruta' : 'hoy me toca'; // Lo mismo con los lugares de la ruta.
     if (answering && what === 'unknown') return; // Un ruido del camino no cuenta como respuesta.
     if (what === 'unknown' && !/\b(juega|partidos?|fue|va|gano|perdio|salio|quedo|termino|tabla|liga|premier|futbol|goleadores)\b/.test(plain(command)) && canListen && navigator.onLine) { listenFreely('¿Me lo repites?'); return; }

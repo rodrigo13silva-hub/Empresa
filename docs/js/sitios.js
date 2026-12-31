@@ -16,7 +16,7 @@ const COMPANY = ['Inex', 'RYS', 'APR'];
 function validSite(s) {
   return {
     id: text(s.id, 80), nombre: text(s.nombre), comuna: text(s.comuna, 60), direccion: text(s.direccion), telefono: text(s.telefono, 30),
-    de: COMPANY.includes(s.de) ? s.de : '', ...coord(s.lat, s.lon), aprox: !!s.aprox, estado: text(s.estado, 60), nota: text(s.nota, 400),
+    de: COMPANY.includes(s.de) ? s.de : '', tambien: COMPANY.includes(s.tambien) ? s.tambien : '', ...coord(s.lat, s.lon), aprox: !!s.aprox, estado: text(s.estado, 60), nota: text(s.nota, 400),
     visita: day(s.visita), seguimiento: day(s.seguimiento), cotizacion: day(s.cotizacion),
     pedidos: list(s.pedidos).map((p) => ({ que: text(p?.que, 300), fecha: day(p?.fecha), para: day(p?.para), facturar: !!p?.facturar, urgente: !!p?.urgente })).filter((p) => p.que),
     deuda: s.deuda?.saldo > 0 ? { facturas: Number(s.deuda.facturas) || 1, saldo: Number(s.deuda.saldo), al: day(s.deuda.al) } : null,
@@ -46,12 +46,16 @@ export async function saveSite({ name, address = '', at = null }) {
 }
 
 // Cómo suena una palabra en Chile: así «Yaquil» y «Llaquil», o «Zúñiga» y «Suniga», son lo mismo.
-export const sound = (w) => w.replace(/qu(?=[ei])/g, 'k').replace(/gu(?=[ei])/g, 'g').replace(/c(?=[ei])|z|x/g, 's').replace(/g(?=[ei])/g, 'j').replace(/ch/g, '#').replace(/h/g, '')
-  .replace(/c/g, 'k').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/w/g, 'u').replace(/#/g, 'ch').replace(/(.)\1/g, '$1');
-const NOISE = new Set('apr ssr comite cooperativa coop ltda limitada spa eirl agua potable rural'.split(' '));
+export const sound = (w) => w.replace(/(?:h|g)u(?=[ao])|hu(?=[ei])|w/g, 'ω').replace(/qu(?=[ei])/g, 'k').replace(/gu(?=[ei])/g, 'g').replace(/c(?=[ei])|z|x/g, 's').replace(/g(?=[ei])/g, 'j').replace(/ch/g, '#').replace(/h/g, '')
+  .replace(/c/g, 'k').replace(/v/g, 'b').replace(/ll/g, 'y').replace(/#/g, 'ch').replace(/(.)\1/g, '$1');
+const NUMBERS = 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte veintiuno'.split(' ');
+const NOISE = new Set('apr ssr comite cooperativa coop ltda limitada ltd lda tda ltdan spa eirl agua potable rural'.split(' '));
 const ARTICLES = new Set(['el', 'la', 'los', 'las', 'lo']);
 const LINKS = new Set([...ARTICLES, 'de', 'del', 'y', 'e', 'a', 'al', 'en', 'sa']);
-const cleanWords = (s) => { const all = plain(s).split(' ').filter(Boolean); const rest = all.filter((w) => !NOISE.has(w)); return rest.length ? rest : all; };
+// «APR» casi nunca se oye bien: el dictado escribe «la PR», «BR», «VR» o «a p r».
+const APR = /\b(?:a ?p ?r|a pe erre|ape erre|ape ?ere|pe erre|[abhv]?pr|[bv]r|s ?s ?r|ese ese erre)s?\b/g;
+const wordsOf = (s) => plain(s).replace(APR, 'apr').replace(/\b(?:la|el|los|las) (?=(?:apr|comite|cooperativa|coop)\b)/g, '').replace(/\bl tda\b/g, 'ltda').replace(/\b\d{1,2}\b/g, (n) => NUMBERS[n] ?? n).split(' ').filter(Boolean);
+const cleanWords = (s) => { const all = wordsOf(s); const rest = all.filter((w) => !NOISE.has(w)); while (rest.length > 1 && ['de', 'en', 'y'].includes(rest.at(-1))) rest.pop(); return rest.length ? rest : all; };
 const joined = (words) => words.map(sound).join('');
 // El mismo lugar, aunque esté anotado dos veces o su archivo le haya cambiado el código.
 export const sameSpot = (a, b) => a.id === b.id || ((a.comuna ?? '') === (b.comuna ?? '') && joined(cleanWords(a.nombre)) === joined(cleanWords(b.nombre)));
@@ -83,6 +87,8 @@ export function build(rows) {
   ids = new Map(sites.map((s) => [s.id, s]));
   exact = new Map();
   rare = new Map();
+  likes.clear();
+  ranks.clear();
   for (const s of sites) {
     // «San Rafael - Colchagua - Pupilla» se nombra entero o por una de sus partes.
     const parts = s.nombre.replace(/\([^)]*\)/g, ' ').split(/\s+-\s+/);
@@ -115,25 +121,26 @@ function distance(a, b) {
 }
 export const alike = (a, b) => (a === b ? 1 : Math.abs(a.length - b.length) > 3 ? 0 : 1 - distance(a, b) / Math.max(a.length, b.length));
 
+// Con qué palabras de los lugares se parece cada palabra dicha. Se recuerda, porque una frase larga pregunta muchas veces por las mismas.
+const recall = (memo, key, make, most) => { if (!memo.has(key)) { if (memo.size >= most) memo.delete(memo.keys().next().value); memo.set(key, make()); } return memo.get(key); };
+const likes = new Map();
+const ranks = new Map();
+const likeWords = (w) => recall(likes, w, () => { const m = new Map(); for (const o of rare.keys()) { const n = alike(w, o); if (n >= 0.75) m.set(o, n); } return m; }, 400);
+
 // Qué tan bien calza lo dicho con un lugar, de 0 a 1. Pesan más las palabras que pocos lugares tienen.
 function score(site, key, words) {
   let best = 0;
   for (const f of site.forms) {
-    const whole = alike(key, f.key);
-    if (whole >= 0.72) best = Math.max(best, whole);
-    const weigh = (list, other) => {
+    if (Math.abs(key.length - f.key.length) <= 0.28 * Math.max(key.length, f.key.length)) { const whole = alike(key, f.key); if (whole >= 0.72) best = Math.max(best, whole); }
+    const near = words.map((w) => { const m = likeWords(w); return f.words.map((o) => m.get(o) ?? 0); });
+    const weigh = (list, like) => {
       let sum = 0;
       let total = 0;
-      for (const w of list) {
-        const weight = Math.log(1 + sites.length / (rare.get(w) ?? 1));
-        const like = Math.max(0, ...other.map((o) => alike(w, o)));
-        total += weight;
-        if (like >= 0.75) sum += weight * like;
-      }
+      list.forEach((w, i) => { const weight = Math.log(1 + sites.length / (rare.get(w) ?? 1)); total += weight; sum += weight * like(i); });
       return total ? sum / total : 0;
     };
-    const said = weigh(words, f.words);
-    if (said >= 0.6) best = Math.max(best, said * (0.62 + 0.35 * weigh(f.words, words)));
+    const said = weigh(words, (i) => Math.max(0, ...near[i]));
+    if (said >= 0.6) best = Math.max(best, said * (0.62 + 0.35 * weigh(f.words, (j) => Math.max(0, ...near.map((n) => n[j])))));
   }
   return best;
 }
@@ -143,43 +150,130 @@ function choose(found) {
   // Un APR del mismo nombre en otra comuna puede ser el que se quiso decir: se pregunta cuál.
   const top = Math.max(...found.map(rankOf));
   const best = found.filter((s) => rankOf(s) === top || (s.de === 'APR' && !found.some((o) => rankOf(o) === top && o.comuna === s.comuna))).sort((a, b) => rankOf(b) - rankOf(a));
-  return best.filter((s, i) => best.findIndex((o) => o.comuna === s.comuna) === i); // En la misma comuna no hay cómo preguntar cuál.
+  return best.filter((s, i) => best.findIndex((o) => o.comuna === s.comuna && (o.forms[0].keys.some((k) => s.forms[0].keys.includes(k)) || rankOf(o) !== rankOf(s))) === i); // Con el mismo nombre en la misma comuna no hay cómo preguntar cuál.
 }
 
 const SURE = 0.86;
 const MAYBE = 0.66;
+const GUESS = 0.45;
+// Lo que se dice alrededor de un nombre y no es parte de él: «donde los de…», «camino al comité de…», «… por favor».
+const BEFORE = /^(?:a|al|para|pa|pal|hacia|hasta|por|en|donde|adonde|camino|rumbo|direccion|destino|con|de|del|ir|llegar|visitar|ver|pasar|alla|la (?:p(?:e|ie|r)[a-z]{0,5}|ap(?:re|te))|(?:los|las|la gente|el caballero|la senora|los chiquillos|la oficina|la planta) de|(?:el |la |los |las |un |una |mi )?(?:clientes?|empresa|firma|comite|apr|sector|localidad))(?= )/;
+const AFTER = / (?:por favor|porfa|porfis|ahora|altiro|al tiro|hoy|hoy dia|nomas|no mas|po|ya|primero|de nuevo|otra vez|gracias|nexus)$/;
+// El nombre dicho, de más entero a más pelado. «Lo de Pérez» se prueba antes de quitarle nada.
+function peeled(said) {
+  let t = wordsOf(said).join(' ');
+  const out = [t];
+  for (let was = ''; was !== t;) {
+    was = t;
+    t = AFTER.test(t) ? t.replace(AFTER, '') : t.replace(BEFORE, '').trim();
+    if (t !== was) out.push(t);
+  }
+  return out.map(cleanWords).filter((w) => w.length);
+}
+// Separa la comuna del final: «El Molino de Rengo», «El Molino, comuna de Rengo». Mal oída («Doniwe») vale solo si la anuncia «de», «en» o «comuna».
+function splitComuna(words) {
+  let near = null;
+  for (let i = 1; i < words.length; i++) {
+    let j = i;
+    while (j < words.length - 1 && ['de', 'desde', 'en', 'la', 'comuna', 'region'].includes(words[j]) && !comunaNamed(words.slice(j))) j++;
+    const tail = words.slice(j);
+    const comuna = comunaNamed(tail);
+    if (comuna && sites.some((s) => s.comuna === comuna)) return { name: words.slice(0, i), comuna };
+    if (j > i && !near) {
+      const key = joined(tail);
+      const best = key.length > 3 && zones.map((z) => ({ z, n: alike(key, z.key) })).sort((a, b) => b.n - a.n)[0];
+      if (best && best.n >= 0.7 && sites.some((s) => s.comuna === best.z.name)) near = { name: words.slice(0, i), comuna: best.z.name, guessed: true };
+    }
+  }
+  return near;
+}
+const within = (list, comuna) => (comuna ? list.filter((s) => s.comuna === comuna) : list);
+const straight = (list, comuna) => within(keysOf(list).flatMap((k) => exact.get(k) ?? []), comuna);
+function rank(words, only) {
+  const key = joined(words);
+  const sounds = words.filter((w) => !LINKS.has(w)).map(sound);
+  if (!sounds.length || key.length < 4) return [];
+  return recall(ranks, `${words.join(' ')}|${only}`, () => within(sites, only).map((s) => ({ s, n: score(s, key, sounds) })).filter((r) => r.n >= GUESS).sort((a, b) => b.n - a.n || rankOf(b.s) - rankOf(a.s)), 200);
+}
 // Busca un lugar por su nombre. sure: calza de verdad; si no, hay que preguntar antes de usarlo. Nunca inventa uno.
 export function search(said, only = '') {
-  let words = cleanWords(said);
-  if (!words.length || !sites.length) return { hits: [], sure: false };
-  const inside = (list, comuna) => (comuna ? list.filter((s) => s.comuna === comuna) : list);
-  const straight = (list, comuna) => inside(keysOf(list).flatMap((k) => exact.get(k) ?? []), comuna);
-  let found = straight(words, only);
-  if (!found.length && !only) { // «La Palma de Rancagua»
-    for (let i = 1; i < words.length && !only; i++) {
-      const tail = words.slice(i).filter((w, j) => j || !['de', 'en', 'comuna'].includes(w));
-      const comuna = tail.length && comunaNamed(tail);
-      if (comuna && sites.some((s) => s.comuna === comuna)) { only = comuna; words = words.slice(0, i); }
-    }
-    if (only) found = straight(words, only);
+  const none = { hits: [], sure: false };
+  if (!sites.length) return none;
+  const tries = peeled(said);
+  if (!tries.length) return none;
+  const good = (words, found, comuna) => {
+    // «La Viña» es un lugar, pero también puede ser el cliente «La Viña Norte»: se pregunta cuál.
+    const key = joined(words);
+    if (words.length > 1) found.push(...within(sites, comuna).filter((s) => rankOf(s) >= 3 && s.forms.some((f) => f.key.startsWith(key))));
+    // «El Molino» es uno, pero también pueden estar El Molino Alto y El Molino Bajo. Con la comuna dicha, o si es cliente, no se pregunta.
+    else if (!comuna && key.length > 4 && !words.some((w) => LINKS.has(w)) && !/\bagua\b/.test(plain(said)) && !found.some((s) => rankOf(s) >= 3)) found.push(...sites.filter((s) => s.de !== 'RYS' && s.forms[0].key.startsWith(key)));
+    return { hits: choose([...new Set(found)]), sure: true };
+  };
+  let elsewhere = null;
+  for (const words of tries) {
+    const found = straight(words, only);
+    if (found.length) return good(words, found, only);
+    const cut = only ? null : splitComuna(words);
+    if (!cut) continue;
+    const there = straight(cut.name, cut.comuna);
+    if (there.length) return good(cut.name, there, cut.comuna);
+    // «Los Olivos de Chimbarongo»: con la comuna, basta una parte del nombre si no hay otro ahí que la tenga.
+    const part = cut.name.filter((w) => !LINKS.has(w)).map(sound);
+    const some = part.join('').length > 4 ? within(sites, cut.comuna).filter((s) => s.forms.some((f) => part.every((w) => f.words.includes(w)))) : [];
+    if (some.length === 1) return { hits: some, sure: true };
+    elsewhere ??= straight(cut.name, '');
   }
-  const key = joined(words);
-  // «La Viña» es un lugar, pero también puede ser el cliente «La Viña Norte»: se pregunta cuál.
-  if (found.length && words.length > 1) found.push(...inside(sites, only).filter((s) => rankOf(s) >= 3 && s.forms.some((f) => f.key.startsWith(key))));
-  if (found.length) return { hits: choose([...new Set(found)]), sure: true };
-  const sounds = words.filter((w) => !LINKS.has(w)).map(sound);
-  if (!sounds.length || key.length < 4) return { hits: [], sure: false };
-  const ranked = inside(sites, only).map((s) => ({ s, n: score(s, key, sounds) })).filter((r) => r.n >= MAYBE).sort((a, b) => b.n - a.n || rankOf(b.s) - rankOf(a.s));
-  if (!ranked.length) return { hits: [], sure: false };
-  const near = ranked.filter((r) => ranked[0].n - r.n < 0.04).map((r) => r.s);
-  return { hits: choose(near), sure: ranked[0].n >= SURE };
+  // Se compara por parecido con el nombre entero y con el más pelado, dentro de la comuna si la dijo.
+  let ranked = [];
+  for (const words of tries.length > 1 ? [tries[0], tries.at(-1)] : tries) {
+    const cut = only ? null : splitComuna(words);
+    for (const list of [rank(words, only), ...(cut ? [rank(cut.name, cut.comuna)] : [])]) if ((list[0]?.n ?? 0) > (ranked[0]?.n ?? 0)) ranked = list;
+  }
+  if (ranked[0]?.n >= SURE) return { hits: choose(ranked.filter((r) => ranked[0].n - r.n < 0.04).map((r) => r.s)), sure: true };
+  // El nombre está, pero en otra comuna: puede haberse confundido de comuna. Se pregunta.
+  if (elsewhere?.length) return { hits: choose([...new Set(elsewhere)]), sure: false };
+  if (!(ranked[0]?.n >= MAYBE)) return none;
+  return { hits: choose(ranked.filter((r) => ranked[0].n - r.n < 0.04).map((r) => r.s)), sure: false };
 }
+// Los que más se parecen a un nombre mal oído, para ofrecerlos. Con la comuna dicha, solo los de ahí.
+export function closest(said, comuna = '', most = 3) {
+  const words = peeled(said).at(-1);
+  if (!words) return [];
+  const cut = comuna ? null : splitComuna(words);
+  return (cut ? rank(cut.name, cut.comuna) : rank(words, comuna)).slice(0, most).map((r) => r.s);
+}
+// De unos pocos lugares ofrecidos, el que se eligió: «la segunda», «la de Rancagua», «el Molino». null si no se sabe.
+export function chosen(reply, some) {
+  const t = plain(reply);
+  const order = ['primer', 'segund', 'tercer', 'cuart'].findIndex((w) => t.includes(w));
+  if (order >= 0) return some[order] ?? null;
+  const zone = some.filter((s) => s.comuna && ` ${t} `.includes(` ${plain(s.comuna)} `));
+  if (zone.length === 1) return zone[0];
+  const words = peeled(reply).at(-1) ?? [];
+  const place = words.length ? zones.map((z) => ({ z, n: alike(joined(words), z.key) })).sort((a, b) => b.n - a.n)[0] : null;
+  const near = place?.n >= 0.75 ? some.filter((s) => s.comuna === place.z.name) : [];
+  if (near.length === 1) return near[0];
+  const names = rank(words, '').filter((r) => some.includes(r.s));
+  return names[0]?.n >= MAYBE && (names.length < 2 || names[0].n - names[1].n > 0.04) ? names[0].s : null;
+}
+// La comuna dicha en una respuesta, aunque el dictado la escriba mal.
+export function comunaSaid(reply) {
+  const words = plain(reply).split(' ').filter((w) => w && !['en', 'de', 'la', 'comuna', 'es', 'queda', 'por', 'cerca', 'creo', 'que'].includes(w));
+  const all = plain(reply).split(' ');
+  const clear = comunaNamed(words) || comunaOf(reply) || (all.length ? comunaNamed(all) : '');
+  if (clear) return clear;
+  const best = words.length && zones.map((z) => ({ z, n: alike(joined(words), z.key) })).sort((a, b) => b.n - a.n)[0];
+  return best?.n >= 0.7 ? best.z.name : '';
+}
+export const isComuna = (said) => { const w = wordsOf(said); return !w.includes('apr') && !!comunaNamed(w); };
 
 const money = (n) => `${n.toLocaleString('es-CL')} pesos`;
 const dayOf = (iso) => new Date(`${iso}T12:00`).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
 export const FIRM = { Inex: 'cliente de Inex', RYS: 'empresa de RYS', APR: 'APR, no es cliente', '': 'lugar tuyo' };
+// De quién es. Inex y RYS se llevan por separado, aunque el lugar sea el mismo.
+export const firmOf = (s) => [FIRM[s.de], s.tambien && `también en ${s.tambien}, por separado`].filter(Boolean).join(', ');
 // A dónde mandar el mapa. Con un punto aproximado sirve más la dirección escrita.
-export const addressOf = (s) => (s.aprox && s.direccion ? [s.direccion, s.comuna].filter(Boolean).join(', ') : Number.isFinite(s.lat) ? `${s.lat},${s.lon}` : [s.direccion || s.nombre, s.comuna].filter(Boolean).join(', '));
+export const addressOf = (s) => (s.aprox ? [s.direccion || s.nombre, s.comuna].filter(Boolean).join(', ') : Number.isFinite(s.lat) ? `${s.lat},${s.lon}` : [s.direccion || s.nombre, s.comuna].filter(Boolean).join(', '));
 // Lo que hay que hacer en un lugar, según lo guardado. Toda deuda se dice con la fecha en que era cierta.
 export function siteText(s) {
   const out = [];
@@ -211,16 +305,18 @@ export async function sitesView({ rerender }) {
   const box = h('input', { type: 'search', class: 'search', placeholder: 'Nombre o comuna', 'aria-label': 'Buscar un lugar' });
   const rows = h('ul', { class: 'rows' });
   const info = h('p', { class: 'hint' });
+  let firm = '';
+  const pick = h('select', { 'aria-label': 'De quién son', onchange: () => { firm = pick.value; draw(); } }, [['', 'Todos'], ['Inex', 'Clientes de Inex'], ['RYS', 'Empresas de RYS'], ['APR', 'APR que no son clientes']].map(([v, name]) => h('option', { value: v }, name)));
   const draw = () => {
     const want = plain(box.value);
     const near = want ? search(box.value).hits : [];
-    const found = want ? [...new Set([...near, ...list.filter((s) => plain(`${s.nombre} ${s.comuna}`).includes(want))])] : list;
+    const found = (want ? [...new Set([...near, ...list.filter((s) => plain(`${s.nombre} ${s.comuna}`).includes(want))])] : list).filter((s) => !firm || s.de === firm || s.tambien === firm);
     info.textContent = `${found.length.toLocaleString('es-CL')} ${found.length === 1 ? 'lugar' : 'lugares'}${found.length > 60 ? ', se muestran 60' : ''}`;
     rows.replaceChildren(...found.slice(0, 60).map((s) => h('li', { class: 'row' }, h('a', { class: 'row-main with-icon', href: navUrl(addressOf(s)), target: '_blank', rel: 'noopener' }, icon('pin'),
-      h('span', {}, h('strong', {}, s.nombre), h('span', {}, [s.comuna, FIRM[s.de], s.aprox && 'ubicación aproximada'].filter(Boolean).join(', ')))))));
+      h('span', {}, h('strong', {}, s.nombre), h('span', {}, [s.comuna, firmOf(s), s.aprox && 'ubicación aproximada'].filter(Boolean).join(', ')))))));
   };
   box.addEventListener('input', draw);
   draw();
-  return h('div', { class: 'page' }, top, h('p', { class: 'meta' }, 'Toca uno para navegar. Al conducir di «voy a» y el nombre.'), h('div', { class: 'actions' }, h('a', { class: 'btn quiet', href: '#gente' }, icon('phone'), 'Quién trabaja ahí')), box, info, rows,
+  return h('div', { class: 'page' }, top, h('p', { class: 'meta' }, 'Toca uno para navegar. Al conducir di «voy a», el nombre y la comuna.'), h('div', { class: 'actions' }, h('a', { class: 'btn quiet', href: '#gente' }, icon('phone'), 'Quién trabaja ahí')), box, pick, info, rows,
     h('button', { class: 'btn quiet', onclick: load }, sitesDate ? `Actualizar archivo, el tuyo es del ${dayOf(sitesDate)}` : 'Abrir archivo de clientes'));
 }

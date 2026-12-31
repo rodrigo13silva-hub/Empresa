@@ -108,6 +108,25 @@ for (const [said, want] of Object.entries(routes)) {
   }, said);
   if (got !== want) fail(`la ruta «${said}» debía ser «${want}» y salió «${got}»`);
 }
+// Decir a dónde se va: muchas formas de decirlo, y el nombre como sale del dictado. Con «?», pregunta entre los que se llaman igual.
+const going = {
+  'voy donde Los Olivos': 'Los Olivos, Rengo', 'estoy yendo a la PR Los Olivos': 'Los Olivos, Rengo', 'voy camino a Los Olivos': 'Los Olivos, Rengo',
+  'mi próximo destino es el comité de agua potable de Los Olivos, comuna de Rengo': 'Los Olivos, Rengo', 'me dirijo a Los Olibos en Rengo': 'Los Olivos, Rengo',
+  'voy a El Molino': '? El Molino, Rengo + El Molino, Olivar', 'voy a El Molino de Olivar': 'El Molino, Olivar', 'no, a Los Olivos': 'Los Olivos, Rengo',
+};
+for (const [said, want] of Object.entries(going)) {
+  const got = await page.evaluate(async (text) => {
+    const { put } = await import('./js/db.js');
+    const { loadSites, search } = await import('./js/sitios.js');
+    await put('datos', { id: 'lugares', sitios: [['Los Olivos', 'Rengo'], ['El Molino', 'Rengo'], ['El Molino', 'Olivar']].map(([nombre, comuna], i) => ({ id: `s${i}`, nombre, comuna, de: 'APR', lat: -34 - i / 10, lon: -71 })) });
+    await loadSites();
+    const order = (await import('./js/voice.js')).understand(text, []);
+    if (order.do !== 'go') return order.do;
+    const { hits, sure } = search(order.place);
+    return `${hits.length > 1 || !sure ? '? ' : ''}${hits.map((s) => `${s.nombre}, ${s.comuna}`).join(' + ')}`;
+  }, said);
+  if (got !== want) fail(`el destino «${said}» debía ser «${want}» y salió «${got}»`);
+}
 // La grabadora guarda el audio completo, aunque nadie toque «Terminar» hasta el final.
 await context.grantPermissions(['microphone'], { origin: home });
 await page.evaluate(async () => { (await import('./js/grabar.js')).openRecorder(); });
