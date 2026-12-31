@@ -45,7 +45,7 @@ async function open(mine, options, before, arg) {
   await context.addInitScript(before, arg);
   const page = await context.newPage();
   page.on('pageerror', (e) => check(false, `error en la página: ${e.message}`));
-  await page.goto(home);
+  await page.goto(`${home}#hoy`); // Sin destino, un celular nuevo parte por el tutorial.
   await page.waitForTimeout(2000);
   return page;
 }
