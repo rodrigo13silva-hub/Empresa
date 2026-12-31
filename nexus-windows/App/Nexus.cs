@@ -14,6 +14,7 @@ sealed partial class Nexus : ApplicationContext
     readonly SynchronizationContext hilo;
     readonly Panel panel = new();
     readonly NotifyIcon icono;
+    readonly ToolStripMenuItem monitoMenu = new("Mostrar al Guardián") { Checked = Datos.Ajustes.Monito };
     readonly Cerebro cerebro = new();
     Cabeza? cabeza;
     readonly Despertador despertador;
@@ -48,6 +49,8 @@ sealed partial class Nexus : ApplicationContext
         var recuadro = new ToolStripMenuItem("Mostrar el recuadro cuando lo llamo") { Checked = Datos.Ajustes.Panel };
         recuadro.Click += (_, _) => { recuadro.Checked = Datos.Ajustes.Panel = !Datos.Ajustes.Panel; if (!Datos.Ajustes.Panel) panel.Hide(); Datos.GuardarAjustes(); };
         menu.Items.Add(recuadro);
+        monitoMenu.Click += (_, _) => _ = ElGuardian(Datos.Ajustes.Monito ? "esconder" : "mostrar");
+        menu.Items.Add(monitoMenu);
         var inicio = new ToolStripMenuItem("Partir junto con Windows") { Checked = ParteSolo };
         inicio.Click += (_, _) => inicio.Checked = ParteSolo = !ParteSolo;
         menu.Items.Add(inicio);
@@ -65,6 +68,7 @@ sealed partial class Nexus : ApplicationContext
         cerebro.Libre = () => !Ocupado && !descansa;
         Turno.Paciencia = Math.Clamp(Datos.Ajustes.Paciencia, 0.5, 3);
         despertador = new(Di, InformeDeLaManana, t => Muestra("Alarma", t + (EnCelular ? ". O toca la pantalla para callarla" : ""), Amarillo)) { Campana = (x, hz, fin) => boca is { } b ? b.Sonar(x, hz, fin) : Boca.Sonar(x, hz, fin) };
+        PonerGuardian();
         if (deMentira == null) _ = Partir(); else { boca = deMentira; _ = cerebro.Partir(); }
     }
 
@@ -101,6 +105,7 @@ sealed partial class Nexus : ApplicationContext
             reloj.Tick += (_, _) => { CadaRato(); if (++vueltas % 720 == 0) _ = Indice.Leer(); }; // Los nombres se vuelven a leer cada hora.
             if (!Datos.Ajustes.InicioPreguntado) { ParteSolo = true; Datos.Ajustes.InicioPreguntado = true; Datos.GuardarAjustes(); }
             Reposo();
+            guardian.Gesto("saluda", 5);
             _ = Claude.Lista(); // Comprobarlo recién con la primera pregunta la hacía esperar.
             var h = DateTime.Now.Hour;
             await boca!.Decir(primera
@@ -160,6 +165,7 @@ sealed partial class Nexus : ApplicationContext
             cabeza?.Dispose();
             (oido, propia, cabeza, sonando) = (null, null, null, false);
             panel.Hide();
+            guardian.Calla();
         }
         finally { cambio.Release(); }
         await Task.Delay(3000);
@@ -289,7 +295,10 @@ sealed partial class Nexus : ApplicationContext
     void Muestra(string estado, string texto, Color luz, List<string>? opciones = null)
     {
         if (EnCelular) { seguiria &= texto == "Puedes seguir sin llamarme"; cel!.Mostrar(estado, texto, luz == Rojo ? 1 : luz == Amarillo ? 2 : luz == Azul ? 3 : 0, opciones); return; }
-        panel.Mostrar(estado, texto, luz, opciones); if (Datos.Ajustes.Panel && !panel.Visible) panel.Show();
+        panel.Mostrar(estado, texto, luz, opciones);
+        guardian.Dice(estado, texto, luz, opciones, Datos.Ajustes.Panel);
+        // Lo dice él. El recuadro queda para cuando no está a la vista: un juego a pantalla completa, o si lo escondieron.
+        if (guardian.Presente) panel.Hide(); else if (Datos.Ajustes.Panel && !panel.Visible) panel.Show();
     }
     /// <summary>Mientras nadie lo llama, no hay nada a la vista.</summary>
     void Reposo()
@@ -297,7 +306,7 @@ sealed partial class Nexus : ApplicationContext
         if (dicta) Muestra("Dictado", "Escribo lo que digas. Di «termina el dictado»", Azul);
         else if (!descansa && DateTime.UtcNow < Invitado) { seguiria = true; Muestra("Nexus", "Puedes seguir sin llamarme", Verde); _ = Esconder(); }
         else if (EnCelular) { seguiria = false; cel!.Reposo(descansa); }
-        else { panel.Mostrar("Nexus", "", Verde); panel.Hide(); icono.Text = descansa ? "Nexus descansa. Di «oye Nexus, despierta»" : "Nexus. Di «oye Nexus» y lo que necesitas"; }
+        else { panel.Mostrar("Nexus", "", Verde); panel.Hide(); guardian.Calla(descansa); icono.Text = descansa ? "Nexus descansa. Di «oye Nexus, despierta»" : "Nexus. Di «oye Nexus» y lo que necesitas"; }
     }
     bool seguiria; // Lo que se ve es la invitación a seguir hablando.
     async Task Esconder()
@@ -849,6 +858,10 @@ sealed partial class Nexus : ApplicationContext
             case "clic-numero": return await Numero(o.N!.Value, o.Que, true);
             case "en-pantalla": return await EnPantalla(o.Que);
             case "clic-en": return await ClicEn(o.Que, o.En);
+            case "monito": return await ElGuardian(o.Que);
+            case "donde-esta": return await DondeEsta(o.Que);
+            case "como-se-hace": return await ComoSeHace(o.Que);
+            case "tocar-eso": return await TocarLoMostrado();
             case "mover":
                 var p = Cursor.Position;
                 var aqui = Screen.FromPoint(p).Bounds;
@@ -1000,8 +1013,10 @@ sealed partial class Nexus : ApplicationContext
         if (cual < 1 || cual > p.Count) { await Di(p.Count == 1 ? "Solo veo una pantalla conectada." : $"Solo veo {Cifra(p.Count)} pantallas."); return false; }
         var donde = Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Nexus")).FullName;
         panel.Hide(); // Que no salga en la foto.
+        guardian.Fuera(true);
         await Task.Delay(200);
-        Foto(p[cual - 1], Path.Combine(donde, $"Pantalla {cual} {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png"));
+        try { Foto(p[cual - 1], Path.Combine(donde, $"Pantalla {cual} {DateTime.Now:yyyy-MM-dd HH.mm.ss}.png")); }
+        finally { guardian.Fuera(false); }
         await Hecha("Listo. Quedó en tus imágenes, en la carpeta Nexus.");
         return true;
     }
@@ -1113,7 +1128,7 @@ sealed partial class Nexus : ApplicationContext
         if (marcas.FirstOrDefault(m => m.N == n) is not { } marca) { Tono(false); return false; }
         QuitarMarcas();
         var d = marca.Donde;
-        return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, marca.Nombre);
+        return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, marca.Nombre, d);
     }
     async Task<bool> ClicEn(string que, string tipo)
     {
@@ -1122,15 +1137,17 @@ sealed partial class Nexus : ApplicationContext
         if (hay.Count == 0) return await Falla($"No veo {que} en esta ventana. Prueba con números o cuadrícula.", "No encontró el botón");
         if (hay.Count > 1) { Marcar([.. hay.Select((m, i) => m with { N = i + 1 })]); await Di("Hay varios. Dime el número."); return true; }
         var d = hay[0].Donde;
-        return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, hay[0].Nombre);
+        return await Clic(new(d.X + d.Width / 2, d.Y + d.Height / 2), tipo, hay[0].Nombre, d);
     }
-    async Task<bool> Clic(Point p, string tipo, string? nombre = null)
+    async Task<bool> Clic(Point p, string tipo, string? nombre = null, Rectangle? caja = null)
     {
+        guardian.Traspasa(3);
         await Task.Delay(60);
         nombre ??= tipo == "derecho" ? "" : await Numeros.NombreEn(p);
         if (Ordenes.Delicado(nombre) && nombre.Length < 80 && !await Confirma($"Ese botón dice «{nombre}». ¿Lo aprieto?")) return false;
         Cursor.Position = p;
         await Task.Delay(40);
+        guardian.Senala(caja ?? new(p.X - 12, p.Y - 12, 24, 24), 2.5, true); // Va a mostrar qué tocó, sin que el clic lo espere.
         Win.Clic(tipo);
         return true;
     }

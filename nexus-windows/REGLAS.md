@@ -50,3 +50,10 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
 23. El lector pregunta antes de pasarle un documento a Claude, y dice cuál. El archivero pregunta antes de mover, no toca lo de hoy y se puede deshacer.
 24. El vigía mira cada cosa una vez al día, con un máximo de cinco, y habla solo si cambió algo.
 25. Si el plan de Claude llega a su límite, la fila espera y sigue sola.
+
+## El Guardián
+26. Es la cara de la conversación que ya existe: no decide ni entiende nada por su cuenta. Tocarlo es decir «oye Nexus».
+27. Nunca tapa lo que señala, no quita el foco y los clics de Nexus lo atraviesan (`Logica/Andar.cs`). Un clic no espera a que llegue.
+28. Mostrar no es hacer: «muéstrame dónde está» solo señala. Para apretar hay que pedirlo, y lo delicado se confirma igual.
+29. Se esconde en pantalla completa, en las fotos de la pantalla, con los monitores apagados y mientras el celular trabaja por el computador. Ahí vuelve el recuadro. No se para sobre la página de Nexus, que puede tener un video.
+30. El dibujo está dos veces, en `docs/js/guardian.js` y `App/Guardian.cs`. Si cambia uno, cambia el otro.

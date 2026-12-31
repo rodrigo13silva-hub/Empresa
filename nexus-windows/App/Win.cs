@@ -16,6 +16,9 @@ static class Win
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, Entrada[] e, int tam);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint c, uint tipo);
     [DllImport("user32.dll")] public static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] static extern nint WindowFromPoint(Punto p);
+    /// <summary>La ventana que recibiría un clic en ese punto.</summary>
+    public static nint En(System.Drawing.Point p) => WindowFromPoint(new() { X = p.X, Y = p.Y });
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint h);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(nint h);
     [DllImport("user32.dll")] public static extern bool ShowWindow(nint h, int cmd);
@@ -121,7 +124,9 @@ static class Win
             Thread.Sleep(2);
         }
     }
-    static void Boton(uint flags, int dato = 0) => Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = flags, Dato = (uint)dato } } }]);
+    /// <summary>Avisa antes de mover o apretar el mouse, para que nada de Nexus quede en medio.</summary>
+    public static Action? AntesDeTocar;
+    static void Boton(uint flags, int dato = 0) { AntesDeTocar?.Invoke(); Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = flags, Dato = (uint)dato } } }]); }
     /// <summary>Un roce del mouse: es lo que Windows reconoce para volver a encender las pantallas.</summary>
     public static void Roce() { foreach (var d in new[] { 1, -1 }) Enviar([new() { Tipo = 0, U = new() { M = new() { Flags = 1, Dx = d } } }]); }
     [DllImport("powrprof.dll")] static extern uint CallNtPowerInformation(int que, nint entra, uint a, byte[] sale, uint b);

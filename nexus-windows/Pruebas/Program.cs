@@ -123,6 +123,48 @@ Es("clic treinta y dos", "clic-numero:::32");
 Es("doble clic", "clic:doble::");
 Es("clic derecho", "clic:derecho::");
 Es("haz clic en guardar como", "clic-en:guardar como::");
+Es("escóndete", "monito:esconder::");
+Es("esconde al Guardián", "monito:esconder::");
+Es("quita el monito de la pantalla", "monito:esconder::");
+Es("aparece", "monito:mostrar::");
+Es("muéstrame al Guardián", "monito:mostrar::");
+Es("date una vuelta", "monito:pasea::");
+Es("ven aquí", "monito:ven::");
+Es("saluda", "monito:saluda::");
+Es("tócalo", "tocar-eso:::");
+Es("¿y ahora qué hago?", "como-se-hace:::");
+Es("ya lo hice"); // Es de las tareas y los avisos: lo contesta la página.
+Es("muéstrame dónde está el botón guardar", "donde-esta:guardar::");
+Es("¿dónde está el botón de imprimir?", "donde-esta:imprimir::");
+Es("señálame dónde está la configuración en esta ventana", "donde-esta:configuracion::");
+Es("señala imprimir", "donde-esta:imprimir::");
+Es("¿cómo pongo negrita?");
+Es("enséñame a poner negrita en esta ventana", "como-se-hace:poner negrita::");
+Es("¿cómo se cambia la letra en este programa?", "como-se-hace:cambia la letra::");
+Es("guíame paso a paso para adjuntar un archivo", "como-se-hace:adjuntar un archivo::");
+Es("¿cómo está el clima aquí?");
+Es("cómo llego aquí");
+Es("¿dónde está Talca?");
+Es("guíame a Talca");
+Es("a qué hora llegamos aquí");
+// El Guardián: al lado de lo que señala, dentro de la pantalla y sin taparlo, en cualquier parte
+var area = new System.Drawing.Rectangle(0, 0, 1920, 1040);
+var tapa = 0;
+foreach (var e in new[] { 0.8f, 1.6f })
+    for (var x = 0; x < 1900; x += 95) for (var y = 0; y < 1030; y += 60) foreach (var ancho in new[] { 20, 160, 900 })
+    {
+        var cosa = System.Drawing.Rectangle.Intersect(new(x, y, ancho, 28), area);
+        var pies = Andar.Junto(cosa, area, new(1800, 1040), e);
+        var mide = new System.Drawing.Size((int)(400 * e), (int)(170 * e));
+        var globo = new System.Drawing.Rectangle(Andar.Globo(mide, pies, area, cosa, e), mide);
+        if (!area.Contains(Andar.Cuerpo(pies, e)) || Andar.Cuerpo(pies, e).IntersectsWith(cosa) || globo.IntersectsWith(cosa) || globo.IntersectsWith(Andar.Cuerpo(pies, e)) || !area.Contains(globo)) tapa++;
+    }
+Si(tapa == 0, $"El Guardián no tapa lo que señala ({tapa} veces sí)");
+Si(Andar.Cabe(new(-300, 5000), area, 1) == new System.Drawing.Point(46, 1040), "El Guardián no se sale de la pantalla");
+Paso? Guia(string j) => Maniobra.LeerGuia(System.Text.Json.JsonDocument.Parse(j).RootElement, 3, 800, 600);
+Si(Guia("""{"senala":true,"n":2,"decir":"Toca aquí.","listo":false}""") is { Senala: true, N: 2, Listo: false }, "Señala un botón de la lista");
+Si(Guia("""{"senala":true,"n":9,"x":900,"y":10,"decir":"Toca aquí.","listo":true}""") is { Senala: false, N: null }, "Un punto fuera de la foto no se señala");
+Si(Guia("""{"senala":true,"n":1,"decir":" ","listo":false}""") == null, "Sin explicación no hay paso");
 Es("aprieta enter", "teclas:enter::");
 Es("presiona control ce", "teclas:control+c::");
 Es("aprieta alt efe cuatro", "teclas:alt+f4::");
