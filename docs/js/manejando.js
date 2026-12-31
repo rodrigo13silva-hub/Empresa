@@ -4,6 +4,7 @@ import { dayName } from './cuando.js';
 import { agendaOn, agendaText, news } from './data.js';
 import { all, remove, removeNote } from './db.js';
 import { openTasks, tellTasks } from './diario.js';
+import { allPeople, removePeople, whoText } from './gente.js';
 import { dayRows, pending, trackOf } from './jornada.js';
 import { comunas, distanceTo, kmBetween } from './lugares.js';
 import { siteById } from './sitios.js';
@@ -94,12 +95,15 @@ export const remindersAt = (here) => load().filter((r) => kmBetween(here, r.at) 
 export const doneReminders = (list) => { const said = new Set(list.map((r) => r.made)); save(load().filter((r) => !said.has(r.made))); };
 
 // --- Lo último que se anotó, para poder borrarlo ---
+// Los que se contaron juntos se borran juntos.
+const groups = (list) => Object.values(Object.groupBy ? Object.groupBy(list, (p) => p.created) : list.reduce((m, p) => ({ ...m, [p.created]: [...(m[p.created] ?? []), p] }), {}));
 export async function lastNoted(kind = '') {
   const [notes, tasks, spent, log] = await Promise.all([all('notes'), all('tareas'), all('gastos'), entries()]);
   const found = [
     ...notes.map((n) => ({ kind: 'nota', at: n.updated, text: n.title || n.text, drop: () => removeNote(n) })),
     ...tasks.filter((x) => !x.done).map((x) => ({ kind: 'tarea', at: x.created, text: x.text, drop: () => remove('tareas', x.id) })),
     ...spent.map((g) => ({ kind: 'gasto', at: g.created, text: `${g.amount.toLocaleString('es-CL')} pesos en ${g.what}`, drop: () => remove('gastos', g.id) })),
+    ...groups(allPeople()).map((g) => ({ kind: 'contacto', at: g[0].created, text: `${whoText(g)}, en ${g[0].lugar}`, drop: () => removePeople(g.map((p) => p.id)) })),
     ...log.filter((e) => e.visit).map((e) => ({ kind: 'visita', at: e.to ?? e.from, text: [e.name, e.text].filter(Boolean).join(': '), drop: () => removeEntry(e.id) })),
   ].filter((x) => (!kind || x.kind === kind) && Date.now() - x.at < 24 * 3600000);
   return found.sort((a, b) => b.at - a.at)[0] ?? null;

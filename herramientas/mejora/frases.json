@@ -279,5 +279,13 @@
  {"di": "transcribe", "haz": "transcribe"},
  {"di": "escribe todo lo que te digo", "haz": "transcribe"},
  {"di": "pon el modo transcribir", "haz": "transcribe"},
- {"di": "quiero transcribir", "haz": "transcribe"}
+ {"di": "quiero transcribir", "haz": "transcribe"},
+ {"di": "aquí trabaja Mario, Luis y Hugo", "haz": "people"},
+ {"di": "anota que aquí trabaja la señorita Elena y don Sergio", "haz": "people"},
+ {"di": "quién trabaja aquí", "haz": "whoWorks"},
+ {"di": "con quién puedo hablar aquí", "haz": "whoWorks"},
+ {"di": "ya, dame su número que lo voy a llamar", "haz": "contact"},
+ {"di": "dame su contacto", "haz": "contact"},
+ {"di": "por WhatsApp", "haz": "contact"},
+ {"di": "borra la gente de aquí", "haz": "dropPeople"}
 ]

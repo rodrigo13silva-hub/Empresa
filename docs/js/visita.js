@@ -10,6 +10,7 @@ import { kmBetween } from './lugares.js';
 import { phoneOf, isCell } from './manejando.js';
 import { openItems } from './pendientes.js';
 import * as player from './player.js';
+import { peopleAt, peopleRows, worksText } from './gente.js';
 import { directory } from './prospectos.js';
 import { read } from './reader.js';
 import { navUrl } from './settings.js';
@@ -127,6 +128,8 @@ export async function brief(site) {
   const c = await card(site);
   const who = [`${site.nombre}${site.comuna ? `, en ${site.comuna}` : ''}.${c.rubro ? ` Rubro: ${end(c.rubro.toLowerCase())}.` : ''}`];
   if (c.baja) who.push('Ojo: pidió no recibir más contactos.');
+  const folks = worksText(peopleAt(site));
+  if (folks) who.push(folks);
   const { sent, reply, bounced, answered } = mailLines(c, await mailsOf(site, c.correo));
   const quotes = c.cotizaciones.slice(0, 2).map((q) => `${/borrador/.test(q.estado) ? 'Tienes una cotización en borrador' : `Tiene una cotización ${q.estado}`} por ${Math.round(q.total).toLocaleString('es-CL')} pesos${q.fecha ? `, del ${when(dayAt(q.fecha)).replace(/^el /, '')}` : ''}.`);
   const [last] = c.visitas;
@@ -160,7 +163,7 @@ export async function nextVisit(here = null) {
 
 // Las que ya se contaron hoy: una vez al día por empresa.
 const KEY = 'visitas-contadas';
-const toldToday = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return d?.day === isoDay(new Date()) ? d.ids : []; } catch { return []; } };
+export const toldToday = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); return d?.day === isoDay(new Date()) ? d.ids : []; } catch { return []; } };
 export const markTold = (site) => localStorage.setItem(KEY, JSON.stringify({ day: isoDay(new Date()), ids: [...new Set([...toldToday(), site.id])] }));
 // La empresa de la ruta a la que se está llegando, entre la posición anterior y esta. null si no hay ninguna por contar.
 export function arriving(sites, before, here, told = []) {
@@ -190,6 +193,7 @@ export async function visitView({ id, signal, rerender }) {
     slot.replaceChildren(...[
       h('p', { class: 'meta' }, [b.card.rubro, site.comuna, site.direccion, b.card.correo || 'sin correo guardado'].filter(Boolean).join(', ')),
       b.card.baja && h('p', {}, h('strong', {}, 'Pidió no recibir más contactos.')),
+      peopleAt(site).length > 0 && h('section', {}, h('h2', {}, 'Quién trabaja ahí'), peopleRows(site)),
       part('Qué le enviaste', b.sent), part('Qué respondió', b.reply),
       b.card.cotizaciones.length > 0 && h('section', {}, h('h2', {}, 'Cotizaciones'), h('ul', { class: 'rows' }, b.card.cotizaciones.map((q) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, pesos(q.total)), h('span', {}, [q.numero, q.estado].filter(Boolean).join(', '))))))),
       h('section', {}, h('h2', {}, 'Tus visitas'), b.card.visitas.length ? h('ul', { class: 'rows' }, b.card.visitas.slice(0, 5).map((v) => h('li', { class: 'row' }, h('div', { class: 'row-main' }, h('strong', {}, cap(when(v.at))), h('span', { class: 'detail' }, v.text || 'Sin texto'))))) : h('p', { class: 'hint' }, 'Todavía no anotas ninguna.')),

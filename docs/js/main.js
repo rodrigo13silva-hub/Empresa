@@ -26,6 +26,7 @@ import { commandBar, NAV, officeView } from './oficina.js';
 import { learnView, newsView, todayView } from './today.js';
 import { allView } from './todo.js';
 import { tripsView } from './viaje.js';
+import { loadPeople, peopleView } from './gente.js';
 import { visitView } from './visita.js';
 import { pickView } from './elegir.js';
 import { startTrail } from './rastro.js';
@@ -61,6 +62,7 @@ const ROUTES = {
   prospectos: { view: prospectsView, tab: 'todo' },
   copec: { view: copecView, tab: 'todo' },
   lugares: { view: sitesView, tab: 'todo' },
+  gente: { view: peopleView, tab: 'todo' },
   compras: { view: shoppingView, tab: 'todo' },
   gastos: { view: expensesView, tab: 'todo' },
   empresa: { view: companyView, tab: 'todo' },
@@ -158,7 +160,7 @@ player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
 tellDoubts().catch(console.error).then(loadLearned).catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
 // Sin las propias, quedan las que vienen escritas. Si el teléfono demora en entregarlas, la pantalla no espera en blanco.
-await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
+await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadPeople().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
 startTimers();
 // Si ya va manejando, abre de inmediato la pantalla de conducir, sin toques de más.
 if (!location.hash && !isDesk() && onTheMove()) history.replaceState(null, '', '#conducir');
@@ -180,7 +182,7 @@ window.addEventListener('nexuscelular', (e) => { e.preventDefault(); e.detail.do
 // Llegó algo de otro equipo: se muestra, salvo que la persona esté escribiendo o conduciendo.
 window.addEventListener('nexusenlace', async () => {
   await tellDoubts().catch(console.error); // Antes de recargar lo aprendido, que limpia lo ya resuelto.
-  await Promise.all([loadRoutines(), loadSites(), loadProducts(), loadLearned()]).catch(() => {});
+  await Promise.all([loadRoutines(), loadSites(), loadPeople(), loadProducts(), loadLearned()]).catch(() => {});
   const typing = document.activeElement?.matches('input:not([type=checkbox]), textarea, select') && view.contains(document.activeElement);
   if (!typing && !route.full && !route.quiet && !document.querySelector('dialog[open]')) render(true);
 });

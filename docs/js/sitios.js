@@ -53,6 +53,8 @@ const ARTICLES = new Set(['el', 'la', 'los', 'las', 'lo']);
 const LINKS = new Set([...ARTICLES, 'de', 'del', 'y', 'e', 'a', 'al', 'en', 'sa']);
 const cleanWords = (s) => { const all = plain(s).split(' ').filter(Boolean); const rest = all.filter((w) => !NOISE.has(w)); return rest.length ? rest : all; };
 const joined = (words) => words.map(sound).join('');
+// El mismo lugar, aunque esté anotado dos veces o su archivo le haya cambiado el código.
+export const sameSpot = (a, b) => a.id === b.id || ((a.comuna ?? '') === (b.comuna ?? '') && joined(cleanWords(a.nombre)) === joined(cleanWords(b.nombre)));
 const keysOf = (words) => [joined(words), ...(ARTICLES.has(words[0]) && words.length > 1 ? [joined(words.slice(1))] : [])];
 
 let sites = [];
@@ -219,6 +221,6 @@ export async function sitesView({ rerender }) {
   };
   box.addEventListener('input', draw);
   draw();
-  return h('div', { class: 'page' }, top, h('p', { class: 'meta' }, 'Toca uno para navegar. Al conducir di «voy a» y el nombre.'), box, info, rows,
+  return h('div', { class: 'page' }, top, h('p', { class: 'meta' }, 'Toca uno para navegar. Al conducir di «voy a» y el nombre.'), h('div', { class: 'actions' }, h('a', { class: 'btn quiet', href: '#gente' }, icon('phone'), 'Quién trabaja ahí')), box, info, rows,
     h('button', { class: 'btn quiet', onclick: load }, sitesDate ? `Actualizar archivo, el tuyo es del ${dayOf(sitesDate)}` : 'Abrir archivo de clientes'));
 }
