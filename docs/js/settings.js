@@ -10,7 +10,7 @@ import { isOwn, listVoices, speak } from './voice.js';
 
 // Nombres que el motor de voz conoce, directamente o por palabras que suenan igual (SOUNDS en voice.js).
 export const NAMES = ['Nexus', 'Ruta', 'Jarvis', 'Copiloto', 'Maestro', 'Camila'];
-const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, brief: true, around: 'clientes', tutorial: true, buttons: 'pocos', care: {} };
+const DEFAULTS = { name: 'Nexus', voice: '', rate: 1.05, maps: 'google', music: 'youtube', youtubeApp: '', videosIn: 'tube', news: 60, handsFree: false, always: false, tips: true, expressive: true, humor: true, comuna: '', passing: true, habits: true, person: '', trato: 'jefe', lead: 60, evening: 18, visits: true, trail: true, mails: true, brief: true, folks: true, around: 'clientes', tutorial: true, buttons: 'pocos', care: {} };
 
 export function settings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem('ajustes') ?? '{}') }; } catch { return { ...DEFAULTS }; }
@@ -144,6 +144,7 @@ export async function settingsView({ signal, rerender }) {
     h('section', {}, h('h2', {}, 'En el camino'),
       window.NexusApp && select('trail', 'Anotar por dónde ando', [[true, 'Sí, mi camino y las probables visitas'], [false, 'Solo con Conducir abierto']]),
       select('visits', 'Al irme de un cliente', [[true, 'Preguntarme si fue una visita'], [false, 'Solo dejar la parada en la bitácora']]),
+      select('folks', 'Antes de pasar por un lugar donde conoces a alguien', [[true, 'Decirme con quién me puedo encontrar'], [false, 'Solo cuando pregunte']]),
       select('around', 'Al pasar cerca de un APR o cliente', [['clientes', 'Decirme solo los clientes'], ['todos', 'Decirme todos'], ['nada', 'Solo sumarlos a mi ruta']]),
       h('div', { class: 'field' }, h('span', {}, 'Ubicación'),
         h('p', { class: 'hint' }, `${located ? 'Permitida. ' : ''}La reviso cada 30 segundos si vas manejando y cada 2 minutos si estás detenido, con Nexus abierto o atento. Sirve para decirte dónde estamos, cuánto falta, el clima de la zona y cuándo descansar. Las visitas y los viajes quedan en tu bitácora${linked() ? ', que comparten tus equipos' : ''}.`),

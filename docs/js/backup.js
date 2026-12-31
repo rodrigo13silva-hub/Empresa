@@ -1,5 +1,6 @@
 import { importLearned, privateLearned } from './aprendizaje.js';
 import { entries, importEntries } from './bitacora.js';
+import { allPeople, importPeople, loadPeople } from './gente.js';
 import { exportDays, importDays } from './jornada.js';
 import { all, getBlob, put, putBlob } from './db.js';
 import { allRoutines, importRoutines } from './rutinas.js';
@@ -20,13 +21,14 @@ function fromDataUrl(url) {
 
 export async function exportNotes() {
   const [notes, tareas, gastos, aprendido, bitacora] = await Promise.all([all('notes'), all('tareas'), all('gastos'), privateLearned(), entries()]);
+  await loadPeople();
   for (const note of notes) {
     const images = [];
     // Una foto tomada en otro equipo puede no haber llegado todavía a este.
     for (const img of note.images) { const blob = await getBlob(img.id); if (blob) images.push({ ...img, data: await toDataUrl(blob) }); }
     note.images = images;
   }
-  return { name: `nexo-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length + aprendido.length + bitacora.length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, jornadas: await exportDays(), notes, tareas, gastos, aprendido, bitacora, rutinas: allRoutines() })], { type: 'application/json' }) };
+  return { name: `nexo-notas-${isoDay(new Date())}.json`, count: notes.length + tareas.length + gastos.length + aprendido.length + bitacora.length + allPeople().length, blob: new Blob([JSON.stringify({ app: 'ruta', version: 2, gente: allPeople(), jornadas: await exportDays(), notes, tareas, gastos, aprendido, bitacora, rutinas: allRoutines() })], { type: 'application/json' }) };
 }
 
 const text = (v) => (typeof v === 'string' ? v : '');
@@ -71,5 +73,5 @@ export async function importNotes(file) {
     await put('gastos', { id: g.id, amount: Number(g.amount), what: text(g.what), day: g.day, created: Number(g.created) || Date.now() });
     count++;
   }
-  return count + await importLearned(data.aprendido) + await importRoutines(data.rutinas) + await importEntries(data.bitacora) + await importDays(data.jornadas);
+  return count + await importLearned(data.aprendido) + await importRoutines(data.rutinas) + await importEntries(data.bitacora) + await importPeople(data.gente) + await importDays(data.jornadas);
 }

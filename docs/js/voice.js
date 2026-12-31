@@ -22,6 +22,7 @@ import { askMail } from './correo.js';
 import { askReview } from './repaso.js';
 import { askCatalog } from './captar.js';
 import { askKinds, details, WALKED } from './rubros.js';
+import { askPeople } from './gente.js';
 import { askVisit } from './visita.js';
 import { askAppointment, askReschedule } from './reprogramar.js';
 import { canonical, direct, VARIANTS } from './variants.js';
@@ -485,6 +486,8 @@ function grasp(text, items) {
   if (routine) return { do: 'several', steps: routine.steps, routine: routine.name };
   const many = several(clean, items);
   if (many) return many;
+  const folks = askPeople(clean, isSite);
+  if (folks) return folks;
   const visiting = askVisit(clean, isSite);
   if (visiting) return visiting;
   const mail = askReview(clean) ?? askMail(clean);

@@ -1,5 +1,6 @@
 // Lo que se cuenta de corrido, sin dar órdenes: se separa por ideas y de cada una se saca lo que conviene guardar.
 // No guarda nada por su cuenta: entrega la lista, y la persona dice qué queda.
+import { addPeople, whoText } from './gente.js';
 import { addEntry, comunaOf, preciseSpot } from './bitacora.js';
 import { addShopping } from './compras.js';
 import { askPersistence, put, uid } from './db.js';
@@ -78,6 +79,11 @@ export function meaning(said, items = []) {
     }
     case 'note': return order.text ? task(order.text) : null; // «Recuérdame…» y «anota…» son cosas por hacer: el texto completo ya queda como nota.
     case 'visit': return order.name ? visit(order.name, order.text) : null;
+    case 'people': {
+      const { hits, sure } = order.place ? search(order.place) : { hits: [], sure: false };
+      if (!order.people.length || !sure) return task(said); // Sin saber en qué lugar, queda escrito tal cual.
+      return { kind: 'Contacto', title: whoText(order.people), detail: hits[0].nombre, save: () => addPeople(hits[0], order.people) };
+    }
     case 'addToVisit': return { more: order.text };
     case 'plan': {
       const { found } = placesSaid(order.text);
