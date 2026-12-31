@@ -73,6 +73,10 @@ App Android para gestionar catálogo de productos, cotizaciones y facturación p
 
 ## Nexus (app personal para el celular y el computador)
 
+Para trabajar en el código (personas o agentes): `CLAUDE.md` tiene el mapa, las reglas y cómo probar. Todas las pruebas que no necesitan navegador corren con `bash herramientas/probar-todo.sh`.
+
+En el computador, Nexus tiene un equipo de agentes que trabaja con el Claude de la persona: investigador, comprador, vigía, redactor, planificador, lector, archivero y, desde ahora, el **guionista** («hazme un plan de video sobre…») y el **vendedor** de RYS («prepárame una propuesta para una viña…»). Ninguno envía ni publica: dejan el borrador listo.
+
 Antes se llamó RUTA y Nexo. Los nombres internos (`ruta` en la base del teléfono y en los respaldos) no se cambian, para no perder datos guardados.
 
 En `docs/` hay una app web instalable, publicada con GitHub Pages: música y audiolibros con modo conducción, y notas con imágenes comentadas que se envían al calendario. No usa dependencias ni compilación.

@@ -28,6 +28,9 @@ static partial class Prueba
         await Va("Oye Nexus, hazme un plan para ordenar la bodega", "El planificador terminó.");
         await Va("Oye Nexus, pasa el plan a mis tareas", "quedaron dos tareas nuevas");
         await Va("Oye Nexus, mis tareas", "Pintar la bodega");
+        await Va("Oye Nexus, hazme un plan de video sobre las parkas nuevas", "El guionista terminó. Hecho con nada.");
+        await Va("Oye Nexus, prepárame una propuesta para una viña de Rancagua", "El vendedor terminó. Hecho con nada.");
+        await Va("Oye Nexus, copia lo del vendedor", "Copiado");
         await Va("Oye Nexus, encárgate de repartir esto", "El redactor terminó. Hecho con nada. Vi lo anterior.");
         await Va("Oye Nexus, vigila el dólar", "Novedades del vigía sobre el dólar");
         await Va("Oye Nexus, qué estás vigilando", "Estoy vigilando el dólar");

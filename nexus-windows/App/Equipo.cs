@@ -176,8 +176,8 @@ sealed partial class Nexus
         if (e.Grupo > 0 && Agencia.Encargos.Any(x => x.Grupo == e.Grupo && x.Estado == "espera")) return; // Se cuenta cuando termina el último.
         if (e.Agente == "vigia" && !e.Hecho!.Cambio) return;
         var h = e.Hecho!;
-        var sigue = e.Agente switch { "redactor" => " Di: léeme lo del redactor, o copia lo del redactor.", "planificador" => " Si te sirve, di: pasa el plan a mis tareas.", "vigia" => "", _ => " Si quieres verlo, di: muéstramelo." };
-        Contar($"{(e.Agente == "vigia" ? $"Novedades del vigía sobre {e.Que}." : $"{Mayuscula(ElAgente(e.Agente))} terminó.")} {h.Resumen}{(h.Falta.Length > 0 && e.Agente == "redactor" ? " Le faltan datos que tienes que completar." : "")}{sigue}");
+        var sigue = e.Agente switch { "redactor" => " Di: léeme lo del redactor, o copia lo del redactor.", "vendedor" => " Di: muéstramelo, o copia lo del vendedor.", "guionista" => " Di: muéstramelo, o pasa el plan a mis tareas.", "planificador" => " Si te sirve, di: pasa el plan a mis tareas.", "vigia" => "", _ => " Si quieres verlo, di: muéstramelo." };
+        Contar($"{(e.Agente == "vigia" ? $"Novedades del vigía sobre {e.Que}." : $"{Mayuscula(ElAgente(e.Agente))} terminó.")} {h.Resumen}{(h.Falta.Length > 0 && e.Agente is "redactor" or "vendedor" ? " Le faltan datos que tienes que completar." : "")}{sigue}");
     }
     void Fallo(Encargo e, string error)
     {

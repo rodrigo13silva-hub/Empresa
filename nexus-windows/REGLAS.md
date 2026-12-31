@@ -40,7 +40,7 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
 ## El equipo de agentes
 20. Ningún agente envía, compra, paga, publica ni borra. Dejan todo listo y lo que falta lo decide la persona.
 21. Trabajan de a uno, por dentro, y cuentan el resultado cuando la persona no está hablando, en una llamada ni descansando.
-22. El investigador, el comprador y el vigía solo leen la web. El redactor, el planificador y el lector no tienen ninguna herramienta.
+22. El investigador, el comprador y el vigía solo leen la web. El redactor, el planificador, el guionista, el vendedor y el lector no tienen ninguna herramienta. El vendedor nunca pone precios, descuentos ni plazos que no le dieron: deja el espacio entre corchetes.
 23. El lector pregunta antes de pasarle un documento a Claude, y dice cuál. El archivero pregunta antes de mover, no toca lo de hoy y se puede deshacer.
 24. El vigía mira cada cosa una vez al día, con un máximo de cinco, y habla solo si cambió algo.
 25. Si el plan de Claude llega a su límite, la fila espera y sigue sola.
