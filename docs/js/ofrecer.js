@@ -171,15 +171,24 @@ export async function products() {
   return list ?? {};
 }
 const round = (n) => Math.round(n);
+// El valor de un producto. «Polera, hombre y mujer · mujer, manga corta» es una variante: se toma la que más calza con lo dicho, y se nombra al decir el precio.
+function valueOf(name, said, money) {
+  if (money[name]) return { value: money[name], variant: '' };
+  const t = ` ${plain(said.replace(/\bm\/c\b/gi, 'manga corta').replace(/\bm\/l\b/gi, 'manga larga'))} `;
+  const hits = (label) => label.split(', ').filter((x) => t.includes(` ${plain(x)} `) || (x === 'mujer' && / (?:mujeres|damas?) /.test(t)) || (x === 'hombre' && / (?:hombres|varon(?:es)?) /.test(t))).length;
+  const some = Object.keys(money).filter((k) => k.startsWith(`${name} · `)).map((k) => k.slice(name.length + 3)).map((label) => ({ label, n: hits(label) })).sort((a, b) => b.n - a.n);
+  return some.length ? { value: money[`${name} · ${some[0].label}`], variant: some[0].label } : { value: null, variant: '' };
+}
 const priced = (row, pct) => ({ ...row, pct, price: round(row.cost * (1 + pct / 100)) });
 // Cada producto con su cantidad, color, costo, precio y ganancia. La ganancia es sobre el costo, igual que en el Mapa de Clientes.
 export function quoteRows(said, all, cat, money) {
   const { items, rest } = matchProducts(said, all, cat);
-  return { rest, rows: items.map(({ item, qty, others, color = '' }) => {
+  return { rest, rows: items.map(({ item, qty, others, color = '', words = '' }) => {
     // Sin costo del primero, uno igual de parecido que sí lo tenga evita dejarlo a ciegas.
-    const best = money[item.name] ? item : others.find((o) => money[o.name]) ?? item;
-    const [cost, price] = money[best.name] ?? [0, 0];
-    return { item: best, qty, color, cost, price, pct: cost ? round((price / cost - 1) * 100) : 0, others: [item, ...others].filter((o) => o !== best) };
+    const best = valueOf(item.name, words, money).value ? item : others.find((o) => valueOf(o.name, words, money).value) ?? item;
+    const { value, variant } = valueOf(best.name, words, money);
+    const [cost, price] = value ?? [0, 0];
+    return { item: best, variant, said: words, qty, color, cost, price, pct: cost ? round((price / cost - 1) * 100) : 0, others: [item, ...others].filter((o) => o !== best) };
   }) };
 }
 // «Ponle 60»: cambia la ganancia de todo, o solo la de lo nombrado, y vuelve a sacar el precio.
@@ -191,17 +200,18 @@ export function changeMargin(rows, { n, how, nth, what }) {
 }
 export const net = (rows) => (rows.length && rows.every((r) => r.qty && r.price) ? rows.reduce((t, r) => t + r.qty * r.price, 0) : 0);
 // El nombre como se dice: sin gramajes ni mezclas, y sin siglas.
-const spoken = (name) => name.replace(/\bM\/C\b/g, 'manga corta').replace(/\bM\/L\b/g, 'manga larga').replace(/,? \d+ ?g\b| \d+\/\d+/g, '').trim();
+const spoken = (name) => name.replace(/\bM\/C\b/g, 'manga corta').replace(/\bM\/L\b/g, 'manga larga').replace(/,? \d+ ?g\b| \d+\/\d+(?: [ou] \d+\/\d+)?/g, '').replace(/, (?:hombre y mujer|manga corta o larga)$/, '').trim();
+const told = (r) => [spoken(r.item?.name ?? r.name), r.variant, r.color].filter(Boolean).join(', ');
 // Lo fundamental, para oírlo manejando: producto, color, costo, precio y ganancia.
 export function tellRows(rows, max = 4) {
-  const line = (r) => `${r.qty ? `${r.qty} ` : ''}${spoken(r.item.name)}${r.color ? `, ${r.color}` : ''}: ${r.cost ? `te cuesta ${pesos(r.cost)}, se vende a ${pesos(r.price)}, ganancia ${r.pct} %` : 'no tengo su costo, lo pone agentes'}.`;
+  const line = (r) => `${r.qty ? `${r.qty} ` : ''}${told(r)}: ${r.cost ? `te cuesta ${pesos(r.cost)}, se vende a ${pesos(r.price)}, ganancia ${r.pct} %` : 'no tengo su costo, lo pone agentes'}.`;
   const total = net(rows);
   return [...rows.slice(0, max).map(line), rows.length > max && `Y ${rows.length - max} más.`, total ? `Total ${pesos(total)} más IVA.` : rows.some((r) => r.cost) && 'Valores por unidad, sin IVA.'].filter(Boolean).join(' ');
 }
 const PAGE_URL = 'https://rodrigo13silva-hub.github.io/Empresa/catalogos/';
 // Lo mismo, completo, para quien la prepara: cada producto enlazado a su ficha y a su página del catálogo.
 export function describeRows(rows, rest = []) {
-  return [...rows.map((r) => [`${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})`, r.color && `Color: ${r.color}`, `Ficha: ${r.item.detail}`, `Catálogo ${catalogName(r.item.cat)}, página ${r.item.page}: ${PAGE_URL}${r.item.cat}.pdf#page=${r.item.page}`,
+  return [...rows.map((r) => [`${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})`, r.said && `Lo que dije: ${r.said}`, r.variant && `Precio tomado de la variante: ${r.variant}. Si lo que dije pide otra, o no la dice, pregúntame.`, r.color && `Color: ${r.color}`, `Ficha: ${r.item.detail}`, `Catálogo ${catalogName(r.item.cat)}, página ${r.item.page}: ${PAGE_URL}${r.item.cat}.pdf#page=${r.item.page}`,
     r.price && `Precio neto por unidad: ${pesos(r.price)}. Interno, no va en la cotización: ganancia de ${r.pct} % sobre el costo.`, r.others.length && `Parecidos, por si no hay stock: ${r.others.slice(0, 3).map((o) => `${o.name} (${o.ref})`).join('; ')}`].filter(Boolean).join('\n  ')),
     ...rest.map((x) => `${x} (no está en el catálogo con ese nombre: pregúntame cuál es)`)].map((x) => `- ${x}`).join('\n');
 }
@@ -239,7 +249,7 @@ export async function askForQuote(order, talk) {
   const what2 = describeRows(rows, rest);
   const box = await mailbox();
   const text = requestText([e], `\n${what2}`).replace('- Muéstrame cada cotización con su correo y espera mi aprobación. No envíes nada antes.', `- No envíes nada al cliente.${RULES}`);
-  const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
+  const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
   const fail = box ? await mailRequest(box, `cotización para ${e.nombre}`, text) : 'permiso';
   if (talk.stopped() && fail) return;
   if (!fail) { await setMarks([e.id], { s: 'pedida', at: Date.now() }); await keep(); await talk.say(`Listo, salió el pedido de cotización para ${e.nombre}. No sé cuándo lo tomará agentes. Si llega, te la leo, y sale solo si la aceptas.`); return; }
@@ -264,7 +274,7 @@ export function tellQuote(q) {
   const { pedido: p } = q;
   const pcts = [...new Set((p?.rows ?? []).filter((r) => r.pct).map((r) => r.pct))];
   const due = p?.neto ? round(p.neto * (1 + IVA)) : 0;
-  return [`Cotización para ${q.nombre}.`, p && `Pediste ${p.rows.slice(0, 4).map((r) => [r.qty || '', spoken(r.name), r.color && `, ${r.color}`].filter(Boolean).join(' ').replace(' ,', ',')).join('; ')}${p.rows.length > 4 ? `; y ${p.rows.length - 4} más` : ''}.`,
+  return [`Cotización para ${q.nombre}.`, p && `Pediste ${p.rows.slice(0, 4).map((r) => [r.qty || '', told(r)].filter(Boolean).join(' ')).join('; ')}${p.rows.length > 4 ? `; y ${p.rows.length - 4} más` : ''}.`,
     q.total ? `Total ${pesos(q.total)}.` : 'El correo no dice el total.', pcts.length && `Ganancia pedida: ${pcts.length === 1 ? `${pcts[0]} %` : `entre ${Math.min(...pcts)} y ${Math.max(...pcts)} %`}.`,
     due && q.total && Math.abs(due - q.total) > due * 0.01 && `Ojo: con los precios que me diste daban ${pesos(due)} con IVA.`, !q.adjuntos?.length && 'No trae archivo adjunto.'].filter(Boolean).join(' ');
 }
@@ -317,13 +327,13 @@ export async function reviewQuotes(order, talk, some = null) {
 // Otra ganancia en una cotización ya hecha: hay que rehacerla, así que se le pide a quien la preparó.
 async function reprice(q, margin, box, talk) {
   const money = await costs();
-  const rows = q.pedido.rows.map((r) => ({ item: { name: r.name, ref: r.ref }, qty: r.qty, color: r.color, pct: r.pct, price: r.price, cost: money[r.name]?.[0] ?? 0 }));
+  const rows = q.pedido.rows.map((r) => ({ item: { name: r.name, ref: r.ref }, variant: r.variant, qty: r.qty, color: r.color, pct: r.pct, price: r.price, cost: valueOf(r.name, r.variant ?? '', money).value?.[0] ?? 0 }));
   const next = changeMargin(rows, margin);
   if (!next) { await talk.say('No tengo aquí el costo de eso, así que no puedo recalcularla.'); return; }
   if (!agrees(await talk.ask(`Quedaría así. ${tellRows(next)} ¿Pido que la corrijan?`))) { if (!talk.stopped()) await talk.say('La dejo como estaba.'); return; }
-  const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', 'Precios netos nuevos, por unidad:', ...next.map((r) => `- ${r.item.name} (${r.item.ref})${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
+  const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', 'Precios netos nuevos, por unidad:', ...next.map((r) => `- ${r.item.name} (${r.item.ref})${r.variant ? `, ${r.variant}` : ''}${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
   const fail = await mailRequest(box, `corregir la cotización para ${q.nombre}`, text);
-  if (!fail) await note({ ...q.pedido, at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
+  if (!fail) await note({ ...q.pedido, at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
   await talk.say(fail ? doneWith(q, fail) : 'Listo, salió el pedido de corrección. Todavía no está corregida.');
 }
 // Las que llegaron desde el último aviso. Se marcan al decirlas.
