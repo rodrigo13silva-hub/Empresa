@@ -118,6 +118,8 @@ public static partial class Ordenes
             if (resto.Count == 0) continue;
             // «Abre Claude y escribe hola»: se escribe en lo que se acaba de abrir.
             if (primera.Hacer == "abrir" && resto[0] is { Hacer: "escribir", En: "" }) resto[0] = resto[0] with { En = primera.Que };
+            // «Abre YouTube y reproduce…»: poner el video ya abre la página.
+            if (primera is { Hacer: "abrir", Que: "youtube" } && resto[0].Hacer == "youtube") return resto;
             return [primera, .. resto];
         }
         return Una(limpio) is { } o ? [o] : Pegada(limpio) is { } p ? [p] : [];
@@ -339,8 +341,17 @@ public static partial class Ordenes
         F("(?:pon (?:la )?|vuelve a(?: la|l) )?(?:cancion|video|tema) (?:anterior|de antes)", "medio", "anterior");
 
         // Internet
+        // Poner un video lo reproduce; buscarlo o pedir que lo muestre deja los resultados a la vista.
+        const string Poner = "(?:pon(?:me|er)?|coloca(?:me)?|reproduce(?:me)?|reproducir|toca(?:me)?|quiero (?:ver|escuchar|oir))", Mirar = "(?:busca(?:me|r)?|muestra(?:me)?)", Tubo = "(?:el )?you ?tube";
+        static Orden Tele(string que, bool busca = false) => new("youtube", busca ? que : Regex.Replace(que, "^(?:(?:un|el|algun|otro) video|(?:unos |los )?videos) (?:de |del |sobre |con )", ""), busca ? "buscar" : "");
+        R($"(?:abre|entra (?:a|en)|anda a|ve a) (?:la pagina (?:web )?(?:de )?)?{Tubo} (?:y|para) (?:me )?(?:(?<p>{Poner})|{Mirar}) (?<q>.+)", (m, _) => Tele(m.Groups["q"].Value, !m.Groups["p"].Success));
+        R($"(?:{Poner}|abre) (?:un |el |algun |otro )?video en {Tubo} (?:de |del |sobre )(.+)", (m, _) => Tele(m.Groups[1].Value));
+        R($"(?:{Poner}|abre) ((?:(?:un|el|algun|otro) video|videos) (?:de |del |sobre |con ).+?) (?:en|de|desde) {Tubo}", (m, _) => Tele(m.Groups[1].Value));
+        R($"{Poner} ((?:un|el|algun|otro) video (?:de |del |sobre |con ).+)", (m, _) => Tele(m.Groups[1].Value));
+        R($"{Poner} (?:la cancion|el tema|una cancion de|un tema de|el videoclip de) (.+)", (m, _) => Regex.IsMatch(m.Groups[1].Value, "^(?:anterior|siguiente|que (?:sigue|viene)|de (?:antes|nuevo)|otra vez)") ? null : Tele(Regex.Replace(m.Groups[1].Value, $" en {Tubo}$", "")));
+        R($"{Poner} algo de (.+?) en {Tubo}", (m, _) => Tele(m.Groups[1].Value));
         R("(?:pon(?:me)?|reproduce|toca|quiero (?:escuchar|oir)) (?:(?:a (?!la\\b|el\\b|las\\b|los\\b|mi\\b|un|cargar|grabar|descargar|bajar)|algo de |musica de |canciones de |temas de )(.+)|((?:salsa|cumbia|bachata|merengue|rock|jazz|blues|reggaeton|regueton|rap|trap|tango|bolero|boleros|vals|pop|rancheras|baladas|romanticas|electronica|musica (?:clasica|romantica|suave|relajante|chilena|electronica|alegre|tranquila))(?: .+)?))", (m, _) => new("youtube", m.Groups[1].Length > 0 ? $"{m.Groups[1].Value} canciones" : $"{m.Groups[2].Value} mix"));
-        R("(?:busca(?:me)?|pon(?:me)?|reproduce|muestra(?:me)?) (.+?) en (?:el )?you ?tube|(?:busca(?:me)?|pon(?:me)?) en you ?tube (.+)", (m, _) => new("youtube", m.Groups[1].Value + m.Groups[2].Value));
+        R($"(?:(?<p>{Poner})|{Mirar}) (?:(?<q>.+?) en {Tubo}|en {Tubo} (?<q>.+))", (m, _) => Tele(m.Groups["q"].Value, !m.Groups["p"].Success));
         R("(?:busca(?:me)?|averigua) (.+?) en (?:google|internet|la web)|(?:busca(?:me)?|averigua) en (?:google|internet|la web) (.+)|googlea (.+)", (m, _) => (m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value) is var que && Regex.IsMatch(que, @"\bclientes para (?:rys|mi (?:empresa|negocio|pyme|tienda))\b") ? null : new("google", que)); // Eso lo busca Nexus, no Google.
         R("(?:abre|anda a|ve a|entra a)(?: la| el)?(?: (?:pagina|sitio|web)(?: web)?)?(?: de)? .+", (_, crudo) => Direccion().Match(crudo.Replace(" punto ", ".").Replace(" ", "").ToLowerInvariant()) is { Success: true } d && Regex.IsMatch(crudo, @"\w(?:\.| punto )\w", RegexOptions.IgnoreCase) ? new("pagina", Regex.Replace(d.Value, "^(?:abre|andaa|vea|entraa)?(?:la|el)?(?:pagina|página|sitio)?(?:web)?(?:de)?", "")) : null);
 
