@@ -76,6 +76,7 @@ test('el color no cambia el producto', () => {
   assert.deepEqual(items.map((i) => [i.qty, i.color]), [[20, 'azul marino y blanco'], [10, 'negros']]);
   assert.match(items[1].item.name, /Cargo/);
 });
+test('un buzo es un overol', () => { const { items: [x] } = matchProducts('treinta buzos', all, 'vinas'); assert.equal(x.qty, 30); assert.match(x.item.name, /Overol/); });
 test('«cinco cascos» no es un jockey de cinco cascos', () => assert.doesNotMatch(matchProducts('cinco cascos', all, 'vinas').items[0]?.item.name ?? '', /Jockey/));
 test('avisa si el total de la cotización no calza con lo pedido', () => {
   const q = { nombre: 'Viña Uno', total: 119000, adjuntos: ['c.pdf'], pedido: { neto: 100000, rows: [{ name: 'Polera', qty: 10, color: 'azul', pct: 50 }] } };
