@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-31T17:22:47+00:00",
+ "actualizado": "2026-12-31T22:45:13+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -12,12 +12,28 @@
    ],
    "items": [
     {
-     "id": "8e769ecdee28b30f",
-     "titulo": "Año Nuevo 2027: proyectan salida de 458 mil vehículos desde Santiago",
-     "texto": "Alrededor de 458.000 vehículos dejarán la Región Metropolitana entre este jueves 31 de diciembre y el domingo 3 de enero con motivo del fin de semana largo de Año Nuevo 2027.",
+     "id": "29d59659ff42eaa5",
+     "titulo": "Santiago despide 2026 soportando el día más caluroso del año",
+     "texto": "La Dirección Meteorológica de Chile (DMC) informó que Santiago cerró el 2026 este jueves con la temperatura más alta registrada durante los últimos doce meses: 36 grados Celsius, superando la marca previa de 35,2 grados…",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/transportes/autopistas/ano-nuevo-2027-proyectan-salida-de-458-mil-vehiculos-desde-santiago/2026-12-31/132826.html",
-     "fecha": "2026-12-31T16:28:26+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/tiempo/santiago-despide-2026-soportando-el-dia-mas-caluroso-del-ano/2026-12-31/181010.html",
+     "fecha": "2026-12-31T21:10:10+00:00"
+    },
+    {
+     "id": "c3f29cfb298c470b",
+     "titulo": "2026: un año de emergencia económica",
+     "texto": "2026: un año de emergencia económica",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/31/2026-un-ano-de-emergencia-economica/?utm_source=rss&utm_medium=rss&utm_campaign=2026-un-ano-de-emergencia-economica",
+     "fecha": "2026-12-31T17:50:14+00:00"
+    },
+    {
+     "id": "acc999201a81dad9",
+     "titulo": "Distrito de Innovación V21 cumple una década fomentando startups de Valparaíso",
+     "texto": "El gerente comercial del Centro de Innovación y Negocios de Distrito de Innovación V21, Rodrigo Allimant, abordó en Cooperativa los desafíos que vienen para el naciente polo tecnológico, instalado hace una década en el…",
+     "fuente": "Cooperativa",
+     "url": "https://www.cooperativa.cl/noticias/pais/region-de-valparaiso/distrito-de-innovacion-v21-cumple-una-decada-fomentando-startups-de/2026-12-31/180407.html",
+     "fecha": "2026-12-31T21:04:07+00:00"
     },
     {
      "id": "03784ca33029c076",
@@ -28,12 +44,12 @@
      "fecha": "2026-12-31T15:09:22+00:00"
     },
     {
-     "id": "fc3d4b65a0d23d7a",
-     "titulo": "Tesorería amplía plazos para exención de contribuciones y regularización del CAE",
-     "texto": "La Tesorería General de la República (TGR) amplió los plazos legales para postular a la exención del pago de contribuciones y regularizar deudas morosas del Crédito con Aval del Estado (CAE), tras la publicación de la…",
+     "id": "0e934a7a788af72c",
+     "titulo": "Renunció delegado presidencial tras ser acusado de participar en cobro de coimas",
+     "texto": "En el último día de este 226, el Ministerio del Interior comunicó la renuncia del delegado presidencial en la Provincia de Chacabuco, Cristóbal Saavedra Alarcón.",
      "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/economia/impuestos/tesoreria-amplia-plazos-para-exencion-de-contribuciones-y-regularizacion/2026-12-31/131221.html",
-     "fecha": "2026-12-31T16:12:21+00:00"
+     "url": "https://www.cooperativa.cl/noticias/pais/gobierno/renuncio-delegado-presidencial-tras-ser-acusado-de-participar-en-cobro/2026-12-31/172137.html",
+     "fecha": "2026-12-31T20:21:37+00:00"
     },
     {
      "id": "125253b5abf24f38",
@@ -42,22 +58,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/31/desvinculan-a-equipo-tecnico-de-la-seremi-de-seguridad-metropolitana-especializado-en-prevencion-del-delito/?utm_source=rss&utm_medium=rss&utm_campaign=desvinculan-a-equipo-tecnico-de-la-seremi-de-seguridad-metropolitana-especializado-en-prevencion-del-delito",
      "fecha": "2026-12-31T14:30:13+00:00"
-    },
-    {
-     "id": "651ce51afbbd5715",
-     "titulo": "Incendio forestal en Lampa consume 295 hectáreas y se mantiene bajo alerta roja",
-     "texto": "El incendio forestal denominado \"Lamparaíso\", iniciado el miércoles en Lampa (Región Metropolitana), se mantiene activo este jueves y con 295 hectáreas consumidas, bajo alerta roja y monitoreo permanente del Servicio…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/desastres-naturales/incendios-forestales/incendio-forestal-en-lampa-consume-295-hectareas-y-se-mantiene-bajo/2026-12-31/123553.html",
-     "fecha": "2026-12-31T15:35:53+00:00"
-    },
-    {
-     "id": "6ebb7730d697cb90",
-     "titulo": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
-     "texto": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/30/anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial/?utm_source=rss&utm_medium=rss&utm_campaign=anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial",
-     "fecha": "2026-12-30T23:09:19+00:00"
     }
    ]
   },
@@ -123,52 +123,52 @@
    ],
    "items": [
     {
-     "id": "d713f3d99af71cd4",
-     "titulo": "Estudiantes de octavo básico del Colegio de Gultro finalizaron su etapa escolar",
-     "texto": "Entre abrazos, sonrisas y la emoción de sus familias, los alumnos participaron en una ceremonia de licenciatura que marcó el cierre de su enseñanza básica y el inicio de nuevos desafíos educativos.",
+     "id": "037b4f45a309fd2e",
+     "titulo": "La Parroquia Sagrada Familia de Palmilla celebró a sus santos patronos",
+     "texto": "Con una Eucaristía y un compartir fraterno, la comunidad parroquial se congregó para celebrar a Jesús, María y José, renovando su compromiso de vivir la fe y fortalecer los lazos de unidad.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/estudiantes-de-octavo-basico-del-colegio-de-gultro-finalizaron-su-etapa-escolar/",
-     "fecha": "2026-12-31T16:16:55+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/31/la-parroquia-sagrada-familia-de-palmilla-celebro-a-sus-santos-patronos/",
+     "fecha": "2026-12-31T20:33:47+00:00"
     },
     {
-     "id": "74271f1826ac255d",
-     "titulo": "Año Nuevo: entre la esperanza de un nuevo comienzo y las cábalas para atraer la buena suerte",
-     "texto": "Cada 31 de diciembre, miles de familias recurren a pequeños rituales con la ilusión de que el año que comienza traiga mejores noticias.",
+     "id": "3a654a1b33c69731",
+     "titulo": "Invitan a agentes pastorales a la Escuela de Verano",
+     "texto": "La tradicional instancia formativa de la Diócesis de Rancagua se realizará los días 5, 6 y 7 de enero, en el Colegio Marista de San Fernando y el Instituto O’Higgins de Rancagua.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/ano-nuevo-entre-la-esperanza-de-un-nuevo-comienzo-y-las-cabalas-para-atraer-la-buena-suerte/",
-     "fecha": "2026-12-31T15:47:18+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/31/invitan-a-agentes-pastorales-a-la-escuela-de-verano/",
+     "fecha": "2026-12-31T20:28:04+00:00"
     },
     {
-     "id": "9ee39c389b33def0",
-     "titulo": "Vecinos de Mostazal recurren a la justicia por vertedero ilegal de residuos hospitalarios",
-     "texto": "La comunidad de Santa Teresa, que reúne a cerca de 200 familias, exige el retiro urgente de los desechos acumulados en un terreno particular.",
+     "id": "14baebf2406d554f",
+     "titulo": "Dos incendios estructurales movilizaron a Bomberos de Rancagua durante la tarde del miércoles",
+     "texto": "Dos emergencias estructurales que afectaron a viviendas en distintos sectores de Rancagua movilizaron durante la tarde del miércoles 30 de diciembre a voluntarios del Cuerpo de Bomberos de la capital regional.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/vecinos-de-mostazal-recurren-a-la-justicia-por-vertedero-ilegal-de-residuos-hospitalarios/",
-     "fecha": "2026-12-31T12:22:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/31/dos-incendios-estructurales-movilizaron-a-bomberos-de-rancagua-durante-la-tarde-del-miercoles/",
+     "fecha": "2026-12-31T20:18:42+00:00"
     },
     {
-     "id": "d903631f64b5a161",
-     "titulo": "Al finalizar un nuevo año",
-     "texto": "Llegamos, una vez más, al final de un año que no pasó inadvertido para nadie.",
+     "id": "c75c0e838036d8ec",
+     "titulo": "Deportivo Pumanque no participará en la Tercera B 2027",
+     "texto": "La afición del cuadro colchagüino no podrá verlos en cancha durante 2027.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/al-finalizar-un-nuevo-ano/",
-     "fecha": "2026-12-31T10:54:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/31/deportivo-pumanque-no-participara-en-la-tercera-b-2027/",
+     "fecha": "2026-12-31T20:12:28+00:00"
     },
     {
-     "id": "c7e1896adb0b743d",
-     "titulo": "Doce cábalas para recibir el 2027 con buena suerte: qué hacer y qué significa cada una",
-     "texto": "Comer lentejas, vestir ropa interior amarilla, salir con una maleta o comer doce uvas son algunos de los rituales más populares para atraer prosperidad, amor, salud y viajes durante el año que comienza.",
+     "id": "7648555da606552a",
+     "titulo": "Continúan labores de búsqueda de joven extraviado en sector Sierra Nevada",
+     "texto": "Este jueves se siguen efectuando los trabajos de búsqueda en el sector cordillerano de Sierra Nevada.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/30/doce-cabalas-para-recibir-el-2027-con-buena-suerte-que-hacer-y-que-significa-cada-una/",
-     "fecha": "2026-12-31T01:53:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/31/continuan-labores-de-busqueda-de-joven-extraviado-en-sector-sierra-nevada/",
+     "fecha": "2026-12-31T20:12:19+00:00"
     },
     {
-     "id": "05b8f85222523547",
-     "titulo": "Incautan armamento, municiones y 6 millones de pesos tras allanamientos en Nancagua",
-     "texto": "En el operativo se detuvo a un hombre de nacionalidad boliviana por tenencia ilegal de armas y municiones.",
+     "id": "137f02955f64c5ec",
+     "titulo": "El fútbol que amamos, el fútbol que debemos cuidar",
+     "texto": "Por: Gerardo Silva Díaz, técnico nacional.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/30/incautan-armamento-municiones-y-6-millones-de-pesos-tras-allanamientos-en-nancagua/",
-     "fecha": "2026-12-30T23:32:00+00:00"
+     "url": "https://www.elrancaguino.cl/2026/12/31/el-futbol-que-amamos-el-futbol-que-debemos-cuidar/",
+     "fecha": "2026-12-31T19:46:40+00:00"
     }
    ]
   },
@@ -181,20 +181,20 @@
    ],
    "items": [
     {
-     "id": "94e48b16ab39c8b5",
-     "titulo": "La historia de 1.500 millones de personas: cómo es el museo más grande del mundo que inaugura India",
-     "texto": "En 2027 se inaugurará la primera fase del ambicioso museo \"civilizacional\" de India.",
+     "id": "2b81afac4e6bce5d",
+     "titulo": "Por qué Trump prohibió la venta de autos chinos en EE.UU. hasta 2042",
+     "texto": "La nueva ley cierra hasta 2042 el mercado estadounidense a los fabricantes chinos de automóviles, cuya expansión mundial preocupa cada vez más a sus competidores occidentales.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c6d914vv78dyo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-31T16:18:13+00:00"
+     "url": "https://www.bbc.com/mundo/articles/c6wyyql0yl4ro?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-31T21:27:31+00:00"
     },
     {
-     "id": "8bf41e79493ffde2",
-     "titulo": "Evacuada la catedral de Estrasburgo por una falsa alarma yihadista",
-     "texto": "Sendos detenidos por gritar \"Alá es grande\" en la catedral estrasburguesa y en otra iglesia de la ciudad francesa que alberga una de las sedes del Parlamento Europeo.",
+     "id": "c9da8c15dfb3650d",
+     "titulo": "Alemania celebra la llegada del Año Nuevo 2027",
+     "texto": "Berlín acoge de nuevo un gran evento en la Puerta de Brandeburgo que será retransmitido por televisión.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/evacuada-la-catedral-de-estrasburgo-por-una-falsa-alarma-yihadista/a-80327486?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-31T16:58:00+00:00"
+     "url": "https://www.dw.com/es/alemania-celebra-la-llegada-del-año-nuevo-2027/a-80328337?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-31T22:05:00+00:00"
     },
     {
      "id": "993fe35553a03e28",
@@ -205,20 +205,20 @@
      "fecha": "2026-12-30T12:00:00+00:00"
     },
     {
-     "id": "6c7b4ddd912bc6c8",
-     "titulo": "De un increíble eclipse solar a un robot atleta que se desploma: 15 de las imágenes más impactantes de 2026",
-     "texto": "Te ofrecemos una guía de un historiador del arte sobre algunas de las fotografías más llamativas del año y cómo evocan obras maestras del pasado.",
+     "id": "833b2dce9425a856",
+     "titulo": "Qué es el agua gris y cómo un pueblo la está usando para evitar los peores efectos de la sequía",
+     "texto": "Un revolucionario sistema de filtración permite que el agua de la cocina y los baños pueda ser reutilizada sin riesgo sanitario para la irrigación de plantas y cultivos.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/cm700zjyz64wo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-31T14:38:28+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cm3wgzxj38wdo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2026-12-31T17:59:52+00:00"
     },
     {
-     "id": "a96c653dc625bb69",
-     "titulo": "¿Está África en condiciones de fabricar sus propios robots humanoides?",
-     "texto": "Desde las aulas de Kenia hasta los laboratorios de Etiopía, los robots humanoides ganan terreno en África.",
+     "id": "55a4a2edfb444986",
+     "titulo": "​​​​​​​Guterres se despide de la ONU sin hacerse muchas \"ilusiones\"",
+     "texto": "Guerras, tensiones geopolíticas y crisis financiera y de prestigio en la organización: el secretario general deja su cargo en momentos difíciles para las Naciones Unidas con su sucesión definitiva aún sin decidir.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/¿está-áfrica-en-condiciones-de-fabricar-sus-propios-robots-humanoides/a-80324201?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2026-12-31T16:27:00+00:00"
+     "url": "https://www.dw.com/es/​​​​​​​guterres-se-despide-de-la-onu-sin-hacerse-muchas-ilusiones/a-80327681?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2026-12-31T18:27:00+00:00"
     },
     {
      "id": "a6d2b2c6aa6f3a0d",
@@ -272,15 +272,15 @@
      "texto": "Hoy en Rancagua, entre quince y treinta y cuatro grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-31T17:22:47+00:00"
+     "fecha": "2026-12-31T22:45:13+00:00"
     },
     {
      "id": "clima-santiago-20261231",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre dieciocho y treinta y siete grados.",
+     "texto": "Hoy en Santiago, entre dieciocho y treinta y seis grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2026-12-31T17:22:47+00:00"
+     "fecha": "2026-12-31T22:45:13+00:00"
     }
    ]
   }
