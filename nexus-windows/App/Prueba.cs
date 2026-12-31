@@ -68,7 +68,7 @@ static partial class Prueba
         var (corto, _) = await Oye("Nexus, qué hora es");
         Es(corto.Contains("la"), $"Contesta por su nombre, sin «oye»: {corto}");
         var (ultima, _) = await Oye("You next, qué hora es");
-        Es(ultima.Contains("la"), $"Entiende su nombre mal oído: {ultima}");
+        Es(ultima.StartsWith("Son las") || ultima.StartsWith("Es la"), $"Entiende su nombre mal oído: {ultima}");
         var pagina = nexus.ComoPagina(true);
         var (encima, _) = await Oye("Actualízate.");
         Es(encima.Contains("última versión") && await pagina == "", $"Con el micrófono abierto por la página también es una orden: {encima}");

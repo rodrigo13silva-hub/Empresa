@@ -435,6 +435,8 @@ sealed partial class Nexus : ApplicationContext
             var suelto = cuando - antesHablo > TimeSpan.FromSeconds(6) && !Energia.OtroOye();
             var saludo = orden0 == null && !ocupado && !Ordenes.Nombra(t) && Ordenes.Llamada(t) != null;
             antesHablo = DateTime.UtcNow;
+            // «You next, abre Steam» es su nombre mal oído, no un saludo: vale en medio de otra cosa si es su voz o sigue una orden.
+            if (saludo && !suelto && Ordenes.MalOido(t) is { Length: > 0 } pide && (voz.Quien == Quien.Suya || !Ajena(voz) && Ordenes.Entender(pide).Count > 0)) saludo = false;
             var orden = (ocupado || saludo && !suelto ? null : Ordenes.Llamada(t)) ?? (atiende ? Ordenes.TrasNombre(t) : null);
             // Su nombre basta, aunque no diga «oye». Si se reconoce su voz, siempre; si no, cuando sigue una orden o una pausa. En una llamada, no.
             var directo = orden == null && !ocupado && !Ajena(voz) && !Energia.OtroOye();
