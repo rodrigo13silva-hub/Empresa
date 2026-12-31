@@ -1,7 +1,7 @@
 // La pantalla para vincular el celular con el computador.
 import { openUrl } from './apps.js';
-import { linked, place } from './equipo.js';
-import { createLink, joinLink, linkCode, onStatus, status, sync, TOKEN_URL, unlink } from './enlace.js';
+import { linked, place, staysHome } from './equipo.js';
+import { createLink, joinLink, linkCode, onStatus, setHome, status, sync, TOKEN_URL, unlink } from './enlace.js';
 import { confirmBox, goBack, h, icon, pickFiles, toast } from './ui.js';
 
 const phone = place === 'teléfono';
@@ -58,7 +58,7 @@ export function deviceView({ signal, rerender }) {
     const list = h('ul', { class: 'rows' });
     const draw = () => {
       now.textContent = `${statusText()}.${status.text ? ` ${status.text}` : ''}`;
-      list.replaceChildren(...status.devices.map((d) => h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon(d.name === 'Celular' ? 'phone' : 'desk'), h('span', {}, h('strong', {}, d.name || 'Equipo'), h('span', {}, `Último cambio ${since(d.at)}`))))));
+      list.replaceChildren(...status.devices.map((d) => h('li', { class: 'row' }, h('div', { class: 'row-main with-icon' }, icon(d.name.startsWith('Celular') ? 'phone' : 'desk'), h('span', {}, h('strong', {}, d.name || 'Equipo'), h('span', {}, `Último cambio ${since(d.at)}`))))));
     };
     onStatus(draw, signal);
     draw();
@@ -75,9 +75,12 @@ export function deviceView({ signal, rerender }) {
     slot.append(show);
     return h('div', { class: 'page' }, top, now, list,
       h('div', { class: 'actions day-line' }, h('button', { class: 'btn quiet', onclick: async (e) => { e.target.disabled = true; await sync(true); e.target.disabled = false; } }, 'Actualizar ahora')),
+      phone && h('section', {}, h('h2', {}, 'Qué celular es este'),
+        h('div', { class: 'actions' }, [[false, 'El que llevo conmigo'], [true, 'El antiguo, se queda en casa']].map(([home, text]) => h('button', { class: `btn${staysHome() === home ? '' : ' quiet'}`, 'aria-pressed': String(staysHome() === home), onclick: async () => { await setHome(home); toast(home ? 'Listo. Este no anota por dónde anda.' : 'Listo. Este anota tu camino.'); rerender(); } }, text))),
+        h('p', { class: 'hint' }, 'El que llevas anota tu camino, tus paradas y los clientes cercanos. El de la casa los recibe, sin confundirlos con los suyos.')),
       h('section', {}, h('h2', {}, 'Sumar otro equipo'), slot),
       h('section', {}, h('h2', {}, 'Qué se comparte'),
-        h('p', {}, 'Visitas, ruta del día, viajes, lugares, tareas, notas con fotos, gastos, tu empresa, productos, rutinas, listas de YouTube, lecciones y lo que Nexus aprendió.'),
+        h('p', {}, 'Tu resumen diario, por dónde anduviste, visitas, ruta del día, viajes, lugares, tareas, notas con fotos, gastos, tu empresa, productos, rutinas, listas de YouTube, lecciones y lo que Nexus aprendió.'),
         h('p', { class: 'hint' }, 'Los audios guardados como archivo, la voz elegida y los permisos son de cada equipo. La copia queda cifrada en tu cuenta de GitHub.')),
       h('div', { class: 'actions end' }, h('button', { class: 'text danger', onclick: async () => {
         if (!await confirmBox('¿Desvincular este equipo?', 'Lo que ya tiene guardado se queda aquí, pero deja de recibir y enviar cambios.', 'Desvincular')) return;

@@ -30,7 +30,11 @@
   // Si se puede hablar sin interrumpir: nadie dicta, no hay una pregunta esperando respuesta y no suena nada.
   const libre = () => new Promise((listo) => { const id = ++serie; pedidos.set(id, listo); enviar('libre', { id }); });
 
+  // El resumen diario que quedó en este computador, y la clave para abrir el publicado.
+  const boletin = () => new Promise((listo) => { const id = ++serie; pedidos.set(id, listo); enviar('boletin', { id }); });
+
   const recibir = {
+    boletin({ id, r }) { pedidos.get(id)?.(r); pedidos.delete(id); },
     libre({ id, r }) { pedidos.get(id)?.(r); pedidos.delete(id); },
     claude({ id, r }) { pedidos.get(id)?.(r); pedidos.delete(id); },
     hablado({ id }) { const u = dichas.get(id); dichas.delete(id); u?.onend?.(new Event('end')); },
@@ -78,5 +82,5 @@
   window.addEventListener('nexusduda', (e) => enviar('duda', { texto: String(e.detail) }));
   // Lo que no supo el celular, cuando está vinculado.
   window.addEventListener('nexusdudas', (e) => enviar('dudas', { lista: e.detail }));
-  window.NexusPC = { version: 6, libre, adelantar: (texto, ritmo) => enviar('adelantar', { texto, ritmo }), claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), entender: (instrucciones, pedido, forma) => claude('entender', { instrucciones, pedido, forma }), contar: (instrucciones, pedido, forma) => claude('contar', { instrucciones, pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
+  window.NexusPC = { version: 7, libre, boletin, adelantar: (texto, ritmo) => enviar('adelantar', { texto, ritmo }), claude: { estado: () => claude('estado'), buscar: (pedido, forma) => claude('buscar', { pedido, forma }), entender: (instrucciones, pedido, forma) => claude('entender', { instrucciones, pedido, forma }), contar: (instrucciones, pedido, forma) => claude('contar', { instrucciones, pedido, forma }), preparar: () => claude('preparar'), cancelar: () => claude('cancelar') } };
 })();

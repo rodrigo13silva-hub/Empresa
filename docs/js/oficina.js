@@ -5,7 +5,8 @@ import { addTask, openTasks } from './diario.js';
 import { byPriority, company, isMobile, openQuotes, pesos, phone } from './empresa.js';
 import { put } from './db.js';
 import { linked, place } from './equipo.js';
-import { dayRows } from './jornada.js';
+import { kmText, trackKm, trackMap } from './camino.js';
+import { dayRows, trackOf } from './jornada.js';
 import { h, icon, isoDay, longDay, toast } from './ui.js';
 import { suggestVideos, playVideo } from './videos.js';
 
@@ -36,6 +37,8 @@ const STATE = { si: 'Visitado', no: 'No visitado', '': 'Por confirmar' };
 export async function officeView({ signal, rerender }) {
   const [work, route, tasks] = await Promise.all([company(), lastRoute(), openTasks()]);
   const today = route.key === isoDay(new Date());
+  const track = await trackOf(route.key);
+  const stops = route.rows.slice(0, 10);
 
   // Lo primero son las comunas por donde anduvo: ahí conviene seguir contactando.
   const been = [...new Set(route.rows.filter((r) => r.state !== 'no').map((r) => r.comuna).filter(Boolean))];
@@ -73,8 +76,9 @@ export async function officeView({ signal, rerender }) {
     !linked() && h('a', { class: 'sign', href: '#equipos' }, icon('phone'), h('span', {}, h('strong', {}, place === 'computador' ? 'Vincula tu celular' : 'Vincula tu computador'), h('span', {}, 'Para ver aquí tus visitas, notas y tareas'))),
     h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#prospectos' }, icon('search'), 'Buscar clientes'), h('a', { class: 'btn quiet', href: '#prospectos/catalogos' }, 'Mis catálogos')),
     h('div', { class: 'cards' },
-      card(today ? 'Tu ruta de hoy' : `Tu ruta del ${longDay(route.key)}`, more('#bitacora', 'Bitácora'),
-        route.rows.length ? h('ul', { class: 'rows' }, route.rows.slice(0, 10).map((r) => h('li', { class: 'row' }, h('span', { class: 'hour' }, r.when ? clock(r.when) : ''),
+      card(today ? 'Tu ruta de hoy' : `Tu ruta del ${longDay(route.key)}`, more(`#jornada/${route.key}`, 'Ver el día'),
+        track.length > 1 && [trackMap(track, stops.map((r, i) => ({ at: r.at, n: i + 1, state: r.state })).filter((m) => m.at)), h('p', { class: 'hint' }, `Unos ${kmText(trackKm(track))} de camino.`)],
+        route.rows.length ? h('ul', { class: 'rows' }, stops.map((r) => h('li', { class: 'row' }, h('span', { class: 'hour' }, r.when ? clock(r.when) : ''),
           h('a', { class: 'row-main', href: r.visit ? `#bitacora/${r.visit.id}` : '#jornada' }, h('strong', {}, r.name), h('span', { class: 'detail' }, [r.plan && !r.when && !r.state ? 'Pendiente' : STATE[r.state], r.comuna, r.visit?.text].filter(Boolean).join('. '))))))
           : none('Cuando salgas con Nexus en el celular, aquí verás dónde estuviste.')),
       card('A quién contactar', more('#empresa', 'Ver todas'),

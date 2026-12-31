@@ -328,6 +328,7 @@ export async function driveView({ id, signal }) {
   signal.addEventListener('abort', () => clearInterval(minute));
   draw();
   seeRoute().then(draw).catch(() => {});
+  if (id === 'boletin') { history.replaceState(null, '', '#conducir'); assistant.choose({ say: 'boletín' }); }
   if (id === 'salida' || id === 'hablar') { history.replaceState(null, '', '#conducir'); if (id === 'salida') assistant.depart(); else assistant.talk(); }
   return root;
 }
