@@ -90,7 +90,8 @@ for (const [name, options] of [['celular', devices['Pixel 7']], ['computador', {
   if (name === 'celular') console.log(asked.asunto, '\n', asked.texto);
   said = await tell('está lista la cotización');
   check(/Todavía no hay cotizaciones listas/.test(said), `aún no está: ${said}`);
-  google.drafts = [{ borrador: 'r12345', mensaje: 'abc123', hilo: 'abc123', fecha: Date.now() + 1000, para: 'Viña <cuatro@prueba.cl>', copia: '', asunto: 'Cotización RYS para Viña Lejana Cuatro', adjuntos: ['cotizacion.pdf'], texto: 'Estimados:\nTotal: $426.020\nSaludos' }];
+  check(/Total con IVA: \$426\.020/.test(asked.texto) && /Curicó/.test(asked.texto), 'y el total con IVA y la comuna');
+  google.drafts = [{ borrador: 'r12345', mensaje: 'abc123', hilo: 'abc123', fecha: Date.now() + 1000, para: 'Viña <cuatro@prueba.cl>', copia: '', asunto: 'Cotización COT-20261231-01 · RYS Ropa Corporativa SPA', adjuntos: ['cotizacion.pdf'], texto: 'Estimados:\nTotal: $426.020\nSaludos' }];
   said = await tell('está lista la cotización', 'déjala para después');
   check(/Cotización para Viña Lejana Cuatro.*cuatrocientos veintiséis mil veinte pesos.*setenta y nueve por.*La dejo para después/.test(said) && !/Ojo/.test(said) && !last('aceptar'), `la lee y la deja: ${said}`);
   await page.goto('http://localhost:8123/#correos'); await page.waitForTimeout(900);
@@ -104,6 +105,8 @@ for (const [name, options] of [['celular', devices['Pixel 7']], ['computador', {
   google.old = true;
   said = await tell('cotízale 10 gorros safari a Viña Lejana Cuatro', 'sí');
   check(/no tengo su costo/.test(said) && /copiarla|agentes/.test(said), `con el lector anterior, queda para copiar: ${said}`);
+  said = await tell('cotízale pantalones cargo a Viña Lejana Cuatro', 'unos treinta', 'no');
+  check(/Cuántas unidades de Pantalón Cargo.*treinta Pantalón Cargo/.test(said), `sin cantidad, la pregunta: ${said}`);
   said = await tell('envíale el catálogo a Viña Lejana Cuatro', 'sí');
   check(/actualiza el lector/.test(said), `y el catálogo, para tocar: ${said}`);
 }

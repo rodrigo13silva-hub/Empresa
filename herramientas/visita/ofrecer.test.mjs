@@ -62,7 +62,14 @@ test('la solicitud lleva la ficha y la página, y marca la ganancia como interna
   assert.match(text, /Ficha: .+/);
   assert.match(text, /vinas\.pdf#page=\d+/);
   assert.match(text, /3 paraguas \(no está en el catálogo/);
-  assert.doesNotMatch(text, /ganancia/);
+  assert.doesNotMatch(text, /ganancia|Total/);
+  assert.match(text, /Precio de venta: falta/);
+});
+test('el pedido trae cantidad, precio neto y total con IVA, que es lo que pide «agentes»', () => {
+  const name = matchProducts('pantalones cargo', all, 'vinas').items[0].item.name;
+  const text = O.describeRows(O.quoteRows('20 pantalones cargo', all, 'vinas', { [name]: [10000, 15000] }).rows);
+  assert.match(text, /20 × .+[\s\S]*neto, sin IVA, por unidad: \$15\.000[\s\S]*Total neto: \$300\.000\. IVA: \$57\.000\. Total con IVA: \$357\.000\./);
+  assert.match(O.describeRows(O.quoteRows('pantalones cargo', all, 'vinas', {}).rows), /Cantidad: falta/);
 });
 test('el color no cambia el producto', () => {
   const { items } = matchProducts('20 poleras piqué azul marino y blanco y 10 pantalones cargo negros talla L', all, 'vinas');

@@ -204,21 +204,24 @@ const spoken = (name) => name.replace(/\bM\/C\b/g, 'manga corta').replace(/\bM\/
 const told = (r) => [spoken(r.item?.name ?? r.name), r.variant, r.color].filter(Boolean).join(', ');
 // Lo fundamental, para oírlo manejando: producto, color, costo, precio y ganancia.
 export function tellRows(rows, max = 4) {
-  const line = (r) => `${r.qty ? `${r.qty} ` : ''}${told(r)}: ${r.cost ? `te cuesta ${pesos(r.cost)}, se vende a ${pesos(r.price)}, ganancia ${r.pct} %` : 'no tengo su costo, lo pone agentes'}.`;
+  const line = (r) => `${r.qty ? `${r.qty} ` : ''}${told(r)}: ${r.cost ? `te cuesta ${pesos(r.cost)}, se vende a ${pesos(r.price)}, ganancia ${r.pct} %` : 'no tengo su costo, agentes te va a preguntar el precio'}.`;
   const total = net(rows);
   return [...rows.slice(0, max).map(line), rows.length > max && `Y ${rows.length - max} más.`, total ? `Total ${pesos(total)} más IVA.` : rows.some((r) => r.cost) && 'Valores por unidad, sin IVA.'].filter(Boolean).join(' ');
 }
+// El total, solo si no falta ninguna cantidad ni ningún precio.
+const totals = (rows) => { const n = net(rows); return n ? `\n\nTotal neto: ${pesos(n)}. IVA: ${pesos(round(n * (1 + IVA)) - n)}. Total con IVA: ${pesos(round(n * (1 + IVA)))}.` : ''; };
 const PAGE_URL = 'https://rodrigo13silva-hub.github.io/Empresa/catalogos/';
 // Lo mismo, completo, para quien la prepara: cada producto enlazado a su ficha y a su página del catálogo.
 export function describeRows(rows, rest = []) {
-  return [...rows.map((r) => [`${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})`, r.said && `Lo que dije: ${r.said}`, r.variant && `Precio tomado de la variante: ${r.variant}. Si lo que dije pide otra, o no la dice, pregúntame.`, r.color && `Color: ${r.color}`, `Ficha: ${r.item.detail}`, `Catálogo ${catalogName(r.item.cat)}, página ${r.item.page}: ${PAGE_URL}${r.item.cat}.pdf#page=${r.item.page}`,
-    r.price && `Precio neto por unidad: ${pesos(r.price)}. Interno, no va en la cotización: ganancia de ${r.pct} % sobre el costo.`, r.others.length && `Parecidos, por si no hay stock: ${r.others.slice(0, 3).map((o) => `${o.name} (${o.ref})`).join('; ')}`].filter(Boolean).join('\n  ')),
-    ...rest.map((x) => `${x} (no está en el catálogo con ese nombre: pregúntame cuál es)`)].map((x) => `- ${x}`).join('\n');
+  return [...rows.map((r) => [`${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})`, r.said && `Lo que dije: ${r.said}`, r.variant && `Variante: ${r.variant}`, !r.qty && 'Cantidad: falta, pregúntame.', r.color && `Color: ${r.color}`, `Ficha: ${r.item.detail}`, `Catálogo ${catalogName(r.item.cat)}, página ${r.item.page}: ${PAGE_URL}${r.item.cat}.pdf#page=${r.item.page}`,
+    r.price ? `Precio de venta neto, sin IVA, por unidad: ${pesos(r.price)}. Interno, no va en la cotización: ganancia de ${r.pct} % sobre el costo.` : 'Precio de venta: falta, pregúntame.', r.others.length && `Parecidos, por si no hay stock: ${r.others.slice(0, 3).map((o) => `${o.name} (${o.ref})`).join('; ')}`].filter(Boolean).join('\n  ')),
+    ...rest.map((x) => `${x} (no está en el catálogo con ese nombre: pregúntame cuál es)`)].map((x) => `- ${x}`).join('\n') + (rest.length ? '' : totals(rows));
 }
 const asked = async () => (await get('datos', 'cotizaciones'))?.pedidos ?? [];
 const note = async (p) => put('datos', { id: 'cotizaciones', ...(await get('datos', 'cotizaciones')), pedidos: [...(await asked()).filter((x) => x.id !== p.id), p].slice(-40) });
 const RULES = '\n- Respeta los precios netos de arriba y suma el IVA de la venta como siempre. Si un costo cambió, mantén el porcentaje de ganancia y avísame. El costo y la ganancia no van en nada que vea el cliente.\n- Cuando esté lista, déjala como borrador en Gmail, dirigida solo al correo del cliente, con «Cotización» en el asunto, el PDF adjunto y el total con IVA escrito como «Total: $…» en el texto. Nexus me la lee, y sale solo si yo la acepto.';
 
+const numberIn = (said) => { const w = plain(said).split(' '); for (let i = 0; i < w.length; i++) { const got = takeNumber(w, i); if (got?.n) return got.n; } return 0; };
 export async function askForQuote(order, talk) {
   const e = await firmOf(order, talk, '¿Para qué empresa?');
   if (!e || talk.stopped()) return;
@@ -230,7 +233,13 @@ export async function askForQuote(order, talk) {
   const cat = talk.catalogSaid(what) || catalogFor(e);
   let { rows, rest } = quoteRows(what, all, cat, money);
   if (!rows.length && !rest.length) { await talk.say('No supe qué producto es. Dímelo de nuevo, por ejemplo: cotízale 20 pantalones cargo.'); return; }
-  let lead = `Para ${where(e)}.`;
+  // Sin la cantidad, quien la prepara no puede hacerla: se pregunta aquí. Con muchos productos sería un interrogatorio.
+  if (rows.length <= 3) for (const r of rows.filter((x) => !x.qty)) {
+    r.qty = numberIn(await talk.ask(`¿Cuántas unidades de ${told(r)}?`));
+    if (talk.stopped()) return;
+  }
+  const missing = [rows.some((r) => !r.qty) && 'la cantidad', !e.correo && 'el correo del cliente'].filter(Boolean).join(' y ');
+  let lead = `Para ${where(e)}.${missing ? ` Falta ${missing}: agentes te lo va a preguntar.` : ''}`;
   for (let turns = 0; ; turns++) {
     const said = await talk.ask([lead, tellRows(rows), rest.length && `No está en el catálogo: ${rest.join('; ')}. Va anotado igual.`, turns ? '¿La pido?' : `¿La pido así, o cambias la ganancia?`].filter(Boolean).join(' '));
     if (talk.stopped()) return;
@@ -249,7 +258,7 @@ export async function askForQuote(order, talk) {
   const what2 = describeRows(rows, rest);
   const box = await mailbox();
   const text = requestText([e], `\n${what2}`).replace('- Muéstrame cada cotización con su correo y espera mi aprobación. No envíes nada antes.', `- No envíes nada al cliente.${RULES}`);
-  const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
+  const keep = () => note({ id: e.id, nombre: e.nombre, correo: e.correo ?? '', comuna: e.comuna ?? '', at: Date.now(), rows: rows.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })), neto: rest.length ? 0 : net(rows) });
   const fail = box ? await mailRequest(box, `cotización para ${e.nombre}`, text) : 'permiso';
   if (talk.stopped() && fail) return;
   if (!fail) { await setMarks([e.id], { s: 'pedida', at: Date.now() }); await keep(); await talk.say(`Listo, salió el pedido de cotización para ${e.nombre}. No sé cuándo lo tomará agentes. Si llega, te la leo, y sale solo si la aceptas.`); return; }
@@ -265,9 +274,10 @@ export async function waitingQuotes(box) {
   if (!drafts) return null;
   const mine = await asked();
   return drafts.map((d) => {
-    const p = mine.findLast((x) => (d.correo ? x.correo === d.correo : !!x.nombre && plain(d.asunto).includes(plain(x.nombre))) && d.fecha >= x.at);
+    const p = mine.findLast((x) => (d.correo && x.correo ? x.correo === d.correo : !!x.nombre && plain(`${d.asunto} ${d.para} ${d.texto}`).includes(plain(x.nombre))) && d.fecha >= x.at);
     const named = d.asunto.split(/\s[-–·|]\s|\bpara\b/i).at(-1).replace(/^cotizaci[oó]n\s*(?:rys)?\s*/i, '').trim();
-    return { ...d, pedido: p, nombre: p?.nombre || named || d.correo || 'un cliente', total: totalOf(d.texto) };
+    const to = String(d.para).replace(/<.*|["']/g, '').trim(); // «Viña Uno <ana@uno.cl>»
+    return { ...d, pedido: p, nombre: p?.nombre || (/@/.test(to) ? '' : to) || (/\bCOT-\d|ropa corporativa/i.test(named) ? '' : named) || d.correo || 'un cliente', total: totalOf(d.texto) };
   });
 }
 export function tellQuote(q) {
@@ -331,7 +341,7 @@ async function reprice(q, margin, box, talk) {
   const next = changeMargin(rows, margin);
   if (!next) { await talk.say('No tengo aquí el costo de eso, así que no puedo recalcularla.'); return; }
   if (!agrees(await talk.ask(`Quedaría así. ${tellRows(next)} ¿Pido que la corrijan?`))) { if (!talk.stopped()) await talk.say('La dejo como estaba.'); return; }
-  const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', 'Precios netos nuevos, por unidad:', ...next.map((r) => `- ${r.item.name} (${r.item.ref})${r.variant ? `, ${r.variant}` : ''}${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
+  const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', `Cliente: ${[q.nombre, q.pedido.comuna].filter(Boolean).join(', ')}`, `Correo: ${q.correo}`, '', 'Precios de venta nuevos, netos, sin IVA, por unidad:', ...next.map((r) => `- ${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})${r.variant ? `, ${r.variant}` : ''}${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), q.pedido.neto ? totals(next).trim() : '', '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
   const fail = await mailRequest(box, `corregir la cotización para ${q.nombre}`, text);
   if (!fail) await note({ ...q.pedido, at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
   await talk.say(fail ? doneWith(q, fail) : 'Listo, salió el pedido de corrección. Todavía no está corregida.');
