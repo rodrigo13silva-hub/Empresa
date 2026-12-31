@@ -24,6 +24,15 @@ static class PruebaAgentes
         Es("redáctame un correo para pedir plazo en una factura", "agente:redáctame un correo para pedir plazo en una factura:redactor:");
         Es("escríbeme un correo para el arrendador pidiendo la llave", "agente:un correo para el arrendador pidiendo la llave:redactor:");
         Es("hazme un plan para ordenar la bodega", "agente:ordenar la bodega:planificador:");
+        Es("hazme un plan de video sobre cómo elegir zapatos de seguridad", "agente:cómo elegir zapatos de seguridad:guionista:");
+        Es("escríbeme un guion para un video de las parkas nuevas", "agente:las parkas nuevas:guionista:");
+        Es("dame una idea de video para mostrar los bordados", "agente:mostrar los bordados:guionista:");
+        Es("planifica un video sobre la temporada de cosecha", "agente:la temporada de cosecha:guionista:");
+        Es("pídele al guionista un video corto de los overoles", "agente:un video corto de los overoles:guionista:");
+        Es("prepárame una propuesta para una viña que necesita ropa para la temporada", "agente:una viña que necesita ropa para la temporada:vendedor:");
+        Es("hazme una propuesta comercial para la constructora de Rancagua", "agente:la constructora de Rancagua:vendedor:");
+        Es("dile al vendedor que prepare una oferta para un colegio", "agente:prepare una oferta para un colegio:vendedor:");
+        Es("copia lo del vendedor", "agentes-cambia:vendedor:copiar:"); Es("qué hizo el guionista", "agentes:guionista:contar:");
         Es("vigila el precio del algodón", "agente:el precio del algodón:vigia:");
         Es("avísame si baja el precio del diésel", "agente:baja el precio del diésel:vigia:");
         Es("ordena mis descargas", "agente:descargas:archivero:");
@@ -43,7 +52,7 @@ static class PruebaAgentes
         Es("abre la carpeta de descargas", "abrir:descargas:carpeta:");
         Es("haz un informe de la semana", "informe:::");
         Es("copia", "teclas:control+c::");
-        foreach (var x in new[] { "hazme un plan de ruta", "hazme un plan para mañana", "revisa el correo", "lee la prensa", "mi equipo ganó ayer", "cómo va el equipo de la U", "el vigía del faro", "necesito un lector de tarjetas", "avísame cuando sean las ocho", "resúmeme las noticias" })
+        foreach (var x in new[] { "hazme un plan de ruta", "hazme un plan para mañana", "pon un video de cocina", "busca videos de pesca", "revisa el correo", "lee la prensa", "mi equipo ganó ayer", "cómo va el equipo de la U", "el vigía del faro", "necesito un lector de tarjetas", "avísame cuando sean las ocho", "resúmeme las noticias" })
             si(!Ordenes.Entender(x).Any(o => o.Hacer.StartsWith("agente")), $"«{x}» no es para los agentes: {string.Join("|", Ordenes.Entender(x))}");
         // Con hora: se repite lo que se manda, pero una hora dentro del texto es parte del encargo.
         var ahora = new DateTime(2027, 1, 5, 10, 0, 0);
