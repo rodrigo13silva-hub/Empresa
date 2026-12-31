@@ -1,11 +1,11 @@
 {
  "fecha": "2026-12-30",
  "hecho": [
-  "Pídeme una historia, un cuento o un dato curioso, con el tema que quieras. Las nuevas se las pido a Claude, y no repito las que ya te conté.",
-  "En el celular, lo que no sé se lo pregunto a Claude a través de tu computador, si está encendido y vinculado, y te digo la respuesta.",
-  "Si me preguntas por otro día, como el jueves o el fin de semana, te contesto por ese día. Antes te daba la agenda o el clima de hoy.",
-  "Ya sé decirte qué día es mañana, qué día cae una fecha y cuánto falta para ella.",
-  "Si te pregunto algo y me dices «¿qué?», te repito la pregunta."
+  "Sigo el hilo de lo que hablamos: si nombras a un cliente y dices «envíale un catálogo» o «llámalo», ya sé a quién.",
+  "Recuerdo lo que me cuentas de ti. Pregúntame «¿qué sabes de mí?», o dime «olvida eso».",
+  "Los ajustes se piden hablando: «habla más lento», «cambia la voz» o «no me avises de los correos».",
+  "Si entendí mal, di «no, quería decir…» y lo corrijo.",
+  "Si no te gustó la canción, di «cámbiala» o «algo más tranquilo»."
  ],
  "falta": [
   "Reconocer mejor las frases que oigo cortadas o con la tele de fondo."

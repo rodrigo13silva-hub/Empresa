@@ -56,6 +56,16 @@ export function askSong(said) {
   return { do: 'recommend', about, many: /\b(?:canciones|temas|musica|playlist|play list|listas?|mix|algo)\b/.test(noun) || (advice && !thing), open: open && !about, where };
 }
 
+// Lo que la persona dijo que no le gusta. Lo deja persona.js, y no se recomienda; si lo pide por su nombre, sí.
+const unliked = () => { try { return JSON.parse(localStorage.getItem('no-me-gusta') ?? '[]'); } catch { return []; } };
+const liked = (songs) => {
+  const no = unliked().map((x) => ` ${x} `);
+  const hated = (s) => no.some((t) => STYLES.find((x) => x.name === s.style).names.some((n) => t.includes(` ${n} `)) || [...s.artist.split(' y '), s.artist].some((a) => t.includes(` ${plain(a)} `)));
+  const left = songs.filter((s) => !hated(s));
+  return left.length ? left : songs;
+};
+// Si lo nombrado es un estilo o un artista que conoce: «pon salsa», «quiero escuchar Juan Gabriel».
+export const isMusic = (said) => { const about = plain(said ?? '').replace(/^(?:(?:un poco de|algo de|musica|canciones|de|la|el|los|una) )+/, ''); return styleOf(about) || artistOf(about) ? about : ''; };
 const styleOf = (about) => STYLES.find((s) => s.names.includes(about));
 // Elige algo que no haya recomendado hace poco.
 function fresh(list) {
@@ -87,7 +97,7 @@ export function recommend(said, many = false) {
     const song = fresh(songs);
     return many ? { text: `Te dejo lo mejor de ${name}. Yo partiría por ${song.title}.`, query: `${name} mejores canciones` } : { text: `Te recomiendo ${song.title}, de ${song.artist}.`, query: `${song.artist} ${song.title}` };
   }
-  const song = fresh(SONGS.filter((s) => TASTES.includes(s.style)));
+  const song = fresh(liked(SONGS.filter((s) => TASTES.includes(s.style))));
   return { text: `Te recomiendo ${song.title}, de ${song.artist}.`, query: `${song.artist} ${song.title}` };
 }
 
@@ -123,7 +133,7 @@ export function suggest(said = '') {
     const mix = best(name);
     return songs.length ? { about, songs, list: { ...mix, title: 'Lo mejor' } } : { about, songs: [mix], list: null };
   }
-  return { about: '', songs: several(SONGS.filter((s) => TASTES.includes(s.style)), true).map(card), list: null };
+  return { about: '', songs: several(liked(SONGS.filter((s) => TASTES.includes(s.style))), true).map(card), list: null };
 }
 export function suggestText({ songs }) {
   const [first, ...rest] = songs;
@@ -139,6 +149,13 @@ const bare = (said) => plain(said).replace(/^(?:(?:ya|bueno|dale|ok|si|mejor|qui
 export const numberIn = (said) => { const t = bare(said); return NUMBER.findIndex((n) => n.includes(t)); };
 export function pickSong(said, { songs, list }) {
   const t = bare(said);
+  const all = plain(said);
+  // «No me gustó, cámbiala», «otra cosa»: quiere otras, no terminar.
+  if (/\b(?:cambia(?:l[ao]s?)?|otr[ao]s?|mas opciones|distint[ao]s?|diferentes?)\b/.test(all) && !/^(?:otra|otro) \S+ (?:de|del) /.test(all) && all.split(' ').length <= 8 && !/\b(?:voz|volumen|tema de)\b/.test(all)) return { more: true };
+  if (/^(?:no me gust(?:o|a|an|aron)(?: ninguna| esa| esas)?|esas? no)$/.test(all)) return { more: true };
+  if (/^(?:(?:si|ya|dale|bueno) )?(?:es[ae]|es[ae] misma|es[ae] me gusta|me gusta(?: es[ae])?|perfecto|me parece|la que sea|cualquiera)$/.test(all)) return { song: songs[0] };
+  const mood = [[/\b(?:tranquil\w*|suave|relajad\w*|calmad\w*|lent[ao]|para descansar)\b/, 'romantica'], [/\b(?:movid\w*|alegre|bailable|para bailar|animad\w*|con ritmo)\b/, 'cumbia'], [/\b(?:antigu\w*|viej\w*|clasic\w*)\b/, 'boleros']].find(([re]) => re.test(all) && all.split(' ').length <= 7);
+  if (mood) return { about: mood[1] };
   if (/^(?:no|nada|ninguna|cancela|cancelar|dejalo)\b/.test(t)) return { none: true };
   if (/^(?:otras?|mas|cambia|cambialas|siguientes?)(?: (?:canciones|cancion|opciones))?$/.test(t)) return { more: true };
   const i = /^ultima$/.test(t) ? songs.length - 1 : numberIn(said);

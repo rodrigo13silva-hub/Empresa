@@ -287,5 +287,14 @@
  {"di": "transcribe", "haz": "transcribe"},
  {"di": "escribe todo lo que te digo", "haz": "transcribe"},
  {"di": "pon el modo transcribir", "haz": "transcribe"},
- {"di": "quiero transcribir", "haz": "transcribe"}
+ {"di": "quiero transcribir", "haz": "transcribe"},
+ {"di": "habla más lento", "haz": "setting"},
+ {"di": "cambia la voz", "haz": "setting"},
+ {"di": "no me avises de los correos", "haz": "setting"},
+ {"di": "usa waze", "haz": "setting"},
+ {"di": "activa siempre atento", "haz": "setting"},
+ {"di": "avísame media hora antes de las citas", "haz": "setting"},
+ {"di": "qué puedo cambiar", "haz": "setting"},
+ {"di": "abre waze", "haz": "app"},
+ {"di": "cambia la canción", "haz": "step"}
 ]

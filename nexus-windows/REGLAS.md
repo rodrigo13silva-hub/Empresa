@@ -23,6 +23,11 @@ Cada regla tiene su prueba en `Pruebas/Program.cs` o en `App/Prueba.cs`. Si una 
     Lo que se repite todo el día se dice de varias maneras (`Logica/Variado.cs`), sin cambiar nunca un dato.
 11. Si no puede, ofrece una salida: buscarlo en internet o decirlo de otra forma. Queda anotado para la revisión.
 
+    Lo que falta en una frase sale de lo recién dicho (`Logica/Contexto.cs` y `docs/js/contexto.js`): «un poco más», «ábrelo de nuevo», «envíale un catálogo» al cliente recién nombrado. Pasado un rato, o si hay dos posibles, pregunta de quién.
+    «No, quería decir…» corrige: hace eso, y olvida lo que había entendido.
+    Si Claude traduce dos veces una frase de la misma manera, Nexus la aprende y ya no le pregunta. Solo pasos que no hacen daño, y nunca frases con «eso» o «ahí». Queda en `datos/aprendido.json`, en su computador.
+    Responde neutro y cercano, sin modismos, aunque los entienda, y solo con lo fundamental.
+
 ## Qué confirma
 12. Siempre pregunta antes de apagar, vaciar la papelera, borrar, cerrar todo u olvidar una rutina, y antes de tocar botones como Pagar o Eliminar.
 13. Lo que exige confirmación no se deja programado, salvo apagar, reiniciar o suspender: se confirma al pedirlo, avisa un minuto antes y se puede cancelar.

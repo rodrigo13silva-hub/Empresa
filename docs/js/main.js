@@ -31,6 +31,7 @@ import { pickView } from './elegir.js';
 import { startTrail } from './rastro.js';
 import { startBulletin } from './boletin.js';
 import { loadRoutines, routinesView } from './rutinas.js';
+import { tell as tellPersona } from './persona.js';
 import { loadSites, sitesView } from './sitios.js';
 import { settings, settingsView } from './settings.js';
 import { deviceView, statusText } from './vincular.js';
@@ -156,6 +157,7 @@ watchStandby(standby);
 startCine();
 player.onChange(drawMini);
 window.addEventListener('hashchange', () => render());
+tellPersona().catch(console.error);
 tellDoubts().catch(console.error).then(loadLearned).catch(() => {}); // Sin lo aprendido, igual conversa con lo que trae escrito.
 // Sin las propias, quedan las que vienen escritas. Si el teléfono demora en entregarlas, la pantalla no espera en blanco.
 await Promise.race([Promise.all([loadRoutines().catch(() => {}), loadSites().catch(() => {}), loadProducts().catch(() => {})]), new Promise((r) => { setTimeout(r, 1500); })]);
@@ -179,6 +181,7 @@ window.addEventListener('nexusagenda', ({ detail }) => {
 window.addEventListener('nexuscelular', (e) => { e.preventDefault(); e.detail.done = sendOrder(e.detail.text); });
 // Llegó algo de otro equipo: se muestra, salvo que la persona esté escribiendo o conduciendo.
 window.addEventListener('nexusenlace', async () => {
+  tellPersona().catch(console.error);
   await tellDoubts().catch(console.error); // Antes de recargar lo aprendido, que limpia lo ya resuelto.
   await Promise.all([loadRoutines(), loadSites(), loadProducts(), loadLearned()]).catch(() => {});
   const typing = document.activeElement?.matches('input:not([type=checkbox]), textarea, select') && view.contains(document.activeElement);

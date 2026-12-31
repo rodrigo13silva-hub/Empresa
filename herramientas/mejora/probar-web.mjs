@@ -108,6 +108,25 @@ for (const [said, want] of Object.entries(routes)) {
   }, said);
   if (got !== want) fail(`la ruta «${said}» debía ser «${want}» y salió «${got}»`);
 }
+// Decir a dónde se va: muchas formas de decirlo, y el nombre como sale del dictado. Con «?», pregunta entre los que se llaman igual.
+const going = {
+  'voy donde Los Olivos': 'Los Olivos, Rengo', 'estoy yendo a la PR Los Olivos': 'Los Olivos, Rengo', 'voy camino a Los Olivos': 'Los Olivos, Rengo',
+  'mi próximo destino es el comité de agua potable de Los Olivos, comuna de Rengo': 'Los Olivos, Rengo', 'me dirijo a Los Olibos en Rengo': 'Los Olivos, Rengo',
+  'voy a El Molino': '? El Molino, Rengo + El Molino, Olivar', 'voy a El Molino de Olivar': 'El Molino, Olivar', 'no, a Los Olivos': 'Los Olivos, Rengo',
+};
+for (const [said, want] of Object.entries(going)) {
+  const got = await page.evaluate(async (text) => {
+    const { put } = await import('./js/db.js');
+    const { loadSites, search } = await import('./js/sitios.js');
+    await put('datos', { id: 'lugares', sitios: [['Los Olivos', 'Rengo'], ['El Molino', 'Rengo'], ['El Molino', 'Olivar']].map(([nombre, comuna], i) => ({ id: `s${i}`, nombre, comuna, de: 'APR', lat: -34 - i / 10, lon: -71 })) });
+    await loadSites();
+    const order = (await import('./js/voice.js')).understand(text, []);
+    if (order.do !== 'go') return order.do;
+    const { hits, sure } = search(order.place);
+    return `${hits.length > 1 || !sure ? '? ' : ''}${hits.map((s) => `${s.nombre}, ${s.comuna}`).join(' + ')}`;
+  }, said);
+  if (got !== want) fail(`el destino «${said}» debía ser «${want}» y salió «${got}»`);
+}
 // La grabadora guarda el audio completo, aunque nadie toque «Terminar» hasta el final.
 await context.grantPermissions(['microphone'], { origin: home });
 await page.evaluate(async () => { (await import('./js/grabar.js')).openRecorder(); });
@@ -141,6 +160,19 @@ const desk = await pc.newPage();
 desk.on('pageerror', (e) => fail(`Error en el computador: ${e.message}`));
 await desk.goto(`${home}#conducir`);
 await desk.waitForTimeout(2000);
+// Los ajustes se cambian hablando, y se puede volver atrás.
+for (const [order, heard, key, want] of [['habla más lento', [], 'rate', 0.9], ['déjalo como estaba', [], 'rate', undefined], ['cambia el navegador', ['mejor Waze'], 'maps', 'waze'], ['no me avises de los correos', [], 'mails', false], ['avísame media hora antes de las citas', [], 'lead', 30], ['pon todos los botones', [], 'buttons', 'todos'], ['cambia la velocidad', ['no sé'], 'rate', undefined]]) {
+  const got = await desk.evaluate(async ([text, list, k]) => {
+    porOir.splice(0, porOir.length, ...list);
+    const detail = { text };
+    dispatchEvent(new CustomEvent('nexusorden', { detail, cancelable: true }));
+    await detail.done;
+    porOir.length = 0;
+    return JSON.parse(localStorage.getItem('ajustes') ?? '{}')[k];
+  }, [order, heard, key]);
+  if (got !== want && !(want === undefined && key === 'rate' && got === 1.05)) fail(`con «${order}» el ajuste ${key} debía quedar ${want} y quedó ${got}`);
+}
+await desk.evaluate(() => localStorage.removeItem('ajustes'));
 for (const [heard, end] of [[['asdf qwer', 'qué hora es'], '(asdf qwer)'], [['te enseño, o ayuda', 'qué hora es'], '(te enseño, o ayuda)'], [['qué hora es', 'asdf qwer', 'qué hora es'], '(asdf qwer)']]) {
   const said = await desk.evaluate(async (list) => {
     dicho.length = 0;

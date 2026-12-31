@@ -70,6 +70,8 @@ public static partial class Ordenes
     /// <summary>Todas las órdenes de una frase, o una lista vacía si no se entiende completa.</summary>
     public static List<Orden> Entender(string dicho)
     {
+        // «Escríbele que voy atrasado» es un mensaje para alguien, no un dictado: la página sabe de quién se habla.
+        if (Regex.IsMatch(Texto.Plano(dicho), @"^(?:(?:por favor|porfa|oye|ya|y|puedes|quiero|necesito) )*escrib(?:e|ir)les? ")) return [];
         dicho = Habla.Enmendar(dicho);
         if (Directo(dicho) is { Count: > 0 } tal) return tal;
         // Dicho a la chilena. Lo que se dicta o se manda al celular se queda con sus palabras: ahí solo cambian los bordes.
