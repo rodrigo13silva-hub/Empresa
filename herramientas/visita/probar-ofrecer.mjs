@@ -100,8 +100,14 @@ for (const [name, options] of [['celular', devices['Pixel 7']], ['computador', {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   check(wide <= 0, 'no se sale de la pantalla');
   await page.goto('http://localhost:8123/#conducir'); await page.waitForTimeout(500);
+  said = await tell('está lista la cotización', 'ponle 60', 'sí');
+  const fix = last('pedir');
+  check(/salió el pedido de corrección/.test(said) && /^corregir/.test(fix.asunto) && /cuatro@prueba\.cl/.test(fix.texto) && /20 × .*\$16\.000/.test(fix.texto) && /Total con IVA: \$380\.800/.test(fix.texto), `pide corregirla completa: ${said}`);
   said = await tell('está lista la cotización', 'envíala');
-  check(/le envié la cotización a Viña Lejana Cuatro/.test(said) && last('aceptar')?.borrador === 'r12345' && last('aceptar').mensaje === 'abc123', `la envía al aceptarla: ${said}`);
+  check(/Todavía no hay cotizaciones listas/.test(said) && !last('aceptar'), `la vieja ya no se ofrece: ${said}`);
+  google.drafts = [{ ...google.drafts[0], borrador: 'r67890', mensaje: 'def456', fecha: Date.now() + 1000, asunto: 'Cotización COT-20261231-02 · RYS Ropa Corporativa SPA', texto: 'Total: $380.800' }, google.drafts[0]];
+  said = await tell('está lista la cotización', 'envíala');
+  check(/le envié la cotización a Viña Lejana Cuatro/.test(said) && !/Hay dos/.test(said) && last('aceptar')?.borrador === 'r67890' && last('aceptar').mensaje === 'def456', `la envía al aceptarla: ${said}`);
   google.old = true;
   said = await tell('cotízale 10 gorros safari a Viña Lejana Cuatro', 'sí');
   check(/no tengo su costo/.test(said) && /copiarla|agentes/.test(said), `con el lector anterior, queda para copiar: ${said}`);

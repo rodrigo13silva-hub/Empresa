@@ -218,7 +218,11 @@ export function describeRows(rows, rest = []) {
     ...rest.map((x) => `${x} (no está en el catálogo con ese nombre: pregúntame cuál es)`)].map((x) => `- ${x}`).join('\n') + (rest.length ? '' : totals(rows));
 }
 const asked = async () => (await get('datos', 'cotizaciones'))?.pedidos ?? [];
-const note = async (p) => put('datos', { id: 'cotizaciones', ...(await get('datos', 'cotizaciones')), pedidos: [...(await asked()).filter((x) => x.id !== p.id), p].slice(-40) });
+const note = async (p) => {
+  const before = await asked();
+  const viejas = p.viejas ?? before.find((x) => x.id === p.id)?.viejas ?? [];
+  await put('datos', { id: 'cotizaciones', ...(await get('datos', 'cotizaciones')), pedidos: [...before.filter((x) => x.id !== p.id), { ...p, viejas }].slice(-40) });
+};
 const RULES = '\n- Respeta los precios netos de arriba y suma el IVA de la venta como siempre. Si un costo cambió, mantén el porcentaje de ganancia y avísame. El costo y la ganancia no van en nada que vea el cliente.\n- Cuando esté lista, déjala como borrador en Gmail, dirigida solo al correo del cliente, con «Cotización» en el asunto, el PDF adjunto y el total con IVA escrito como «Total: $…» en el texto. Nexus me la lee, y sale solo si yo la acepto.';
 
 const numberIn = (said) => { const w = plain(said).split(' '); for (let i = 0; i < w.length; i++) { const got = takeNumber(w, i); if (got?.n) return got.n; } return 0; };
@@ -273,7 +277,9 @@ export async function waitingQuotes(box) {
   const drafts = await quoteDrafts(box);
   if (!drafts) return null;
   const mine = await asked();
-  return drafts.map((d) => {
+  // Una que se mandó a corregir ya no vale: no se vuelve a leer ni a ofrecer, aunque siga en Borradores.
+  const old = mine.flatMap((p) => p.viejas ?? []);
+  return drafts.filter((d) => !old.includes(d.borrador)).map((d) => {
     const p = mine.findLast((x) => (d.correo && x.correo ? x.correo === d.correo : !!x.nombre && plain(`${d.asunto} ${d.para} ${d.texto}`).includes(plain(x.nombre))) && d.fecha >= x.at);
     const named = d.asunto.split(/\s[-–·|]\s|\bpara\b/i).at(-1).replace(/^cotizaci[oó]n\s*(?:rys)?\s*/i, '').trim();
     const to = String(d.para).replace(/<.*|["']/g, '').trim(); // «Viña Uno <ana@uno.cl>»
@@ -343,7 +349,7 @@ async function reprice(q, margin, box, talk) {
   if (!agrees(await talk.ask(`Quedaría así. ${tellRows(next)} ¿Pido que la corrijan?`))) { if (!talk.stopped()) await talk.say('La dejo como estaba.'); return; }
   const text = [`Corrige la cotización para ${q.nombre}, la que está en Borradores con el asunto «${q.asunto}».`, '', `Cliente: ${[q.nombre, q.pedido.comuna].filter(Boolean).join(', ')}`, `Correo: ${q.correo}`, '', 'Precios de venta nuevos, netos, sin IVA, por unidad:', ...next.map((r) => `- ${r.qty ? `${r.qty} × ` : ''}${r.item.name} (${r.item.ref})${r.variant ? `, ${r.variant}` : ''}${r.color ? `, ${r.color}` : ''}: ${pesos(r.price)}. Interno: ganancia de ${r.pct} % sobre el costo.`), q.pedido.neto ? totals(next).trim() : '', '', 'Reemplaza el borrador, para que no queden dos.', `No envíes nada al cliente.${RULES}`].join('\n');
   const fail = await mailRequest(box, `corregir la cotización para ${q.nombre}`, text);
-  if (!fail) await note({ ...q.pedido, at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
+  if (!fail) await note({ ...q.pedido, viejas: [...(q.pedido.viejas ?? []), q.borrador], at: Date.now(), neto: q.pedido.neto ? net(next) : 0, rows: next.map((r) => ({ name: r.item.name, ref: r.item.ref, variant: r.variant ?? '', qty: r.qty, color: r.color, pct: r.pct, price: r.price })) });
   await talk.say(fail ? doneWith(q, fail) : 'Listo, salió el pedido de corrección. Todavía no está corregida.');
 }
 // Las que llegaron desde el último aviso. Se marcan al decirlas.
