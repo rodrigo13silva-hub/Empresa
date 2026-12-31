@@ -19,6 +19,7 @@ import { chat } from './personaje.js';
 import { askStory } from './historias.js';
 import { askMail } from './correo.js';
 import { askReview } from './repaso.js';
+import { askCatalog } from './captar.js';
 import { askKinds, details, WALKED } from './rubros.js';
 import { askVisit } from './visita.js';
 import { askAppointment, askReschedule } from './reprogramar.js';
@@ -422,6 +423,8 @@ function visitTold(raw) {
 const SEEK = '(?:(?:busca(?:r|me)?|encuentra(?:me)?|muestra(?:me)?|dame|dime|quiero|necesito|realiza|haz(?:me)?)(?: (?:una )?busqueda(?: de)?)? )?(?:(?:los|las|unos|unas|que|mas) )?';
 const FIRMS = new RegExp(`^${SEEK}((?:(?:posibles|potenciales|nuev[oa]s) )?(?:clientes|empresas|prospectos)(?: (?:posibles|potenciales|nuev[oa]s))?)(?: (?:hay|para (?:rys|ris|erre i ese|mi empresa)))*(?: (.+))?$`);
 function askFirms(t) {
+  const catalog = askCatalog(t);
+  if (catalog) return catalog;
   const quote = t.match(/^(?:envia(?:le|r|rle)?|manda(?:le|r|rle)?|haz(?:le)?|prepara(?:le)?|pide(?:le)?|cotiza(?:le)?|quiero (?:enviar|mandar)(?:le)?)(?: (?:una |la )?cotizacion)?(?: (?:a|al|para) (.+))?$/);
   if (quote && (/\bcotizacion\b/.test(t) || /^cotizale? (?:a|al)\b/.test(t))) return { do: 'askQuote', name: quote[1] ?? '' };
   // «Busca en Google clientes para mi empresa»: pide clientes por conquistar, no los que ya tiene.

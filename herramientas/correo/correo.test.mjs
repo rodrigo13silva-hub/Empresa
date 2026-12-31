@@ -31,13 +31,15 @@ const base = () => [
 ];
 
 // Un Gmail de mentira que entiende solo las búsquedas que usa el lector.
-function gmail(mails, calls) {
+function gmail(mails, calls, drafts, sent, sentDrafts) {
   const from = (m) => m.payload.headers.find((x) => x.name === 'From')?.value ?? '';
   const subject = (m) => m.payload.headers.find((x) => x.name === 'Subject')?.value ?? '';
   const match = (m, q) => {
     const sent = m.labelIds.includes('SENT');
     const time = Number(m.internalDate) / 1000;
     if (/in:sent/.test(q) && !sent) return false;
+    const to = q.match(/ to:([^\s]+@[^\s]+)/)?.[1];
+    if (to && !m.payload.headers.some((x) => x.name === 'To' && x.value.includes(to))) return false;
     if (/-from:me/.test(q) && sent) return false;
     if (/from:\(mailer-daemon/.test(q) && !/mailer-daemon|postmaster/i.test(from(m))) return false;
     if (/subject:failure/.test(q) && !/failure/i.test(subject(m))) return false;
@@ -56,20 +58,23 @@ function gmail(mails, calls) {
   const Messages = {
     list: (_, { q, maxResults }) => { calls.push(q); return { messages: mails.filter((m) => match(m, q)).sort((a, b) => b.internalDate - a.internalDate).slice(0, maxResults).map(({ id, threadId }) => ({ id, threadId })) }; },
     get: (_, id) => mails.find((m) => m.id === id),
+    send: ({ raw }) => { sent.push(Buffer.from(raw, 'base64url').toString('utf8')); const id = long(`5${sent.length}`); mails.push(mail(id, `s${id}`, Date.now(), { To: sent.at(-1).match(/^To: (.*)\r/)[1], Subject: 'x' }, 'x', ['SENT'])); return { id, threadId: `s${id}` }; },
   };
-  return { Users: { Messages, getProfile: () => ({ emailAddress: 'prueba@ejemplo.cl' }), Labels: { list: () => ({ labels: LABELS }) },
+  const Drafts = { list: () => ({ drafts: drafts.map(({ id }) => ({ id })) }), get: (_, id) => drafts.find((d) => d.id === id), send: ({ id }) => { sentDrafts.push(id); } };
+  return { Users: { Messages, Drafts, getProfile: () => ({ emailAddress: 'prueba@ejemplo.cl' }), Labels: { list: () => ({ labels: LABELS }) },
     Threads: { list: (_, { q }) => ({ threads: [...new Set(mails.filter((m) => threadMatch(m, q)).map((m) => m.threadId))].map((id) => ({ id })) }), get: (_, id) => ({ messages: mails.filter((m) => m.threadId === id) }) } } };
 }
-function serve(t, mails = base()) {
+function serve(t, mails = base(), drafts = []) {
   store.clear();
+  const [sent, sentDrafts, saved] = [[], [], {}];
   const calls = [];
   t.mock.timers.enable({ apis: ['Date'], now: NOON });
-  const world = vm.createContext({ Gmail: gmail(mails, calls), ContentService: { MimeType: { JSON: 1 }, createTextOutput: (s) => ({ setMimeType: () => s }) },
-    Utilities: { base64DecodeWebSafe: (d) => Buffer.from(d, 'base64url'), newBlob: (b) => ({ getDataAsString: () => b.toString('utf8') }) } });
+  const world = vm.createContext({ Gmail: gmail(mails, calls, drafts, sent, sentDrafts), LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => saved[k] ?? null, setProperty: (k, v) => { saved[k] = v; } }) }, ContentService: { MimeType: { JSON: 1 }, createTextOutput: (s) => ({ setMimeType: () => s }) },
+    Utilities: { Charset: { UTF_8: 1 }, base64Encode: (s) => Buffer.from(s).toString('base64'), base64EncodeWebSafe: (s) => Buffer.from(s).toString('base64url'), base64DecodeWebSafe: (d) => Buffer.from(d, 'base64url'), newBlob: (b) => ({ getDataAsString: () => b.toString('utf8') }) } });
   vm.runInContext(readerCode(KEY), world);
   const post = (body) => world.doPost({ postData: { contents: body } });
   t.mock.method(globalThis, 'fetch', async (_, { body }) => ({ json: async () => JSON.parse(post(body)) }));
-  return { post, calls };
+  return { post, calls, sent, sentDrafts };
 }
 
 test('sin la clave no entrega nada', (t) => {
@@ -78,8 +83,48 @@ test('sin la clave no entrega nada', (t) => {
   assert.equal(calls.length, 0);
 });
 
-test('el lector no usa nada que escriba en Gmail', () => {
-  assert.doesNotMatch(readerCode(KEY), /\.(?:send|insert|modify|trash|remove|update|batchModify|batchDelete|create)\(/);
+test('el lector solo envía lo permitido, y no mueve ni borra nada', () => {
+  const code = readerCode(KEY);
+  assert.doesNotMatch(code, /\.(?:insert|modify|trash|remove|update|batchModify|batchDelete|create)\(/);
+  assert.equal(code.match(/\.send\(/g).length, 2, 'un correo armado aquí y un borrador ya escrito');
+  assert.equal(code.match(/despachar\(/g).length, 3, 'un catálogo, un pedido propio y la función');
+});
+
+const catalogMail = (more = {}) => ({ para: 'x@nueva.cl', asunto: 'Catálogo RYS', texto: 'Hola https://rodrigo13silva-hub.github.io/Empresa/catalogos/vinas.pdf', ...more });
+const ask = (post, body) => JSON.parse(post(JSON.stringify({ clave: KEY, ...body })));
+test('envía un catálogo una vez, y nada que no sea un catálogo', (t) => {
+  const { post, sent } = serve(t);
+  assert.deepEqual(ask(post, { enviar: catalogMail() }), { enviado: true });
+  assert.match(sent[0], /^To: x@nueva\.cl\r\n/);
+  assert.equal(ask(post, { enviar: catalogMail() }).motivo, 'repetido');
+  for (const bad of [{ texto: 'Hola' }, { texto: `${catalogMail().texto} https://otro.cl` }, { para: 'a@b.cl, c@d.cl' }, { para: 'a@b.cl\r\nBcc: c@d.cl' }, { asunto: '' }]) assert.equal(ask(post, { enviar: catalogMail(bad) }).motivo, 'datos', JSON.stringify(bad));
+  assert.equal(sent.length, 1);
+});
+test('no repite a quien ya se le escribió, salvo que la persona insista, y tiene un tope diario', (t) => {
+  const { post, sent } = serve(t);
+  assert.equal(ask(post, { enviar: catalogMail({ para: 'x@uno.cl' }) }).motivo, 'reciente');
+  assert.equal(ask(post, { enviar: catalogMail({ para: 'x@uno.cl', insistir: true }) }).enviado, true);
+  for (let i = 1; i < 10; i++) assert.equal(ask(post, { enviar: catalogMail({ para: `x@n${i}.cl` }) }).enviado, true);
+  assert.equal(ask(post, { enviar: catalogMail({ para: 'x@n11.cl' }) }).motivo, 'tope');
+  assert.equal(sent.length, 10);
+});
+test('el pedido de cotización va solo a la propia casilla', (t) => {
+  const { post, sent } = serve(t);
+  assert.equal(ask(post, { pedir: { asunto: 'cotización para Viña', texto: 'Hola', para: 'otro@otro.cl' } }).enviado, true);
+  assert.match(sent[0], /^To: prueba@ejemplo\.cl\r\n/);
+});
+test('una cotización sale tal como se oyó, y solo a su cliente', (t) => {
+  const draft = (id, headers) => ({ id, message: { ...mail(`d${id}`, 'h1', at(0, 11), { To: 'Ana <ana@uno.cl>', Subject: 'Cotización RYS', ...headers }, 'x', ['DRAFT'], 'Total: $119.000') } });
+  const drafts = [draft('r1111', {}), draft('r2222', { Cc: 'otro@otro.cl' }), draft('r3333', { Subject: 'Saludos' }), draft('r4444', { To: 'a@uno.cl, b@dos.cl' })];
+  const { post, sentDrafts } = serve(t, base(), drafts);
+  assert.deepEqual(ask(post, { cotizaciones: true }).cotizaciones.map((c) => c.borrador), ['r1111', 'r2222', 'r4444']);
+  const accept = (i, more = {}) => ask(post, { aceptar: { borrador: drafts[i].id, mensaje: drafts[i].message.id, para: 'ana@uno.cl', ...more } });
+  assert.equal(accept(0, { mensaje: 'viejo' }).motivo, 'cambio');
+  assert.equal(accept(0, { para: 'otro@otro.cl' }).motivo, 'datos');
+  for (const i of [1, 2, 3]) assert.equal(accept(i).motivo, 'datos');
+  assert.equal(sentDrafts.length, 0);
+  assert.equal(accept(0).enviado, true);
+  assert.deepEqual(sentDrafts, ['r1111']);
 });
 
 test('dice cuántos catálogos salieron hoy, a qué empresas y cuáles no llegaron', async (t) => {
