@@ -304,5 +304,12 @@
  {"di": "avísame media hora antes de las citas", "haz": "setting"},
  {"di": "qué puedo cambiar", "haz": "setting"},
  {"di": "abre waze", "haz": "app"},
- {"di": "cambia la canción", "haz": "step"}
+ {"di": "cambia la canción", "haz": "step"},
+ {"di": "anota mi día", "haz": "sayings"},
+ {"di": "empieza a escribir mi día", "haz": "sayings"},
+ {"di": "deja de anotar mi día", "haz": "sayings"},
+ {"di": "qué dije hoy", "haz": "sayings"},
+ {"di": "qué dije de los overoles", "haz": "sayings"},
+ {"di": "borra lo que dije en la última hora", "haz": "sayings"},
+ {"di": "anota lo que digo Pedro", "haz": "note"}
 ]

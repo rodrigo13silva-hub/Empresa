@@ -584,3 +584,18 @@ body.bare #tabs { display: none; }
 .rest[open] summary::after { content: '▴'; }
 body.bare .toast { top: calc(130px + env(safe-area-inset-top, 0px)); bottom: auto; }
 .rows + .tiles, section + .tiles { margin-top: 18px; }
+
+/* Lo que dije */
+.plain-list { list-style: disc; margin: 0 0 14px; padding-left: 20px; }
+.plain-list li { margin-bottom: 8px; }
+.read-aloud { padding: 20px; border-radius: 12px; background: var(--surface); border: 2px solid var(--accent); font-size: 25px; font-weight: 700; line-height: 1.35; }
+.sayings input[type=search] { width: 100%; margin-top: 16px; }
+.sayings section { margin-bottom: 22px; }
+.moment { border-top: 1px solid var(--line); }
+.moment summary { padding: 14px 0; min-height: 48px; cursor: pointer; list-style: none; }
+.moment summary::-webkit-details-marker { display: none; }
+.moment summary strong, .moment summary span { display: block; }
+.moment summary span { color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment[open] summary span { display: none; }
+.moment p { display: flex; gap: 8px; margin: 0 0 10px; line-height: 1.45; }
+.moment .other { color: var(--soft); }

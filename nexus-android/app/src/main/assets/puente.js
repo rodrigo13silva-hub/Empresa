@@ -117,6 +117,11 @@
   let alAvanzar = null;
   recibir['voz-avance'] = ({ parte }) => alAvanzar?.(parte);
 
+  let alBajar = null;
+  recibir['diario-avance'] = ({ parte }) => alBajar?.(parte);
+  recibir['diario-frase'] = ({ frase }) => window.dispatchEvent(new CustomEvent('nexusfrase', { detail: frase }));
+  recibir.diario = ({ estado: detail }) => window.dispatchEvent(new CustomEvent('nexusdiario', { detail }));
+
   window.NexusApp = {
     version: CONFIG.version,
     fondo: false, // La app no está a la vista, aunque siga oyendo.
@@ -136,6 +141,11 @@
       cargar: () => enviar('voz-cargar'),
       adelantar: (texto, voz, ritmo) => enviar('voz-adelantar', { texto, voz, ritmo }),
       borrar: () => enviar('voz-borrar'),
+    } : null,
+    // Lo que se dice durante el día, escrito dentro del teléfono. null si no tiene con qué.
+    diario: CONFIG.diario ? {
+      pedir: (que, datos = {}) => pedir('diario', { ...datos, que }),
+      descargar: (avance) => { alBajar = avance; return pedir('diario', { que: 'descargar' }).finally(() => { alBajar = null; }); },
     } : null,
     motor: {
       cargar: () => pedir('motor', {}),

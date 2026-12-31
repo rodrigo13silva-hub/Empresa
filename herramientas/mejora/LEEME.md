@@ -13,6 +13,7 @@ anotar → agrupar → buscar la causa → mirar afuera → corregir → probar 
 - `probar-tutorial.mjs [carpeta-para-fotos]`: recorre el tutorial, Transcribir y lo que entiende de un relato, con frases escritas en vez de voz.
 - `probar-contexto.mjs`: conversa de corrido y revisa que siga el hilo («envíale un catálogo» después de nombrar un cliente), que recuerde lo que la persona cuenta y que no confunda de quién se habla. Con `VER=1` muestra cada respuesta.
 - `probar-musica.mjs`: conversa de música y revisa que siga el tema («esa no me convence», «algo con más ritmo», «otra de él»), que no repita la misma y que use los gustos que le cuentan. Con `VER=1` muestra cada respuesta.
+- `probar-midia.mjs`: «Lo que dije» con un celular simulado: enseñar la voz, encender, buscar, guardar lo entendido, escribir a todos y borrar. La escucha de verdad se prueba en Android (`escribeSoloLoQueDiceLaPersona` en `NexusTest.kt`).
 - Las órdenes del computador se prueban con `dotnet run --project nexus-windows/Pruebas`.
 
 ## Reglas

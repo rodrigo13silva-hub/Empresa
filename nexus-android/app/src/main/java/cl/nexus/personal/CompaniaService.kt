@@ -23,6 +23,7 @@ import androidx.core.content.ContextCompat
 data class Compania(
     val oye: Boolean = false,
     val siempre: Boolean = false, // Atento también con la app cerrada.
+    val anota: Int = 0, // El diario del día: 1, lo que dice la persona; 2, lo que dicen todos.
     val suena: Boolean = false,
     val titulo: String = "",
     val lista: String = "",
@@ -130,10 +131,11 @@ class CompaniaService : Service() {
             android.graphics.drawable.Icon.createWithResource(this, icono), texto,
             PendingIntent.getService(this, codigo, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
         fun accion(nombre: String) = Intent(this, CompaniaService::class.java).setAction(ACCION).putExtra("accion", nombre)
+        val anota = when (e.anota) { 1 -> "Escribiendo lo que dices"; 2 -> "Escribiendo lo que dicen todos"; else -> null }
         val b = Notification.Builder(this, CANAL)
             .setSmallIcon(R.drawable.ic_aviso)
             .setContentTitle(e.titulo.ifEmpty { if (e.siempre) "Nexus está atento" else "Nexus te está escuchando" })
-            .setContentText(if (e.titulo.isEmpty()) (if (e.siempre) "Llámalo por su nombre cuando lo necesites" else "Háblale aunque la pantalla esté apagada") else if (e.oye) "${e.lista} · Te está escuchando" else e.lista)
+            .setContentText(if (e.titulo.isEmpty()) (if (e.siempre) anota ?: "Llámalo por su nombre cuando lo necesites" else anota ?: "Háblale aunque la pantalla esté apagada") else if (e.oye) "${e.lista} · ${anota ?: "Te está escuchando"}" else e.lista)
             .setContentIntent(abrir)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)

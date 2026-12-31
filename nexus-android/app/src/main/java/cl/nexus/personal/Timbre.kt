@@ -114,11 +114,22 @@ class Timbre(private val sacar: (FloatArray) -> FloatArray?) {
         const val VENTANA = 25_600
         const val PASO = 6_400
         private const val CUADRO = 800
-        private const val ALTO = 0.40f
+        const val ALTO = 0.40f
         private const val SEGURA = 0.50f
         private const val BAJO = 0.30f
         private const val AJENA = 0.25f
         private const val FUERA = 3
+
+        /** Una sola huella a partir de varias frases. Null: no se parecen entre ellas. */
+        fun unir(frases: List<FloatArray>): FloatArray? {
+            // Una frase que no se parece a las demás se descarta.
+            val buenas = frases.filter { f -> frases.count { it !== f && parecido(it, f) >= ALTO } * 2 >= frases.size - 1 }
+            if (buenas.size < 3) return null
+            val suma = FloatArray(buenas[0].size)
+            for (f in buenas) { val largo = sqrt(f.sumOf { (it * it).toDouble() }).toFloat(); for (i in suma.indices) suma[i] += f[i] / largo }
+            val todo = sqrt(suma.sumOf { (it * it).toDouble() }).toFloat()
+            return FloatArray(suma.size) { suma[it] / todo }
+        }
 
         fun parecido(a: FloatArray, b: FloatArray): Float {
             if (a.size != b.size) return 0f // Una huella de otro motor.

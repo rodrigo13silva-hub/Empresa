@@ -129,11 +129,13 @@ class Nexus private constructor(private val app: Context) {
     private val dictado = Dictado(app, aviso)
     private val oido = Oido(app, aviso)
     private val otra = Otra(app, hilo, aviso)
+    private val diario = Diario(app, oido, { voz.hablo }, aviso) { acompanar(compania) }
     lateinit var pagina: Pagina
         private set
 
     private fun partir() {
         otra.mirar()
+        diario.retomar()
         pagina = Pagina(base)
         preparar(pagina)
         pagina.loadUrl(BuildConfig.PAGINA)
@@ -189,6 +191,7 @@ class Nexus private constructor(private val app: Context) {
         CompaniaService.terminar(app)
         otra.soltar()
         dictado.cancelar()
+        diario.cerrar()
         oido.cerrar()
         voz.cerrar()
         respuesta = null
@@ -219,7 +222,7 @@ class Nexus private constructor(private val app: Context) {
                 try { atender(JSONObject(datos)) } catch (e: Exception) { Log.e("Nexus", "Mensaje no atendido", e) }
             }
         }
-        val config = JSONObject().put("version", BuildConfig.VERSION_CODE).put("vozPropia", Process.is64Bit()).put("dictado", SpeechRecognizer.isRecognitionAvailable(app))
+        val config = JSONObject().put("version", BuildConfig.VERSION_CODE).put("vozPropia", Process.is64Bit()).put("diario", Process.is64Bit()).put("dictado", SpeechRecognizer.isRecognitionAvailable(app))
         val guion = app.assets.open("puente.js").bufferedReader().use { it.readText() }.replace("'__CONFIG__'", config.toString())
         WebViewCompat.addDocumentStartJavaScript(web, guion, setOf(origen))
         web.setDownloadListener { url, _, _, _, _ -> abrir(Uri.parse(url)) }
@@ -288,6 +291,7 @@ class Nexus private constructor(private val app: Context) {
             "motor" -> oido.preparar(m.getInt("id"))
             "oir" -> oido.escuchar(m.getInt("id"), m.getString("frases"), m.optBoolean("ahorro"))
             "oir-fin" -> oido.terminar(m.getInt("oye"))
+            "diario" -> diario.atender(m)
             "acompanar" -> acompanar(compania.copy(oye = m.getBoolean("si")))
             "siempre" -> { Siempre.guardar(app, m.getBoolean("si")); acompanar(compania.copy(siempre = m.getBoolean("si"))) }
             "bloqueado" -> avisar(JSONObject().put("t", "respuesta").put("id", m.getInt("id")).put("valor", app.getSystemService(KeyguardManager::class.java).isDeviceLocked))
@@ -319,8 +323,8 @@ class Nexus private constructor(private val app: Context) {
     private fun acompanar(nueva: Compania) {
         // Una pista que se carga en pausa todavía no necesita acompañar.
         val sigue = nueva.oye || nueva.suena || (nueva.titulo.isNotEmpty() && CompaniaService.activo != null)
-        compania = nueva
-        if (sigue) pagina.despierta = CompaniaService.mostrar(app, nueva)
+        compania = nueva.copy(anota = if (!nueva.oye || !diario.si) 0 else if (diario.todos) 2 else 1)
+        if (sigue) pagina.despierta = CompaniaService.mostrar(app, compania)
         else { CompaniaService.terminar(app); pagina.despierta = false }
     }
 

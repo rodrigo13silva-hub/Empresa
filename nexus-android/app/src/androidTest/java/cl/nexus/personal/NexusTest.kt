@@ -433,6 +433,43 @@ class NexusTest {
         esperar("vuelve a escuchar", 30) { audio.activeRecordingConfigurations.isNotEmpty() }
     }
 
+    /** El diario completo: aprende una voz, escribe lo que dice esa voz con la pantalla apagada, descarta a otra persona y borra. */
+    @Test fun escribeSoloLoQueDiceLaPersona() {
+        val grabacion = Grabacion()
+        Oido.abrirFuente = { grabacion }
+        dejarAtento()
+        try {
+            js("location.hash = 'midia'")
+            esperar("ofrece prepararlo") { js("!!document.querySelector('.sayings .btn')") == "true" }
+            js("document.querySelector('.sayings .btn').click()")
+            for (i in 1..5) {
+                esperar("pide la frase $i", if (i == 1) 300 else 30) { js("(document.querySelector('.sayings [role=status]')?.textContent ?? '').includes('$i de 5')") == "true" }
+                SystemClock.sleep(1500) // Lo que alguien tarda en empezar a leer.
+                grabacion.hablar("dia-voz$i.wav")
+            }
+            esperar("conoce la voz y queda escribiendo", 40) { js("document.body.innerText.includes('Escribiendo solo lo que dices tú')") == "true" }
+            foto("diario")
+            js("window.__frases = []; window.addEventListener('nexusfrase', (e) => __frases.push(e.detail.q + ': ' + e.detail.t)); 1")
+            apagarPantalla()
+            grabacion.hablar("dia-otra.wav")
+            SystemClock.sleep(12_000)
+            grabacion.hablar("dia-mia.wav")
+            esperar("escribe lo suyo con la pantalla apagada", 40, { js("__frases.join(' / ')") }) { js("__frases.join(' ')").contains("overoles") }
+            Log.i("NexusPrueba", "Diario: " + js("__frases.join(' / ')"))
+            assertEquals("\"yo\"", js("__frases.at(-1).slice(0, 2)"))
+            assertFalse("Escribió a otra persona", js("__frases.join(' ')").contains("vecinos"))
+            // Lo que quedó guardado en el teléfono dice lo mismo.
+            js("window.__dia = ''; { const d = new Date(), p = (n) => String(n).padStart(2, '0'); window.__hoy = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); } NexusApp.diario.pedir('leer', { dia: __hoy }).then((r) => { __dia = JSON.stringify(r); })")
+            esperar("lee lo guardado") { js("__dia").contains("overoles") }
+            assertFalse(js("__dia").contains("vecinos"))
+            js("NexusApp.diario.pedir('borrar', { dia: __hoy }).then(() => NexusApp.diario.pedir('leer', { dia: __hoy })).then((r) => { __dia = 'quedan ' + r.frases.length; })")
+            esperar("borra el día") { js("__dia").contains("quedan 0") }
+        } finally {
+            js("window.__quito = false; NexusApp.diario.pedir('olvidar-voz').then(() => NexusApp.diario.pedir('quitar')).then(() => { __quito = true; })")
+            esperar("se quita") { js("__quito") == "true" }
+        }
+    }
+
     @Test fun terminarDesdeElAvisoApagaTodo() {
         Oido.abrirFuente = { Grabacion() }
         activarManosLibres()

@@ -452,6 +452,20 @@ function clearIntro(text) {
 export const INTRO_PHRASES = ['preséntate', 'preséntate por favor', 'te presento a', 'dile quién eres'];
 
 // Convierte una frase en una orden. Es un motor de reglas propio: no consulta ningún servicio.
+// Lo que se dice durante el día, escrito solo (midia.js).
+const WRITE = '(?:anot|escrib|transcrib|registr)';
+const MY_DAY = '(?:mi dia|todo mi dia|(?:todo )?lo que (?:digo|diga|hablo|hable|converso)(?: (?:hoy|todo el dia|durante el dia|en el dia|el resto del dia)))';
+const SAY_ON = new RegExp(`^(?:(?:quiero que |empieza a |comienza a |parte |sigue |vuelve a )?${WRITE}\\w*) ${MY_DAY}$`);
+const SAY_OFF = new RegExp(`^(?:deja de|para de|no|termina de|ya no) ${WRITE}\\w*(?: mas)? (?:${MY_DAY}|(?:todo )?lo que (?:digo|diga|hablo|hable|converso))$`);
+export function sayingsOrder(t) {
+  if (SAY_OFF.test(t)) return { do: 'sayings', on: false };
+  if (SAY_ON.test(t)) return { do: 'sayings', on: true };
+  const drop = t.match(/^(?:borra|olvida|elimina) (?:todo )?lo que (?:dije|hable|converse) (?:en )?(?:la ultima (media )?hora|(hoy))$/);
+  if (drop) return { do: 'sayings', forget: drop[2] ? 24 * 60 : drop[1] ? 30 : 60 };
+  const tell = t.match(/^(?:dime |cuentame |leeme |busca )?(?:que|lo que|cuando|que cosas) (?:dije|he dicho|hable|he hablado|converse|he conversado)(?: yo)?(?: (hoy|ayer))?(?: (?:de|del|sobre|acerca de)(?: (?:el|la|los|las))? (.+?))?(?: (hoy|ayer))?$/);
+  return tell && !(tell[2] && /^(?:ti|mi|eso|ese|esa)$/.test(tell[2])) ? { do: 'sayings', tell: true, about: tell[2] ?? '', yesterday: (tell[1] ?? tell[3]) === 'ayer' } : null;
+}
+
 export function understand(said, items) {
   const text = mend(said);
   const order = grasp(text, items);
@@ -556,6 +570,8 @@ function grasp(text, items) {
   if (app) return { do: 'app', app };
   if (/^(?:(?:si )?(?:dime|leeme|lee|muestrame|revisa|cuales son) )?(?:(?:mis|los) avisos|(?:mis|las) alarmas)(?: (?:de hoy|pendientes|que tengo|puest[oa]s))?$/.test(t)) return { do: 'timers' };
   if (/^(?:(?:dime )?cuanto (?:tiempo )?(?:le )?(?:falta|queda)(?: (?:al|para el|del|en el|a mi|para mi|de mi))? (?:temporizador|timer|cronometro|aviso)|(?:que|cuales|cuant[oa]s|tengo|hay) (?:avisos?|alarmas?|temporizadores)(?: (?:tengo|hay|son))?(?: puest[oa]s?)?|como va el (?:temporizador|timer|cronometro))$/.test(t)) return { do: 'timers' };
+  const day = sayingsOrder(t);
+  if (day) return day;
   const about = t.match(/^(?:que (?:sabes|anote|guarde|apunte|escribi|dije|te dije|tengo anotado|tengo guardado|hay anotado)(?: yo)? (?:de|del|sobre|acerca de|en|con|para)|(?:revisa|busca(?:r|me)? en) (?:mis |las )?notas|te acuerdas (?:de|del|que|donde|cuando)|(?:lee|leeme) (?:la|mi) nota (?:de|del|sobre)|(?=donde (?:deje|guarde|puse|anote)\b))\s*(.*)$/);
   if (about) return { do: 'recall', about: about[1].replace(/^donde (?:deje|guarde|puse|anote)\s*/, '') };
   const rate = t.match(/^(?:ponle|le pongo|dale|nota|ponle nota|le doy)(?: nota)?(?: (?:un|una))? (\w+)$/);
