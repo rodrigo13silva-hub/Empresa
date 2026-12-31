@@ -32,3 +32,7 @@ jobs:
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-tutorial.mjs
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-contexto.mjs
       - run: NAVEGADOR=chrome node herramientas/mejora/probar-musica.mjs
+      - run: |
+          python3 -m http.server 8123 -d docs > /dev/null 2>&1 &
+          sleep 2
+          NAVEGADOR=chrome node herramientas/visita/probar-ofrecer.mjs

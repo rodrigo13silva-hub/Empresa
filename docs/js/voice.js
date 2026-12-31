@@ -10,6 +10,7 @@ import { aboutProduct, findProducts } from './productos.js';
 import { search as findSite } from './sitios.js';
 import { decir } from './decir.js';
 import { comunas } from './lugares.js';
+import { askDestination } from './destino.js';
 import { askRoad } from './manejando.js';
 import { askSong } from './recomienda.js';
 import { askVideos } from './videos.js';
@@ -19,6 +20,7 @@ import { chat } from './personaje.js';
 import { askStory } from './historias.js';
 import { askMail } from './correo.js';
 import { askReview } from './repaso.js';
+import { askCatalog } from './captar.js';
 import { askKinds, details, WALKED } from './rubros.js';
 import { askVisit } from './visita.js';
 import { askAppointment, askReschedule } from './reprogramar.js';
@@ -378,7 +380,7 @@ const isSite = (name) => {
   return words.length > 0 && hits.some((s) => { const own = plain(`${s.nombre} ${s.comuna}`).split(' '); return words.every((w) => own.includes(w)); });
 };
 // La nota al salir de un cliente: el nombre y después qué pasó. «Hoy atendí APR Los Olivos, venta, 2x40 de Niclon».
-const ATTENDED = /^(?:(?:hoy|reci[eé]n|ya|y|ahora|despu[eé]s)[\s,]+)*(?:(?:atend[ií]|cliente|visita)(?:[\s,:]+(?:a|al|en)(?=\s))?(?:[\s,:]+(?:al? )?cliente)?[\s,:]*)?/i;
+const ATTENDED = /^(?:(?:hoy|reci[eé]n|ya|y|ahora|despu[eé]s)[\s,]+)*(?:(?:atend[ií]|cliente(?!s)|visita)(?:[\s,:]+(?:a|al|en)(?=\s))?(?:[\s,:]+(?:al? )?cliente)?[\s,:]*)?/i;
 const HAPPENED = /^(?:(?:me|nos|les?) )?(?:solicit(?:a|an|[oó]|aron)|venta|vend(?:[ií]|imos)|compr(?:a|an|[oó]|aron)|pid(?:e|en|i[oó]|ieron)|pedido|necesitan?|quieren?|cotizaci[oó]n|cotizar|dej[eé]|entreg(?:a|u[eé])|no (?:se )?(?:necesitan?|hab[ií]a|estaban?|quieren?|compr\S+|atendieron)|sin novedad|cerrado|nadie|qued(?:a|[oó]|amos)|pag(?:a|[oó]|aron)|reclam(?:a|an|[oó]))(?=$|[\s,.;:])/i;
 function clientNote(raw) {
   const lead = raw.match(ATTENDED)[0];
@@ -422,6 +424,8 @@ function visitTold(raw) {
 const SEEK = '(?:(?:busca(?:r|me)?|encuentra(?:me)?|muestra(?:me)?|dame|dime|quiero|necesito|realiza|haz(?:me)?)(?: (?:una )?busqueda(?: de)?)? )?(?:(?:los|las|unos|unas|que|mas) )?';
 const FIRMS = new RegExp(`^${SEEK}((?:(?:posibles|potenciales|nuev[oa]s) )?(?:clientes|empresas|prospectos)(?: (?:posibles|potenciales|nuev[oa]s))?)(?: (?:hay|para (?:rys|ris|erre i ese|mi empresa)))*(?: (.+))?$`);
 function askFirms(t) {
+  const catalog = askCatalog(t);
+  if (catalog) return catalog;
   const quote = t.match(/^(?:envia(?:le|r|rle)?|manda(?:le|r|rle)?|haz(?:le)?|prepara(?:le)?|pide(?:le)?|cotiza(?:le)?|quiero (?:enviar|mandar)(?:le)?)(?: (?:una |la )?cotizacion)?(?: (?:a|al|para) (.+))?$/);
   if (quote && (/\bcotizacion\b/.test(t) || /^cotizale? (?:a|al)\b/.test(t))) return { do: 'askQuote', name: quote[1] ?? '' };
   // «Busca en Google clientes para mi empresa»: pide clientes por conquistar, no los que ya tiene.
@@ -487,6 +491,8 @@ function grasp(text, items) {
   if (mail) return mail;
   const agreed = askReschedule(clean) ?? askAppointment(clean);
   if (agreed) return agreed;
+  const bound = askDestination(clean, isSite, true) ?? askDestination(text, isSite, true);
+  if (bound) return bound;
   const road = askRoad(clean, isSite);
   if (road) return road;
   const care = careReply(clean);
@@ -597,10 +603,12 @@ function grasp(text, items) {
   if (/^(anterior|atras)\b/.test(t)) return { do: 'step', by: -1 };
   if (/^(repite|repetir|de nuevo)\b/.test(t)) return { do: 'repeat' };
   const go = t.match(/^(?:llevame|navega|navegar|quiero ir|tengo que ir|vamos|vamonos|como llego|como me voy|voy|dirigeme|(?:pon |dame )?la ruta)(?: (?:a|al|hasta|hacia|para|pal?))?\b\s*(.*)$/);
+  const to = askDestination(said, isSite);
   if (go) {
     const place = findByName(go[1] || ' ', items.filter((i) => i.kind === 'lugar'));
-    return place ? { do: 'open', item: place } : { do: 'go', place: go[1] };
+    return place ? { do: 'open', item: place } : to ?? { do: 'go', place: go[1] };
   }
+  if (to) return to;
   const search = t.match(/^(?:busca(?:me|r|rme)?|pon(?:me)?)\b\s*(.*?)\s*en (spotify|youtube(?: music)?)$/) ?? t.match(/^busca(?:r|me)?()(?: en)? (spotify|youtube(?: music)?)$/) ?? t.match(/^(?:abre|abrir) (spotify|youtube(?: music)?) y (?:busca|pon)(?:me)? (.+)$/) ?? t.match(/^busca(?:r|me)?(?: musica| (?:la |el )?(?:cancion|tema)| canciones)?\b\s*(.*)$/);
   if (search?.[2]) {
     const [text, where] = /^abr/.test(t) ? [search[2], search[1]] : [search[1], search[2]];

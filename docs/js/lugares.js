@@ -12,6 +12,18 @@ const COMUNAS = {
   'Rengo': [-34.406, -70.858], 'Requínoa': [-34.286, -70.817], 'Romeral': [-34.961, -71.123], 'San Bernardo': [-33.592, -70.7],
   'San Clemente': [-35.538, -71.487], 'San Fernando': [-34.585, -70.99], 'San Vicente de Tagua Tagua': [-34.439, -71.078],
   'Santa Cruz': [-34.639, -71.366], 'Talca': [-35.423, -71.65],
+  'La Estrella': [-34.206, -71.653], 'Litueche': [-34.115, -71.723], 'Teno': [-34.871, -71.158],
+  // Región Metropolitana (Overture Maps). Faltan a propósito las que también son nombre de calles o de santos: Providencia, Independencia, San Miguel…
+  'Alhué': [-34.034, -71.1], 'Calera de Tango': [-33.629, -70.777], 'Cerrillos': [-33.5, -70.72], 'Cerro Navia': [-33.422, -70.738],
+  'Colina': [-33.208, -70.672], 'Conchalí': [-33.384, -70.675], 'Curacaví': [-33.401, -71.13], 'El Monte': [-33.683, -70.998],
+  'Estación Central': [-33.465, -70.7], 'Huechuraba': [-33.362, -70.663], 'Isla de Maipo': [-33.746, -70.889], 'La Cisterna': [-33.53, -70.663],
+  'La Florida': [-33.54, -70.585], 'La Granja': [-33.54, -70.622], 'La Pintana': [-33.576, -70.635], 'Lampa': [-33.292, -70.813],
+  'Las Condes': [-33.412, -70.549], 'Lo Barnechea': [-33.349, -70.516], 'Lo Espejo': [-33.516, -70.691], 'Lo Prado': [-33.447, -70.724],
+  'Macul': [-33.49, -70.597], 'Maipú': [-33.51, -70.771], 'María Pinto': [-33.514, -71.124], 'Ñuñoa': [-33.457, -70.597],
+  'Padre Hurtado': [-33.573, -70.809], 'Paine': [-33.813, -70.738], 'Pedro Aguirre Cerda': [-33.493, -70.676], 'Peñaflor': [-33.608, -70.878],
+  'Peñalolén': [-33.48, -70.558], 'Pirque': [-33.676, -70.556], 'Pudahuel': [-33.451, -70.756], 'Puente Alto': [-33.593, -70.576],
+  'Quilicura': [-33.36, -70.733], 'Quinta Normal': [-33.428, -70.703], 'Renca': [-33.403, -70.725], 'San José de Maipo': [-33.637, -70.353],
+  'San Ramón': [-33.543, -70.642], 'Talagante': [-33.665, -70.926], 'Tiltil': [-33.09, -70.92], 'Vitacura': [-33.387, -70.569],
 };
 
 const rad = (deg) => (deg * Math.PI) / 180;

@@ -22,8 +22,19 @@ test('entiende rubro, lugar y datos', () => {
   };
   for (const [said, want] of Object.entries(cases)) assert.equal(got(askKinds(plain(said))), want, said);
 });
+test('busca de a un cliente nuevo, en una comuna o donde está', () => {
+  for (const said of ['busca un cliente nuevo en la zona de San Vicente de Tagua Tagua', 'busca un cliente nuevo en la zona de San Vicente de Tagotagua', 'quiero que busques un cliente nuevo en Tagua Tagua']) {
+    const d = askKinds(plain(said));
+    assert.equal(got(d), 'San Vicente de Tagua Tagua', said);
+    assert.ok(d.one && !d.old, said);
+  }
+  assert.equal(got(askKinds(plain('busca clientes en la zona donde me encuentro ahora'))), 'aquí');
+  assert.equal(got(askKinds(plain('busca clientes en Rancagua'))), 'Rancagua');
+  assert.ok(askKinds(plain('busca otro cliente')).more);
+  assert.ok(askKinds(plain('busca un cliente antiguo en Rengo')).old);
+});
 test('lo que no es buscar clientes nuevos sigue como estaba', () => {
-  for (const said of ['busca clientes en Rancagua', 'busca un taller cerca', 'busca hoteles en Pichilemu', 'qué clientes de transporte me deben', 'mis clientes']) assert.equal(askKinds(plain(said)), null, said);
+  for (const said of ['clientes en Rancagua', 'clientes cerca', 'busca un cliente que se llama Pedro', 'busca un taller cerca', 'busca hoteles en Pichilemu', 'qué clientes de transporte me deben', 'mis clientes']) assert.equal(askKinds(plain(said)), null, said);
 });
 test('entiende la respuesta a qué rubro y dónde', () => {
   assert.equal(got(answerKinds('constructoras en Rancagua')), 'Construcción, Rancagua');
