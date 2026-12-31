@@ -73,7 +73,8 @@ const toItem = (cat, [ref, name, detail, page, stock]) => ({ cat, ref, name, det
 // Lo dicho, contra la lista de productos: «20 poleras piqué y 10 pantalones cargo», «la página 3», «del 1 al 4», «todo el catálogo».
 // Devuelve qué se reconoció, con su cantidad y las alternativas parecidas, y lo que no está en ningún catálogo.
 export function matchProducts(said, all, cat) {
-  const t = plain(said);
+  // Como se dicen en la faena y como los llama el catálogo.
+  const t = plain(said).replace(/\bbuzo(s?)\b/g, (_, s) => (s ? 'overoles' : 'overol')).replace(/\bslack(s?)\b/g, (_, s) => (s ? 'pantalones' : 'pantalon')).replace(/\bpopelina\b/g, 'poplin');
   const own = (all[cat] ?? []).map((x) => toItem(cat, x));
   const whole = (items) => ({ items: items.map((item) => ({ item, qty: 0, others: [] })), rest: [] });
   const number = (w) => takeNumber((w ?? '').split(' '))?.n;
