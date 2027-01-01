@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2027-01-01T03:51:56+00:00",
+ "actualizado": "2027-01-01T17:36:52+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -28,14 +28,6 @@
      "fecha": "2026-12-31T17:50:14+00:00"
     },
     {
-     "id": "df07a3fe469ccda5",
-     "titulo": "Martín de los Santos volvió a dejar la cárcel tras pagar 20 millones de fianza",
-     "texto": "Martín de los Santos Lehmann, imputado por propinar una brutal golpiza al conserje Guillermo Oyarzún Oyarzo en mayo de 2025, abandonó el centro penitenciario Santiago 1 este jueves, tras pagar una caución de 20 millones…",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/policial/casos-emblematicos/martin-de-los-santos-volvio-a-dejar-la-carcel-tras-pagar-20-millones-de/2026-12-31/202755.html",
-     "fecha": "2026-12-31T23:27:55+00:00"
-    },
-    {
      "id": "03784ca33029c076",
      "titulo": "Derrame de Los Bronces: el Presidente pasmado",
      "texto": "Derrame de Los Bronces: el Presidente pasmado",
@@ -44,20 +36,28 @@
      "fecha": "2026-12-31T15:09:22+00:00"
     },
     {
-     "id": "fc6847c519b0aac3",
-     "titulo": "Académica llama a mujeres a postular a carreras STEM: \"Ahí está la mayor empleabilidad, Chile las necesita\"",
-     "texto": "Académica llama a mujeres a postular a carreras STEM: \"Ahí está la mayor empleabilidad, Chile las necesita\"",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/educacion/universidades/academica-llama-a-mujeres-a-postular-a-carreras-stem-ahi-esta-la-mayor/2026-12-31/194241.html",
-     "fecha": "2026-12-31T22:42:41+00:00"
-    },
-    {
      "id": "125253b5abf24f38",
      "titulo": "Desvinculan a equipo técnico de la Seremi de Seguridad Metropolitana especializado en prevención del delito",
      "texto": "Desvinculan a equipo técnico de la Seremi de Seguridad Metropolitana especializado en prevención del delito",
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/31/desvinculan-a-equipo-tecnico-de-la-seremi-de-seguridad-metropolitana-especializado-en-prevencion-del-delito/?utm_source=rss&utm_medium=rss&utm_campaign=desvinculan-a-equipo-tecnico-de-la-seremi-de-seguridad-metropolitana-especializado-en-prevencion-del-delito",
      "fecha": "2026-12-31T14:30:13+00:00"
+    },
+    {
+     "id": "6ebb7730d697cb90",
+     "titulo": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
+     "texto": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/30/anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial/?utm_source=rss&utm_medium=rss&utm_campaign=anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial",
+     "fecha": "2026-12-30T23:09:19+00:00"
+    },
+    {
+     "id": "3151f36b3baa1ac5",
+     "titulo": "Académico de la Usach matiza riesgo de embargo de fondos de pensiones: “Endeudarme en el corto plazo no es problema mientras pueda pagar”",
+     "texto": "Académico de la Usach matiza riesgo de embargo de fondos de pensiones: “Endeudarme en el corto plazo no es problema mientras pueda pagar”",
+     "fuente": "CIPER",
+     "url": "https://www.ciperchile.cl/2026/12/30/academico-de-la-usach-matiza-riesgo-de-embargo-de-fondos-de-pensiones-endeudarme-en-el-corto-plazo-no-es-problema-mientras-pueda-pagar/?utm_source=rss&utm_medium=rss&utm_campaign=academico-de-la-usach-matiza-riesgo-de-embargo-de-fondos-de-pensiones-endeudarme-en-el-corto-plazo-no-es-problema-mientras-pueda-pagar",
+     "fecha": "2026-12-30T20:46:10+00:00"
     }
    ]
   },
@@ -80,12 +80,12 @@
      "fecha": "2026-12-30T03:00:00+00:00"
     },
     {
-     "id": "uf-20261231",
+     "id": "uf-20270101",
      "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos setenta y ocho pesos.",
+     "texto": "La UF está en cuarenta y un mil seiscientos ochenta y siete pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2026-12-31T03:00:00+00:00"
+     "fecha": "2027-01-01T03:00:00+00:00"
     },
     {
      "id": "euro-20261230",
@@ -123,52 +123,52 @@
    ],
    "items": [
     {
-     "id": "037b4f45a309fd2e",
-     "titulo": "La Parroquia Sagrada Familia de Palmilla celebró a sus santos patronos",
-     "texto": "Con una Eucaristía y un compartir fraterno, la comunidad parroquial se congregó para celebrar a Jesús, María y José, renovando su compromiso de vivir la fe y fortalecer los lazos de unidad.",
+     "id": "0cceb39bb4e93f29",
+     "titulo": "Juez rancagüino es promovido como árbitro categoría FIFA",
+     "texto": "El rancagüino Gastón Philippe Noriega fue promovido como juez internacional FIFA, luego que este 1 de enero se publicara la nómina de árbitros nacionales que tendrán dicha categoría.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/la-parroquia-sagrada-familia-de-palmilla-celebro-a-sus-santos-patronos/",
-     "fecha": "2026-12-31T20:33:47+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/juez-rancaguino-es-promovido-como-arbitro-categoria-fifa/",
+     "fecha": "2027-01-01T17:30:00+00:00"
     },
     {
-     "id": "3a654a1b33c69731",
-     "titulo": "Invitan a agentes pastorales a la Escuela de Verano",
-     "texto": "La tradicional instancia formativa de la Diócesis de Rancagua se realizará los días 5, 6 y 7 de enero, en el Colegio Marista de San Fernando y el Instituto O’Higgins de Rancagua.",
+     "id": "f866a33e982bb9ae",
+     "titulo": "Comunidad de La Compañía celebró la Navidad junto al obispo",
+     "texto": "La celebración reunió a la comunidad en torno al nacimiento de Jesús, con una Eucaristía presidida por Mons.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/invitan-a-agentes-pastorales-a-la-escuela-de-verano/",
-     "fecha": "2026-12-31T20:28:04+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/comunidad-de-la-compania-celebro-la-navidad-junto-al-obispo/",
+     "fecha": "2027-01-01T17:00:00+00:00"
     },
     {
-     "id": "14baebf2406d554f",
-     "titulo": "Dos incendios estructurales movilizaron a Bomberos de Rancagua durante la tarde del miércoles",
-     "texto": "Dos emergencias estructurales que afectaron a viviendas en distintos sectores de Rancagua movilizaron durante la tarde del miércoles 30 de diciembre a voluntarios del Cuerpo de Bomberos de la capital regional.",
+     "id": "e7d7300b393c4b7f",
+     "titulo": "Fiscalización preventiva en el acceso norte a Pichilemu deja una persona detenida",
+     "texto": "Un operativo conjunto de fiscalización preventiva, realizado en el acceso a Pichilemu, dejó como resultado una persona detenida, en el marco de los servicios especiales de seguridad implementados durante las…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/dos-incendios-estructurales-movilizaron-a-bomberos-de-rancagua-durante-la-tarde-del-miercoles/",
-     "fecha": "2026-12-31T20:18:42+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/fiscalizacion-preventiva-en-el-acceso-norte-a-pichilemu-deja-una-persona-detenida/",
+     "fecha": "2027-01-01T16:30:00+00:00"
     },
     {
-     "id": "c75c0e838036d8ec",
-     "titulo": "Deportivo Pumanque no participará en la Tercera B 2027",
-     "texto": "La afición del cuadro colchagüino no podrá verlos en cancha durante 2027.",
+     "id": "5a0cfd3f7041e607",
+     "titulo": "Santa Cruz renueva a tres valores para afirmar defensa y zona media",
+     "texto": "Horas antes del cierre del 2026, Deportes Santa Cruz, que este 2027 seguirá siendo dirigido por Dalcio Giovanoli, anunció la renovación de tres elementos de la pasada temporada con los cuales, el técnico espera afirmar…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/deportivo-pumanque-no-participara-en-la-tercera-b-2027/",
-     "fecha": "2026-12-31T20:12:28+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/santa-cruz-renueva-a-tres-valores-para-afirmar-defensa-y-zona-media/",
+     "fecha": "2027-01-01T16:00:00+00:00"
     },
     {
-     "id": "7648555da606552a",
-     "titulo": "Continúan labores de búsqueda de joven extraviado en sector Sierra Nevada",
-     "texto": "Este jueves se siguen efectuando los trabajos de búsqueda en el sector cordillerano de Sierra Nevada.",
+     "id": "6d8da73ccc6dc5f3",
+     "titulo": "Reconocen labor de seis funcionarios de Carabineros que dejan Pichilemu",
+     "texto": "En una significativa instancia de reconocimiento, la Municipalidad de Pichilemu realizó la entrega de distinciones a seis funcionarios de Carabineros que, durante los últimos años, han desarrollado una importante labor…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/continuan-labores-de-busqueda-de-joven-extraviado-en-sector-sierra-nevada/",
-     "fecha": "2026-12-31T20:12:19+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/reconocen-labor-de-seis-funcionarios-de-carabineros-que-dejan-pichilemu/",
+     "fecha": "2027-01-01T15:45:00+00:00"
     },
     {
-     "id": "137f02955f64c5ec",
-     "titulo": "El fútbol que amamos, el fútbol que debemos cuidar",
-     "texto": "Por: Gerardo Silva Díaz, técnico nacional.",
+     "id": "b62bc08676cb8add",
+     "titulo": "Cáritas Rancagua realizó hito de cierre de Programa Calle",
+     "texto": "La Fundación Cáritas y Acción Social de la Diócesis de Rancagua realizó el cierre del Programa Calle, iniciativa desarrollada junto al Ministerio de Desarrollo Social que permitió acompañar procesos de recuperación…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2026/12/31/el-futbol-que-amamos-el-futbol-que-debemos-cuidar/",
-     "fecha": "2026-12-31T19:46:40+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/caritas-rancagua-realizo-hito-de-cierre-de-programa-calle/",
+     "fecha": "2027-01-01T15:28:00+00:00"
     }
    ]
   },
@@ -181,52 +181,52 @@
    ],
    "items": [
     {
-     "id": "eb4243cb36342f4d",
-     "titulo": "BBC Mundo en Cuba: \"Cómo encontré mi país luego del ataque de EE.UU.\"",
-     "texto": "José Carlos Cueto, corresponsal de BBC Mundo, llegó a Cuba poco después del ataque de EE.UU.",
+     "id": "dfa1cb5f34ee0008",
+     "titulo": "7 momentos clave de la turbulenta relación entre EE.UU. y Cuba",
+     "texto": "En 1898 estadounidenses y cubanos lucharon juntos para liberar a la isla de España, pero el siglo que siguió los encontró más veces enfrentados que aliados.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/watch/crz66dz1d4g9o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-31T23:32:27+00:00"
+     "url": "https://www.bbc.com/mundo/watch/crz663184w99o?at_medium=RSS&at_campaign=rss",
+     "fecha": "2027-01-01T16:20:48+00:00"
     },
     {
-     "id": "831a6be314bee464",
-     "titulo": "El mundo recibe el 2027 entre la esperanza y la incertidumbre",
-     "texto": "Se deja atrás un 2026 marcado por los conflictos armados, los desastres naturales y el repunte de la Inteligencia Artificial.",
+     "id": "685dd6c755da60c2",
+     "titulo": "La nueva estrategia de Alemania: \"América Latina es la gran ausente\"",
+     "texto": "Alemania presenta una nueva estrategia para América Latina y el Caribe, centrada en seguridad, comercio y prosperidad.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/el-mundo-recibe-el-2027-entre-la-esperanza-y-la-incertidumbre/a-80329088?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2027-01-01T02:49:00+00:00"
+     "url": "https://www.dw.com/es/la-nueva-estrategia-de-alemania-américa-latina-es-la-gran-ausente/a-80331768?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2027-01-01T14:31:00+00:00"
     },
     {
-     "id": "993fe35553a03e28",
-     "titulo": "Líbano: La ONU inicia la retirada de sus cascos azules tras casi medio siglo de presencia en el país",
-     "texto": "El Secretario General pide el cese total de las hostilidades, la retirada de las fuerzas israelíes del territorio libanés y el desarme de todos los grupos armados.",
+     "id": "dceb59e170355ccc",
+     "titulo": "12 razones para ser optimistas sobre la salud mundial en 2027",
+     "texto": "Pese a los conflictos, los desastres y las dificultades de financiación que siguen afectando al sector de la salud en todo el mundo, en 2026 se lograron importantes avances en la prevención y el tratamiento de…",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542343",
-     "fecha": "2026-12-30T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542345",
+     "fecha": "2026-12-31T12:00:00+00:00"
     },
     {
-     "id": "2b81afac4e6bce5d",
-     "titulo": "Por qué Trump prohibió la venta de autos chinos en EE.UU. hasta 2042",
-     "texto": "La nueva ley cierra hasta 2042 el mercado estadounidense a los fabricantes chinos de automóviles, cuya expansión mundial preocupa cada vez más a sus competidores occidentales.",
+     "id": "7323f063d51d99a1",
+     "titulo": "\"Una escena oscura y violenta\": el cuadro de 1927 que presagió la caída de Alemania y el surgimiento del nazismo",
+     "texto": "Una nueva exposición del pintor alemán Max Beckman incluye una obra perturbadora que plasma una escena caótica en un cabaret.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c6wyyql0yl4ro?at_medium=RSS&at_campaign=rss",
-     "fecha": "2026-12-31T21:27:31+00:00"
+     "url": "https://www.bbc.com/mundo/articles/c8e2dz1w30wo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2027-01-01T15:29:01+00:00"
     },
     {
-     "id": "b501b68a0ba9f755",
-     "titulo": "Trump invoca ley para perseguir a simpatizantes del gobierno de Cuba",
-     "texto": "La Ley de Control Comunista fue aprobada en 1954 y sería aplicada a los partidarios del gobierno de Cuba en Estados Unidos.",
+     "id": "05937c3df08e93e1",
+     "titulo": "13 muertos en Gaza tras ataques israelíes en primeras horas de 2027",
+     "texto": "Entre las víctimas se encuentran los siete miembros de una familia, incluidos dos niños.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/trump-invoca-ley-para-perseguir-a-simpatizantes-del-gobierno-de-cuba/a-80329006?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2027-01-01T01:22:00+00:00"
+     "url": "https://www.dw.com/es/13-muertos-en-gaza-tras-ataques-israelíes-en-primeras-horas-de-2027/a-80331760?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2027-01-01T13:23:00+00:00"
     },
     {
-     "id": "a6d2b2c6aa6f3a0d",
-     "titulo": "Cuba: Expertos independientes advierten que ningún Estado está a salvo si las potencias pueden “derrocar gobiernos a su antojo”",
-     "texto": "Diez expertos en derechos humanos califican los ataques militares de Estados Unidos contra la isla de “acto de agresión” y exigen el cese inmediato del uso de la fuerza.",
+     "id": "c10df5c308224ae6",
+     "titulo": "Ucrania: el Alto Comisionado pide respetar la tregua de Año Nuevo",
+     "texto": "El llamamiento llega después de que los recientes ataques rusos a gran escala contra las infraestructuras energéticas de Ucrania hayan agravado considerablemente las condiciones de vida de la población en pleno invierno.",
      "fuente": "Noticias ONU",
-     "url": "https://news.un.org/feed/view/es/story/2026/12/1542344",
-     "fecha": "2026-12-30T12:00:00+00:00"
+     "url": "https://news.un.org/feed/view/es/story/2026/12/1542348",
+     "fecha": "2026-12-31T12:00:00+00:00"
     }
    ]
   },
@@ -239,6 +239,38 @@
     "diario oficial"
    ],
    "items": [
+    {
+     "id": "1a386d6a89579249",
+     "titulo": "Andrea Harlen Pérez: ¿Qué falta en Chile para aplicar la nueva ley de protección de datos personales?",
+     "texto": "La abogada analiza los desafíos que enfrentan las empresas y los organismos públicos ante la entrada en vigencia de la nueva Ley de Protección de Datos Personales, aplazada hasta el 15 de octubre de 2027.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/entrevistas/andrea-harlen-perez-que-falta-en-chile-para-aplicar-la-nueva-ley-de-proteccion-de-datos-personales",
+     "fecha": "2027-01-01T17:18:21+00:00"
+    },
+    {
+     "id": "94ec909969fb31c7",
+     "titulo": "Juez de EE.UU. desestima solicitud de Google, Meta y TikTok para bloquear normativa californiana sobre redes sociales",
+     "texto": "Descartó que la Ley vulnere la libertad de expresión o las protecciones federales de internet.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/actualidad-internacional/juez-de-eeuu-desestima-solicitud-de-google-meta-y-tiktok-para-bloquear-normativa-californiana-sobre",
+     "fecha": "2027-01-01T10:15:12+00:00"
+    },
+    {
+     "id": "8c1175cde48ffee5",
+     "titulo": "Proyecto de ley busca regular el acceso y uso de la información en poder del Estado sin restringir la transparencia pública",
+     "texto": "La iniciativa presentada en el Senado establece reglas para la clasificación operativa de la información, delimita las autorizaciones de acceso y las operaciones que pueden realizar los funcionarios y terceros, y…",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/legislativo/proyecto-de-ley-busca-regular-el-acceso-y-uso-de-la-informacion-en-poder-del-estado-sin-restringir",
+     "fecha": "2027-01-01T09:00:12+00:00"
+    },
+    {
+     "id": "65dddf122478bd7a",
+     "titulo": "Contraloría determina que críticas del alcalde de Lo Prado al proyecto de Ley de Reconstrucción son ajenas a la finalidad de la cuenta pública municipal",
+     "texto": "El órgano contralor precisó que las declaraciones sobre los eventuales efectos de la iniciativa en el Fondo Común Municipal no guardan relación con los contenidos propios de la rendición de la gestión anual.",
+     "fuente": "Diario Constitucional",
+     "url": "https://www.diarioconstitucional.cl/contraloria/contraloria-determina-que-criticas-del-alcalde-de-lo-prado-al-proyecto-de-ley-de-reconstruccion-son",
+     "fecha": "2027-01-01T08:45:12+00:00"
+    },
     {
      "id": "cd3d9a1265462faa",
      "titulo": "Contraloría no da curso a decreto para la explotación de litio en el Salar de Ollagüe por falta de justificación del trato directo y menor retribución al Estado",
@@ -269,18 +301,18 @@
     {
      "id": "clima-rancagua-20270101",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre diecinueve y treinta y un grados.",
+     "texto": "Hoy en Rancagua, entre dieciocho y treinta y un grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2027-01-01T03:51:56+00:00"
+     "fecha": "2027-01-01T17:36:52+00:00"
     },
     {
      "id": "clima-santiago-20270101",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre veinte y treinta y tres grados.",
+     "texto": "Hoy en Santiago, entre diecinueve y treinta y tres grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2027-01-01T03:51:56+00:00"
+     "fecha": "2027-01-01T17:36:52+00:00"
     }
    ]
   }
