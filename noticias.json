@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2027-01-01T17:36:52+00:00",
+ "actualizado": "2027-01-02T00:49:36+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -11,14 +11,6 @@
     "nacional"
    ],
    "items": [
-    {
-     "id": "8a9aac683771a611",
-     "titulo": "Kast: \"2026 fue el año de la seguridad, 2027 lo será del crecimiento y el empleo\"",
-     "texto": "Kast: \"2026 fue el año de la seguridad, 2027 lo será del crecimiento y el empleo\"",
-     "fuente": "Cooperativa",
-     "url": "https://www.cooperativa.cl/noticias/pais/presidente-kast/kast-2026-fue-el-ano-de-la-seguridad-2027-lo-sera-del-crecimiento-y/2026-12-31/210956.html",
-     "fecha": "2027-01-01T00:09:56+00:00"
-    },
     {
      "id": "c3f29cfb298c470b",
      "titulo": "2026: un año de emergencia económica",
@@ -42,22 +34,6 @@
      "fuente": "CIPER",
      "url": "https://www.ciperchile.cl/2026/12/31/desvinculan-a-equipo-tecnico-de-la-seremi-de-seguridad-metropolitana-especializado-en-prevencion-del-delito/?utm_source=rss&utm_medium=rss&utm_campaign=desvinculan-a-equipo-tecnico-de-la-seremi-de-seguridad-metropolitana-especializado-en-prevencion-del-delito",
      "fecha": "2026-12-31T14:30:13+00:00"
-    },
-    {
-     "id": "6ebb7730d697cb90",
-     "titulo": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
-     "texto": "Anglo American anuncia fondo de US$100 millones para los afectados por derrames; desempleo bajó a 9,7%, y Contraloría ordena sumario por cóctel del cambio de mando presidencial",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/30/anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial/?utm_source=rss&utm_medium=rss&utm_campaign=anglo-american-anuncia-fondo-de-us100-millones-para-los-afectados-por-derrames-desempleo-bajo-a-97-y-contraloria-ordena-sumario-por-coctel-del-cambio-de-mando-presidencial",
-     "fecha": "2026-12-30T23:09:19+00:00"
-    },
-    {
-     "id": "3151f36b3baa1ac5",
-     "titulo": "Académico de la Usach matiza riesgo de embargo de fondos de pensiones: “Endeudarme en el corto plazo no es problema mientras pueda pagar”",
-     "texto": "Académico de la Usach matiza riesgo de embargo de fondos de pensiones: “Endeudarme en el corto plazo no es problema mientras pueda pagar”",
-     "fuente": "CIPER",
-     "url": "https://www.ciperchile.cl/2026/12/30/academico-de-la-usach-matiza-riesgo-de-embargo-de-fondos-de-pensiones-endeudarme-en-el-corto-plazo-no-es-problema-mientras-pueda-pagar/?utm_source=rss&utm_medium=rss&utm_campaign=academico-de-la-usach-matiza-riesgo-de-embargo-de-fondos-de-pensiones-endeudarme-en-el-corto-plazo-no-es-problema-mientras-pueda-pagar",
-     "fecha": "2026-12-30T20:46:10+00:00"
     }
    ]
   },
@@ -123,52 +99,52 @@
    ],
    "items": [
     {
-     "id": "0cceb39bb4e93f29",
-     "titulo": "Juez rancagüino es promovido como árbitro categoría FIFA",
-     "texto": "El rancagüino Gastón Philippe Noriega fue promovido como juez internacional FIFA, luego que este 1 de enero se publicara la nómina de árbitros nacionales que tendrán dicha categoría.",
+     "id": "54df15da97de281c",
+     "titulo": "Prohíben el baño en todas las playas de Pichilemu por fragata portuguesa",
+     "texto": "La Seremi de Salud decretó la medida tras detectar 50 ejemplares de esta especie marina y confirmar seis personas afectadas, quienes fueron atendidas en el Hospital de Pichilemu.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/juez-rancaguino-es-promovido-como-arbitro-categoria-fifa/",
-     "fecha": "2027-01-01T17:30:00+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/prohibicion-bano-playas-pichilemu-fragata-portuguesa/",
+     "fecha": "2027-01-02T00:42:32+00:00"
     },
     {
-     "id": "f866a33e982bb9ae",
-     "titulo": "Comunidad de La Compañía celebró la Navidad junto al obispo",
-     "texto": "La celebración reunió a la comunidad en torno al nacimiento de Jesús, con una Eucaristía presidida por Mons.",
+     "id": "8bd4b11996aa2bca",
+     "titulo": "Congreso Interdiocesano de Educación convocará a profesores",
+     "texto": "Bajo el lema «Educar para humanizar», la convocatoria reunirá a profesores de Religión y docentes de otras áreas en una instancia de formación y reflexión.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/comunidad-de-la-compania-celebro-la-navidad-junto-al-obispo/",
-     "fecha": "2027-01-01T17:00:00+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/congreso-interdiocesano-de-educacion-convocara-a-profesores/",
+     "fecha": "2027-01-01T20:19:53+00:00"
     },
     {
-     "id": "e7d7300b393c4b7f",
-     "titulo": "Fiscalización preventiva en el acceso norte a Pichilemu deja una persona detenida",
-     "texto": "Un operativo conjunto de fiscalización preventiva, realizado en el acceso a Pichilemu, dejó como resultado una persona detenida, en el marco de los servicios especiales de seguridad implementados durante las…",
+     "id": "a1bdd25e7c4be385",
+     "titulo": "Luego de robar en local comercial de San Fernando fue detenido por Carabineros",
+     "texto": "Un sujeto de 33 años fue detenido por Carabineros de la Primera Comisaría de San Fernando, tras ser sorprendido portando herramientas sustraídas desde un local comercial de la comuna, en un procedimiento por el delito…",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/fiscalizacion-preventiva-en-el-acceso-norte-a-pichilemu-deja-una-persona-detenida/",
-     "fecha": "2027-01-01T16:30:00+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/luego-de-robar-en-local-comercial-de-san-fernando-fue-detenido-por-carabineros/",
+     "fecha": "2027-01-01T20:00:00+00:00"
     },
     {
-     "id": "5a0cfd3f7041e607",
-     "titulo": "Santa Cruz renueva a tres valores para afirmar defensa y zona media",
-     "texto": "Horas antes del cierre del 2026, Deportes Santa Cruz, que este 2027 seguirá siendo dirigido por Dalcio Giovanoli, anunció la renovación de tres elementos de la pasada temporada con los cuales, el técnico espera afirmar…",
+     "id": "7b2e2a4d8df04f1f",
+     "titulo": "Palmilla: Sujeto es sorprendido con drogas en medio de fiscalización policial",
+     "texto": "Tras fiscalizaciones de Carabineros en las rutas de la región, permitió pasada la medianoche de este viernes la detención de un sujeto de 27 años, por el delito de tráfico de drogas.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/santa-cruz-renueva-a-tres-valores-para-afirmar-defensa-y-zona-media/",
-     "fecha": "2027-01-01T16:00:00+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/palmilla-sujeto-es-sorprendido-con-drogas-en-medio-de-fiscalizacion-policial/",
+     "fecha": "2027-01-01T19:30:00+00:00"
     },
     {
-     "id": "6d8da73ccc6dc5f3",
-     "titulo": "Reconocen labor de seis funcionarios de Carabineros que dejan Pichilemu",
-     "texto": "En una significativa instancia de reconocimiento, la Municipalidad de Pichilemu realizó la entrega de distinciones a seis funcionarios de Carabineros que, durante los últimos años, han desarrollado una importante labor…",
+     "id": "ec503fb5c4b251b5",
+     "titulo": "Momentos Creativos invitó a descubrir el mundo de las letras con taller de escritura en Rancagua",
+     "texto": "La iniciativa gratuita reunió a nueve participantes que durante cinco jornadas exploraron distintos géneros literarios y conocieron a destacados escritores.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/reconocen-labor-de-seis-funcionarios-de-carabineros-que-dejan-pichilemu/",
-     "fecha": "2027-01-01T15:45:00+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/momentos-creativos-invito-a-descubrir-el-mundo-de-las-letras-con-taller-de-escritura-en-rancagua/",
+     "fecha": "2027-01-01T19:00:00+00:00"
     },
     {
-     "id": "b62bc08676cb8add",
-     "titulo": "Cáritas Rancagua realizó hito de cierre de Programa Calle",
-     "texto": "La Fundación Cáritas y Acción Social de la Diócesis de Rancagua realizó el cierre del Programa Calle, iniciativa desarrollada junto al Ministerio de Desarrollo Social que permitió acompañar procesos de recuperación…",
+     "id": "abc146807f56a8c1",
+     "titulo": "UOH se adjudica $5.000 millones para diez años de investigación e innovación en O’Higgins",
+     "texto": "Con solo once años de trayectoria, la Universidad de O’Higgins alcanzó el cuarto lugar nacional entre las 17 propuestas evaluadas en la línea territorial del concurso del Ministerio de Ciencia.",
      "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/caritas-rancagua-realizo-hito-de-cierre-de-programa-calle/",
-     "fecha": "2027-01-01T15:28:00+00:00"
+     "url": "https://www.elrancaguino.cl/2027/01/01/uoh-se-adjudica-5-000-millones-para-diez-anos-de-investigacion-e-innovacion-en-ohiggins/",
+     "fecha": "2027-01-01T18:30:00+00:00"
     }
    ]
   },
@@ -181,20 +157,20 @@
    ],
    "items": [
     {
-     "id": "dfa1cb5f34ee0008",
-     "titulo": "7 momentos clave de la turbulenta relación entre EE.UU. y Cuba",
-     "texto": "En 1898 estadounidenses y cubanos lucharon juntos para liberar a la isla de España, pero el siglo que siguió los encontró más veces enfrentados que aliados.",
+     "id": "14c91f6f22e7478a",
+     "titulo": "EE.UU. e Israel lanzan nuevos ataques contra Irán con explosiones en Teherán y otras ciudades",
+     "texto": "Una de las explosiones se registró en Isfahan, donde Irán mantiene instalaciones nucleares.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/watch/crz663184w99o?at_medium=RSS&at_campaign=rss",
-     "fecha": "2027-01-01T16:20:48+00:00"
+     "url": "https://www.bbc.com/mundo/articles/cwrkk2zzvnyzo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2027-01-01T23:31:14+00:00"
     },
     {
-     "id": "685dd6c755da60c2",
-     "titulo": "La nueva estrategia de Alemania: \"América Latina es la gran ausente\"",
-     "texto": "Alemania presenta una nueva estrategia para América Latina y el Caribe, centrada en seguridad, comercio y prosperidad.",
+     "id": "0a64f2ec5ade5987",
+     "titulo": "Medios reportan múltiples explosiones en tres ciudades de Irán",
+     "texto": "Según el medio digital estadounidense Axios, las fuerzas armadas de Estados Unidos e Israel lanzaron ataques a gran escala contra varios objetivos iraníes.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/la-nueva-estrategia-de-alemania-américa-latina-es-la-gran-ausente/a-80331768?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2027-01-01T14:31:00+00:00"
+     "url": "https://www.dw.com/es/medios-reportan-múltiples-explosiones-en-tres-ciudades-de-irán/a-80333194?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2027-01-01T22:35:00+00:00"
     },
     {
      "id": "dceb59e170355ccc",
@@ -205,20 +181,20 @@
      "fecha": "2026-12-31T12:00:00+00:00"
     },
     {
-     "id": "7323f063d51d99a1",
-     "titulo": "\"Una escena oscura y violenta\": el cuadro de 1927 que presagió la caída de Alemania y el surgimiento del nazismo",
-     "texto": "Una nueva exposición del pintor alemán Max Beckman incluye una obra perturbadora que plasma una escena caótica en un cabaret.",
+     "id": "d09bdbe07355e3ed",
+     "titulo": "De la Espriella redobla su ofensiva contra los grupos armados en Colombia con un operativo que deja al menos 31 muertos",
+     "texto": "El primer operativo militar contra los grupos criminales en Colombia en 2027 se dio en el departamento de La Guajira.",
      "fuente": "BBC Mundo",
-     "url": "https://www.bbc.com/mundo/articles/c8e2dz1w30wo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2027-01-01T15:29:01+00:00"
+     "url": "https://www.bbc.com/mundo/articles/c6z770l11yexo?at_medium=RSS&at_campaign=rss",
+     "fecha": "2027-01-01T22:19:27+00:00"
     },
     {
-     "id": "05937c3df08e93e1",
-     "titulo": "13 muertos en Gaza tras ataques israelíes en primeras horas de 2027",
-     "texto": "Entre las víctimas se encuentran los siete miembros de una familia, incluidos dos niños.",
+     "id": "f92c368460f95bde",
+     "titulo": "Asciende a 72 el número de muertos por avalanchas en Cachemira india",
+     "texto": "La peor tormenta invernal en más de medio siglo en la región mantiene aisladas a comunidades remotas y bajo casi cuatro metros de nieve.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/13-muertos-en-gaza-tras-ataques-israelíes-en-primeras-horas-de-2027/a-80331760?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2027-01-01T13:23:00+00:00"
+     "url": "https://www.dw.com/es/asciende-a-72-el-número-de-muertos-por-avalanchas-en-cachemira-india/a-80332888?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2027-01-01T19:31:00+00:00"
     },
     {
      "id": "c10df5c308224ae6",
@@ -278,14 +254,6 @@
      "fuente": "Diario Constitucional",
      "url": "https://www.diarioconstitucional.cl/contraloria/contraloria-no-da-curso-a-decreto-para-la-explotacion-de-litio-en-el-salar-de-ollague-por-falta-de",
      "fecha": "2026-12-31T16:35:21+00:00"
-    },
-    {
-     "id": "34e115eba18512eb",
-     "titulo": "Tierras indígenas y Registro Conservatorio: El nuevo deber del CBR en la Ley N° 21.772",
-     "texto": "Control de legalidad y afectación de tierras sometidas a un régimen especial.",
-     "fuente": "Diario Constitucional",
-     "url": "https://www.diarioconstitucional.cl/cartas-al-director/tierras-indigenas-y-registro-conservatorio-el-nuevo-deber-del-cbr-en-la-ley-n-21772",
-     "fecha": "2026-12-31T01:33:51+00:00"
     }
    ]
   },
@@ -301,18 +269,18 @@
     {
      "id": "clima-rancagua-20270101",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre dieciocho y treinta y un grados.",
+     "texto": "Hoy en Rancagua, entre dieciocho y treinta grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2027-01-01T17:36:52+00:00"
+     "fecha": "2027-01-02T00:49:36+00:00"
     },
     {
      "id": "clima-santiago-20270101",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre diecinueve y treinta y tres grados.",
+     "texto": "Hoy en Santiago, entre diecinueve y treinta y dos grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2027-01-01T17:36:52+00:00"
+     "fecha": "2027-01-02T00:49:36+00:00"
     }
    ]
   }
