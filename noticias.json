@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2027-01-02T00:49:36+00:00",
+ "actualizado": "2027-01-02T07:53:04+00:00",
  "secciones": [
   {
    "id": "chile",
@@ -56,12 +56,12 @@
      "fecha": "2026-12-30T03:00:00+00:00"
     },
     {
-     "id": "uf-20270101",
+     "id": "uf-20270102",
      "titulo": "UF",
-     "texto": "La UF está en cuarenta y un mil seiscientos ochenta y siete pesos.",
+     "texto": "La UF está en cuarenta y un mil seiscientos noventa y cinco pesos.",
      "fuente": "mindicador.cl, con datos del Banco Central",
      "url": "https://mindicador.cl/",
-     "fecha": "2027-01-01T03:00:00+00:00"
+     "fecha": "2027-01-02T03:00:00+00:00"
     },
     {
      "id": "euro-20261230",
@@ -99,6 +99,22 @@
    ],
    "items": [
     {
+     "id": "b8d6f0eaaae48b41",
+     "titulo": "Emiratos Árabes Unidos activa sus sistemas antiaéreos ante amenazas tras ataques contra Irán",
+     "texto": "El Ministerio de Defensa emiratí informó que sus sistemas detectaron una amenaza contra el país y llamó a la población a extremar las precauciones.",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2027/01/01/emiratos-arabes-unidos-activa-sus-sistemas-antiaereos-ante-amenazas-tras-ataques-contra-iran/",
+     "fecha": "2027-01-02T01:00:21+00:00"
+    },
+    {
+     "id": "44d2bdd0368a4d63",
+     "titulo": "EEUU e Israel lanzan nuevos ataques con drones, cazas y misiles contra Irán",
+     "texto": "(EUROPA PRESS) – Estados Unidos e Israel han lanzado este sábado una oleada de bombardeos contra objetivos «terroristas» en Irán, reanudando así los ataques iniciados el 28 de febrero con el objetivo declarado de…",
+     "fuente": "El Rancagüino",
+     "url": "https://www.elrancaguino.cl/2027/01/01/eeuu-e-israel-lanzan-nuevos-ataques-con-drones-cazas-y-misiles-contra-iran/",
+     "fecha": "2027-01-02T00:57:05+00:00"
+    },
+    {
      "id": "54df15da97de281c",
      "titulo": "Prohíben el baño en todas las playas de Pichilemu por fragata portuguesa",
      "texto": "La Seremi de Salud decretó la medida tras detectar 50 ejemplares de esta especie marina y confirmar seis personas afectadas, quienes fueron atendidas en el Hospital de Pichilemu.",
@@ -129,22 +145,6 @@
      "fuente": "El Rancagüino",
      "url": "https://www.elrancaguino.cl/2027/01/01/palmilla-sujeto-es-sorprendido-con-drogas-en-medio-de-fiscalizacion-policial/",
      "fecha": "2027-01-01T19:30:00+00:00"
-    },
-    {
-     "id": "ec503fb5c4b251b5",
-     "titulo": "Momentos Creativos invitó a descubrir el mundo de las letras con taller de escritura en Rancagua",
-     "texto": "La iniciativa gratuita reunió a nueve participantes que durante cinco jornadas exploraron distintos géneros literarios y conocieron a destacados escritores.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/momentos-creativos-invito-a-descubrir-el-mundo-de-las-letras-con-taller-de-escritura-en-rancagua/",
-     "fecha": "2027-01-01T19:00:00+00:00"
-    },
-    {
-     "id": "abc146807f56a8c1",
-     "titulo": "UOH se adjudica $5.000 millones para diez años de investigación e innovación en O’Higgins",
-     "texto": "Con solo once años de trayectoria, la Universidad de O’Higgins alcanzó el cuarto lugar nacional entre las 17 propuestas evaluadas en la línea territorial del concurso del Ministerio de Ciencia.",
-     "fuente": "El Rancagüino",
-     "url": "https://www.elrancaguino.cl/2027/01/01/uoh-se-adjudica-5-000-millones-para-diez-anos-de-investigacion-e-innovacion-en-ohiggins/",
-     "fecha": "2027-01-01T18:30:00+00:00"
     }
    ]
   },
@@ -158,19 +158,19 @@
    "items": [
     {
      "id": "14c91f6f22e7478a",
-     "titulo": "EE.UU. e Israel lanzan nuevos ataques contra Irán con explosiones en Teherán y otras ciudades",
+     "titulo": "EE.UU. e Israel lanzan nuevos ataques contra Irán y Trump dice que la operación está \"lejos\" de haber terminado",
      "texto": "Una de las explosiones se registró en Isfahan, donde Irán mantiene instalaciones nucleares.",
      "fuente": "BBC Mundo",
      "url": "https://www.bbc.com/mundo/articles/cwrkk2zzvnyzo?at_medium=RSS&at_campaign=rss",
-     "fecha": "2027-01-01T23:31:14+00:00"
+     "fecha": "2027-01-02T07:07:17+00:00"
     },
     {
-     "id": "0a64f2ec5ade5987",
-     "titulo": "Medios reportan múltiples explosiones en tres ciudades de Irán",
-     "texto": "Según el medio digital estadounidense Axios, las fuerzas armadas de Estados Unidos e Israel lanzaron ataques a gran escala contra varios objetivos iraníes.",
+     "id": "5231cf603ad93d4c",
+     "titulo": "EEUU e Israel lanzan intenso ataque contra Irán, que toma represalias",
+     "texto": "Minuto a minuto, toda la información sobre el bombardeo a gran escala de Estados Unidos e Israel contra Irán.",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/medios-reportan-múltiples-explosiones-en-tres-ciudades-de-irán/a-80333194?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2027-01-01T22:35:00+00:00"
+     "url": "https://www.dw.com/es/eeuu-e-israel-lanzan-intenso-ataque-contra-irán-que-toma-represalias/live-80334339?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2027-01-02T05:05:00+00:00"
     },
     {
      "id": "dceb59e170355ccc",
@@ -189,12 +189,12 @@
      "fecha": "2027-01-01T22:19:27+00:00"
     },
     {
-     "id": "f92c368460f95bde",
-     "titulo": "Asciende a 72 el número de muertos por avalanchas en Cachemira india",
-     "texto": "La peor tormenta invernal en más de medio siglo en la región mantiene aisladas a comunidades remotas y bajo casi cuatro metros de nieve.",
+     "id": "e246ac54cdae0cd1",
+     "titulo": "Irán lanza primera oleada de misiles y drones a objetivos EEUU-Israel",
+     "texto": "El gobierno iraní amenazó con desatar \"una guerra transfronteriza\" y llamó a la población a hacer una \"multitudinaria presencia en las plazas, calles y vías públicas\".",
      "fuente": "DW Español",
-     "url": "https://www.dw.com/es/asciende-a-72-el-número-de-muertos-por-avalanchas-en-cachemira-india/a-80332888?maca=spa-rss-sp-all-1122-xml-mrss",
-     "fecha": "2027-01-01T19:31:00+00:00"
+     "url": "https://www.dw.com/es/irán-lanza-primera-oleada-de-misiles-y-drones-a-objetivos-eeuu-israel/a-80334306?maca=spa-rss-sp-all-1122-xml-mrss",
+     "fecha": "2027-01-02T02:57:00+00:00"
     },
     {
      "id": "c10df5c308224ae6",
@@ -267,20 +267,20 @@
    ],
    "items": [
     {
-     "id": "clima-rancagua-20270101",
+     "id": "clima-rancagua-20270102",
      "titulo": "Clima en Rancagua",
-     "texto": "Hoy en Rancagua, entre dieciocho y treinta grados.",
+     "texto": "Hoy en Rancagua, entre dieciséis y veintiocho grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2027-01-02T00:49:36+00:00"
+     "fecha": "2027-01-02T07:53:04+00:00"
     },
     {
-     "id": "clima-santiago-20270101",
+     "id": "clima-santiago-20270102",
      "titulo": "Clima en Santiago",
-     "texto": "Hoy en Santiago, entre diecinueve y treinta y dos grados.",
+     "texto": "Hoy en Santiago, entre dieciocho y treinta grados.",
      "fuente": "Open-Meteo",
      "url": "https://open-meteo.com/",
-     "fecha": "2027-01-02T00:49:36+00:00"
+     "fecha": "2027-01-02T07:53:04+00:00"
     }
    ]
   }
